@@ -148,7 +148,7 @@ public sealed class NativeResolver : INativeResolver
 
 		foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance))
 		{
-			if (method.IsGenericMethodDefinition || method.DeclaringType == typeof(object))
+			if (method.DeclaringType == typeof(object))
 				continue;
 			if (kind == NativeMemberKind.PropertyGet && !method.Name.StartsWith("get_", StringComparison.Ordinal))
 				continue;
@@ -180,7 +180,13 @@ public sealed class NativeResolver : INativeResolver
 	{
 		Type? declaring = descriptor.Method?.DeclaringType ?? descriptor.Constructor?.DeclaringType;
 		bool openGeneric = declaring?.IsGenericTypeDefinition == true;
-		if (!RuntimeFeature.IsDynamicCodeSupported || openGeneric || NeedsReflection(descriptor))
+		// Generic-метод, импортированный из BCL, закрывается реальными аргументами
+		// вызова, поэтому заранее скомпилировать делегат нельзя — только рефлексионный
+		// путь (spec §12.10). Нативные обёртки Kern закрывают свой generic `object`-ом.
+		bool importedGenericMethod = descriptor.Method is { IsGenericMethodDefinition: true } &&
+			descriptor.MethodGenericParameters.Count > 0;
+		if (!RuntimeFeature.IsDynamicCodeSupported || openGeneric ||
+			importedGenericMethod || NeedsReflection(descriptor))
 			return BuildReflection(descriptor);
 
 		ConstructorInfo? constructor = descriptor.Constructor;
@@ -305,15 +311,12 @@ public sealed class NativeResolver : INativeResolver
 		if (constructor is null && method is null)
 			throw new KernPanic(
 				$"native '{Kern.Vm.Native.NativeKey.Describe(descriptor.NativeKey)}': нет CLR-члена");
-		if (method is { IsGenericMethodDefinition: true } && method.DeclaringType?.IsGenericTypeDefinition != true)
-			throw new KernPanic(
-				$"native '{Kern.Vm.Native.NativeKey.Describe(descriptor.NativeKey)}': generic-метод не поддерживается в NativeAOT");
-
 		Type? declaring = method?.DeclaringType ?? constructor!.DeclaringType;
 		bool openGeneric = declaring?.IsGenericTypeDefinition == true;
 		bool instance = constructor is null && !method!.IsStatic;
 		Type? selfType = instance ? descriptor.SelfClrType ?? declaring : null;
 		string description = Kern.Vm.Native.NativeKey.Describe(descriptor.NativeKey);
+		int ownerArity = descriptor.GenericParameters.Count - descriptor.MethodGenericParameters.Count;
 
 		return new NativeBinding
 		{
@@ -327,8 +330,8 @@ public sealed class NativeResolver : INativeResolver
 					Type? receiverType = selfType;
 					if (openGeneric)
 					{
-						Type[] genericArguments = CloseGenericArguments(
-							descriptor, typeArguments, arguments, instance);
+						Type[] genericArguments = OwnerGenericArguments(
+							descriptor, typeArguments, arguments, instance, ownerArity);
 						Type closed = declaring!.MakeGenericType(genericArguments);
 						receiverType = instance ? closed : null;
 						callMethod = method is null ? null : CloseMethod(method, closed);
@@ -338,6 +341,28 @@ public sealed class NativeResolver : INativeResolver
 						{
 							throw new KernPanic(
 								$"нативный вызов '{description}': не удалось закрыть generic-тип '{closed}'");
+						}
+					}
+
+					if (callMethod is { IsGenericMethodDefinition: true })
+					{
+						if (descriptor.MethodGenericParameters.Count > 0)
+						{
+							if (!RuntimeFeature.IsDynamicCodeSupported)
+							{
+								throw new KernPanic(
+									$"нативный вызов '{description}': generic-метод не поддерживается в NativeAOT");
+							}
+
+							callMethod = callMethod.MakeGenericMethod(
+								MethodGenericArguments(descriptor, typeArguments, ownerArity));
+						}
+						else
+						{
+							// Нативная обёртка Kern: реальные аргументы не нужны, тело
+							// работает с `KValue`/`KList<T>`; закрываем как раньше `object`.
+							callMethod = callMethod.MakeGenericMethod(
+								[.. callMethod.GetGenericArguments().Select(_ => typeof(object))]);
 						}
 					}
 
@@ -455,26 +480,22 @@ public sealed class NativeResolver : INativeResolver
 		return DelegateAdapter.Create(value, target, interpreter);
 	}
 
-	/// <summary>Аргументы открытого generic-типа: reified-типы вызова или тип получателя.</summary>
-	private static Type[] CloseGenericArguments(
+	/// <summary>
+	/// Аргументы открытого generic-типа-владельца: первые reified-типы вызова либо
+	/// фактические аргументы получателя (<c>List&lt;i32&gt;.ConvertAll</c>).
+	/// </summary>
+	private static Type[] OwnerGenericArguments(
 		NativeFunctionDescriptor descriptor,
 		KType[] typeArguments,
 		KValue[] arguments,
-		bool instance)
+		bool instance,
+		int arity)
 	{
-		int arity = descriptor.GenericParameters.Count;
 		if (arity == 0)
 			return [];
 
-		var result = new Type[arity];
 		if (typeArguments.Length >= arity)
-		{
-			for (var index = 0; index < arity; index++)
-				result[index] = ClrType(typeArguments[index]) ?? throw new KernPanic(
-					$"нативный вызов '{Kern.Vm.Native.NativeKey.Describe(descriptor.NativeKey)}': " +
-					$"generic-аргумент '{typeArguments[index].Canonical}' не имеет CLR-представления");
-			return result;
-		}
+			return MapClrArguments(descriptor, typeArguments, 0, arity);
 
 		if (instance && arguments.Length > 0)
 		{
@@ -487,6 +508,42 @@ public sealed class NativeResolver : INativeResolver
 		throw new KernPanic(
 			$"нативный вызов '{Kern.Vm.Native.NativeKey.Describe(descriptor.NativeKey)}': " +
 			"не удалось определить аргументы открытого generic-типа");
+	}
+
+	/// <summary>Аргументы generic-метода: reified-типы вызова после аргументов владельца.</summary>
+	private static Type[] MethodGenericArguments(
+		NativeFunctionDescriptor descriptor,
+		KType[] typeArguments,
+		int ownerArity)
+	{
+		int arity = descriptor.MethodGenericParameters.Count;
+		if (arity == 0)
+			return [];
+
+		if (typeArguments.Length >= ownerArity + arity)
+			return MapClrArguments(descriptor, typeArguments, ownerArity, arity);
+
+		throw new KernPanic(
+			$"нативный вызов '{Kern.Vm.Native.NativeKey.Describe(descriptor.NativeKey)}': " +
+			"не удалось определить аргументы generic-метода");
+	}
+
+	private static Type[] MapClrArguments(
+		NativeFunctionDescriptor descriptor,
+		KType[] typeArguments,
+		int offset,
+		int count)
+	{
+		var result = new Type[count];
+		for (var index = 0; index < count; index++)
+		{
+			KType argument = typeArguments[offset + index];
+			result[index] = ClrType(argument) ?? throw new KernPanic(
+				$"нативный вызов '{Kern.Vm.Native.NativeKey.Describe(descriptor.NativeKey)}': " +
+				$"generic-аргумент '{argument.Canonical}' не имеет CLR-представления");
+		}
+
+		return result;
 	}
 
 	/// <summary>Reified-тип VM → CLR-тип (для закрытия generic-типов <c>use dotnet</c>).</summary>

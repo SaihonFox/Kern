@@ -95,7 +95,7 @@ public static class DotnetCatalog
 	{
 		foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Static))
 		{
-			if (method.IsSpecialName || method.IsGenericMethodDefinition || method.DeclaringType == typeof(object))
+			if (method.IsSpecialName || method.DeclaringType == typeof(object))
 				continue;
 			if (TryBuild(method, type, typeName, typeParameters, NativeMemberKind.Method, out NativeFunctionDescriptor? descriptor))
 				members.Add(descriptor!);
@@ -125,7 +125,7 @@ public static class DotnetCatalog
 
 		foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
 		{
-			if (method.IsSpecialName || method.IsGenericMethodDefinition || method.DeclaringType == typeof(object))
+			if (method.IsSpecialName || method.DeclaringType == typeof(object))
 				continue;
 			if (TryBuildInstance(method, type, typeName, typeParameters, NativeMemberKind.Method, out NativeFunctionDescriptor? descriptor))
 				members.Add(descriptor!);
@@ -156,9 +156,11 @@ public static class DotnetCatalog
 		out NativeFunctionDescriptor? descriptor)
 	{
 		descriptor = null;
-		if (!TryMap(method.ReturnType, ownerName, typeParameters, out string returnType))
+		IReadOnlyList<string> methodParameters = MethodTypeParameters(method);
+		IReadOnlyList<string> genericParameters = CombineGenericParameters(typeParameters, methodParameters);
+		if (!TryMap(method.ReturnType, ownerName, genericParameters, out string returnType))
 			return false;
-		if (!TryMapParameters(method, ownerName, typeParameters, out List<NativeParameterDescriptor>? mapped, out List<string>? keyTypes))
+		if (!TryMapParameters(method, ownerName, genericParameters, out List<NativeParameterDescriptor>? mapped, out List<string>? keyTypes))
 			return false;
 
 		string name = MemberName(method, kind);
@@ -174,7 +176,8 @@ public static class DotnetCatalog
 			ReturnType = returnType,
 			Parameters = mapped,
 			KeyTypes = keyTypes,
-			GenericParameters = typeParameters ?? [],
+			GenericParameters = genericParameters,
+			MethodGenericParameters = methodParameters,
 			NativeKey = key,
 			Method = method,
 		};
@@ -191,14 +194,16 @@ public static class DotnetCatalog
 		out NativeFunctionDescriptor? descriptor)
 	{
 		descriptor = null;
-		if (!TryMap(method.ReturnType, ownerName, typeParameters, out string returnType))
+		IReadOnlyList<string> methodParameters = MethodTypeParameters(method);
+		IReadOnlyList<string> genericParameters = CombineGenericParameters(typeParameters, methodParameters);
+		if (!TryMap(method.ReturnType, ownerName, genericParameters, out string returnType))
 			return false;
-		if (!TryMapParameters(method, ownerName, typeParameters, out List<NativeParameterDescriptor>? mapped, out List<string>? parameterTypes))
+		if (!TryMapParameters(method, ownerName, genericParameters, out List<NativeParameterDescriptor>? mapped, out List<string>? parameterTypes))
 			return false;
 
 		string name = MemberName(method, kind);
 		string selfType = SelfType(ownerName, typeParameters);
-		string selfKey = NativeCatalog.EraseGenerics(selfType, typeParameters ?? []);
+		string selfKey = NativeCatalog.EraseGenerics(selfType, genericParameters);
 		var keyTypes = new List<string>(parameterTypes.Count + 1) { selfKey };
 		keyTypes.AddRange(parameterTypes);
 		string key = NativeKey.Create("dotnet:" + owner.FullName, name, kind, isStatic: true, keyTypes);
@@ -214,7 +219,8 @@ public static class DotnetCatalog
 			SelfClrType = typeParameters is null ? owner : null,
 			Parameters = mapped,
 			KeyTypes = keyTypes,
-			GenericParameters = typeParameters ?? [],
+			GenericParameters = genericParameters,
+			MethodGenericParameters = methodParameters,
 			NativeKey = key,
 			Method = method,
 		};
@@ -259,10 +265,32 @@ public static class DotnetCatalog
 			? ownerName
 			: $"{ownerName}<{string.Join(",", typeParameters)}>";
 
+	/// <summary>Имена generic-параметров самого метода (<c>ConvertAll&lt;TOutput&gt;</c>).</summary>
+	private static IReadOnlyList<string> MethodTypeParameters(MethodInfo method) =>
+		method.IsGenericMethodDefinition
+			? [.. method.GetGenericArguments().Select(argument => argument.Name)]
+			: [];
+
+	/// <summary>
+	/// Параметры вызова: сначала тип-владелец, затем метод. Порядок важен: binder
+	/// выводит их вместе, а <c>NativeResolver</c> делит по
+	/// <see cref="NativeFunctionDescriptor.MethodGenericParameters"/>.
+	/// </summary>
+	private static IReadOnlyList<string> CombineGenericParameters(
+		IReadOnlyList<string>? typeParameters,
+		IReadOnlyList<string> methodParameters)
+	{
+		if (typeParameters is null || typeParameters.Count == 0)
+			return methodParameters;
+		if (methodParameters.Count == 0)
+			return typeParameters;
+		return [.. typeParameters, .. methodParameters];
+	}
+
 	private static bool TryMapParameters(
 		MethodInfo method,
 		string? ownerName,
-		IReadOnlyList<string>? typeParameters,
+		IReadOnlyList<string> genericParameters,
 		out List<NativeParameterDescriptor> mapped,
 		out List<string> keyTypes)
 	{
@@ -270,7 +298,7 @@ public static class DotnetCatalog
 		keyTypes = [];
 		foreach (ParameterInfo parameter in method.GetParameters())
 		{
-			if (!TryMapParameter(parameter, ownerName, typeParameters, out NativeParameterDescriptor? descriptor, out string keyType))
+			if (!TryMapParameter(parameter, ownerName, genericParameters, out NativeParameterDescriptor? descriptor, out string keyType))
 				return false;
 			mapped.Add(descriptor);
 			keyTypes.Add(keyType);
@@ -290,7 +318,7 @@ public static class DotnetCatalog
 		keyTypes = [];
 		foreach (ParameterInfo parameter in constructor.GetParameters())
 		{
-			if (!TryMapParameter(parameter, ownerName, typeParameters, out NativeParameterDescriptor? descriptor, out string keyType))
+			if (!TryMapParameter(parameter, ownerName, typeParameters ?? [], out NativeParameterDescriptor? descriptor, out string keyType))
 				return false;
 			mapped.Add(descriptor);
 			keyTypes.Add(keyType);

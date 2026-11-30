@@ -30,21 +30,59 @@ internal static class GenericInference
 
 		if (explicitArguments is not null)
 		{
-			if (explicitArguments.Count != parameters.Count)
+			// Явные аргументы могут относиться ко всем параметрам или только к параметрам
+			// самого метода; тип-владелец (<c>List&lt;T&gt;.ConvertAll&lt;TOutput&gt;</c>)
+			// выводится из получателя.
+			int ownerCount = parameters.Count - function.MethodGenericParameters.Count;
+			bool ownerKnown = ownerCount > 0 && classSubstitution is not null &&
+				parameters.Take(ownerCount).All(parameter => classSubstitution.ContainsKey(parameter.Name));
+			IReadOnlyList<TypeParameterType> targets;
+			if (ownerKnown)
+			{
+				if (explicitArguments.Count != function.MethodGenericParameters.Count)
+					return false;
+				targets = function.MethodGenericParameters;
+			}
+			else if (explicitArguments.Count == parameters.Count)
+			{
+				targets = parameters;
+			}
+			else if (function.MethodGenericParameters.Count == explicitArguments.Count &&
+				function.MethodGenericParameters.Count > 0)
+			{
+				targets = function.MethodGenericParameters;
+			}
+			else
+			{
 				return false;
+			}
 
-			for (var index = 0; index < parameters.Count; index++)
-				substitution[parameters[index].Name] = explicitArguments[index];
+			for (var index = 0; index < targets.Count; index++)
+				substitution[targets[index].Name] = explicitArguments[index];
 		}
-		else
+
+		// Недостающие параметры выводим из типов получателя и аргументов; уже известные
+		// (явные аргументы и подстановка типа-владельца) не переопределяются.
+		var missing = false;
+		foreach (var parameter in parameters)
+		{
+			if (!substitution.ContainsKey(parameter.Name))
+			{
+				missing = true;
+				break;
+			}
+		}
+
+		if (missing)
 		{
 			var bounds = new Dictionary<string, List<KernType>>(StringComparer.Ordinal);
 			foreach (var (parameter, argument) in pairs)
 				Collect(parameter, argument, parameters, bounds);
 
-			var inferred = new List<KernType>(parameters.Count);
 			foreach (var parameter in parameters)
 			{
+				if (substitution.ContainsKey(parameter.Name))
+					continue;
 				if (!bounds.TryGetValue(parameter.Name, out var candidates) || candidates.Count == 0)
 					return false;
 
@@ -52,10 +90,8 @@ internal static class GenericInference
 				if (merged is null)
 					return false;
 
-				inferred.Add(merged);
 				substitution[parameter.Name] = merged;
 			}
-			typeArguments = inferred;
 		}
 
 		foreach (var parameter in parameters)

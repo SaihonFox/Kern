@@ -58,8 +58,17 @@ public sealed class NativeFunctionDescriptor
 	/// <summary>Типы в <see cref="NativeKey"/>: `self` (если есть) и параметры, generic-параметры стёрты в object.</summary>
 	public IReadOnlyList<string> KeyTypes { get; init; } = [];
 
-	/// <summary>Синтетические generic-параметры (для builtin-контейнеров: T, K, V).</summary>
+	/// <summary>
+	/// Generic-параметры вызова: сначала параметры типа-владельца, затем параметры самого
+	/// метода (<c>List&lt;T&gt;.ConvertAll&lt;TOutput&gt;</c> → <c>T, TOutput</c>).
+	/// </summary>
 	public IReadOnlyList<string> GenericParameters { get; init; } = [];
+
+	/// <summary>
+	/// Параметры generic-метода (без параметров типа-владельца): по ним
+	/// <c>NativeResolver</c> закрывает <c>MethodInfo.MakeGenericMethod</c>.
+	/// </summary>
+	public IReadOnlyList<string> MethodGenericParameters { get; init; } = [];
 
 	public required string NativeKey { get; init; }
 

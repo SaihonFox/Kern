@@ -17,6 +17,13 @@ public sealed class FunctionSymbol(string name, FunctionKind kind)
 
 	public IReadOnlyList<TypeParameterType> GenericParameters { get; init; } = [];
 
+	/// <summary>
+	/// Generic-параметры самого метода без параметров типа-владельца
+	/// (<c>List&lt;T&gt;.ConvertAll&lt;TOutput&gt;</c> → <c>TOutput</c>): на них приходятся
+	/// явные аргументы вызова, остальные выводятся из получателя.
+	/// </summary>
+	public IReadOnlyList<TypeParameterType> MethodGenericParameters { get; init; } = [];
+
 	public IReadOnlyList<ParameterSymbol> Parameters { get; init; } = [];
 
 	/// <summary>null — тип не указан; для функции это void либо вывод из тела binder'ом.</summary>

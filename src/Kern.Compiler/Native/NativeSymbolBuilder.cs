@@ -334,6 +334,9 @@ public static class NativeSymbolBuilder
 			symbol = new FunctionSymbol(descriptor.Name, kind)
 			{
 				GenericParameters = genericParameters,
+				MethodGenericParameters = descriptor.MethodGenericParameters.Count == 0
+					? []
+					: [.. genericParameters.Skip(genericParameters.Count - descriptor.MethodGenericParameters.Count)],
 				Parameters = parameters,
 				ReturnType = returnType,
 				ReceiverType = self,

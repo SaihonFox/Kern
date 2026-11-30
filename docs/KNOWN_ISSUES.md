@@ -57,7 +57,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - **`array<T>[...]` prefix syntax is intentionally not supported.** The approved form is `<T>[...]` with an expected `array<T>`.
 
 ### `use dotnet.X[...]`
-- Open generic BCL types are imported (`List<T>`, `Dictionary<K,V>`, …), but generic *methods* (`List<T>.ConvertAll<TOutput>`) are still skipped.
+- Open generic BCL types are imported (`List<T>`, `Dictionary<K,V>`, …); generic *methods* are imported too and closed at call time (`xs.ConvertAll(fun(i32 x) -> str …)`, `xs.ConvertAll<str>(…)`, `Activator.CreateInstance<i32>()`). Explicit `<…>` on an instance member names the method's own parameters; owner type arguments come from the receiver. NativeAOT has no `MakeGenericMethod`, so generic methods (like the rest of `use dotnet`) fall back to the non-AOT host.
 - `params T[]` accepts both the expanded form and an explicit array.
 - `ref`/`out` parameters map to Kern `*T` (argument must be `*variable`/`*field` and is written back).
 - Delegate parameters (`Action<T>`, `Func<T,R>`, `Predicate<T>`, `Comparison<T>`, `Converter<A,B>`) accept Kern functions; the reverse direction (a CLR delegate returned to Kern) and NativeAOT are not supported.

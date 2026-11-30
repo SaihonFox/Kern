@@ -2,6 +2,22 @@
 
 ## Now
 
+### Батч 2026-11-30 (owner request): generic-методы BCL в `use dotnet`
+
+Сделано и проверено (build 0 errors, suite **717/717**, style clean):
+- `DotnetCatalog` больше не пропускает `MethodInfo.IsGenericMethodDefinition`: generic-методы
+  импортируются, `T[]`/`Converter<T,TOutput>` и прочие generic-параметры маппятся в Kern.
+- `NativeResolver` закрывает такие методы реальными аргументами через `MakeGenericMethod`
+  (рефлексионный путь); у экземплярного члена generic-владельца явные `<…>` относятся только
+  к параметрам метода, параметры владельца берутся из получателя.
+- `NativeFunctionDescriptor.MethodGenericParameters` отделяет параметры метода от владельца;
+  `FunctionSymbol.MethodGenericParameters` + `GenericInference` учитывают это при выводе.
+- Нативные обёртки Kern с generic CLR-методом по-прежнему закрываются `object`-ом (скомпилированный
+  делегат или рефлексия), поэтому `lazy`, `seq.map`, `tasks.*`, `thread.spawn*` и т.п. не сломались.
+- Тесты `DotnetInteropAdvancedTests` (+4): дескриптор `ConvertAll`, вызов без явных аргументов,
+  `ConvertAll<str>`, `Activator.CreateInstance<i32>()`; spec §12.10, `docs/REMAINING.md`,
+  `docs/KNOWN_ISSUES.md`, `CHANGELOG_LANG.md` обновлены.
+
 ### Батч 2026-11-04 (owner request): отладчик, профайлер, рефлексия, протоколы
 
 Сделано и проверено (build 0 errors, suite **714/714**, style clean):

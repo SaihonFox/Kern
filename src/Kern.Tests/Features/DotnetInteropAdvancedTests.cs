@@ -23,6 +23,10 @@ public sealed class DotnetInteropAdvancedTests
 		Assert.Contains(catalog.Functions, function => function.Name == "Add" && function.SelfType == "List<T>");
 		Assert.Contains(catalog.Functions, function => function.Name == "Count" && function.Kind == NativeMemberKind.PropertyGet);
 		Assert.Contains(catalog.Functions, function => function.Name == "ForEach");
+		Assert.Contains(catalog.Functions, function =>
+			function.Name == "ConvertAll" &&
+			function.MethodGenericParameters.Count == 1 &&
+			function.GenericParameters.Count == 2);
 	}
 
 	[Fact]
@@ -59,6 +63,58 @@ public sealed class DotnetInteropAdvancedTests
 			""");
 
 		Assert.Equal("1\ntrue\nfalse\n", output);
+	}
+
+	[Fact]
+	public void Generic_instance_method_is_usable()
+	{
+		var output = Run("""
+			use dotnet.System.Collections.Generic[List]
+
+			fun main {
+				List<i32> xs = List<i32>()
+				xs.Add(1)
+				xs.Add(2)
+				List<str> ys = xs.ConvertAll(fun(i32 x) -> str if x == 2 "two" else "other")
+				println(ys.Count)
+				println(ys.Contains("two"))
+			}
+			""");
+
+		Assert.Equal("2\ntrue\n", output);
+	}
+
+	[Fact]
+	public void Generic_instance_method_takes_explicit_type_argument()
+	{
+		var output = Run("""
+			use dotnet.System.Collections.Generic[List]
+
+			fun main {
+				List<i32> xs = List<i32>()
+				xs.Add(1)
+				xs.Add(2)
+				List<str> ys = xs.ConvertAll<str>(fun(i32 x) -> str if x == 1 "one" else "two")
+				println(ys.Count)
+				println(ys.Contains("one"))
+			}
+			""");
+
+		Assert.Equal("2\ntrue\n", output);
+	}
+
+	[Fact]
+	public void Generic_static_method_takes_explicit_type_arguments()
+	{
+		var output = Run("""
+			use dotnet.System[Activator]
+
+			fun main {
+				println(Activator.CreateInstance<i32>())
+			}
+			""");
+
+		Assert.Equal("0\n", output);
 	}
 
 	[Fact]
