@@ -2,6 +2,11 @@
 
 ## Now
 
+### Decisions confirmed for stage 1 on 2026-12-01
+
+- Keep the current std scope, .NET wrappers and type erasure, and attribute validation. Keep dynamic types process-local and regex replacements string-based.
+- Filesystem capability scope and the start of WASM remain open.
+
 ### Batch 2026-12-01: getter context and inherited generic methods
 
 - Bind expression-bodied getters against the declared property type. Project inherited receivers onto the constructed generic base before overload resolution.
