@@ -41,7 +41,7 @@ Treat reference as a source of *ideas and structure*, not as truth. Below: every
 ## D. Things that were only designed (never run): treat with extra care
 Threads/`conc_*`/`parallel.*`, `.kbc` stubs+linker, macros, compile-time reflection, `define_type`, typed HTTP proxy, mocks, builder hash-skip, formatter token verification, `-O2`.
 
-## E. Current open gaps (updated 2026-11-04)
+## E. Current open gaps (updated 2026-12-01)
 
 This section lists only **current** gaps. Items that were fixed earlier are recorded in
 `CHANGELOG_LANG.md` / `STATUS.md` and are not repeated here.
@@ -54,6 +54,8 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - **`with`:** `unit!` is rejected by design; inside `[...]` a `:` starts a dictionary entry, so a with-expression as a list element needs a local variable first.
 - **Named tuple literals `(x = 1, y = 2)` do not exist** (DECISIONS_NEEDED Q27).
 - **`array<T>[...]` prefix syntax is intentionally not supported.** The approved form is `<T>[...]` with an expected `array<T>`.
+- **Methods of a generic `type`/`unit` cannot use the owner's type parameters in their bodies.** The binder builds the method type scope from the method's own parameters only, so `T x = value`, `list<T> xs = []`, `dict<T, i32> d = []` and `typeof<T>()` inside such a method report `KRN1001`. An unqualified call to a sibling method (`fun store -> T make()`) is `KRN1401`: the implicit `$` has a hollow instance type (`Box<>` instead of `Box<T>`), so the receiver does not match. Pre-existing (`5ca1c3c`), independent of the dictionary-key batch.
+- **A dictionary key in a method of a generic type is not reified in the VM.** `Call`/`CallVirtual` carry no type arguments and the body is emitted without owner type parameters, so a `dict<T, V>` literal there gets the erased `object` key signature. `unit box<T>(T value) { fun store -> i32 { var d = [value: 1]; d.len } }` accepts `box([1]).store()` and returns `1` instead of the spec §16 panic for an unhashable reified key; an `op hash` of the actual key type is bypassed too. Generic *functions* are covered by `CallGeneric` and the runtime check.
 
 ### `use dotnet.X[...]`
 - Open generic BCL types are imported (`List<T>`, `Dictionary<K,V>`, …); generic *methods* are imported too and closed at call time (`xs.ConvertAll(fun(i32 x) -> str …)`, `xs.ConvertAll<str>(…)`, `Activator.CreateInstance<i32>()`). Explicit `<…>` on an instance member names the method's own parameters; owner type arguments come from the receiver. NativeAOT has no `MakeGenericMethod`, so generic methods (like the rest of `use dotnet`) fall back to the non-AOT host.

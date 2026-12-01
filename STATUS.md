@@ -2,6 +2,12 @@
 
 ## Now
 
+### Review 2026-12-01: owner batch `7811f54..ed77918`
+
+- Reviewed the four owner commits and re-verified HEAD: build 0 errors, tests **751/751**, style clean.
+- Found two pre-existing gaps of generic `type`/`unit` methods: the owner's type parameters are unusable in a method body, and a `dict<T, V>` key inside such a method is emitted erased, so the VM accepts an unhashable reified key. Reproductions are in `docs/KNOWN_ISSUES.md` §E.
+- Expression-bodied property getters do not receive the expected type; options are in `DECISIONS_NEEDED.md`.
+
 ### Batch 2026-12-01: dictionary keys, contextual typing and async profiling
 
 - Check hashability in dictionary type declarations, literals and concrete call results. The VM checks reified keys in generic bodies. Async calls, generators and closures preserve type arguments for dictionary construction.
