@@ -137,11 +137,16 @@ public sealed partial class Interpreter
 		EnsureStaticInitialized();
 		if (callable.Ref is KClrDelegate clrDelegate)
 			return clrDelegate.Invoke(this, args);
+		if (callable.Ref is FunctionDef { IsNative: true } nativeTarget)
+		{
+			if (args.Length != nativeTarget.ParamCount)
+				throw new KernPanic(
+					$"функция '{nativeTarget.Name}' ожидает {nativeTarget.ParamCount} аргументов, передано {args.Length}");
+			return InvokeNative(nativeTarget, args);
+		}
 		ExecutionState state = callable.Ref switch
 		{
 			KClosure closure => CreateState(closure.Function, args, closure.Captures),
-			FunctionDef { IsNative: true } native => throw new KernPanic(
-				$"RunValue: нативную функцию '{native.Name}' нужно вызывать через нативную привязку"),
 			FunctionDef function => CreateState(function, args, null),
 			_ => throw new KernPanic($"RunValue: ожидалась функция, получено {callable.TypeName}"),
 		};

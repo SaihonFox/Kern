@@ -387,16 +387,20 @@ public static class ReflectApi
 		return KValue.Nil;
 	}
 
-	/// <summary><c>reflect.functions()</c>: функции уровня модуля.</summary>
+	/// <summary><c>reflect.functions()</c>: функции уровня модуля, затем нативные функции, использованные модулем.</summary>
 	[KernStatic]
 	[KernMember]
 	[KernReturn("list<method_info>")]
 	public static KValue Functions(Interpreter interpreter) =>
 		KValue.Obj(new KList(
 			interpreter.Types.Prim(PrimKind.Object),
-			[.. ModuleFunctions(interpreter).Select(method => KValue.Obj(new KNativeBox(new KernMethodInfo(null, method))))]));
+			[.. ModuleFunctions(interpreter).Concat(NativeFunctions(interpreter))
+				.Select(method => KValue.Obj(new KNativeBox(new KernMethodInfo(null, method))))]));
 
-	/// <summary><c>reflect.find_function(name)</c>: первая функция модуля с именем.</summary>
+	/// <summary>
+	/// <c>reflect.find_function(name)</c>: функция модуля с именем. Нативная функция
+	/// находится, только если её имя однозначно; перегрузки — через <c>functions()</c>.
+	/// </summary>
 	[KernStatic]
 	[KernMember]
 	[KernName("find_function")]
@@ -404,6 +408,12 @@ public static class ReflectApi
 	public static KValue FindFunction(Interpreter interpreter, string name)
 	{
 		FunctionDef? found = ModuleFunctions(interpreter).FirstOrDefault(function => function.Name == name);
+		if (found is null)
+		{
+			FunctionDef[] natives = [.. NativeFunctions(interpreter).Where(function => function.Name == name).Take(2)];
+			if (natives.Length == 1)
+				found = natives[0];
+		}
 		return found is null ? KValue.Nil : KValue.Obj(new KNativeBox(new KernMethodInfo(null, found)));
 	}
 
@@ -415,7 +425,7 @@ public static class ReflectApi
 	public static KValue FunctionsWithAttribute(Interpreter interpreter, string name) =>
 		KValue.Obj(new KList(
 			interpreter.Types.Prim(PrimKind.Object),
-			[.. ModuleFunctions(interpreter)
+			[.. ModuleFunctions(interpreter).Concat(NativeFunctions(interpreter))
 				.Where(function => function.Attributes.Any(attribute => attribute.Name == name))
 				.Select(function => KValue.Obj(new KNativeBox(new KernMethodInfo(null, function))))]));
 
@@ -434,4 +444,36 @@ public static class ReflectApi
 			(function.Flags & MemberFlags.Native) == 0 &&
 			function.OwnerType < 0 &&
 			!function.Name.StartsWith("<", StringComparison.Ordinal));
+
+	/// <summary>
+	/// Нативные функции, на которые ссылается байткод модуля. В пул попадает весь каталог
+	/// подключённых модулей, поэтому «использованные» определяются по операндам вызовов.
+	/// </summary>
+	private static IEnumerable<FunctionDef> NativeFunctions(Interpreter interpreter)
+	{
+		KbcModule module = interpreter.Module;
+		var used = new SortedSet<int>();
+		foreach (FunctionDef function in module.FunctionPool)
+		{
+			if (function.Code.Length == 0)
+				continue;
+			var offset = 0;
+			while (offset < function.Code.Length)
+			{
+				var op = (OpCode)function.Code[offset];
+				int count = OpCodeInfo.OperandCount(op);
+				if (count > 0 &&
+					op is OpCode.Call or OpCode.CallGeneric or OpCode.CallVirtual or
+						OpCode.CallVirtualGeneric or OpCode.CallBase or OpCode.TailCall)
+				{
+					int target = function.Code[offset + 1];
+					if ((uint)target < (uint)module.FunctionPool.Count &&
+						(module.FunctionPool[target].Flags & MemberFlags.Native) != 0)
+						used.Add(target);
+				}
+				offset += 1 + count;
+			}
+		}
+		return used.Select(index => module.FunctionPool[index]);
+	}
 }

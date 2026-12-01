@@ -140,6 +140,20 @@ public sealed class ReflectionModuleTests
 	}
 
 	[Fact]
+	public void Method_info_calls_native_functions_used_by_module()
+	{
+		const string source = """
+			fun run() -> str {
+				var shown = to_debug(41)
+				var info = reflect.find_function("to_debug")
+				f"${shown}/${info != nil}/${info!.call_static([42])}"
+			}
+			""";
+
+		Assert.Equal(KValue.Str("41/true/42"), StdPipeline.Run(source, "run"));
+	}
+
+	[Fact]
 	public void Type_fields_attributes_and_method_call()
 	{
 		const string source = """
