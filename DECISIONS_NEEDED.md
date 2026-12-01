@@ -377,6 +377,9 @@ Options:
 Recommendation: option 1.
 
 ### Q27: named tuple literal syntax
+
+**2026-12-02 update.** The current rule still applies. Named tuple literals are recorded as a [future proposal](docs/WISHLIST.md#named-tuple-literals), using a comma to distinguish a literal from an assignment. Single-member literals remain an open question.
+
 The spec defines named tuple **types** `(i32 x, i32 y)` and member access `tuple.x`, but no syntax for a named tuple **literal**. The implementation takes member names from the expected type (`(i32 x, i32 y) p = (1, 2)`), so `p.x` works; writing `(x = 1, y = 2)` is not valid.
 
 Options:
