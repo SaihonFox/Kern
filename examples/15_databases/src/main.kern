@@ -9,19 +9,20 @@ use kern.env[env]
 
 unit User(i64 id, str name, i32 age)
 
+fun require_db_success(result<i64, str> operation) {
+	if operation is Err(var error) { panic(error) }
+}
+
 fun demo_sqlite {
 	sqlite db(":memory:")
 	table<User> users = orm.table<User>(db)
-	users.create()
-	users.insert(User(0, "Аня", 25))
-	users.insert(User(0, "Борис", 31))
+	require_db_success(users.create())
+	require_db_success(users.insert(User(0, "Аня", 25)))
+	require_db_success(users.insert(User(0, "Борис", 31)))
 	match users.where("age > ?", [26]) {
 		Ok(rows) => println(f"sqlite: ${rows}")
 		Err(e) => println(f"sqlite: ошибка ${e}")
 	}
-
-	sqlite s
-
 }
 
 fun demo_postgres(str url) {
@@ -29,10 +30,13 @@ fun demo_postgres(str url) {
 		Err(e) => println(f"postgres недоступен: ${e}")
 		Ok(conn) => {
 			table<User> users = orm.table<User>(conn)
-			users.create()
-			users.insert(User(0, "Аня", 25))
+			require_db_success(users.create())
+			require_db_success(users.insert(User(0, "Аня", 25)))
 			conn.begin()
-			conn.exec("update users set age = age + ? where name = ?", <object>[1, "Аня"])
+			if conn.exec("update users set age = age + ? where name = ?", <object>[1, "Аня"]) is Err(var error) {
+				conn.rollback()
+				panic(error)
+			}
 			conn.commit()
 			match users.all() {
 				Ok(rows) => println(f"postgres: ${rows}")
@@ -47,8 +51,8 @@ async fun demo_mysql(str url) {
 		Err(e) => println(f"mysql недоступен: ${e}")
 		Ok(conn) => {
 			table<User> users = orm.table<User>(conn)
-			users.create()
-			users.insert(User(0, "Борис", 31))
+			require_db_success(users.create())
+			require_db_success(users.insert(User(0, "Борис", 31)))
 			match await conn.query_async("select name, age from users where age > ?", [20]) {
 				Ok(rows) => println(f"mysql: ${rows}")
 				Err(e) => println(f"mysql: ошибка ${e}")

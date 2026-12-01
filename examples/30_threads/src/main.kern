@@ -38,7 +38,9 @@ async fun main {
 			0
 		}))
 	}
-	loop var w in ws { w.join() }
+	loop var w in ws {
+		if w.join() is Err(var error) { panic(error) }
+	}
 	println(f"счётчик: ${counter.value}")                   // 4000
 
 	// 2. atomic и общая ячейка
@@ -49,7 +51,7 @@ async fun main {
 		status.set("done")
 		0
 	})
-	w2.join()
+	if w2.join() is Err(var error) { panic(error) }
 	println(f"atomic: ${hits.value}, статус: ${status.get()}")
 
 	// 3. потокобезопасные коллекции: частоты слов

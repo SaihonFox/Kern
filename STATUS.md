@@ -2,6 +2,13 @@
 
 ## Now
 
+### Batch 2026-12-01: audit the examples
+
+- `kernc check` passes for 40 of 41 example projects. `19_gui` requires the planned `kern.ui` library.
+- Corrected comments, checked database and worker results, and removed unreachable code in the async example.
+- Confirmed the missing return-type inference in §6 and eager `TODO()` in generated Kotlin from `25_transpile`. Reproductions are in `DECISIONS_NEEDED.md` and `docs/KNOWN_ISSUES.md`.
+- Local verification: build 0 errors, tests **726/726**, style clean. Both backend examples answered HTTP 200 on loopback.
+
 ### Batch 2026-12-01: .NET 11 migration and language audit
 
 - Projects and release tooling target `net11.0`. The SDK baseline is 11.0.100.

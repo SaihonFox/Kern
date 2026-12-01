@@ -10,20 +10,16 @@ async fun fetch(i32 id, i32 ms) -> i32 {
 async fun failing -> i32 {
 	await delay(5)
 	panic("не вышло")
-	0
 }
 
 // глобальная функция: её можно отправить в другой поток
 fun square(i32 x) -> i32 x * x
 
-async fun ticker(cancel_token tok) -> i32 {
-	i32 n = 0
+async fun ticker(cancel_token tok) {
 	loop {
 		tok.check()
 		await tok.delay(10)
-		n = n + 1
 	}
-	n
 }
 
 async fun main {

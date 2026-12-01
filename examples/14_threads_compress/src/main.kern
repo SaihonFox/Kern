@@ -33,7 +33,7 @@ fun main {
 		if v == nil { stop }
 		sum += v!
 	}
-	p.join()
+	if p.join() is Err(var error) { panic(error) }
 	println(f"сумма квадратов 1..5 = ${sum}, отправлено: ${sent.value}")
 
 	// 3. mutex и семафор
