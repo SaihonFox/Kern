@@ -335,7 +335,7 @@ public sealed partial class Binder
 
 		if (body is ExpressionNode expression)
 		{
-			var bound = BindExpression(expression);
+			var bound = BindExpression(expression, IsVoid(_returnType) ? null : _returnType);
 			if (IsVoid(_returnType) && !IsError(bound.Type))
 				Report("KRN2102", "Функция без возвращаемого типа не может возвращать выражение", expression.Span);
 			var value = Convert(bound, _returnType, expression.Span);

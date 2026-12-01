@@ -55,8 +55,6 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - **Named tuple literals `(x = 1, y = 2)` do not exist** (DECISIONS_NEEDED Q27).
 - **`array<T>[...]` prefix syntax is intentionally not supported.** The approved form is `<T>[...]` with an expected `array<T>`.
 
-- **Calls to inherited methods on a constructed generic base can still fail overload resolution.** For example, `type derived[base<i32>]` followed by `derived().read()` may report KRN1401. Calls on a receiver of the declaring generic type resolve its arguments.
-
 ### `use dotnet.X[...]`
 - Open generic BCL types are imported (`List<T>`, `Dictionary<K,V>`, …); generic *methods* are imported too and closed at call time (`xs.ConvertAll(fun(i32 x) -> str …)`, `xs.ConvertAll<str>(…)`, `Activator.CreateInstance<i32>()`). Explicit `<…>` on an instance member names the method's own parameters; owner type arguments come from the receiver. NativeAOT has no `MakeGenericMethod`, so generic methods (like the rest of `use dotnet`) fall back to the non-AOT host.
 - `params T[]` accepts both the expanded form and an explicit array.

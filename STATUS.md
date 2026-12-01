@@ -2,6 +2,11 @@
 
 ## Now
 
+### Batch 2026-12-01: getter context and inherited generic methods
+
+- Bind expression-bodied getters against the declared property type. Project inherited receivers onto the constructed generic base before overload resolution.
+- Verification: build 0 errors, tests **754/754**, style clean.
+
 ### Batch 2026-12-01: owner type arguments in instance methods
 
 - Instance methods use the owner type parameters in the binder and carry concrete arguments in the VM. Covered local annotations, sibling calls, `typeof<T>()`, and dictionary validation through an object-returning wrapper.

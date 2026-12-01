@@ -8,6 +8,20 @@ namespace Kern.Tests.Features;
 public sealed class DictionaryKeyTests
 {
 	[Fact]
+	public void Inherited_generic_method_uses_the_constructed_base_type()
+	{
+		const string source = """
+			type base<T> {
+				pub fun read -> str typeof<T>().name
+			}
+			type middle<U>[base<U>]
+			type derived[middle<i32>]
+			fun check -> str derived().read()
+			""";
+		Assert.Equal(KValue.Str("i32"), StdPipeline.Run(source, "check"));
+	}
+
+	[Fact]
 	public void Generic_methods_bind_owner_types_and_check_erased_dictionary_results()
 	{
 		const string source = """

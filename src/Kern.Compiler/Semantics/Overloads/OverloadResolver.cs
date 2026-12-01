@@ -131,9 +131,18 @@ public static class OverloadResolver
 			return false;
 
 		var receiverTarget = ReceiverTarget(function);
+		var inferenceReceiver = call.ReceiverType;
+		if (inferenceReceiver is ClassType instance && function.Owner is { } owner &&
+			!function.IsStatic && function.ReceiverType is null && instance.Symbol != owner)
+		{
+			var owners = Conversions.ConstructedBases(instance).Where(type => type.Symbol == owner).Take(2).ToArray();
+			if (owners.Length != 1)
+				return false;
+			inferenceReceiver = owners[0];
+		}
 		var pairs = new List<(KernType Parameter, KernType Argument)>(call.Arguments.Count + 1);
-		if (call.ReceiverType is not null && receiverTarget is not null)
-			pairs.Add((receiverTarget, call.ReceiverType));
+		if (inferenceReceiver is not null && receiverTarget is not null)
+			pairs.Add((receiverTarget, inferenceReceiver));
 
 		for (var index = 0; index < call.Arguments.Count; index++)
 		{
@@ -151,7 +160,7 @@ public static class OverloadResolver
 			function,
 			pairs,
 			call.ExplicitTypeArguments,
-			ClassSubstitution(function, call.ReceiverType),
+			ClassSubstitution(function, inferenceReceiver),
 			out var substitution,
 			out var typeArguments))
 			return false;

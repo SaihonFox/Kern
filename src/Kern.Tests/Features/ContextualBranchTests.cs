@@ -7,6 +7,23 @@ namespace Kern.Tests.Features;
 public sealed class ContextualBranchTests
 {
 	[Fact]
+	public void Expression_bodied_properties_use_the_declared_type()
+	{
+		const string source = """
+			type values {
+				pub dict<str, i64> items => ["a": 1]
+				pub array<i32> empty => []
+				pub u8 count => 7
+			}
+			fun check -> bool {
+				var item = values()
+				item.items["a"] == 1i64 && item.empty.len == 0 && item.count == 7b
+			}
+			""";
+		Assert.Equal(KValue.Bool(true), StdPipeline.Run(source, "check"));
+	}
+
+	[Fact]
 	public void Branches_and_blocks_bind_literals_in_the_expected_context()
 	{
 		const string source = """

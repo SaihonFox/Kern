@@ -228,47 +228,26 @@ public static class Conversions
 		return source.ReturnType.Equals(target.ReturnType);
 	}
 
-	private static bool IsClassUpcast(ClassType source, ClassType target)
+	private static bool IsClassUpcast(ClassType source, ClassType target) =>
+		ConstructedBases(source).Any(type => type.Symbol == target.Symbol &&
+			SameArguments(type.Arguments, target.Arguments));
+
+	internal static IEnumerable<ClassType> ConstructedBases(ClassType source)
 	{
-		if (source.Symbol == target.Symbol)
-			return SameArguments(source.Arguments, target.Arguments);
-
-		return ReachesBase(
-			source.Symbol,
-			source.Arguments,
-			target.Symbol,
-			target.Arguments,
-			[]);
-	}
-
-	/// <summary>
-	/// Посещённые узлы ключуются парой (символ, аргументы): при ромбе
-	/// <c>Two[Mid&lt;str&gt;, Mid&lt;i32&gt;]</c> это разные узлы, и <c>Base&lt;i32&gt;</c> находится.
-	/// </summary>
-	private static bool ReachesBase(
-		TypeSymbol symbol,
-		IReadOnlyList<KernType> arguments,
-		TypeSymbol targetSymbol,
-		IReadOnlyList<KernType> targetArguments,
-		HashSet<(TypeSymbol Symbol, string Arguments)> visited)
-	{
-		if (!visited.Add(VisitKey(symbol, arguments)))
-			return false;
-
-		var substitution = BuildSubstitution(symbol.GenericParameterNames, arguments);
-		foreach (var baseType in symbol.Bases)
+		HashSet<(TypeSymbol Symbol, string Arguments)> visited = [];
+		Stack<ClassType> pending = new();
+		pending.Push(source);
+		while (pending.TryPop(out var current))
 		{
-			if (Substitute(baseType, substitution) is not ClassType baseClass)
+			if (!visited.Add(VisitKey(current.Symbol, current.Arguments)))
 				continue;
 
-			if (baseClass.Symbol == targetSymbol && SameArguments(baseClass.Arguments, targetArguments))
-				return true;
-
-			if (ReachesBase(baseClass.Symbol, baseClass.Arguments, targetSymbol, targetArguments, visited))
-				return true;
+			yield return current;
+			var substitution = BuildSubstitution(current.Symbol.GenericParameterNames, current.Arguments);
+			foreach (var baseType in current.Symbol.Bases)
+				if (Substitute(baseType, substitution) is ClassType parent)
+					pending.Push(parent);
 		}
-
-		return false;
 	}
 
 	private static (TypeSymbol Symbol, string Arguments) VisitKey(
