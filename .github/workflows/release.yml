@@ -98,9 +98,11 @@ jobs:
             rid: win-x64
           - os: ubuntu-latest
             rid: linux-x64
-          - os: macos-14
+          # macos-14 больше не поддерживается GitHub (2026): x64 — macos-15-intel,
+          # arm64 — macos-15. Оба образа есть и для публичных, и для приватных репозиториев.
+          - os: macos-15-intel
             rid: osx-x64
-          - os: macos-14
+          - os: macos-15
             rid: osx-arm64
     runs-on: ${{ matrix.os }}
     steps:
