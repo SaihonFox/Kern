@@ -231,26 +231,8 @@ public sealed partial class Interpreter
 						or OpCode.ConvU8 or OpCode.ConvU16 or OpCode.ConvU32 or OpCode.ConvU64
 						or OpCode.ConvF16 or OpCode.ConvF32 or OpCode.ConvF64
 						or OpCode.ConvChar or OpCode.ConvBool:
-						{
-							ValueKind target = op switch
-							{
-								OpCode.ConvI8 => ValueKind.I8,
-								OpCode.ConvI16 => ValueKind.I16,
-								OpCode.ConvI32 => ValueKind.I32,
-								OpCode.ConvI64 => ValueKind.I64,
-								OpCode.ConvU8 => ValueKind.U8,
-								OpCode.ConvU16 => ValueKind.U16,
-								OpCode.ConvU32 => ValueKind.U32,
-								OpCode.ConvU64 => ValueKind.U64,
-								OpCode.ConvF16 => ValueKind.F16,
-								OpCode.ConvF32 => ValueKind.F32,
-								OpCode.ConvF64 => ValueKind.F64,
-								OpCode.ConvChar => ValueKind.Char,
-								_ => ValueKind.Bool,
-							};
-							stack.Push(KValueMath.Convert(stack.Pop(), target));
-							break;
-						}
+						stack.Push(ConvertValue(op, stack.Pop()));
+						break;
 
 					// ---------- переходы ----------
 					case OpCode.Jmp:
@@ -677,6 +659,11 @@ public sealed partial class Interpreter
 							for (int i = argc - 1; i >= 0; i--)
 								arguments[i] = stack.Pop();
 							KValue targetValue = stack.Pop();
+							if (targetValue.Ref is KClrDelegate clrDelegate)
+							{
+								stack.Push(clrDelegate.Invoke(this, arguments));
+								break;
+							}
 							(FunctionDef target, KValue[]? targetCaptures) = targetValue.Ref switch
 							{
 								KClosure closure => (closure.Function, closure.Captures),

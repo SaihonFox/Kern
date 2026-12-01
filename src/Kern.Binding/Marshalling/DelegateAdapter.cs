@@ -8,8 +8,8 @@ namespace Kern.Binding.Marshalling;
 
 /// <summary>
 /// Обёртка Kern-функции в делегат CLR (spec §12.10): <c>list.ForEach(fun(i32 x) ...)</c>.
-/// Поддержано направление Kern → CLR; делегат, возвращённый из BCL, остаётся нативным
-/// объектом и вызывается только через дополнительные обёртки библиотеки.
+/// Поддержаны оба направления: Kern → CLR здесь, CLR → Kern — через
+/// <see cref="Kern.Vm.Values.KClrDelegate"/> в <c>NativeResolver</c>.
 /// </summary>
 internal static class DelegateAdapter
 {

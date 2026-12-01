@@ -62,7 +62,11 @@ if (-not (Test-Path -LiteralPath $exe)) {
                 throw "kernw: SHA-256 не совпадает (ожидался $expected, получен $actual)"
             }
         }
-        Expand-Archive -LiteralPath $zip -DestinationPath $cache -Force
+        # Windows PowerShell 5.1: Expand-Archive -Force зовёт 3-аргументный
+        # ExtractToDirectory, которого нет в .NET Framework. Каталог уже пуст, поэтому
+        # распаковываем ZipFile напрямую — работает и в 5.1, и в PowerShell 7.
+        Add-Type -AssemblyName System.IO.Compression.FileSystem -ErrorAction SilentlyContinue
+        [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $cache)
     }
     finally {
         Remove-Item -LiteralPath $zip -Force -ErrorAction SilentlyContinue

@@ -46,6 +46,9 @@ public sealed class NativeResolver : INativeResolver
 		.GetMethods(BindingFlags.Public | BindingFlags.Static)
 		.Single(method => method.Name == nameof(KMarshal.FromKResult));
 
+	private static readonly MethodInfo WrapDelegateMethod = typeof(NativeResolver)
+		.GetMethod(nameof(WrapDelegate), BindingFlags.NonPublic | BindingFlags.Static)!;
+
 	private readonly Dictionary<string, NativeFunctionDescriptor> _descriptors = new(StringComparer.Ordinal);
 	private readonly Dictionary<string, NativeBinding> _cache = new(StringComparer.Ordinal);
 	private readonly Lock _gate = new();
@@ -296,6 +299,7 @@ public sealed class NativeResolver : INativeResolver
 
 	/// <summary>Результат — объект импортированного <c>use dotnet</c>-типа (нативный handle).</summary>
 	private static bool IsDotnetHandle(NativeFunctionDescriptor descriptor, Type returnType) =>
+		!typeof(Delegate).IsAssignableFrom(returnType) &&
 		descriptor.NativeKey.StartsWith("dotnet:", StringComparison.Ordinal) &&
 		DotnetCatalog.IsImportedClr(returnType);
 
@@ -420,6 +424,8 @@ public sealed class NativeResolver : INativeResolver
 					Type returnType = callConstructor?.DeclaringType ?? callMethod!.ReturnType;
 					if (returnType == typeof(void))
 						return KValue.Void;
+					if (result is Delegate resultDelegate)
+						return WrapDelegate(interpreter, resultDelegate);
 					if (result is KTask task)
 						return KMarshal.FromKTask(task);
 					if (IsDotnetHandle(descriptor, returnType) ||
@@ -469,6 +475,10 @@ public sealed class NativeResolver : INativeResolver
 		if (!typeof(Delegate).IsAssignableFrom(target))
 			return KMarshal.To(value, target);
 
+		// Делегат, пришедший из CLR, передаём дальше как есть (spec §12.10).
+		if (value.Ref is KClrDelegate clrDelegate)
+			return clrDelegate.Value;
+
 		if (value.Ref is not (KClosure or Kern.Bytecode.FunctionDef))
 		{
 			throw new KernPanic(
@@ -478,6 +488,48 @@ public sealed class NativeResolver : INativeResolver
 		if (!RuntimeFeature.IsDynamicCodeSupported)
 			throw new KernPanic($"нативный вызов '{description}': делегаты CLR не поддержаны в NativeAOT");
 		return DelegateAdapter.Create(value, target, interpreter);
+	}
+
+	/// <summary>
+	/// Делегат CLR → вызываемое значение Kern (spec §12.10): BCL вернул
+	/// <c>Func&lt;…&gt;</c>/<c>Action&lt;…&gt;</c>, и его можно звать как функцию.
+	/// </summary>
+	private static KValue WrapDelegate(Interpreter interpreter, Delegate value) =>
+		KValue.Obj(new KClrDelegate(value, (current, arguments) => InvokeDelegate(current, value, arguments)));
+
+	private static KValue InvokeDelegate(Interpreter interpreter, Delegate value, KValue[] arguments)
+	{
+		MethodInfo invoke = value.GetType().GetMethod("Invoke")
+			?? throw new KernPanic($"делегат '{value.GetType().Name}' не имеет метода Invoke");
+		ParameterInfo[] parameters = invoke.GetParameters();
+		if (parameters.Length != arguments.Length)
+		{
+			throw new KernPanic(
+				$"делегат '{value.GetType().Name}' ожидает {parameters.Length} аргументов, передано {arguments.Length}");
+		}
+
+		string description = $"делегат '{value.GetType().Name}'";
+		var callArguments = new object?[parameters.Length];
+		for (var index = 0; index < parameters.Length; index++)
+			callArguments[index] = ConvertArgument(arguments[index], parameters[index].ParameterType, interpreter, description);
+
+		object? result;
+		try
+		{
+			result = invoke.Invoke(value, callArguments);
+		}
+		catch (TargetInvocationException exception) when (exception.InnerException is not null)
+		{
+			throw new KernPanic(
+				$"нативный вызов '{description}' завершился ошибкой: {exception.InnerException.Message}",
+				exception.InnerException);
+		}
+
+		if (invoke.ReturnType == typeof(void))
+			return KValue.Void;
+		if (result is Delegate nested)
+			return WrapDelegate(interpreter, nested);
+		return KMarshal.FromReturn(result);
 	}
 
 	/// <summary>
@@ -665,6 +717,15 @@ public sealed class NativeResolver : INativeResolver
 			return Expression.Call(
 				FromTaskMethod.MakeGenericMethod(resultType),
 				Expression.Convert(call, typeof(Task<>).MakeGenericType(resultType)));
+		}
+
+		if (typeof(Delegate).IsAssignableFrom(returnType))
+		{
+			// Делегат CLR → вызываемое значение Kern (spec §12.10).
+			return Expression.Call(
+				WrapDelegateMethod,
+				interpreter,
+				Expression.Convert(call, typeof(Delegate)));
 		}
 
 		return Expression.Call(FromMethod.MakeGenericMethod(returnType), call);

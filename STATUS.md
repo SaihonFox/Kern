@@ -2,6 +2,24 @@
 
 ## Now
 
+### Батч 2026-12-01 (owner request): делегаты CLR → Kern в `use dotnet`
+
+Сделано и проверено (build 0 errors, suite **721/721**, style clean):
+- `KClrDelegate` (`Kern.Vm.Values`) хранит `System.Delegate` и вызывает его через
+  рефлексию `Invoke`; `NativeResolver` оборачивает возвращённые делегаты и в
+  скомпилированном, и в рефлексионном пути.
+- Делегат из BCL — обычное вызываемое значение Kern: `var twice = helper.Twice(); twice(21)`,
+  работает через `CallValue`, `RunValue` и `StartAsync` (как завершённая задача).
+- Такой делегат можно передать обратно в CLR-параметр-делегат и в нативную обёртку,
+  ожидающую функцию (`xs.map(twice)`); `ConvertArgument` пропускает его как есть.
+- Тесты `DotnetInteropAdvancedTests` (+4: `Func`/`Action`, round-trip через Kern-лямбду,
+  колбэк `map`); spec §12.10, `docs/LIBRARIES.md`, `docs/REMAINING.md`,
+  `docs/KNOWN_ISSUES.md`, `CHANGELOG_LANG.md` обновлены.
+- Попутно: `tools/kernw.ps1` распаковывает архив через `ZipFile.ExtractToDirectory` —
+  `Expand-Archive -Force` в Windows PowerShell 5.1 зовёт отсутствующий 3-аргументный
+  overload; `KernwTests` снова зелёные. `Interpreter` conversions вынесены в
+  `Interpreter.Conversions.cs` (лимит 800 строк на файл).
+
 ### Батч 2026-11-30 (owner request): generic-методы BCL в `use dotnet`
 
 Сделано и проверено (build 0 errors, suite **717/717**, style clean):

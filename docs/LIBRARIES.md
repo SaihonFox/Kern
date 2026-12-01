@@ -93,11 +93,12 @@ println(b.Length)
 даёт `List<i32>`, `Dictionary<str, i32>`; `params T[]` принимает и развёрнутый список, и
 массив; `ref`/`out` отображаются на `*T` (`Int32.TryParse("42", *value)`); делегаты
 `Action`/`Func`/`Predicate`/`Comparison`/`Converter` принимают Kern-функции
-(`xs.ForEach(fun(i32 x) ...)`). *Ограничения:* generic-методы BCL и члены с не
-импортированными типами пропускаются; делегаты работают только Kern → CLR и не в
-NativeAOT; открытый generic-тип закрывается примитивами, Kern-коллекциями или типами из
-того же `use dotnet`. Тип должен быть в загруженной сборке (явно пробуются
-`System.Runtime`, `System.Console`, `System.IO.FileSystem`).
+(`xs.ForEach(fun(i32 x) ...)`), а делегат, возвращённый BCL-методом, становится
+вызываемым значением Kern (`var f = helper.Twice(); f(21)`). *Ограничения:*
+generic-методы BCL и члены с не импортированными типами пропускаются; в NativeAOT
+направление Kern → CLR не поддержано; открытый generic-тип закрывается примитивами,
+Kern-коллекциями или типами из того же `use dotnet`. Тип должен быть в загруженной
+сборке (явно пробуются `System.Runtime`, `System.Console`, `System.IO.FileSystem`).
 
 
 

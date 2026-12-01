@@ -198,6 +198,72 @@ public sealed class DotnetInteropAdvancedTests
 		Assert.Equal("2\ntrue\n", output);
 	}
 
+	[Fact]
+	public void Clr_delegate_becomes_callable_kern_function()
+	{
+		var output = Run("""
+			use dotnet.Kern.Tests.Features.Support[ClrDelegateHelper]
+
+			fun main {
+				var twice = ClrDelegateHelper.Twice()
+				println(twice(21))
+				var constant = ClrDelegateHelper.Constant(7)
+				println(constant())
+			}
+			""");
+
+		Assert.Equal("42\n7\n", output);
+	}
+
+	[Fact]
+	public void Clr_delegate_round_trips_through_kern_lambda()
+	{
+		var output = Run("""
+			use dotnet.Kern.Tests.Features.Support[ClrDelegateHelper]
+
+			fun main {
+				var twice = ClrDelegateHelper.Twice()
+				var plus_one = ClrDelegateHelper.Compose(fun(i32 x) -> i32 x + 1, twice)
+				println(plus_one(10))
+				println(ClrDelegateHelper.Apply(twice, 5))
+			}
+			""");
+
+		Assert.Equal("22\n10\n", output);
+	}
+
+	[Fact]
+	public void Clr_action_delegate_runs_from_kern()
+	{
+		var output = Run("""
+			use dotnet.Kern.Tests.Features.Support[ClrDelegateHelper]
+
+			fun main {
+				var echo = ClrDelegateHelper.Echo()
+				echo("hi")
+			}
+			""");
+
+		Assert.Equal("hi\n", output);
+	}
+
+	[Fact]
+	public void Clr_delegate_works_as_native_callback()
+	{
+		var output = Run("""
+			use dotnet.Kern.Tests.Features.Support[ClrDelegateHelper]
+
+			fun main {
+				var twice = ClrDelegateHelper.Twice()
+				var xs = [1, 2, 3]
+				list<i32> mapped = xs.map(twice)
+				loop x in mapped { println(x) }
+			}
+			""");
+
+		Assert.Equal("2\n4\n6\n", output);
+	}
+
 	private static string Run(string source)
 	{
 		string directory = Path.Combine(Path.GetTempPath(), $"kern-dotnet-{Guid.NewGuid():N}");

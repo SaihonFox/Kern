@@ -135,6 +135,8 @@ public sealed partial class Interpreter
 	{
 		args ??= [];
 		EnsureStaticInitialized();
+		if (callable.Ref is KClrDelegate clrDelegate)
+			return clrDelegate.Invoke(this, args);
 		ExecutionState state = callable.Ref switch
 		{
 			KClosure closure => CreateState(closure.Function, args, closure.Captures),
@@ -161,6 +163,8 @@ public sealed partial class Interpreter
 	{
 		args ??= [];
 		EnsureStaticInitialized();
+		if (callable.Ref is KClrDelegate clrDelegate)
+			return KTask.FromResult(clrDelegate.Invoke(this, args));
 		ExecutionState state = callable.Ref switch
 		{
 			KClosure closure => CreateState(closure.Function, args, closure.Captures),
