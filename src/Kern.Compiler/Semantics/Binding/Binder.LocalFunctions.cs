@@ -158,8 +158,7 @@ public sealed partial class Binder
 
 	/// <summary>
 	/// Тело локальной функции связывается в точке объявления (после ранее объявленных
-	/// переменных блока). Предобъявленная сигнатура переиспользуется; без неё тип
-	/// выводится из тела-лямбды.
+	/// переменных блока). Предобъявленная сигнатура переиспользуется.
 	/// </summary>
 	private void BindLocalFunctionAt(LocalFunctionStatement local, List<BoundStatement> statements)
 	{

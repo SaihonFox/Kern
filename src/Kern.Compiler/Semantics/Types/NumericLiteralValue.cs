@@ -69,7 +69,8 @@ public sealed record NumericLiteralValue
 	}
 
 	private static bool IsRadixLiteral(ReadOnlySpan<char> span) =>
-		span.Length >= 2 && span[0] == '0' && span[1] is 'x' or 'X' or 'b' or 'B' or 'h' or 'H';
+		span.Length >= 2 && span[0] == '0' && span[1] is 'x' or 'X' or 'b' or 'B' or 'h' or 'H' &&
+		!span.SequenceEqual("0b");
 
 	private static bool TryParseRadix(ReadOnlySpan<char> span, bool negative, out NumericLiteralValue value)
 	{

@@ -159,16 +159,13 @@ public sealed partial class Parser
 			Advance();
 			returnType = ParseTypeSyntax();
 		}
-		SyntaxNode body;
+		BlockStatement body;
 		// yield внутри лямбды не делает генератором объемлющую функцию: у лямбды
 		// собственный счётчик, а binder сообщит, что yield вне генератора запрещён.
 		_yieldScopes.Push(0);
 		try
 		{
-			if (Current.Kind == TokenKind.LeftBrace)
-				body = ParseBlock();
-			else
-				body = ParseExpression();
+			body = ParseFunctionBody();
 		}
 		finally
 		{

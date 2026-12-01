@@ -16,6 +16,9 @@ public sealed class TranspileTests
 		fun divide(i32 a, i32 b) -> result<i32, str> {
 			if b == 0 { Err("деление на ноль") } else { Ok(a / b) }
 		}
+		fun first_or<T>(list<T> items, T fallback) -> T {
+			if items.len == 0 { fallback } else { items[0] }
+		}
 		fun main {
 			println(area(Point(1.0, 2.0), Point(4.0, 6.0)))
 		}
@@ -43,6 +46,9 @@ public sealed class TranspileTests
 		Assert.Contains("data class Point(var x: Double, var y: Double)", text);
 		Assert.Contains("fun area(", text);
 		Assert.Contains("KResult<Int, String>", text);
+		Assert.Contains("by kern.runtime.KernSlot<KResult<Int, String>>()", text);
+		Assert.Contains("by kern.runtime.KernSlot<T>()", text);
+		Assert.DoesNotContain("TODO()", text);
 		Assert.Contains("println(area(", text);
 		Assert.Contains("class KResult", result.Files["KernRuntime.kt"]);
 	}

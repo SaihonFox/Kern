@@ -141,8 +141,7 @@ public sealed partial class Binder
 
 	/// <summary>
 	/// Лямбда: свежий кадр, параметры в новой области видимости, тело с ожидаемым типом
-	/// результата. Тип результата берётся из <c>-&gt; R</c>, иначе выводится из тела-выражения;
-	/// тело-блок без <c>-&gt; R</c> — <c>void</c> (spec §6).
+	/// результата. Тип результата берётся из <c>-&gt; R</c>; без аннотации это <c>void</c> (spec §6).
 	/// </summary>
 	private BoundExpression BindLambda(LambdaExpression lambda, KernType? hint)
 	{
@@ -251,17 +250,9 @@ public sealed partial class Binder
 				_returnType = _isGeneratorFunction ? PrimitiveType.Void : returnType;
 				body = BindBody(lambda.Body, lambdaSymbol);
 			}
-			else if (lambda.Body is ExpressionNode expression)
-			{
-				// Вывод типа результата из тела-выражения (у лямбд — разрешён, spec §6/§16).
-				var value = BindExpression(expression);
-				returnType = value.Type;
-				lambdaSymbol = NewLambdaSymbol(name, symbols, returnType, lambda);
-				body = new BoundBlock([], value, FallsThrough: false, expression.Span);
-			}
 			else
 			{
-				// Тело-блок без `-> R` — void (spec §6).
+				// Без `-> R` лямбда возвращает void (spec §6).
 				returnType = PrimitiveType.Void;
 				lambdaSymbol = NewLambdaSymbol(name, symbols, returnType, lambda);
 				_returnType = returnType;

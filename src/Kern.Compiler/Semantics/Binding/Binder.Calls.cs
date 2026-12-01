@@ -21,7 +21,8 @@ public sealed partial class Binder
 		string name,
 		IReadOnlyList<CallArgumentNode> arguments,
 		IReadOnlyList<TypeSyntax> typeArguments,
-		TextSpan span)
+		TextSpan span,
+		IReadOnlySet<FunctionSymbol>? preferred = null)
 	{
 		// Аргументы связываются до проверки кандидатов: иначе ошибки внутри аргументов
 		// терялись бы при неизвестном имени функции.
@@ -37,7 +38,7 @@ public sealed partial class Binder
 		}
 
 		var call = new CallArguments(callArguments, receiverType: null, explicitTypes, span, name);
-		var resolution = OverloadResolver.Resolve(candidates, call);
+		var resolution = OverloadResolver.Resolve(candidates, call, preferred);
 		if (!resolution.Success)
 		{
 			_diagnostics.AddRange(resolution.Diagnostics);

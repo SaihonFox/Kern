@@ -2,6 +2,14 @@
 
 ## Now
 
+### Batch 2026-12-01: call resolution, syntax and Kotlin output
+
+- Applicable module overloads take priority over imported and globally available native functions in unqualified calls.
+- A function or lambda without a return annotation discards the expression value and returns `void`. The spec records the rules for `0b`, `?:`, and `with` inside interpolation.
+- Kotlin emits a writable slot initialized by the executed branch for generic and result-valued temporaries.
+- Local verification: build 0 errors, tests **735/735**, style clean. `kernc check` passes for 40 of 41 example projects (the remaining example needs `kern.ui`).
+- Kotlin/JVM 2.2.21 compiled and ran the generated `25_transpile` project. The probe covered both result branches, both list branches and a nullable generic value.
+
 ### Batch 2026-12-01: audit the examples
 
 - `kernc check` passes for 40 of 41 example projects. `19_gui` requires the planned `kern.ui` library.

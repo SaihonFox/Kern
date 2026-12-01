@@ -48,12 +48,9 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 
 ### Compiler / language
 
-- **Expression-bodied top-level functions without a return annotation discard the value.**
-  Spec §6 gives `fun get_five 5` as an example of inference, but `println(get_five())` prints
-  `void`. Use `fun get_five -> i32 5` for now. See `DECISIONS_NEEDED.md` for the scope of inference.
 - **Dict key hashability is checked only at literal binding.** `dict<K, V>` declarations, native constructors and non-literal paths do not re-check `K`.
 - **Derived `hash`/`compare`/`clone` are materialized as methods.** They appear in `MemberTable`, `.kbc` (`TypeDef.Methods`) and reflection (`type.get_method`), and still use the intrinsic VM opcodes.
-- **Recursive local functions require an explicit signature.** A local function with inferred return type cannot call itself while its body is bound.
+- **Recursive local functions require an explicit signature.** Local declarations without a return annotation are not predeclared for recursive calls.
 - **Expected-type-driven literal kinds reach only some positions.** Local initializers, assignments and the final expression forward the hint; `if`/`match` branches and block expressions do not.
 - **`is` constructor/structural patterns require `unit` types** (same restriction as `match`); bindings under `!is`/left of `||` are rejected.
 - **`with`:** `unit!` is rejected by design; inside `[...]` a `:` starts a dictionary entry, so a with-expression as a list element needs a local variable first.
@@ -71,9 +68,6 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 
 ### Std / libraries
 
-- **Kotlin transpiler:** `kernc run examples/25_transpile` succeeds, but the generated Kotlin for
-  `sample/shapes.kern` initializes the temporary return values in `divide` and `firstOr` with
-  eager `TODO()` calls. They throw before the code reaches either branch of the expression.
 - **`kern.text` / `kern.num` stay in C#.** The owner allowed a C# fallback; a full Kern port needs BCL primitives that Kern does not expose (`StringInfo` grapheme segmentation, Unicode normalization, UTF-8 codec, complex/linear-algebra kernels). The public Kern API is unchanged (`use kern.text[...]`/`use kern.num[...]`), so a later port is source-compatible.
 - **`kern.security`:** no BLAKE3, Ed25519 or argon2/bcrypt (not in BCL; own implementation is XL and needs crypto review).
 - **`kern.num`:** `eigen_symmetric` handles real symmetric matrices only (Jacobi), `qr` requires rows >= columns; no sparse matrices or dedicated rational/vector types.

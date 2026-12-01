@@ -11,7 +11,13 @@ namespace Kern.Compiler.Semantics.Overloads;
 /// </summary>
 public static class OverloadResolver
 {
-	public static OverloadResolution Resolve(IReadOnlyList<FunctionSymbol> candidates, CallArguments call)
+	public static OverloadResolution Resolve(IReadOnlyList<FunctionSymbol> candidates, CallArguments call) =>
+		Resolve(candidates, call, preferred: null);
+
+	internal static OverloadResolution Resolve(
+		IReadOnlyList<FunctionSymbol> candidates,
+		CallArguments call,
+		IReadOnlySet<FunctionSymbol>? preferred)
 	{
 		ArgumentNullException.ThrowIfNull(candidates);
 		ArgumentNullException.ThrowIfNull(call);
@@ -37,6 +43,9 @@ public static class OverloadResolver
 
 		if (applicable.Count == 0)
 			return Failure("KRN1401", call, $"Нет подходящей перегрузки '{call.Name ?? "?"}': кандидаты — {Describe(candidates)}");
+
+		if (preferred is not null && applicable.Any(candidate => preferred.Contains(candidate.Function)))
+			applicable.RemoveAll(candidate => !preferred.Contains(candidate.Function));
 
 		var best = applicable[0];
 		var tied = new List<Candidate> { best };

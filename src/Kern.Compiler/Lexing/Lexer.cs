@@ -191,9 +191,13 @@ public sealed class Lexer
 		var malformed = false;
 		var hasExponent = false;
 		var bodyStart = start;
-		if (source.AsSpan(position).StartsWith("0x", StringComparison.OrdinalIgnoreCase) ||
-			source.AsSpan(position).StartsWith("0b", StringComparison.OrdinalIgnoreCase) ||
-			source.AsSpan(position).StartsWith("0h", StringComparison.OrdinalIgnoreCase))
+		var remaining = source.AsSpan(position);
+		var isZeroByte = remaining.StartsWith("0b", StringComparison.Ordinal) &&
+			(remaining.Length == 2 || !char.IsLetterOrDigit(remaining[2]) && remaining[2] != '_');
+		if (!isZeroByte &&
+			(remaining.StartsWith("0x", StringComparison.OrdinalIgnoreCase) ||
+			remaining.StartsWith("0b", StringComparison.OrdinalIgnoreCase) ||
+			remaining.StartsWith("0h", StringComparison.OrdinalIgnoreCase)))
 		{
 			isRadix = true;
 			radix = char.ToLowerInvariant(source[position + 1]) switch { 'x' => 16, 'b' => 2, _ => 8 };

@@ -7,6 +7,24 @@ internal static class KotlinRuntime
 // Сгенерировано транспилятором Kern → Kotlin. Не редактируйте вручную.
 package kern.runtime
 
+import kotlin.reflect.KProperty
+
+class KernSlot<T> {
+	private var assigned = false
+	private var value: T? = null
+
+	@Suppress("UNCHECKED_CAST")
+	operator fun getValue(receiver: Any?, property: KProperty<*>): T {
+		check(assigned) { "Переменная '${property.name}' ещё не инициализирована" }
+		return value as T
+	}
+
+	operator fun setValue(receiver: Any?, property: KProperty<*>, value: T) {
+		this.value = value
+		assigned = true
+	}
+}
+
 class KResult<T, E> private constructor(
 	val isOk: Boolean,
 	val value: T?,

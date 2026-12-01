@@ -131,73 +131,26 @@ public sealed partial class Parser
 
 	/// <summary>
 	/// Первое двоеточие верхнего уровня (вне скобок, строк и комментариев) отделяет текст
-	/// выражения от спецификации формата; <c>?:</c> (Elvis) двоеточием не считается.
+	/// выражения от спецификации формата. Операторы <c>?:</c> и <c>:{</c> остаются в выражении.
 	/// </summary>
 	private static int FindSpecColon(string text)
 	{
-		var parens = 0;
-		var brackets = 0;
-		var braces = 0;
-		var index = 0;
-		while (index < text.Length)
+		var (tokens, _) = Lexer.Lex(text);
+		var depth = 0;
+		for (var index = 0; index < tokens.Count; index++)
 		{
-			var character = text[index];
-			if (character == '/' && index + 1 < text.Length && text[index + 1] == '/')
+			var token = tokens[index];
+			switch (token.Kind)
 			{
-				index += 2;
-				while (index < text.Length && text[index] is not '\r' and not '\n')
-					index++;
-				continue;
-			}
-
-			if (character == '/' && index + 1 < text.Length && text[index + 1] == '*')
-			{
-				index += 2;
-				var depth = 1;
-				while (index + 1 < text.Length && depth > 0)
-				{
-					if (text[index] == '/' && text[index + 1] == '*')
-					{
-						depth++;
-						index += 2;
-					}
-					else if (text[index] == '*' && text[index + 1] == '/')
-					{
-						depth--;
-						index += 2;
-					}
-					else
-						index++;
-				}
-				continue;
-			}
-
-			if (character == '"' || char.IsLetter(character))
-			{
-				var position = index;
-				if (Lexer.TrySkipString(text, ref position))
-				{
-					index = position;
-					continue;
-				}
-			}
-
-			switch (character)
-			{
-				case '(': parens++; break;
-				case ')': parens--; break;
-				case '[': brackets++; break;
-				case ']': brackets--; break;
-				case '{': braces++; break;
-				case '}': braces--; break;
-				case ':':
-					if (parens == 0 && brackets == 0 && braces == 0 &&
-						(index == 0 || text[index - 1] != '?'))
-						return index;
+				case TokenKind.LeftParen or TokenKind.LeftBracket or TokenKind.LeftBrace:
+					depth++;
 					break;
+				case TokenKind.RightParen or TokenKind.RightBracket or TokenKind.RightBrace:
+					depth--;
+					break;
+				case TokenKind.Colon when depth == 0 && tokens[index + 1].Kind != TokenKind.LeftBrace:
+					return token.Span.Start;
 			}
-
-			index++;
 		}
 
 		return -1;

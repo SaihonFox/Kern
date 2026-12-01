@@ -221,17 +221,18 @@ public sealed partial class Binder
 		}
 
 		var candidates = new List<FunctionSymbol>(VisibleFunctions(name));
-		// Без квалификации внутри любого члена своего типа видны и статические методы
-		// этого типа (spec §8: `#fun` — это `static`; M3-D3b). Остальные кандидаты не
-		// выбрасываем: порядок в списке не задаёт приоритет, его решает обычный выбор
-		// перегрузки (OverloadResolver). Поэтому более точная сигнатура побеждает, а
-		// совпадающие сигнатуры дают KRN1402, а не «тихую» подмену модульной функции.
+		var preferred = _module.GetFunctions(name).Where(function => !function.IsNative).ToHashSet();
+		// Статические методы своего типа участвуют в том же выборе, что и функции модуля.
 		if (_current?.Owner is { } owner)
-			candidates.AddRange(owner.Members.GetFunctions(name).Where(function => function.IsStatic));
+		{
+			var staticMethods = owner.Members.GetFunctions(name).Where(function => function.IsStatic).ToArray();
+			candidates.AddRange(staticMethods);
+			preferred.UnionWith(staticMethods);
+		}
 		if (!_module.NativeFunctions.Any(function => function.NativeSelfType is null && function.Name == name))
 			candidates.AddRange(BuiltinCatalog.Where(function => function.Name == name));
 
-		return BindTargetlessCall(candidates, name, arguments, typeArguments, span);
+		return BindTargetlessCall(candidates, name, arguments, typeArguments, span, preferred);
 	}
 
 	private BoundExpression BindMemberCall(

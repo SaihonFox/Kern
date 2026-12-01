@@ -26,7 +26,7 @@ public sealed class FunctionSymbol(string name, FunctionKind kind)
 
 	public IReadOnlyList<ParameterSymbol> Parameters { get; init; } = [];
 
-	/// <summary>null — тип не указан; для функции это void либо вывод из тела binder'ом.</summary>
+	/// <summary>null — возвращаемый тип не указан; у функции результат void.</summary>
 	public KernType? ReturnType { get; init; }
 
 	/// <summary>Тип-владелец; null для top-level функции или расширения.</summary>

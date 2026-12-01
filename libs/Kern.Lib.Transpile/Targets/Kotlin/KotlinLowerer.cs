@@ -133,13 +133,15 @@ public sealed partial class KotlinLowerer(IMappings maps) : Lowerer(maps)
 			return;
 		}
 
-		string keyword = single && init is not null ? "val" : "var";
-		string value = init ?? (type is NullableType
-			? "null"
-			: type is PrimitiveType { Primitive: not PrimitiveKind.Object and not PrimitiveKind.Void }
-				? ZeroOrNull(type)
-				: "TODO()");
-		W.Line($"{keyword} {name}: {TypeName(type)} = {value}");
+		string typeName = TypeName(type);
+		if (init is not null)
+			W.Line($"{(single ? "val" : "var")} {name}: {typeName} = {init}");
+		else if (type is NullableType)
+			W.Line($"var {name}: {typeName} = null");
+		else if (type is PrimitiveType { Primitive: not PrimitiveKind.Object and not PrimitiveKind.Void })
+			W.Line($"var {name}: {typeName} = {ZeroOrNull(type)}");
+		else
+			W.Line($"var {name}: {typeName} by kern.runtime.KernSlot<{typeName}>()");
 	}
 
 	protected override string ThrowText(string message) =>
