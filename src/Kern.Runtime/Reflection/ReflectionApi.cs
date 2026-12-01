@@ -80,7 +80,7 @@ public static class FieldInfoApi
 		KernFieldInfo info = Require(self);
 		try
 		{
-			return KValue.Obj(interpreter.Types.FromSig(info.Field.Type));
+			return KValue.Obj(interpreter.Types.FromSig(info.Field.Type, info.Owner));
 		}
 		catch (InvalidOperationException)
 		{

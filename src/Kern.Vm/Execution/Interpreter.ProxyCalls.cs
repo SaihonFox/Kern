@@ -30,13 +30,13 @@ public sealed partial class Interpreter
 	/// Async-функция возвращает задачу сразу: тело выполняется отдельным состоянием до
 	/// первого <c>await</c> (spec round 23), вызывающий продолжает работу.
 	/// </summary>
-	private bool TryStartAsyncCall(FunctionDef callee, int argc, ref OperandStack stack)
+	private bool TryStartAsyncCall(FunctionDef callee, int argc, KType[]? typeArgs, ref OperandStack stack)
 	{
 		if ((callee.Flags & MemberFlags.Async) == 0)
 			return false;
 
 		KValue[] arguments = PopItems(ref stack, argc);
-		stack.Push(KValue.Obj(StartAsync(KValue.Obj(callee), arguments)));
+		stack.Push(KValue.Obj(StartAsync(KValue.Obj(callee), arguments, typeArgs)));
 		return true;
 	}
 

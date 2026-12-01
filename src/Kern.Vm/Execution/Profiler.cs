@@ -89,12 +89,11 @@ public sealed class Profiler
 			return;
 
 		double milliseconds = Stopwatch.GetElapsedTime(frame.Started).TotalMilliseconds;
-		double self = Math.Max(0, milliseconds - frame.ChildMilliseconds);
-		if (frame.Caller is not null)
-			frame.Caller.ChildMilliseconds += milliseconds;
-
 		lock (_lock)
 		{
+			double self = Math.Max(0, milliseconds - frame.ChildMilliseconds);
+			if (frame.Caller is not null)
+				frame.Caller.ChildMilliseconds += milliseconds;
 			frame.Node.Milliseconds += milliseconds;
 			frame.Node.SelfMilliseconds += self;
 			if (_functions.TryGetValue(function, out Entry? entry))
@@ -108,19 +107,16 @@ public sealed class Profiler
 	/// <summary>Учесть выполнение инструкции по адресу <paramref name="pc"/>.</summary>
 	public void Sample(FunctionDef function, int pc)
 	{
-		if (!_lineMaps.TryGetValue(function, out int[]? map))
-		{
-			map = BuildLineMap(function);
-			_lineMaps[function] = map;
-			if (map.Length == 0)
-				return;
-		}
-		if (pc < 0 || pc >= map.Length || map[pc] <= 0)
-			return;
-		string file = function.SourceFile ?? "<unknown>";
-		var key = (file, map[pc]);
 		lock (_lock)
+		{
+			if (!_lineMaps.TryGetValue(function, out int[]? map))
+				_lineMaps[function] = map = BuildLineMap(function);
+			if ((uint)pc >= (uint)map.Length || map[pc] <= 0)
+				return;
+
+			var key = (function.SourceFile ?? "<unknown>", map[pc]);
 			_lines[key] = _lines.TryGetValue(key, out long count) ? count + 1 : 1;
+		}
 	}
 
 	/// <summary>Печать отчёта: функции, дерево вызовов и горячие строки.</summary>

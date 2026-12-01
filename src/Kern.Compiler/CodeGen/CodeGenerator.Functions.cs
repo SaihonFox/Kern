@@ -1,6 +1,7 @@
 using Kern.Bytecode;
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Declarations;
+using Kern.Compiler.Semantics.Types;
 
 namespace Kern.Compiler.CodeGen;
 
@@ -10,10 +11,11 @@ namespace Kern.Compiler.CodeGen;
 /// </summary>
 public sealed partial class CodeGenerator
 {
-	private void EmitFunction(BoundFunction function)
+	private void EmitFunction(BoundFunction function, IReadOnlyList<TypeParameterType>? enclosingTypeParameters = null)
 	{
 		_current = _module.FunctionPool[_functionIndices[function.Symbol]];
 		_currentSymbol = function.Symbol;
+		_runtimeTypeParameters = enclosingTypeParameters ?? function.Symbol.GenericParameters;
 		_code = [];
 		_current.LineTable = [];
 		_current.LocalNames = [.. Enumerable.Repeat(string.Empty, _current.LocalCount)];

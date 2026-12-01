@@ -146,7 +146,7 @@ public sealed partial class Interpreter
 		}
 		ExecutionState state = callable.Ref switch
 		{
-			KClosure closure => CreateState(closure.Function, args, closure.Captures),
+			KClosure closure => CreateState(closure.Function, args, closure.Captures, closure.TypeArgs),
 			FunctionDef function => CreateState(function, args, null),
 			_ => throw new KernPanic($"RunValue: ожидалась функция, получено {callable.TypeName}"),
 		};
@@ -164,7 +164,9 @@ public sealed partial class Interpreter
 	/// корутина выполняется до первого <c>await</c>, дальше её ведёт планировщик.
 	/// Нужен комбинаторам (<c>tasks.run</c>, <c>tasks.retry</c>) и пулам.
 	/// </summary>
-	public KTask StartAsync(KValue callable, params KValue[] args)
+	public KTask StartAsync(KValue callable, params KValue[] args) => StartAsync(callable, args, null);
+
+	private KTask StartAsync(KValue callable, KValue[] args, KType[]? typeArgs)
 	{
 		args ??= [];
 		EnsureStaticInitialized();
@@ -172,10 +174,10 @@ public sealed partial class Interpreter
 			return KTask.FromResult(clrDelegate.Invoke(this, args));
 		ExecutionState state = callable.Ref switch
 		{
-			KClosure closure => CreateState(closure.Function, args, closure.Captures),
+			KClosure closure => CreateState(closure.Function, args, closure.Captures, closure.TypeArgs),
 			FunctionDef { IsNative: true } native => throw new KernPanic(
 				$"StartAsync: нативную функцию '{native.Name}' нельзя запустить как задачу"),
-			FunctionDef function => CreateState(function, args, null),
+			FunctionDef function => CreateState(function, args, null, typeArgs),
 			_ => throw new KernPanic($"StartAsync: ожидалась функция, получено {callable.TypeName}"),
 		};
 		var task = new KTask();
@@ -188,12 +190,15 @@ public sealed partial class Interpreter
 	/// Создать ленивый генератор для функции с флагом <see cref="MemberFlags.Generator"/>:
 	/// тело не исполняется до первого <see cref="KGenerator.TryNext"/>.
 	/// </summary>
-	public KGenerator CreateGenerator(FunctionDef function, KValue[] arguments, KValue[]? captures = null)
+	public KGenerator CreateGenerator(FunctionDef function, KValue[] arguments, KValue[]? captures = null) =>
+		CreateGenerator(function, arguments, captures, null);
+
+	internal KGenerator CreateGenerator(FunctionDef function, KValue[] arguments, KValue[]? captures, KType[]? typeArgs)
 	{
 		ArgumentNullException.ThrowIfNull(function);
 		ArgumentNullException.ThrowIfNull(arguments);
 		EnsureStaticInitialized();
-		return new KGenerator(this, CreateState(function, arguments, captures));
+		return new KGenerator(this, CreateState(function, arguments, captures, typeArgs));
 	}
 
 	/// <summary>Продолжить генератор до следующего <c>Yield</c> или конца тела.</summary>
@@ -310,7 +315,7 @@ public sealed partial class Interpreter
 	private static void ThrowStickyStaticInit(StaticInitState state) =>
 		throw state.Error ?? new KernPanic("статическая инициализация модуля завершилась ошибкой");
 
-	private ExecutionState CreateState(FunctionDef entry, KValue[] args, KValue[]? captures)
+	private ExecutionState CreateState(FunctionDef entry, KValue[] args, KValue[]? captures, KType[]? typeArgs = null)
 	{
 		if (args.Length != entry.ParamCount)
 			throw new KernPanic($"функция '{entry.Name}' ожидает {entry.ParamCount} аргументов, передано {args.Length}");
@@ -322,6 +327,7 @@ public sealed partial class Interpreter
 			Code = entry.Code,
 			Locals = locals,
 			Captures = captures,
+			TypeArgs = typeArgs,
 			Stack = new OperandStack(InitialStack),
 			Frames = new Frame[InitialFrames],
 			FrameCount = 0,

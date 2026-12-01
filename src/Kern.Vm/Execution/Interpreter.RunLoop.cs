@@ -26,7 +26,6 @@ public sealed partial class Interpreter
 			{
 				instruction = pc;
 				OpCode op = (OpCode)code[pc++];
-				Profiler?.Sample(function, instruction);
 				if (Debugger is { } debugger &&
 					debugger.ShouldPause(function, instruction, function.LineAt(instruction), frameCount))
 				{
@@ -36,6 +35,7 @@ public sealed partial class Interpreter
 						throw new DebugAbortedException();
 					}
 				}
+				Profiler?.Sample(function, instruction);
 				switch (op)
 				{
 					// ---------- стек ----------
@@ -287,14 +287,14 @@ public sealed partial class Interpreter
 								KValue[] generatorArgs = new KValue[argc];
 								for (int i = argc - 1; i >= 0; i--)
 									generatorArgs[i] = stack.Pop();
-								stack.Push(KValue.Obj(new KNativeBox(new KSeq(this, callee, generatorArgs))));
+								stack.Push(KValue.Obj(new KNativeBox(new KSeq(this, callee, generatorArgs, null, callTypeArgs))));
 								break;
 							}
 
 							// Прокси (mock/http_client.proxy) и async-вызов — отдельные помощники.
 							if (TryInvokeProxy(callee, argc, ref stack))
 								break;
-							if (TryStartAsyncCall(callee, argc, ref stack))
+							if (TryStartAsyncCall(callee, argc, callTypeArgs, ref stack))
 								break;
 
 							// Ромб: отметить выполняемый конструктор, чтобы повторный CallBase
@@ -585,8 +585,11 @@ public sealed partial class Interpreter
 						}
 					case OpCode.NewDict:
 						{
-							KType keyType = _types.FromSig(_module.TypeSigPool[code[pc++]]);
-							KType valueType = _types.FromSig(_module.TypeSigPool[code[pc++]]);
+							TypeSig keySignature = _module.TypeSigPool[code[pc++]];
+							TypeSig valueSignature = _module.TypeSigPool[code[pc++]];
+							KType keyType = typeArgs is null ? _types.FromSig(keySignature) : _types.FromSig(keySignature, typeArgs);
+							KType valueType = typeArgs is null ? _types.FromSig(valueSignature) : _types.FromSig(valueSignature, typeArgs);
+							ValidateDictionaryKey(keySignature, keyType);
 							stack.Push(KValue.Obj(new KDict(keyType, valueType, DictionaryKeyComparer(keyType))));
 							break;
 						}
@@ -641,7 +644,7 @@ public sealed partial class Interpreter
 						{
 							FunctionDef closureFunction = _module.FunctionPool[code[pc++]];
 							int captureCount = code[pc++];
-							stack.Push(KValue.Obj(new KClosure(closureFunction, PopItems(ref stack, captureCount))));
+							stack.Push(KValue.Obj(new KClosure(closureFunction, PopItems(ref stack, captureCount), typeArgs)));
 							break;
 						}
 					case OpCode.LoadCapture:
@@ -664,10 +667,10 @@ public sealed partial class Interpreter
 								stack.Push(clrDelegate.Invoke(this, arguments));
 								break;
 							}
-							(FunctionDef target, KValue[]? targetCaptures) = targetValue.Ref switch
+							(FunctionDef target, KValue[]? targetCaptures, KType[]? targetTypes) = targetValue.Ref switch
 							{
-								KClosure closure => (closure.Function, closure.Captures),
-								FunctionDef targetFunction => (targetFunction, null),
+								KClosure closure => (closure.Function, closure.Captures, closure.TypeArgs),
+								FunctionDef targetFunction => (targetFunction, null, null),
 								_ => throw new KernPanic($"CallValue: ожидалась функция, получено {targetValue.TypeName}"),
 							};
 							if (argc != target.ParamCount)
@@ -676,7 +679,7 @@ public sealed partial class Interpreter
 							if ((target.Flags & MemberFlags.Generator) != 0)
 							{
 								stack.Push(KValue.Obj(new KNativeBox(
-									new KSeq(this, target, arguments, targetCaptures))));
+									new KSeq(this, target, arguments, targetCaptures, targetTypes))));
 								break;
 							}
 							if (target.IsNative)
@@ -688,7 +691,8 @@ public sealed partial class Interpreter
 							{
 								stack.Push(KValue.Obj(StartAsync(targetValue, arguments)));
 								break;
-							}							int callBase = stack.Count;
+							}
+							int callBase = stack.Count;
 							if (callBase < stackBase)
 								throw new KernPanic($"вызов '{target.Name}': аргументы заходят ниже базы кадра");
 							if (frameCount == frames.Length)
@@ -701,7 +705,7 @@ public sealed partial class Interpreter
 								throw new KernPanic("переполнение стека вызовов");
 							// CallValue окно создания не открывает: конструкторы не first-class.
 							// Появится такой путь — здесь нужно открыть окно и записать его в кадр.
-							frames[frameCount++] = new Frame(function, locals, captures, pc, stackBase, null);
+							frames[frameCount++] = new Frame(function, locals, captures, pc, stackBase, null, typeArgs: typeArgs);
 							KValue[] calleeLocals = AllocateLocals(target);
 							Array.Copy(arguments, calleeLocals, argc);
 							function = target;
@@ -710,6 +714,7 @@ public sealed partial class Interpreter
 							captures = targetCaptures;
 							pc = 0;
 							stackBase = callBase;
+							typeArgs = targetTypes;
 							break;
 						}
 					// ---------- типы и рефлексия ----------

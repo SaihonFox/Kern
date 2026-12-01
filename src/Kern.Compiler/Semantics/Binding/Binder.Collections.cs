@@ -220,9 +220,9 @@ public sealed partial class Binder
 
 		// Ключ словаря обязан быть хэшируемым (spec §3, §9): проверяем до приведения пар,
 		// чтобы не выдавать вторичных диагностик о значениях.
-		if (!IsHashableKey(keyType))
+		if (!DictionaryKeyRules.IsHashable(keyType))
 		{
-			Report("KRN2101", HashabilityMessage(keyType), literal.Span);
+			Report("KRN2101", DictionaryKeyRules.Message(keyType), literal.Span);
 			return new BoundErrorExpression(literal.Span);
 		}
 
@@ -274,9 +274,9 @@ public sealed partial class Binder
 		}
 
 		// Явно заданный ключ проверяется тем же правилом, что и выведенный (spec §3, §9).
-		if (!IsHashableKey(keyType))
+		if (!DictionaryKeyRules.IsHashable(keyType))
 		{
-			Report("KRN2101", HashabilityMessage(keyType), literal.Span);
+			Report("KRN2101", DictionaryKeyRules.Message(keyType), literal.Span);
 			return new BoundErrorExpression(literal.Span);
 		}
 
@@ -296,58 +296,6 @@ public sealed partial class Binder
 		return CollectionHintMismatch(type, hint, literal.Span)
 			?? new BoundDictionaryLiteral(entries, type, literal.Span);
 	}
-
-	/// <summary>
-	/// Хэшируем ли тип в роли ключа <c>dict</c> (spec §3, §9; Q23 отложен). Хэшируемы:
-	/// числа (включая <c>inum</c>/<c>fnum</c>/<c>num</c>), <c>bool</c>, <c>char</c>, <c>str</c>,
-	/// класс (идентичность ссылки), параметр обобщения (неизвестен — считаем да),
-	/// <c>T?</c> при хэшируемом <c>T</c> и <c>unit</c>/<c>unit!</c>, у которого все
-	/// экземплярные поля хэшируемы. Коллекции, кортежи, функции, union, <c>object</c>,
-	/// <c>void</c>, <c>never</c> и <c>nil</c> — нет.
-	/// </summary>
-	private static bool IsHashableKey(KernType type) => IsHashableKey(type, []);
-
-	private static bool IsHashableKey(KernType type, HashSet<TypeSymbol> visiting) => type switch
-	{
-		PrimitiveType primitive => NumericInfo.TryGet(primitive.Primitive, out _) ||
-			primitive.Primitive is PrimitiveKind.Bool or PrimitiveKind.Char or PrimitiveKind.Str,
-		// Класс сравнивается и хэшируется по идентичности ссылки (spec §9, решение §4).
-		ClassType => true,
-		// Конкретный аргумент неизвестен: не мешаем вызову и считаем хэшируемым.
-		TypeParameterType => true,
-		// T? хэшируется как T: nil — отдельное значение со своим хэшем.
-		NullableType nullable => IsHashableKey(nullable.Underlying, visiting),
-		// Ошибка уже диагностирована — не порождаем каскад.
-		ErrorType => true,
-		UnitType unit => IsHashableUnit(unit, visiting),
-		TupleType tuple => tuple.Elements.All(element => IsHashableKey(element.Type, visiting)),
-		_ => false,
-	};
-
-	/// <summary>
-	/// Экземплярные поля unit'а должны быть хэшируемы рекурсивно (spec §9). Рекурсивный
-	/// unit — поле того же типа — считается хэшируемым: цикл не делает структурный хэш
-	/// невозможным.
-	/// </summary>
-	private static bool IsHashableUnit(UnitType unit, HashSet<TypeSymbol> visiting)
-	{
-		if (!visiting.Add(unit.Symbol))
-			return true;
-
-		foreach (FieldSymbol field in unit.Symbol.Members.Fields)
-		{
-			if (field.IsStatic || field.IsBackingField)
-				continue;
-			if (!IsHashableKey(field.Type, visiting))
-				return false;
-		}
-
-		return true;
-	}
-
-	/// <summary>Диагностика нехэшируемого ключа словаря: одна формулировка на оба литерала.</summary>
-	private static string HashabilityMessage(KernType keyType) =>
-		$"Тип ключа '{keyType}' не хэшируем: нужен примитив, str, класс или unit с хэшируемыми полями";
 
 	/// <summary>
 	/// Литерал собран как <c>list&lt;T&gt;</c>/<c>array&lt;T&gt;</c>/<c>dict&lt;K, V&gt;</c>, но

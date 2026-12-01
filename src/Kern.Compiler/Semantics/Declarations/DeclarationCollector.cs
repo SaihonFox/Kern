@@ -55,10 +55,25 @@ public sealed partial class DeclarationCollector
 		Func<string, TypeSymbol?>? external,
 		IReadOnlyDictionary<string, TypeSymbol>? nativeTypes = null)
 	{
+		var (module, diagnostics) = Collect(unit, table, moduleName, primes, external, nativeTypes, out var resolver);
+		return (module, [.. diagnostics, .. resolver.DictionaryDiagnostics()]);
+	}
+
+	internal static (ModuleSymbol Module, IReadOnlyList<Diagnostic> Diagnostics) Collect(
+		CompilationUnit unit,
+		SymbolTable table,
+		string moduleName,
+		IReadOnlyDictionary<DeclarationNode, TypeSymbol>? primes,
+		Func<string, TypeSymbol?>? external,
+		IReadOnlyDictionary<string, TypeSymbol>? nativeTypes,
+		out TypeResolver resolver)
+	{
 		ArgumentNullException.ThrowIfNull(unit);
 		ArgumentNullException.ThrowIfNull(table);
 		ArgumentNullException.ThrowIfNull(moduleName);
-		return new DeclarationCollector(table, primes, external, nativeTypes).Run(unit, moduleName);
+		var collector = new DeclarationCollector(table, primes, external, nativeTypes);
+		resolver = collector._resolver;
+		return collector.Run(unit, moduleName);
 	}
 
 	private (ModuleSymbol Module, IReadOnlyList<Diagnostic> Diagnostics) Run(CompilationUnit unit, string moduleName)
@@ -116,7 +131,7 @@ public sealed partial class DeclarationCollector
 			foreach (var problem in type.Members.ResolveParentSelections())
 				_diagnostics.Add(new Diagnostic(problem.Code, problem.Message, problem.Span));
 
-		_diagnostics.AddRange(_resolver.Diagnostics);
+		_diagnostics.AddRange(_resolver.ResolutionDiagnostics);
 
 		// 4. Q29 (spec §2): '~fun' обязан переопределять унаследованный 'open'/'@fun' метод.
 		// Проверка после выборов родителей: они не участвуют (явный выбор законен всегда).

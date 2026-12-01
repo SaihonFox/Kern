@@ -84,7 +84,7 @@ public sealed partial class CodeGenerator
 				foreach (var field in layout)
 				{
 					var slot = definition.Fields.Count;
-					definition.Fields.Add(CreateInstanceField(field, slot));
+					definition.Fields.Add(CreateInstanceField(field, slot, type.GenericParameters));
 					_fieldSlots[field] = slot;
 				}
 			}
@@ -148,10 +148,11 @@ public sealed partial class CodeGenerator
 				layout.Add(backing);
 	}
 
-	private FieldDef CreateInstanceField(FieldSymbol field, int slot) => new()
+	private FieldDef CreateInstanceField(
+		FieldSymbol field, int slot, IReadOnlyList<TypeParameterType>? typeParameters = null) => new()
 	{
 		Name = field.Name,
-		Type = TypeSigMap.From(field.Type, _module.Name),
+		Type = TypeSigMap.From(field.Type, _module.Name, typeParameters),
 		Slot = slot,
 		Flags = field.IsRequired ? MemberFlags.Readonly : MemberFlags.None,
 		Attributes = [.. field.Attributes]

@@ -37,7 +37,7 @@ public sealed partial class CodeGenerator
 		{
 			int signatures = _module.InternTypeSigList(
 				[.. call.TypeArguments.Select(argument =>
-					TypeSigMap.From(argument, _module.Name, _currentSymbol?.GenericParameters))]);
+					TypeSigMap.From(argument, _module.Name, _runtimeTypeParameters))]);
 			Emit(call.Virtual ? OpCode.CallVirtualGeneric : OpCode.CallGeneric);
 			EmitOperand(index);
 			EmitOperand(argumentCount);

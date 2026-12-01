@@ -16,6 +16,7 @@ public sealed class TypeResolver
 	private readonly IReadOnlyDictionary<DeclarationNode, TypeSymbol>? _primes;
 	private readonly Dictionary<DeclarationNode, TypeSymbol> _symbols = new(ReferenceEqualityComparer.Instance);
 	private readonly List<Diagnostic> _diagnostics = [];
+	private readonly List<(KernType Type, TextSpan Span)> _dictionaryTypes = [];
 	private readonly HashSet<DeclarationNode> _basesInProgress = new(ReferenceEqualityComparer.Instance);
 	private readonly HashSet<DeclarationNode> _reportedCycles = new(ReferenceEqualityComparer.Instance);
 	private bool _cycleDetected;
@@ -32,7 +33,18 @@ public sealed class TypeResolver
 		_primes = primes;
 	}
 
-	public IReadOnlyList<Diagnostic> Diagnostics => _diagnostics;
+	public IReadOnlyList<Diagnostic> Diagnostics => _dictionaryTypes.Count == 0
+		? _diagnostics
+		: [.. _diagnostics, .. DictionaryDiagnostics()];
+
+	internal IReadOnlyList<Diagnostic> ResolutionDiagnostics => _diagnostics;
+
+	internal IEnumerable<Diagnostic> DictionaryDiagnostics()
+	{
+		foreach (var (type, span) in _dictionaryTypes)
+			if (DictionaryKeyRules.FindInvalidKey(type) is { } key)
+				yield return new Diagnostic("KRN2101", DictionaryKeyRules.Message(key), span);
+	}
 
 	/// <summary>
 	/// Символ объявленного типа, который использует и сборщик объявлений. Один и тот же
@@ -88,6 +100,9 @@ public sealed class TypeResolver
 				"Маркеры '&' (in) и '*' (ref) допустимы только в типе параметра функции",
 				syntax.Span);
 		var resolved = ResolveNamedCore(syntax, scope);
+		// Проверка полей unit выполняется после сбора объявлений: тип ключа может быть объявлен ниже.
+		if (resolved is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Dict } or UnionType)
+			_dictionaryTypes.Add((resolved, syntax.Span));
 		return syntax.IsNullable ? NullableType.Create(resolved) : resolved;
 	}
 

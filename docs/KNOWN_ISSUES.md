@@ -48,10 +48,8 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 
 ### Compiler / language
 
-- **Dict key hashability is checked only at literal binding.** `dict<K, V>` declarations, native constructors and non-literal paths do not re-check `K`.
 - **Derived `hash`/`compare`/`clone` are materialized as methods.** They appear in `MemberTable`, `.kbc` (`TypeDef.Methods`) and reflection (`type.get_method`), and still use the intrinsic VM opcodes.
 - **Recursive local functions require an explicit signature.** Local declarations without a return annotation are not predeclared for recursive calls.
-- **Expected-type-driven literal kinds reach only some positions.** Local initializers, assignments and the final expression forward the hint; `if`/`match` branches and block expressions do not.
 - **`is` constructor/structural patterns require `unit` types** (same restriction as `match`); bindings under `!is`/left of `||` are rejected.
 - **`with`:** `unit!` is rejected by design; inside `[...]` a `:` starts a dictionary entry, so a with-expression as a list element needs a local variable first.
 - **Named tuple literals `(x = 1, y = 2)` do not exist** (DECISIONS_NEEDED Q27).
@@ -84,9 +82,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 
 ### Tools / runtime
 - **Capabilities:** `fs.read("scope")`/`fs.write("scope")` scopes are parsed but only capability names are enforced; package `permissions` are metadata only.
-- **Profiler:** flat function table plus a call tree (parent/child by call token, so `await` resumes keep attribution); line counters remain approximate on async interleaving.
 - **Debugger:** synchronous only. `--dap <port>` provides a DAP server for remote/IDE debugging; attaching to an already-running process by PID is not possible. `.kbc` v4 stores local slot names, so `locals`/`print <name>` work; `print` evaluates literals, locals, arithmetic/comparison/logic, fields, indexes and calls (no `match`/lambdas/object creation). Step pauses on the next bytecode instruction.
-- **Profiler:** flat function table plus a call tree (parent/child by call token, so `await` resumes keep attribution); line counters remain approximate on async interleaving.
 - **Optimizer:** `-O2` inlines `#[inline]` functions with branches/loops/multiple `ret`; async/generator/ctor/memo/native/ref stay calls; dead-function elimination keeps type methods and `Pub`/`#[test]` functions.
 - **`build --native`:** some programs fall back to a self-contained single-file host (generic natives, external DLLs, `use dotnet`, reflection, foreign RID); needs the source tree and C++ toolchain.
 - **`kernc test`:** async tests are pumped now, but tests with an implicit receiver (methods) are not supported.

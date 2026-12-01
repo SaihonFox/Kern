@@ -98,8 +98,8 @@ public sealed partial class CodeGenerator
 	private void EmitDictionaryLiteral(BoundDictionaryLiteral literal)
 	{
 		var (keyType, valueType) = DictionaryTypesOf(literal.Type);
-		var keySignature = _module.InternTypeSig(TypeSigMap.From(keyType, _module.Name));
-		var valueSignature = _module.InternTypeSig(TypeSigMap.From(valueType, _module.Name));
+		var keySignature = _module.InternTypeSig(TypeSigMap.From(keyType, _module.Name, _runtimeTypeParameters));
+		var valueSignature = _module.InternTypeSig(TypeSigMap.From(valueType, _module.Name, _runtimeTypeParameters));
 		Emit(OpCode.NewDict, keySignature);
 		EmitOperand(valueSignature);
 		foreach (BoundCollectionEntry entry in literal.Entries)

@@ -1,5 +1,6 @@
 using Kern.Bytecode;
 using Kern.Vm.Execution;
+using Kern.Vm.Types;
 
 namespace Kern.Vm.Values;
 
@@ -31,6 +32,7 @@ public sealed class KSeq
 		public FunctionDef? Function;
 		public KValue[]? Arguments;
 		public KValue[]? Captures;
+		public KType[]? TypeArgs;
 		public ISeqSource? Source;
 		public Interpreter.KGenerator? Generator;
 		public readonly List<KValue> Cache = [];
@@ -40,13 +42,19 @@ public sealed class KSeq
 	private readonly Core _core;
 	private int _cursor;
 
-	public KSeq(Interpreter interpreter, FunctionDef function, KValue[] arguments, KValue[]? captures = null) =>
+	public KSeq(Interpreter interpreter, FunctionDef function, KValue[] arguments, KValue[]? captures = null)
+		: this(interpreter, function, arguments, captures, null)
+	{
+	}
+
+	internal KSeq(Interpreter interpreter, FunctionDef function, KValue[] arguments, KValue[]? captures, KType[]? typeArgs) =>
 		_core = new Core
 		{
 			Interpreter = interpreter,
 			Function = function,
 			Arguments = arguments,
 			Captures = captures,
+			TypeArgs = typeArgs,
 		};
 
 	public KSeq(ISeqSource source) => _core = new Core { Source = source };
@@ -107,7 +115,7 @@ public sealed class KSeq
 		if (_core.Source is not null)
 			return _core.Source.TryNext(out value);
 
-		_core.Generator ??= _core.Interpreter!.CreateGenerator(_core.Function!, _core.Arguments!, _core.Captures);
+		_core.Generator ??= _core.Interpreter!.CreateGenerator(_core.Function!, _core.Arguments!, _core.Captures, _core.TypeArgs);
 		return _core.Generator.TryNext(out value);
 	}
 }

@@ -87,9 +87,9 @@ public sealed partial class Binder
 
 		if (receiver.Type is UnitType unit)
 		{
-			if (!IsHashableKey(unit))
+			if (!DictionaryKeyRules.IsHashable(unit))
 			{
-				Report("KRN2101", HashabilityMessage(unit), span);
+				Report("KRN2101", DictionaryKeyRules.Message(unit), span);
 				return new BoundErrorExpression(span);
 			}
 

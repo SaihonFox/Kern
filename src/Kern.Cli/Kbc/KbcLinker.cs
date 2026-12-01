@@ -112,7 +112,8 @@ internal static class KbcLinker
 				FieldDef destination = targetFields.FirstOrDefault(field => field.Name == source.Name)
 					?? throw new Build.BuildException(
 						$".kbc: у типа '{libraryType.FullName}' нет поля '{source.Name}'");
-				if (source.Type.Canonical != destination.Type.Canonical)
+				if (source.Type.Canonical != destination.Type.Canonical &&
+					source.Type.Canonical != EraseFieldTypeParameters(destination.Type).Canonical)
 					throw new Build.BuildException(
 						$".kbc: поле '{libraryType.FullName}.{source.Name}' имеет тип " +
 						$"'{source.Type.Canonical}', а в проекте '{destination.Type.Canonical}'");
@@ -121,6 +122,19 @@ internal static class KbcLinker
 
 			return map;
 		}
+
+		// В старых .kbc параметры типа в подписях полей unit хранились как object.
+		private static TypeSig EraseFieldTypeParameters(TypeSig type) => type switch
+		{
+			TypeSig.ParamSig => TypeSig.Object,
+			TypeSig.NamedSig named => named with { Args = [.. named.Args.Select(EraseFieldTypeParameters)] },
+			TypeSig.NullableSig nullable => new TypeSig.NullableSig(EraseFieldTypeParameters(nullable.Inner)),
+			TypeSig.TupleSig tuple => new TypeSig.TupleSig([.. tuple.Items.Select(EraseFieldTypeParameters)], tuple.Names),
+			TypeSig.UnionSig union => new TypeSig.UnionSig([.. union.Members.Select(EraseFieldTypeParameters)]),
+			TypeSig.FuncSig function => new TypeSig.FuncSig(
+				[.. function.Params.Select(EraseFieldTypeParameters)], EraseFieldTypeParameters(function.Return)),
+			_ => type,
+		};
 
 		private void MapFunctions()
 		{

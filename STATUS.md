@@ -2,6 +2,13 @@
 
 ## Now
 
+### Batch 2026-12-01: dictionary keys, contextual typing and async profiling
+
+- Check hashability in dictionary type declarations, literals and concrete call results. The VM checks reified keys in generic bodies. Async calls, generators and closures preserve type arguments for dictionary construction.
+- Pass the expected type to value-producing `if` branches, `match` arms and the last expression of a block.
+- The profiler counts executed instructions by bytecode source location under a shared lock. Tests verify exact counts across interleaved resumes and concurrent sampling.
+- Local verification: build 0 errors, tests **751/751**, style clean. `kernc check` passes for 40 of 41 example projects. A generic-unit library built by the previous compiler still links and runs.
+
 ### Batch 2026-12-01: call resolution, syntax and Kotlin output
 
 - Applicable module overloads take priority over imported and globally available native functions in unqualified calls.

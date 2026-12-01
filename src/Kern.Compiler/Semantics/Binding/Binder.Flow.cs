@@ -109,7 +109,7 @@ public sealed partial class Binder
 	private KernType? DeclaredTypeOf(BoundExpression expression) =>
 		expression is BoundVariableExpression variable ? _scope.Lookup(variable.Name)?.Type : null;
 
-	private BoundExpression BindIf(IfExpression expression)
+	private BoundExpression BindIf(IfExpression expression, KernType? hint)
 	{
 		var previousScope = _scope;
 		_scope = new BoundScope(previousScope);
@@ -127,7 +127,7 @@ public sealed partial class Binder
 			ApplyConditionFacts(elseState, condition, whenTrue: false);
 
 			_flow = thenState;
-			then = BindBranch(expression.Then);
+			then = BindBranch(expression.Then, expression.Else is null ? null : hint);
 			afterThen = _flow;
 		}
 		finally
@@ -137,7 +137,7 @@ public sealed partial class Binder
 		}
 
 		_flow = elseState;
-		var otherwise = expression.Else is null ? null : BindBranch(expression.Else);
+		var otherwise = expression.Else is null ? null : BindBranch(expression.Else, hint);
 		var afterElse = _flow;
 
 		_flow = otherwise is null
@@ -156,10 +156,10 @@ public sealed partial class Binder
 			expression.Span);
 	}
 
-	private BoundExpression BindBranch(SyntaxNode branch) => branch switch
+	private BoundExpression BindBranch(SyntaxNode branch, KernType? hint) => branch switch
 	{
-		BlockStatement block => BindBlockExpression(new BlockExpression(block, block.Span)),
-		ExpressionNode expression => BindExpression(expression),
+		BlockStatement block => BindBlockExpression(new BlockExpression(block, block.Span), hint),
+		ExpressionNode expression => BindContextualValue(expression, hint),
 		_ => UnsupportedExpression(branch)
 	};
 

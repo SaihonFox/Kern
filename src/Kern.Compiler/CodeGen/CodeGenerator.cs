@@ -25,6 +25,7 @@ public sealed partial class CodeGenerator
 	private List<int> _code = [];
 	private FunctionDef _current = null!;
 	private FunctionSymbol? _currentSymbol;
+	private IReadOnlyList<TypeParameterType> _runtimeTypeParameters = [];
 	private SourceText? _source;
 	private SourceBundle? _bundle;
 

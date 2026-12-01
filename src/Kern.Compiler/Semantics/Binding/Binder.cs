@@ -462,7 +462,7 @@ public sealed partial class Binder
 	/// <summary>Обычное выражение-оператор; расходящееся выражение делает остаток блока недостижимым.</summary>
 	private BoundStatement BindExpressionStatement(ExpressionStatement statement, bool consumeValue = false, KernType? hint = null)
 	{
-		var expression = BindExpression(statement.Expression, hint);
+		var expression = BindContextualValue(statement.Expression, hint);
 		if (_flow.Reachable && !ExpressionFallsThrough(expression))
 			_flow.MarkUnreachable();
 		if (!consumeValue)

@@ -87,6 +87,7 @@ public static class ProjectCompiler
 			StringComparer.Ordinal);
 		var orderedSources = OrderByImports(parsedSources);
 		var nativeTypes = NativeSymbolBuilder.CreateTypeSymbols(catalog);
+		var dictionaryChecks = new List<(string Path, TypeResolver Resolver)>();
 
 		foreach (var source in orderedSources)
 		{
@@ -97,11 +98,17 @@ public static class ProjectCompiler
 				source.ModuleName,
 				source.Primes,
 				name => external.TryGetValue(name, out var importedType) ? importedType : null,
-				nativeTypes);
+				nativeTypes,
+				out var resolver);
 			AddDiagnostics(diagnostics, source.File.RelativePath, collectorDiagnostics);
+			dictionaryChecks.Add((source.File.RelativePath, resolver));
 			var imported = NativeSymbolBuilder.Import(declaredModule, catalog, out var problems);
 			parsedFiles.Add(new ParsedFile(source.File.RelativePath, source.Table, imported, problems));
 		}
+
+		// В цикле импортов поля типа ключа могут быть собраны после сигнатуры словаря.
+		foreach (var (path, resolver) in dictionaryChecks)
+			AddDiagnostics(diagnostics, path, resolver.DictionaryDiagnostics());
 
 		if (HasErrors(diagnostics))
 			return new ProjectCompileResult { Bundle = bundle, Diagnostics = diagnostics };

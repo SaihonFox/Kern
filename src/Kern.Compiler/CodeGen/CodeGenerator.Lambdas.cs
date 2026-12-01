@@ -26,7 +26,7 @@ public sealed partial class CodeGenerator
 			index = _functionIndices[lambda.Symbol];
 		}
 
-		if (lambda.Captures.Count == 0)
+		if (lambda.Captures.Count == 0 && _runtimeTypeParameters.Count == 0)
 		{
 			Emit(OpCode.MakeFunc, index);
 			return;
@@ -87,6 +87,7 @@ public sealed partial class CodeGenerator
 		var savedCode = _code;
 		var savedCurrent = _current;
 		var savedSymbol = _currentSymbol;
+		var savedTypeParameters = _runtimeTypeParameters;
 		var savedBoxed = _boxedSlots;
 		var savedRefSlots = _refSlots;
 		var savedLoops = _loops.ToArray();
@@ -97,13 +98,14 @@ public sealed partial class CodeGenerator
 		_loopDisposeFrames.Clear();
 		try
 		{
-			EmitFunction(function);
+			EmitFunction(function, savedTypeParameters);
 		}
 		finally
 		{
 			_code = savedCode;
 			_current = savedCurrent;
 			_currentSymbol = savedSymbol;
+			_runtimeTypeParameters = savedTypeParameters;
 			_boxedSlots = savedBoxed;
 			_refSlots = savedRefSlots;
 			_loops.Clear();

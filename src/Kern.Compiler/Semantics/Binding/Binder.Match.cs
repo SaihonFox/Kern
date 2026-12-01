@@ -12,7 +12,7 @@ public sealed partial class Binder
 	/// M3-E: match как выражение. Субъект связывается один раз, каждая ветвь получает
 	/// собственную область видимости; паттерны, guard и тело видят связывания этой ветви.
 	/// </summary>
-	private BoundExpression BindMatchExpression(MatchExpression expression)
+	private BoundExpression BindMatchExpression(MatchExpression expression, KernType? hint)
 	{
 		BoundExpression? target = null;
 		if (!expression.IsTargetless)
@@ -29,7 +29,7 @@ public sealed partial class Binder
 		{
 			_flow = entry.Clone();
 			KernType? armSubject = nilHandled && subject is NullableType nullable ? nullable.Underlying : subject;
-			arms.Add(BindMatchArm(arm, armSubject));
+			arms.Add(BindMatchArm(arm, armSubject, hint));
 			armStates.Add(_flow);
 			if (arm.Guard is null && IsNilPattern(arm.Pattern))
 				nilHandled = true;
@@ -55,7 +55,7 @@ public sealed partial class Binder
 		_ => false,
 	};
 
-	private BoundMatchArm BindMatchArm(MatchArm arm, KernType? subject)
+	private BoundMatchArm BindMatchArm(MatchArm arm, KernType? subject, KernType? hint)
 	{
 		var previous = _scope;
 		_scope = new BoundScope(previous);
@@ -66,7 +66,7 @@ public sealed partial class Binder
 			var guard = arm.Guard is null ? null : BindMatchGuard(arm.Guard);
 			if (guard is not null)
 				ApplyConditionFacts(_flow, guard, whenTrue: true);
-			var body = BindBranch(arm.Body);
+			var body = BindBranch(arm.Body, hint);
 			return new BoundMatchArm(pattern, guard, body, bindings, arm.Span);
 		}
 		finally

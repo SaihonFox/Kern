@@ -40,9 +40,8 @@ public sealed partial class Binder
 	private BoundExpression BindExpression(ExpressionNode expression) => BindExpression(expression, hint: null);
 
 	/// <summary>
-	/// Связывание с ожидаемым типом (spec §3): подсказка нужна только списковому литералу,
-	/// чтобы <c>list&lt;i64&gt; xs = [1, 2]</c> выводил элементы как <c>i64</c>; остальные
-	/// выражения подсказку игнорируют.
+	/// Связывание с ожидаемым типом (spec §3): литералы и выражения, которые передают
+	/// наружу значение ветви или блока, используют подсказку из контекста.
 	/// </summary>
 	private BoundExpression BindExpression(ExpressionNode expression, KernType? hint) => expression switch
 	{
@@ -63,17 +62,17 @@ public sealed partial class Binder
 		BinaryExpression { Operator: "?:" } elvis => BindElvis(elvis),
 		BinaryExpression binary => BindBinaryOperator(binary.Operator, BindExpression(binary.Left), BindExpression(binary.Right), binary.Span),
 		ComparisonChainExpression chain => BindComparisonChain(chain),
-		IfExpression conditional => BindIf(conditional),
+		IfExpression conditional => BindIf(conditional, hint),
 		LoopExpression loop => BindLoopExpression(loop),
-		MatchExpression match => BindMatchExpression(match),
+		MatchExpression match => BindMatchExpression(match, hint),
 		ParenthesizedExpression parenthesized => BindExpression(parenthesized.Expression, hint),
 		NonNullExpression nonNull => BindNonNull(nonNull),
-		BlockExpression block => BindBlockExpression(block),
+		BlockExpression block => BindBlockExpression(block, hint),
 		WithExpression with => BindWith(with),
 		IsPatternExpression isPattern => BindIsPattern(isPattern),
-		CallExpression call => BindCall(call, hint),
-		StructuredCallExpression structured => BindStructuredCall(structured),
-		GenericCallExpression generic => BindGenericCall(generic, hint),
+		CallExpression call => ValidateDictionaryResult(BindCall(call, hint)),
+		StructuredCallExpression structured => ValidateDictionaryResult(BindStructuredCall(structured)),
+		GenericCallExpression generic => ValidateDictionaryResult(BindGenericCall(generic, hint)),
 		TupleExpression tuple => BindTupleLiteral(tuple, hint),
 		CollectionExpression collection => BindCollectionLiteral(collection, hint),
 		TypedCollectionExpression typed => BindTypedCollectionLiteral(typed, hint),
@@ -83,9 +82,26 @@ public sealed partial class Binder
 		_ => UnsupportedExpression(expression)
 	};
 
-	private BoundExpression BindBlockExpression(BlockExpression expression)
+	private BoundExpression ValidateDictionaryResult(BoundExpression expression)
 	{
-		var block = BindBlock(expression.Block, createScope: true, valueUsed: true);
+		if (DictionaryKeyRules.FindInvalidKey(expression.Type) is not { } key)
+			return expression;
+
+		Report("KRN2101", DictionaryKeyRules.Message(key), expression.Span);
+		return new BoundErrorExpression(expression.Span);
+	}
+
+	private BoundExpression BindContextualValue(ExpressionNode syntax, KernType? hint)
+	{
+		var expression = BindExpression(syntax, hint);
+		if (hint is null || IsVoid(expression.Type) || expression.Type.Equals(PrimitiveType.Never))
+			return expression;
+		return TryConvert(expression, hint, expression.Span) ?? expression;
+	}
+
+	private BoundExpression BindBlockExpression(BlockExpression expression, KernType? hint)
+	{
+		var block = BindBlock(expression.Block, createScope: true, valueUsed: true, hint: hint);
 		var type = block.FallsThrough
 			? block.Value?.Type ?? PrimitiveType.Void
 			: PrimitiveType.Never;

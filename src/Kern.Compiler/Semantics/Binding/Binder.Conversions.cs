@@ -13,6 +13,15 @@ public sealed partial class Binder
 {
 	private BoundExpression Convert(BoundExpression expression, KernType target, TextSpan span)
 	{
+		if (TryConvert(expression, target, span) is { } converted)
+			return converted;
+
+		Report("KRN2102", $"Нельзя преобразовать '{expression.Type}' в '{target}'", span);
+		return new BoundErrorExpression(span);
+	}
+
+	private static BoundExpression? TryConvert(BoundExpression expression, KernType target, TextSpan span)
+	{
 		if (IsError(expression.Type) || IsError(target) || target.Equals(PrimitiveType.Void))
 			return expression;
 		if (expression.Type.Equals(target))
@@ -32,8 +41,7 @@ public sealed partial class Binder
 			return new BoundConversionExpression(expression, constant, target, span);
 		}
 
-		Report("KRN2102", $"Нельзя преобразовать '{expression.Type}' в '{target}'", span);
-		return new BoundErrorExpression(span);
+		return null;
 	}
 
 	private static BoundExpression ConvertWithConversion(
