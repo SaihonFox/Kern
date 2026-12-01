@@ -220,6 +220,9 @@ public sealed partial class Binder
 		// Новый кадр: слоты и захваты считаются относительно него (см. Binder.Lambdas.cs).
 		_frame = ++_nextFrame;
 		_boxedByFrame[_frame] = [];
+		if (!symbol.IsStatic && symbol.Owner is { } genericOwner)
+			foreach (var parameter in genericOwner.GenericParameters)
+				_typeScope = _typeScope.Add(parameter);
 		foreach (var parameter in symbol.GenericParameters)
 			_typeScope = _typeScope.Add(parameter);
 
@@ -352,8 +355,8 @@ public sealed partial class Binder
 	/// <summary>Тип экземпляра для <c>$</c> и приёмника метода.</summary>
 	private static KernType InstanceType(TypeSymbol owner) =>
 		owner.IsValueType
-			? new UnitType(owner, [], owner.IsImmutable)
-			: new ClassType(owner, []);
+			? new UnitType(owner, owner.GenericParameters, owner.IsImmutable)
+			: new ClassType(owner, owner.GenericParameters);
 
 	/// <summary>Span объявления функции; у синтезированных символов берём span первого параметра.</summary>
 	private static TextSpan DeclarationSpan(FunctionSymbol symbol)

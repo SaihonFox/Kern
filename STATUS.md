@@ -2,6 +2,12 @@
 
 ## Now
 
+### Batch 2026-12-01: owner type arguments in instance methods
+
+- Instance methods use the owner type parameters in the binder and carry concrete arguments in the VM. Covered local annotations, sibling calls, `typeof<T>()`, and dictionary validation through an object-returning wrapper.
+- Calls through a constructed generic base still have an overload-resolution gap. Property-body typing remains an open decision.
+- Local verification: build 0 errors, tests **752/752**, style clean.
+
 ### Review 2026-12-01: owner batch `7811f54..ed77918`
 
 - Reviewed the four owner commits and re-verified HEAD: build 0 errors, tests **751/751**, style clean.

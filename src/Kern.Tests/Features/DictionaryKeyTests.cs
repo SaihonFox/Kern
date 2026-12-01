@@ -7,6 +7,29 @@ namespace Kern.Tests.Features;
 
 public sealed class DictionaryKeyTests
 {
+	[Fact]
+	public void Generic_methods_bind_owner_types_and_check_erased_dictionary_results()
+	{
+		const string source = """
+			type box<T>(T value) {
+				fun make -> dict<T, i32> []
+				pub fun erase -> object make()
+				fun read -> T { T copy = value; copy }
+				pub fun check<U>(U ignored) -> bool {
+					_ = erase()
+					_ = read()
+					typeof<T>().name == "i32" && typeof<U>().name == "str"
+				}
+			}
+			fun hide<T>(box<T> source) -> object source.erase()
+			fun valid -> bool box<i32>(7).check("text")
+			fun invalid { _ = hide(box<list<i32>>([1])) }
+			""";
+
+		Assert.Equal(KValue.Bool(true), StdPipeline.Run(source, "valid"));
+		Assert.Contains("не хэшируем", StdPipeline.RunPanics(source, "invalid").Message);
+	}
+
 	[Theory]
 	[InlineData("fun bad(dict<list<i32>, str> value) {}")]
 	[InlineData("fun bad { dict<object, str> value = none }")]

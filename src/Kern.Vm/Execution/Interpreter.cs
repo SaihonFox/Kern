@@ -327,7 +327,7 @@ public sealed partial class Interpreter
 			Code = entry.Code,
 			Locals = locals,
 			Captures = captures,
-			TypeArgs = typeArgs,
+			TypeArgs = FrameTypeArguments(entry, locals, typeArgs),
 			Stack = new OperandStack(InitialStack),
 			Frames = new Frame[InitialFrames],
 			FrameCount = 0,

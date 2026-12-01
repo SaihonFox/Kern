@@ -309,7 +309,7 @@ public sealed partial class Interpreter
 
 							CallStart start = BeginCall(
 								callee, argc, function, locals, captures, pc, stackBase,
-								ref stack, ref frames, ref frameCount, callTypeArgs);
+								ref stack, ref frames, ref frameCount, typeArgs);
 							if (start.Function is not { } called)
 								break;
 							function = called;
@@ -318,7 +318,7 @@ public sealed partial class Interpreter
 							captures = null;
 							pc = 0;
 							stackBase = start.StackBase;
-							typeArgs = callTypeArgs;
+							typeArgs = FrameTypeArguments(called, locals, callTypeArgs);
 							break;
 						}
 					// Хвостовая саморекурсия (spec §6, раунд 27): аргументы уже на стеке,

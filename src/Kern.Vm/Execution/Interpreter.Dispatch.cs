@@ -19,6 +19,34 @@ namespace Kern.Vm.Execution;
 /// </summary>
 public sealed partial class Interpreter
 {
+	private KType[]? FrameTypeArguments(FunctionDef function, KValue[] locals, KType[]? methodArguments)
+	{
+		if (function.OwnerType < 0 || (function.Flags & MemberFlags.Static) != 0 ||
+			locals.Length == 0 || locals[0].Ref is not KObject receiver)
+			return methodArguments;
+
+		var definition = _module.TypePool[function.OwnerType];
+		if (definition.GenericParams.Count == 0 ||
+			FindConstructedOwner(receiver.Type, definition, []) is not { TypeArgs.Length: > 0 } owner)
+			return methodArguments;
+
+		return methodArguments is null ? owner.TypeArgs : [.. methodArguments, .. owner.TypeArgs];
+	}
+
+	private KClassType? FindConstructedOwner(KClassType type, TypeDef definition, HashSet<TypeDef> visited)
+	{
+		if (ReferenceEquals(type.Definition, definition))
+			return type;
+		if (!visited.Add(type.Definition))
+			return null;
+
+		foreach (var signature in type.Definition.Parents)
+			if (_types.FromSig(signature, type) is KClassType parent &&
+				FindConstructedOwner(parent, definition, visited) is { } owner)
+				return owner;
+		return null;
+	}
+
 	/// <summary>Предел обхода родителей: защита от испорченного <c>.kbc</c> с циклом.</summary>
 	private const int MaxParentDepth = 32;
 

@@ -15,7 +15,9 @@ public sealed partial class CodeGenerator
 	{
 		_current = _module.FunctionPool[_functionIndices[function.Symbol]];
 		_currentSymbol = function.Symbol;
-		_runtimeTypeParameters = enclosingTypeParameters ?? function.Symbol.GenericParameters;
+		_runtimeTypeParameters = enclosingTypeParameters ?? (function.Symbol is { IsStatic: false, Owner: { } owner } symbol
+			? symbol.IsConstructor ? owner.GenericParameters : [.. symbol.GenericParameters, .. owner.GenericParameters]
+			: function.Symbol.GenericParameters);
 		_code = [];
 		_current.LineTable = [];
 		_current.LocalNames = [.. Enumerable.Repeat(string.Empty, _current.LocalCount)];
