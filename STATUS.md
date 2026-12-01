@@ -8,6 +8,11 @@
 - Found two pre-existing gaps of generic `type`/`unit` methods: the owner's type parameters are unusable in a method body, and a `dict<T, V>` key inside such a method is emitted erased, so the VM accepts an unhashable reified key. Reproductions are in `docs/KNOWN_ISSUES.md` §E.
 - Expression-bodied property getters do not receive the expected type; options are in `DECISIONS_NEEDED.md`.
 
+### Release workflow 2026-12-01: artifact upload retry
+
+- A transient GitHub artifact-service timeout on `CreateArtifact` failed the `macos-15-intel` package job after the build and packaging had already succeeded. The upload step now tolerates one failure and retries with `overwrite`, uploads the already-compressed zip with `compression-level: 0`, and keeps artifacts for 7 days.
+- The failed run itself needs a re-run (or the next push, which re-runs all four packages).
+
 ### Batch 2026-12-01: dictionary keys, contextual typing and async profiling
 
 - Check hashability in dictionary type declarations, literals and concrete call results. The VM checks reified keys in generic bodies. Async calls, generators and closures preserve type arguments for dictionary construction.

@@ -120,11 +120,31 @@ jobs:
           $exe = Join-Path "dist" "kern-${{ matrix.rid }}" "kernc"
           if ($IsWindows) { $exe += ".exe" }
           & $exe --version
-      - uses: actions/upload-artifact@v4
+      # Артефакт-сервис GitHub иногда отвечает таймаутом на CreateArtifact: пять
+      # встроенных попыток upload-artifact исчерпываются, и падает весь релиз, хотя
+      # сборка цела. Поэтому первый шаг не валит джобу, а второй повторяет загрузку
+      # целиком (overwrite нужен, если первая попытка успела создать пустой артефакт).
+      # compression-level: 0 — архив уже сжат, повторное сжатие только тратит время.
+      - name: Upload archive
+        id: upload
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
         with:
           name: kern-${{ matrix.rid }}
           path: dist/kern-${{ matrix.rid }}.zip
           if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+      - name: Upload archive (retry)
+        if: steps.upload.outcome == 'failure'
+        uses: actions/upload-artifact@v4
+        with:
+          name: kern-${{ matrix.rid }}
+          path: dist/kern-${{ matrix.rid }}.zip
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
+          overwrite: true
 
   release:
     needs: [prepare, package]
