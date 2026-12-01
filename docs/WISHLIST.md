@@ -55,3 +55,18 @@ await tasks.scope(fun(task_group group) {
 - Make `LEX005` point to the offending part of a malformed number and explain the rule. In `0b102`, highlight `2` and list the valid binary digits. For `1e+`, report that a digit is required after the exponent sign.
 
 Suggested implementation order: or-pattern bindings, range coverage diagnostics, then numeric diagnostics.
+
+### Named argument shorthand
+
+Allow `connect(host:, port:)` as shorthand for `connect(host: host, port: port)`. Resolve each value as an unqualified name at the call site. Apply the usual named-argument ordering, duplicate-name and type checks. If the value name is unresolved, point the diagnostic at the shorthand.
+
+### Match editor actions and shadowing diagnostics
+
+- `KRN2110` already names missing variants for unions, nullable types and booleans. Add an editor quick fix that inserts arm stubs for those missing cases. Where coverage analysis can only suggest a wildcard, offer a wildcard arm. Preserve the existing arms and their formatting.
+- Warn when a local declaration hides an imported module's short name, such as `var config = ...` after importing `kern.config`. Highlight the local declaration and identify the hidden module. Keep local-name precedence.
+
+## Extensions to existing standard modules
+
+- **`kern.config`.** The module already loads flat key-value configuration and offers typed scalar getters and manual merging. Add binding to a declared Kern type, layered defaults, file values and environment overrides, and diagnostics that name the invalid field. Possible API: `config.load<app_settings>("app.json", env_prefix: "APP_")`. Apply values in that order so the environment has highest priority.
+- **`kern.test`.** Assertions and the test runner already exist. Add property-based testing with generators, a reproducible seed and shrinking of failing inputs. A first property could verify that `decode(encode(value))` returns the original value.
+- **`kern.path`.** `join`, `dir_name`, `file_name`, `ext`, `is_absolute`, `absolute` and `normalize` already exist. Add lexical `relative(base, target)` and `with_extension(path, ext)`. Define the result for paths on different roots and follow platform path conventions. Keep `ext` as the existing extension getter.
