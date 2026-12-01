@@ -144,7 +144,7 @@ public sealed partial class Interpreter
 		}
 		if (callee.IsNative)
 		{
-			InvokeNative(callee, argc, ref stack);
+			InvokeNative(callee, argc, ref stack, caller);
 			Profiler?.EndCall(callee, profileStart);
 			return default;
 		}

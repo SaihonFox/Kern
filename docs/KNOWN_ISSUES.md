@@ -81,7 +81,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - **`kernc wasm` (NetWasm)** is not implemented — stage 2, plan in `DECISIONS_NEEDED.md`.
 
 ### Tools / runtime
-- **Capabilities:** `fs.read("scope")`/`fs.write("scope")` scopes are parsed but only capability names are enforced; package `permissions` are metadata only.
+- **Capabilities:** Path scopes cover `file.*` operations. Package `permissions` are metadata only.
 - **Debugger:** synchronous only. `--dap <port>` provides a DAP server for remote/IDE debugging; attaching to an already-running process by PID is not possible. `.kbc` v4 stores local slot names, so `locals`/`print <name>` work; `print` evaluates literals, locals, arithmetic/comparison/logic, fields, indexes and calls (no `match`/lambdas/object creation). Step pauses on the next bytecode instruction.
 - **Optimizer:** `-O2` inlines `#[inline]` functions with branches/loops/multiple `ret`; async/generator/ctor/memo/native/ref stay calls; dead-function elimination keeps type methods and `Pub`/`#[test]` functions.
 - **`build --native`:** some programs fall back to a self-contained single-file host (generic natives, external DLLs, `use dotnet`, reflection, foreign RID); needs the source tree and C++ toolchain.

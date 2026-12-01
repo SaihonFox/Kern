@@ -1,3 +1,4 @@
+using Kern.Bytecode;
 using Kern.Binding.Resolution;
 using Kern.Cli.Infrastructure;
 using Kern.Tests.Features.Support;
@@ -67,7 +68,7 @@ public sealed class CapabilityTests
 		try
 		{
 			string source = $$"""
-				#[needs(fs.read("."))]
+				#[needs(fs.read)]
 				fun read_it(str path) -> str {
 					match file.read_text(path) {
 						Ok(value) => value
@@ -99,6 +100,57 @@ public sealed class CapabilityTests
 			File.Delete(file);
 		}
 	}
+
+	[Fact]
+	public void Scoped_file_copy_checks_both_paths_from_bytecode()
+	{
+		string root = Path.Combine(Path.GetTempPath(), "kern-scope-" + Guid.NewGuid().ToString("N"));
+		string input = Path.Combine(root, "data");
+		string output = Path.Combine(root, "out");
+		string neighbor = Path.Combine(root, "database");
+		Directory.CreateDirectory(input);
+		Directory.CreateDirectory(output);
+		Directory.CreateDirectory(neighbor);
+		try
+		{
+			string source = $$"""
+				#[needs(fs.read, fs.write)]
+				fun call_copy(str from, str to) {
+					copy_file(from, to)
+				}
+
+				#[needs(fs.read({{QuotePath(input)}}), fs.write({{QuotePath(output)}}))]
+				fun copy_file(str from, str to) {
+					match file.copy(from, to) {
+						Ok(_) => println("ok")
+						Err(message) => panic(message)
+					}
+				}
+				""";
+			string data = Path.Combine(input, "source.txt");
+			string destination = Path.Combine(output, "destination.txt");
+			string outside = Path.Combine(neighbor, "outside.txt");
+			File.WriteAllText(data, "text");
+			var program = StdPipeline.Compile(source);
+			var stored = KbcReader.Read(KbcWriter.Write(program.Module));
+			var vm = new Interpreter(stored, new NativeResolver(StdPipeline.Catalog()));
+
+			vm.Run("call_copy", KValue.Str(data), KValue.Str(destination));
+			Assert.Equal("text", File.ReadAllText(destination));
+			var write = Assert.Throws<KernPanic>(() => vm.Run("call_copy", KValue.Str(data), KValue.Str(outside)));
+			Assert.Contains("fs.write", write.Message);
+			Assert.False(File.Exists(outside));
+			File.WriteAllText(outside, "outside");
+			var read = Assert.Throws<KernPanic>(() => vm.Run("call_copy", KValue.Str(outside), KValue.Str(destination)));
+			Assert.Contains("fs.read", read.Message);
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	}
+
+	private static string QuotePath(string path) => "\"" + path.Replace('\\', '/') + "\"";
 
 	[Fact]
 	public void Cli_parses_deny_list_and_rejects_removed_allow()

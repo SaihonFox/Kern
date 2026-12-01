@@ -5,7 +5,12 @@
 ### Decisions confirmed for stage 1 on 2026-12-01
 
 - Keep the current std scope, .NET wrappers and type erasure, and attribute validation. Keep dynamic types process-local and regex replacements string-based.
-- Filesystem capability scope remains open. The owner deferred WASM and UI, and confirmed their order: WASM first, then Compose-style UI with client-side browser navigation.
+- File capability scopes are enforced for `file.*` by the VM. The owner deferred WASM and UI, and confirmed their order: WASM first, then Compose-style UI with client-side browser navigation.
+
+### Batch 2026-12-02: filesystem capability scopes
+
+- Check dynamic `file.*` paths against the executing function's declared directories. Verified copy after a bytecode round trip, move with a denied source, and a Windows junction pointing outside the scope.
+- Verification: build 0 errors, tests **755/755**, style clean.
 
 ### Batch 2026-12-01: getter context and inherited generic methods
 
@@ -422,8 +427,7 @@ attach/eval в отладчике, квалифицированный досту
 - Отчёт по бутстраппингу — `docs/BOOTSTRAP.md`; `in`/`ref` (`&T`/`*T`, роль `out` выполняет `*T`) —
   `docs/IN_REF_OUT.md`. `docs/TOKEN_BUDGET.md` удалён.
 
-Не сделано/ограничения: path-scope `fs.read("...")`/`fs.write("...")` пока не ограничивает путь
-(проверяется только имя capability), манифест пакета/подпись — отдельное решение;
+Не сделано/ограничения: манифест пакета/подпись — отдельное решение;
 `kern.security` без BLAKE/Ed25519/argon2/bcrypt (в .NET нет
 из коробки); шаблонизатор `kern.text` не вычисляет выражения в тегах (только имена,
 `this`, `@index`); `kern.parse` без комбинаторов/PEG (только базовые разборщики и диагностика);

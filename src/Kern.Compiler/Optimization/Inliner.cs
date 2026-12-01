@@ -83,7 +83,7 @@ public static class Inliner
 		if (targetIndex == callerIndex ||
 			!callee.Attributes.Any(attribute => attribute.Name == "inline") ||
 			callee.Attributes.Any(attribute => attribute.Name == "no_inline") ||
-			!CanInline(callee, argc))
+			!CanInline(callee, argc) || HasNeeds(caller) || HasNeeds(callee))
 			return false;
 
 		int parameterBase = nextLocal;
@@ -133,6 +133,9 @@ public static class Inliner
 		slot < callee.ParamCount
 			? parameterBase + slot
 			: localBase + (slot - callee.ParamCount);
+
+	private static bool HasNeeds(FunctionDef function) =>
+		function.Attributes.Any(attribute => attribute.Name == "needs");
 
 	private static bool CanInline(FunctionDef callee, int argc)
 	{

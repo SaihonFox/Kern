@@ -49,11 +49,6 @@
   видны в `MemberTable`, `.kbc` и рефлексии.
 - **Актуальное состояние:** build 0 errors, suite **751/751**, style clean.
 
-## Осталось — нужно решение owner
-
-1. **Capabilities:** правила проверки путей в `fs.read("…")`/`fs.write("…")`.
-
-
 ## Отложено
 
 Сначала `kernc wasm` (WASI Preview 2 через NetWasm), затем `kern.ui` с компонентами в стиле Compose и клиентской навигацией. Подробности в `WISHLIST.md`.

@@ -44,6 +44,7 @@ public sealed partial class Interpreter
 	private readonly StaticInitState _staticInit;
 	private readonly Scheduler _scheduler;
 	private readonly Dictionary<string, NativeBinding> _nativeCache = [];
+	private readonly string _capabilityRoot = Environment.CurrentDirectory;
 
 	public Interpreter(KbcModule module)
 		: this(module, null)
@@ -68,8 +69,10 @@ public sealed partial class Interpreter
 		TypeFactory types,
 		INativeResolver? natives,
 		KValue[] statics,
-		StaticInitState staticInit)
+		StaticInitState staticInit,
+		string capabilityRoot)
 	{
+		_capabilityRoot = capabilityRoot;
 		_module = module;
 		_types = types;
 		_natives = natives;
@@ -98,7 +101,10 @@ public sealed partial class Interpreter
 	/// Новый интерпретатор для другого потока: общие модуль, типы и статика, собственные
 	/// планировщик, стек и кадры (DECISIONS §D, общая память).
 	/// </summary>
-	public Interpreter Fork() => new(_module, _types, _natives, _statics, _staticInit);
+	public Interpreter Fork() => new(_module, _types, _natives, _statics, _staticInit, _capabilityRoot)
+	{
+		Capabilities = Capabilities,
+	};
 
 	/// <summary>Выполнить функцию по имени и числу аргументов (перегрузки различаются арностью).</summary>
 	public KValue Run(string functionName, params KValue[] args)
@@ -455,43 +461,6 @@ public sealed partial class Interpreter
 		if (task.Status == KTaskStatus.Canceled)
 			throw new KernPanic("задача отменена");
 		throw task.Error ?? new KernPanic("задача завершилась ошибкой");
-	}
-
-	/// <summary>Снять аргументы со стека и вызвать нативную привязку, положив результат на их место.</summary>
-	private void InvokeNative(FunctionDef function, int argc, ref OperandStack stack)
-	{
-		KValue[] arguments = new KValue[argc];
-		for (int i = argc - 1; i >= 0; i--)
-			arguments[i] = stack.Pop();
-		stack.Push(InvokeNative(function, arguments));
-	}
-
-	/// <summary>
-	/// Вызов нативного члена через <see cref="INativeResolver"/>; результат кэшируется по
-	/// <see cref="FunctionDef.NativeKey"/>. Reified-аргументы берутся из пула подписей.
-	/// </summary>
-	private KValue InvokeNative(FunctionDef function, KValue[] arguments)
-	{
-		Capabilities?.Check(function);
-		if (_natives is null)
-			throw new KernPanic(
-				$"нативная функция '{function.Name}' не может быть вызвана: резолвер нативов не подключён");
-		string key = function.NativeKey ?? throw new KernPanic(
-			$"нативная функция '{function.Name}' без NativeKey");
-		if (!_nativeCache.TryGetValue(key, out NativeBinding? binding))
-		{
-			if (!_natives.TryResolve(key, out binding))
-				throw new KernPanic($"нативная привязка '{key}' не найдена среди загруженных сборок");
-			_nativeCache[key] = binding;
-		}
-		if (binding.ParameterCount != 0 && binding.ParameterCount != arguments.Length)
-			throw new KernPanic(
-				$"нативная функция '{key}' ожидает {binding.ParameterCount} аргументов, передано {arguments.Length}");
-
-		KType[] typeArguments = function.NativeTypeArgs >= 0
-			? [.. _module.TypeSigListPool[function.NativeTypeArgs].Select(index => _types.FromSig(_module.TypeSigPool[index]))]
-			: [];
-		return TagNativeResult(binding.Invoke(this, arguments, typeArguments), function.ReturnType);
 	}
 
 	private KType[] ResolveTypeArguments(int signatureList, KType[]? current)

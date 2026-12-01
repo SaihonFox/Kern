@@ -684,7 +684,7 @@ public sealed partial class Interpreter
 							}
 							if (target.IsNative)
 							{
-								stack.Push(InvokeNative(target, arguments));
+								stack.Push(InvokeNative(target, arguments, function));
 								break;
 							}
 							if ((target.Flags & MemberFlags.Async) != 0)
