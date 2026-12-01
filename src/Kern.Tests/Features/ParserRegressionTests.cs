@@ -1,12 +1,25 @@
+using Kern.Compiler.Syntax;
 using Kern.Tests.Features.Support;
 using Xunit;
 
 namespace Kern.Tests.Features;
 
-/// <summary>Регрессии парсера: две строки-выражения не должны считаться объявлением.</summary>
+/// <summary>Регрессии разбора выражений с переносами строк.</summary>
 [Collection("timing")]
 public sealed class ParserRegressionTests
 {
+	[Theory]
+	[InlineData("value\n?.len", true)]
+	[InlineData("value\r\n  ?.len", true)]
+	[InlineData("value\n/* длина */ .len", false)]
+	public void Member_access_continues_the_expression_on_a_new_line(string source, bool conditional)
+	{
+		var (expression, diagnostics) = Parser.ParseExpression(source);
+
+		Assert.Empty(diagnostics);
+		Assert.Equal(conditional, Assert.IsType<MemberAccessExpression>(expression).IsConditional);
+	}
+
 	[Fact]
 	public void Two_expression_lines_in_a_lambda_are_not_a_typed_local()
 	{

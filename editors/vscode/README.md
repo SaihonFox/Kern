@@ -12,7 +12,7 @@
 dotnet build src/Kern.Cli/Kern.Cli.csproj -c Release
 ```
 
-`kernc` появится в `src/Kern.Cli/bin/Release/net10.0/` (`kernc.exe` на Windows).
+`kernc` появится в `src/Kern.Cli/bin/Release/net11.0/` (`kernc.exe` на Windows).
 
 ## 2. Поставьте зависимости расширения
 
@@ -28,17 +28,17 @@ npm install
 3. В новом окне откройте папку с `.kern`-файлами.
 
 По умолчанию расширение само находит собранный `kernc` (Release/Debug в
-`src/Kern.Cli/bin/net10.0`), а если не находит — пробует `kernc` из `PATH`. Если `kernc`
+`src/Kern.Cli/bin/net11.0`), а если не находит — пробует `kernc` из `PATH`. Если `kernc`
 лежит в другом месте, задайте в настройках нового окна:
 
 ```json
 {
-	"kern.lsp.command": "C:/Users/ILNAR/Desktop/KernDS/src/Kern.Cli/bin/Release/net10.0/kernc.exe",
+	"kern.lsp.command": "C:/Users/ILNAR/Desktop/KernDS/src/Kern.Cli/bin/Release/net11.0/kernc.exe",
 	"kern.lsp.args": ["lsp"]
 }
 ```
 
-На Linux/macOS путь заканчивается на `.../net10.0/kernc`.
+На Linux/macOS путь заканчивается на `.../net11.0/kernc`.
 
 ### Ошибка `spawn kernc ENOENT`
 

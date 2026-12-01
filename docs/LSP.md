@@ -7,12 +7,12 @@ scope): the compiler and runtime are unchanged.
 ## Build and run
 
     dotnet build src/Kern.Lsp/Kern.Lsp.csproj
-    src/Kern.Lsp/bin/Debug/net10.0/kern-lsp.exe
+    src/Kern.Lsp/bin/Debug/net11.0/kern-lsp.exe
 
 Или через основной CLI (рекомендуется):
 
     dotnet build src/Kern.Cli/Kern.Cli.csproj -c Release
-    src/Kern.Cli/bin/Release/net10.0/kernc.exe lsp
+    src/Kern.Cli/bin/Release/net11.0/kernc.exe lsp
 
 `kernc lsp` и `kern-lsp` — один и тот же сервер: JSON-RPC 2.0 на stdin/stdout с
 `Content-Length`. Сервер не печатает ничего, кроме протокола, поэтому его можно запускать
@@ -30,14 +30,14 @@ npm install
 # откройте editors/vscode в VS Code и нажмите F5 (Run Extension)
 ```
 
-По умолчанию расширение само ищет собранный `kernc` в `src/Kern.Cli/bin/Release|Debug/net10.0`,
+По умолчанию расширение само ищет собранный `kernc` в `src/Kern.Cli/bin/Release|Debug/net11.0`,
 затем пробует `kernc` из `PATH`. Если его нет — ошибка `spawn kernc ENOENT`: соберите
 `dotnet build src/Kern.Cli/Kern.Cli.csproj -c Release` или укажите полный путь в
 `kern.lsp.command` (см. пример ниже).
 
 ```json
 {
-	"kern.lsp.command": "C:/Users/ILNAR/Desktop/KernDS/src/Kern.Cli/bin/Release/net10.0/kernc.exe",
+	"kern.lsp.command": "C:/Users/ILNAR/Desktop/KernDS/src/Kern.Cli/bin/Release/net11.0/kernc.exe",
 	"kern.lsp.args": ["lsp"]
 }
 ```

@@ -1,6 +1,6 @@
 # AGENTS.md — rules for every agent working on Kern
 
-Kern is a statically typed, expression-oriented programming language implemented in C# / .NET 10:
+Kern is a statically typed, expression-oriented programming language implemented in C# / .NET 11:
 Lexer → Parser → AST → declarations → Binder → bound tree → CodeGenerator → `.kbc` bytecode → VM interpreter.
 The owner (Saihon) speaks Russian. You are building the project **from scratch** from the spec; `reference/` holds an old,
 never-compiled attempt that you may mine for ideas and copy from **piece by piece after verifying it**.

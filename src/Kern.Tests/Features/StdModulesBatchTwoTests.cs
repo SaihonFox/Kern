@@ -18,6 +18,7 @@ namespace Kern.Tests.Features;
 /// M7 batch 2: <c>kern.csv</c>, <c>kern.yaml</c>, <c>kern.crypto</c>, <c>kern.uuid</c>,
 /// <c>kern.xml</c> и <c>regex_match</c> (spec §16/§18).
 /// </summary>
+[Collection("timing")]
 public sealed class StdModulesBatchTwoTests
 {
 	[Fact]

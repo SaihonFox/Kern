@@ -2,6 +2,13 @@
 
 ## Now
 
+### Batch 2026-12-01: .NET 11 migration and language audit
+
+- Projects and release tooling target `net11.0`. The SDK baseline is 11.0.100.
+- Fixed multiline member access through `?.` and through `.` after a comment (spec §11). Isolated the CSV test that redirects process-wide stdout.
+- Local verification: build 0 errors, tests **726/726**, style clean.
+- Four open language questions and reproductions are recorded in `DECISIONS_NEEDED.md`.
+
 ### Батч 2026-12-01: нативные функции в рефлексии
 
 Сделано и проверено (build 0 errors, suite **723/723**, style clean):

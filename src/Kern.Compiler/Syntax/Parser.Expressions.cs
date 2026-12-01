@@ -5,12 +5,15 @@ namespace Kern.Compiler.Syntax;
 
 public sealed partial class Parser
 {
+	private bool IsMemberAccess => Current.Kind is TokenKind.Dot or TokenKind.LeadingDot ||
+		Current is { Kind: TokenKind.Operator, Text: "?." };
+
 	private ExpressionNode ParseExpression(int minimumPrecedence = 0)
 	{
 		var left = ParsePrimary();
 		while (true)
 		{
-			if (HasNewlineBeforeCurrent() && Current.Kind != TokenKind.LeadingDot)
+			if (HasNewlineBeforeCurrent() && !IsMemberAccess)
 				break;
 			if (TryParsePostfix(ref left))
 				continue;
@@ -71,7 +74,7 @@ public sealed partial class Parser
 	/// </summary>
 	private bool TryParsePostfix(ref ExpressionNode left)
 	{
-		if (HasNewlineBeforeCurrent() && Current.Kind != TokenKind.LeadingDot)
+		if (HasNewlineBeforeCurrent() && !IsMemberAccess)
 			return false;
 
 		if (Current.Kind == TokenKind.Operator && Current.Text == "<" && TryParseGenericCall(left, out var genericCall))
@@ -104,7 +107,7 @@ public sealed partial class Parser
 			left = ParseIndex(left);
 			return true;
 		}
-		if (Current.Kind is TokenKind.Dot or TokenKind.LeadingDot || (Current.Kind == TokenKind.Operator && Current.Text == "?."))
+		if (IsMemberAccess)
 		{
 			var conditional = Current.Text == "?.";
 			Advance();

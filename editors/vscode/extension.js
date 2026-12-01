@@ -49,7 +49,7 @@ function resolveServer(context) {
 	for (const root of repositoryRoots(context)) {
 		for (const configurationName of ['Release', 'Debug']) {
 			const candidate = path.join(
-				root, 'src', 'Kern.Cli', 'bin', configurationName, 'net10.0', executable);
+				root, 'src', 'Kern.Cli', 'bin', configurationName, 'net11.0', executable);
 			if (isFile(candidate))
 				return { command: candidate, args };
 		}
