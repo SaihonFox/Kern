@@ -254,6 +254,27 @@ public sealed class ReflectionModuleTests
 	}
 
 	[Fact]
+	public void Define_type_property_setter_runs()
+	{
+		const string source = """
+			fun run() -> str {
+				var stored = 1.0
+				var builder = reflect.define_type("Point").as_unit().field("x", f64)
+				builder = builder.property("value", f64,
+					fun (object self) -> f64 stored,
+					fun (object self, f64 v) { stored = v })
+				var pointType = builder.build()
+				var point = pointType.create(<object>[0.0])
+				var property = pointType.get_property("value")
+				property!.set(point, 9.0)
+				property!.get(point).to_str()
+			}
+			""";
+
+		Assert.Equal(KValue.Str("9"), StdPipeline.Run(source, "run"));
+	}
+
+	[Fact]
 	public void Define_type_at_runtime_creates_objects()
 	{
 		const string source = """

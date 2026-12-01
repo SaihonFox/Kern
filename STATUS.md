@@ -4,14 +4,15 @@
 
 ### Батч 2026-12-01: нативные функции в рефлексии
 
-Сделано и проверено (build 0 errors, suite **722/722**, style clean):
+Сделано и проверено (build 0 errors, suite **723/723**, style clean):
 - `reflect.functions()` после функций модуля перечисляет нативные функции, на которые
   ссылается байткод (каталог подключённых модулей целиком не попадает); `find_function(name)`
   находит нативную функцию при однозначном имени; `functions_with_attribute` тоже видит их.
 - `method_info.call`/`call_static` вызывают нативную функцию через нативную привязку;
   `Interpreter.RunValue` больше не падает на нативном `FunctionDef`.
-- Тест `ReflectionModuleTests` (+1: `to_debug` через `find_function`/`call_static`);
-  spec раунд 18, `docs/REMAINING.md`, `CHANGELOG_LANG.md` обновлены.
+- Тест `ReflectionModuleTests` (+1: `to_debug` через `find_function`/`call_static`; +1:
+  сеттер динамического свойства `property.set`); spec раунд 18, `docs/REMAINING.md`,
+  `CHANGELOG_LANG.md` обновлены.
 
 ### Батч 2026-12-01 (owner request): делегаты CLR → Kern в `use dotnet`
 
