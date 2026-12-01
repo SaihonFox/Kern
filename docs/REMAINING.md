@@ -52,7 +52,11 @@
 ## Осталось — нужно решение owner
 
 1. **Capabilities:** правила проверки путей в `fs.read("…")`/`fs.write("…")`.
-2. **Stage-2:** когда начинать `kernc wasm` (NetWasm). `kern.ui` идёт последним.
+
+
+## Отложено
+
+Сначала `kernc wasm` (WASI Preview 2 через NetWasm), затем `kern.ui` с компонентами в стиле Compose и клиентской навигацией. Подробности в `WISHLIST.md`.
 
 ## Границы первого этапа
 

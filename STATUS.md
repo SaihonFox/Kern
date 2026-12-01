@@ -5,7 +5,7 @@
 ### Decisions confirmed for stage 1 on 2026-12-01
 
 - Keep the current std scope, .NET wrappers and type erasure, and attribute validation. Keep dynamic types process-local and regex replacements string-based.
-- Filesystem capability scope and the start of WASM remain open.
+- Filesystem capability scope remains open. The owner deferred WASM and UI, and confirmed their order: WASM first, then Compose-style UI with client-side browser navigation.
 
 ### Batch 2026-12-01: getter context and inherited generic methods
 

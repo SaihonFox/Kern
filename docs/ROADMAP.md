@@ -169,5 +169,5 @@ Run + golden: 01-12, 14, 18, 21-24, 28-31, 32-34, arch_* (04 is active since Q25
 
 ## Stage 2 (needs explicit owner go-ahead) — see `docs/WISHLIST.md`
 
-Order (owner, 2026-11-03): finish the main stage-1 work first; **`kern.ui` is implemented last**.
+Order confirmed by the owner on 2026-12-01: defer both until later, then `kernc wasm` first and `kern.ui` second. See WISHLIST for the UI direction.
 `kernc wasm` targets WASI Preview 2 via NetWasm (see `DECISIONS_NEEDED.md`).
