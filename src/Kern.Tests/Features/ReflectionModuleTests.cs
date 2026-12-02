@@ -11,6 +11,39 @@ namespace Kern.Tests.Features;
 public sealed class ReflectionModuleTests
 {
 	[Fact]
+	public void Generic_native_method_keeps_owner_and_method_type_arguments_separate()
+	{
+		const string source = """
+			fun numbers() -> seq<i32> { yield 7 }
+			fun run() -> str {
+				var method = typeof<seq<i32>>().get_methods("map")[0]
+				var mapped = method.make_generic_method([typeof<str>()])
+				var values = mapped.call(numbers(), <object>[fun(i32 x) -> str f"n${x}"])
+				var advance = typeof<seq<str>>().get_method("next")!
+				f"${mapped.return_type.args[0].name}/${advance.call(values, <object>[])}"
+			}
+			""";
+
+		Assert.Equal(KValue.Str("str/n7"), StdPipeline.Run(source, "run"));
+	}
+
+	[Theory]
+	[InlineData("method.call(numbers(), <object>[])", "make_generic_method")]
+	[InlineData("method.make_generic_method([typeof<str>(), typeof<bool>()])", "ожидается аргументов типа")]
+	public void Open_native_method_reports_missing_or_extra_type_arguments(string call, string expected)
+	{
+		string source = $$"""
+			fun numbers() -> seq<i32> { yield 7 }
+			fun run() -> object {
+				var method = typeof<seq<i32>>().get_method("map")!
+				{{call}}
+			}
+			""";
+
+		Assert.Contains(expected, StdPipeline.RunPanics(source, "run").Message);
+	}
+
+	[Fact]
 	public void Builtin_method_can_be_discovered_and_invoked()
 	{
 		const string source = """

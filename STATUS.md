@@ -2,6 +2,13 @@
 
 ## Now
 
+
+### Match range and native reflection follow-up
+
+- Range patterns accept signed integer constants and reject unsupported types at compile time. Match coverage combines unguarded intervals and individual values.
+- Reflection closes native methods with their own type parameters through `make_generic_method`, using receiver type arguments automatically.
+- Solution build passed with zero warnings and errors. All 811 tests passed. The emitted Kotlin short-circuit pattern example compiled and ran.
+
 ### Compiler, editor, reflection and paths
 
 - Successful is-pattern conditions record their bindings across short-circuit conjunctions. Verified the VM and emitted C#, with regression coverage for Kotlin generation.

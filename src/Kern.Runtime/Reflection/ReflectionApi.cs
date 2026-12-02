@@ -1,6 +1,5 @@
 using Kern.Binding.Attributes;
 using Kern.Bytecode;
-using Kern.Vm;
 using Kern.Vm.Execution;
 using Kern.Vm.Types;
 using Kern.Vm.Values;
@@ -23,7 +22,8 @@ public sealed class KernMethodInfo(
 	FunctionDef? method,
 	RuntimeMethod? runtime = null,
 	bool? nativeReceiver = null,
-	KType[]? nativeTypeArguments = null)
+	KType[]? nativeTypeArguments = null,
+	int openTypeParameterCount = 0)
 {
 	public KClassType? Owner { get; } = owner;
 
@@ -32,6 +32,8 @@ public sealed class KernMethodInfo(
 	public bool HasNativeReceiver => NativeReceiver == true;
 
 	public KType[]? NativeTypeArguments { get; } = nativeTypeArguments;
+
+	public int OpenTypeParameterCount { get; } = openTypeParameterCount;
 
 	/// <summary>Метод из <c>.kbc</c>; null у динамического метода.</summary>
 	public FunctionDef? Method { get; } = method;
@@ -154,10 +156,33 @@ public static partial class MethodInfoApi
 		return InvokeMethod(interpreter, info, call);
 	}
 
-	private static KValue InvokeMethod(Interpreter interpreter, KernMethodInfo info, KValue[] args) =>
-		info.NativeTypeArguments is { } types
+	/// <summary>Подставляет собственные аргументы обобщённого нативного метода.</summary>
+	[KernMember]
+	[KernName("make_generic_method")]
+	[KernReturn("method_info")]
+	public static KValue MakeGenericMethod(KNativeBox self, [KernParameterType("list<type>")] KValue typeArguments)
+	{
+		KernMethodInfo info = Require(self);
+		if (info.OpenTypeParameterCount == 0)
+			throw new KernPanic("make_generic_method: метод не содержит открытых параметров типа");
+		if (typeArguments.Ref is not KList supplied || supplied.Count != info.OpenTypeParameterCount)
+			throw new KernPanic($"make_generic_method: ожидается аргументов типа: {info.OpenTypeParameterCount}");
+
+		KType[] arguments = [.. info.NativeTypeArguments!, .. supplied.Items.Select(value =>
+			value.Ref as KType ?? throw new KernPanic("make_generic_method: ожидался аргумент типа type"))];
+		var specialized = TypeMembers.SpecializeNativeMethod(info.Method!, arguments);
+		return KValue.Obj(new KNativeBox(new KernMethodInfo(info.Owner, specialized,
+			nativeReceiver: info.NativeReceiver, nativeTypeArguments: arguments)));
+	}
+
+	private static KValue InvokeMethod(Interpreter interpreter, KernMethodInfo info, KValue[] args)
+	{
+		if (info.OpenTypeParameterCount != 0)
+			throw new KernPanic($"Метод '{info.Method!.Name}' требует подстановки типов через make_generic_method");
+		return info.NativeTypeArguments is { } types
 			? interpreter.RunNativeMethod(info.Method!, args, types)
 			: interpreter.RunValue(KValue.Obj(info.Method!), args);
+	}
 
 	private static KernMethodInfo Require(KNativeBox self) => self.Value switch
 	{

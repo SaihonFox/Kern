@@ -47,7 +47,7 @@ public sealed partial class Binder
 			var alternatives = PatternAlternatives(arm.Pattern).ToArray();
 			if (ranges.Count > 0 && alternatives.All(pattern => IsCoveredRange(pattern, ranges)))
 			{
-				Warn("KRN2111", "Ветвь недостижима: диапазон уже покрыт более ранними ветвями", arm.Span);
+				Warn("KRN2111", "Ветвь недостижима: все значения уже покрыты более ранними ветвями", arm.Span);
 				continue;
 			}
 
@@ -62,9 +62,9 @@ public sealed partial class Binder
 				continue;
 			}
 
-			foreach (var alternative in alternatives.OfType<BoundRangePattern>())
+			foreach (var alternative in alternatives)
 				if (TryGetInterval(alternative, out var interval))
-					ranges.Add(interval);
+					AddInterval(ranges, interval);
 
 			switch (arm.Pattern)
 			{
@@ -113,18 +113,36 @@ public sealed partial class Binder
 	{
 		if (!TryGetInterval(pattern, out var interval))
 			return false;
-		BigInteger next = interval.Start;
-		foreach (var previous in ranges.OrderBy(range => range.Start))
+		int index = FirstIntervalEndingAtOrAfter(ranges, interval.Start);
+		return index < ranges.Count && ranges[index].Start <= interval.Start && ranges[index].End >= interval.End;
+	}
+
+	private static void AddInterval(List<(BigInteger Start, BigInteger End)> ranges, (BigInteger Start, BigInteger End) interval)
+	{
+		int first = FirstIntervalEndingAtOrAfter(ranges, interval.Start - 1);
+		int after = first;
+		while (after < ranges.Count && ranges[after].Start <= interval.End + 1)
 		{
-			if (previous.End < next)
-				continue;
-			if (previous.Start > next)
-				return false;
-			if (previous.End >= interval.End)
-				return true;
-			next = previous.End + 1;
+			interval = (BigInteger.Min(interval.Start, ranges[after].Start), BigInteger.Max(interval.End, ranges[after].End));
+			after++;
 		}
-		return false;
+		ranges.RemoveRange(first, after - first);
+		ranges.Insert(first, interval);
+	}
+
+	private static int FirstIntervalEndingAtOrAfter(List<(BigInteger Start, BigInteger End)> ranges, BigInteger start)
+	{
+		int low = 0;
+		int high = ranges.Count;
+		while (low < high)
+		{
+			int middle = low + (high - low) / 2;
+			if (ranges[middle].End < start)
+				low = middle + 1;
+			else
+				high = middle;
+		}
+		return low;
 	}
 
 	private static bool TryGetInterval(BoundPattern pattern, out (BigInteger Start, BigInteger End) interval)
@@ -136,7 +154,7 @@ public sealed partial class Binder
 			interval = (start, range.Inclusive ? end : end - 1);
 			return interval.End >= interval.Start;
 		}
-		if (pattern is BoundLiteralPattern literal && TryGetOrdinal(literal.Value, out var value))
+		if (pattern is BoundLiteralPattern literal && IsRangeType(literal.Value.Type) && TryGetOrdinal(literal.Value, out var value))
 		{
 			interval = (value, value);
 			return true;

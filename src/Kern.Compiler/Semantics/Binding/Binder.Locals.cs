@@ -86,9 +86,11 @@ public sealed partial class Binder
 		var value = UnwrapRangeBound(initializer);
 		if (value is BoundVariableExpression reference && _scope.Lookup(reference.Name) is { } source &&
 			source.Slot == reference.Slot && source.PatternConstant is { } constant)
-			value = UnwrapRangeBound(constant);
+		{
+			variable.PatternConstant = Convert(constant, variable.Type, initializer.Span);
+			return;
+		}
 
-		if (value is BoundLiteralExpression literal)
-			variable.PatternConstant = literal with { Type = variable.Type };
+		variable.PatternConstant = RangeConstant(initializer);
 	}
 }

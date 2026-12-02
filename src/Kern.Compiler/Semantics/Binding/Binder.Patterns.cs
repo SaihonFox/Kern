@@ -313,10 +313,7 @@ public sealed partial class Binder
 			return new BoundUnsupportedPattern(pattern.Span);
 
 		var type = subject is null || IsError(subject) ? start.Type : subject;
-		if (type is PrimitiveType
-			{
-				Primitive: PrimitiveKind.F16 or PrimitiveKind.F32 or PrimitiveKind.F64 or PrimitiveKind.Fnum or PrimitiveKind.Str
-			})
+		if (!IsRangeType(type) || !IsRangeType(start.Type) || !IsRangeType(end.Type))
 		{
 			Report("KRN2114", $"Диапазон значений типа '{type}' пока не поддержан (B4a)", pattern.Span);
 			return new BoundUnsupportedPattern(pattern.Span);
@@ -336,6 +333,24 @@ public sealed partial class Binder
 		return new BoundRangePattern(start, end, pattern.IsInclusive, type, pattern.Span);
 	}
 
+	private static bool IsRangeType(KernType type) => IsIntegralFamily(type) || type.Equals(PrimitiveType.Char);
+
+	private static BoundExpression? RangeConstant(BoundExpression expression)
+	{
+		if (expression is BoundConversionExpression conversion)
+			return RangeConstant(conversion.Operand) is { } operand ? conversion with { Operand = operand } : null;
+		if (expression is BoundLiteralExpression)
+			return expression;
+		if (expression is BoundUnaryExpression { Operator: "+" or "-", Operand: BoundLiteralExpression
+			{ Numeric: { IsFloat: false } numeric, Type: PrimitiveType type } literal } unary)
+		{
+			var value = unary.Operator == "-" ? -numeric.IntegerValue : numeric.IntegerValue;
+			if (NumericRules.FitsInteger(value, type.Primitive))
+				return literal with { Value = value, Numeric = NumericLiteralValue.FromInteger(value, numeric.ExactType) };
+		}
+		return null;
+	}
+
 	private BoundExpression BindRangeEndpoint(PatternNode endpoint)
 	{
 		if (endpoint is LiteralPattern literal)
@@ -348,8 +363,13 @@ public sealed partial class Binder
 					return constant;
 			}
 			else if (VisibleGlobal(identifier.Name) is { IsConst: true, Initializer: { } initializer } field &&
-				initializer is IntegerLiteralExpression or NumberLiteralExpression or CharLiteralExpression)
-				return Convert(BindExpression(initializer, field.Type), field.Type, endpoint.Span);
+				initializer is IntegerLiteralExpression or NumberLiteralExpression or CharLiteralExpression or
+					UnaryExpression { Operator: "+" or "-", Operand: IntegerLiteralExpression or NumberLiteralExpression })
+			{
+				var bound = Convert(BindExpression(initializer, field.Type), field.Type, endpoint.Span);
+				if (RangeConstant(bound) is { } constant)
+					return constant;
+			}
 		}
 
 		Report("KRN2114", "Граница диапазона должна быть литералом или константой с литеральным значением", endpoint.Span);

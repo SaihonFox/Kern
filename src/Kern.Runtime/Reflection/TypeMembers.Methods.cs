@@ -48,19 +48,23 @@ public static partial class TypeMembers
 					interpreter.Types.FromSig(self).Canonical == type.Canonical)
 					yield return new KernMethodInfo(type as KClassType, function, nativeReceiver: receiver);
 			}
-			else if (arity == arguments.Length && receiver && function.ParamTypes.Length != 0 &&
-				CloseNativeMethod(interpreter, function, arguments, type) is { } closed)
+			else if (arity >= arguments.Length)
 			{
-				yield return new KernMethodInfo(type as KClassType, closed, nativeReceiver: true, nativeTypeArguments: arguments);
+				var specialized = SpecializeNativeMethod(function, arguments);
+				if (receiver && (specialized.ParamTypes.Length == 0 ||
+					interpreter.Types.FromSig(specialized.ParamTypes[0]).Canonical != type.Canonical))
+					continue;
+				yield return new KernMethodInfo(type as KClassType, specialized, nativeReceiver: receiver,
+					nativeTypeArguments: arguments, openTypeParameterCount: checked((int)arity - arguments.Length));
 			}
 		}
 	}
 
-	private static FunctionDef? CloseNativeMethod(Interpreter interpreter, FunctionDef method, KType[] arguments, KType receiver)
+	internal static FunctionDef SpecializeNativeMethod(FunctionDef method, KType[] arguments)
 	{
 		TypeSig Close(TypeSig signature) => signature switch
 		{
-			TypeSig.ParamSig parameter => KTypeSignature.From(arguments[parameter.Index]),
+			TypeSig.ParamSig { Scope: 0 } parameter when (uint)parameter.Index < (uint)arguments.Length => KTypeSignature.From(arguments[parameter.Index]),
 			TypeSig.NamedSig named => named with { Args = [.. named.Args.Select(Close)] },
 			TypeSig.NullableSig nullable => new TypeSig.NullableSig(Close(nullable.Inner)),
 			TypeSig.TupleSig tuple => tuple with { Items = [.. tuple.Items.Select(Close)] },
@@ -69,15 +73,12 @@ public static partial class TypeMembers
 			_ => signature,
 		};
 
-		var parameters = method.ParamTypes.Select(Close).ToArray();
-		if (interpreter.Types.FromSig(parameters[0]).Canonical != receiver.Canonical)
-			return null;
 		return new FunctionDef
 		{
 			Name = method.Name,
 			NativeKey = method.NativeKey,
 			Flags = method.Flags,
-			ParamTypes = parameters,
+			ParamTypes = [.. method.ParamTypes.Select(Close)],
 			ReturnType = Close(method.ReturnType),
 			Attributes = method.Attributes,
 		};

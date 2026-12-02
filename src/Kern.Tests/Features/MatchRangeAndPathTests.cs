@@ -29,6 +29,61 @@ public sealed class MatchRangeAndPathTests
 	}
 
 	[Fact]
+	public void Negative_global_and_local_constants_preserve_their_values()
+	{
+		const string source = """
+			i32! minimum = -3
+			fun pick(i32 value) -> i32 {
+				i32! maximum = -1
+				match value {
+					minimum..=maximum => 1
+					_ => 0
+				}
+			}
+			fun run() -> i32 { pick(-4) * 1000 + pick(-3) * 100 + pick(-1) * 10 + pick(0) }
+			""";
+		Assert.Equal(KValue.I32(110), StdPipeline.Run(source, "run"));
+	}
+
+	[Fact]
+	public void Boolean_range_is_rejected_before_execution()
+	{
+		const string source = """
+			fun pick(bool value) -> i32 {
+				bool! low = false
+				bool! high = true
+				match value {
+					low..=high => 1
+					_ => 0
+				}
+			}
+			""";
+		Assert.Null(StdPipeline.CompileOrNull(source, out var diagnostics));
+		Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "KRN2114" && diagnostic.IsError);
+	}
+
+	[Theory]
+	[InlineData("3", 1)]
+	[InlineData("3 | 7", 1)]
+	[InlineData("3 if false", 0)]
+	[InlineData("4", 0)]
+	public void Range_coverage_combines_literals_and_intervals(string pattern, int warnings)
+	{
+		string source = $$"""
+			fun pick(i32 value) -> i32 {
+				match value {
+					1..=2 => 1
+					{{pattern}} => 2
+					2..=3 => 3
+					_ => 0
+				}
+			}
+			""";
+		Assert.NotNull(StdPipeline.CompileOrNull(source, out var diagnostics));
+		Assert.Equal(warnings, diagnostics.Count(diagnostic => diagnostic.Code == "KRN2111"));
+	}
+
+	[Fact]
 	public void Path_operations_work_via_the_standard_module()
 	{
 		const string source = """
