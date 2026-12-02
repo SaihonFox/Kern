@@ -308,10 +308,12 @@ public sealed partial class Parser
 		{
 			var before = _position;
 			string? name = null;
+			Token? nameToken = null;
 			var argumentStart = Current.Span.Start;
 			if (Current.Kind == TokenKind.Identifier && _position + 1 < _tokens.Count && _tokens[_position + 1].Kind == TokenKind.Colon)
 			{
-				name = Advance().Text;
+				nameToken = Advance();
+				name = nameToken.Value.Text;
 				Advance();
 				hasNamedArguments = true;
 			}
@@ -321,16 +323,29 @@ public sealed partial class Parser
 			// чтобы не путать с битовым `&` и умножением `*`.
 			var markerStart = Current.Span.Start;
 			bool? mutableMarker = null;
-			if (Current.Kind == TokenKind.Operator && Current.Text is "&" or "*")
-				mutableMarker = Advance().Text == "*";
-			var value = Current.Kind == TokenKind.Fun
-				? ParseLambdaExpression()
-				: ParseExpression();
-			if (mutableMarker is { } mutable)
-				value = new ReferenceArgumentExpression(
-					value,
-					mutable,
-					new TextSpan(markerStart, value.Span.End - markerStart));
+			ExpressionNode value;
+			// `f(host:, port:)` — сокращение `host: host` (spec §6). Значение — обычное
+			// неквалифицированное имя в точке вызова, поэтому диагностика неразрешённого
+			// имени указывает на сам шорткат `host:`.
+			if (nameToken is { } shorthand && Current.Kind is TokenKind.Comma or TokenKind.RightParen)
+			{
+				value = new IdentifierExpression(
+					shorthand.Text,
+					new TextSpan(argumentStart, Previous.Span.End - argumentStart));
+			}
+			else
+			{
+				if (Current.Kind == TokenKind.Operator && Current.Text is "&" or "*")
+					mutableMarker = Advance().Text == "*";
+				value = Current.Kind == TokenKind.Fun
+					? ParseLambdaExpression()
+					: ParseExpression();
+				if (mutableMarker is { } mutable)
+					value = new ReferenceArgumentExpression(
+						value,
+						mutable,
+						new TextSpan(markerStart, value.Span.End - markerStart));
+			}
 			arguments.Add(new CallArgumentNode(name, value,
 				new TextSpan(argumentStart, value.Span.End - argumentStart)));
 			if (!Match(TokenKind.Comma))
@@ -512,6 +527,9 @@ public sealed partial class Parser
 				return new CharLiteralExpression(token.Text, token.Span);
 			case TokenKind.LeftParen:
 				Advance();
+				if (Current.Kind == TokenKind.Identifier && _position + 1 < _tokens.Count &&
+					_tokens[_position + 1].Kind == TokenKind.Equals)
+					return ParseNamedTupleLiteral(token);
 				var tupleItems = new List<ExpressionNode>();
 				var firstItem = ParseExpression();
 				tupleItems.Add(firstItem);
@@ -569,6 +587,42 @@ public sealed partial class Parser
 				if (!AtEnd) Advance();
 				return new IdentifierExpression("<ошибка>", token.Span);
 		}
+	}
+
+	/// <summary>
+	/// Именованный литерал кортежа <c>(lo = 1, hi = 10)</c> (spec §3): имена берутся из
+	/// литерала и доступны как <c>t.hi</c>. Запятая отличает литерал от присваивания в
+	/// скобках, поэтому кортеж из одного элемента пишется <c>(x = 1,)</c>.
+	/// </summary>
+	private ExpressionNode ParseNamedTupleLiteral(Token open)
+	{
+		var items = new List<ExpressionNode>();
+		var names = new List<string?>();
+		var missingComma = false;
+		while (!AtEnd && Current.Kind != TokenKind.RightParen)
+		{
+			if (Current.Kind != TokenKind.Identifier || _position + 1 >= _tokens.Count ||
+				_tokens[_position + 1].Kind != TokenKind.Equals)
+			{
+				Report("PAR021", "Все элементы именованного кортежа должны иметь вид 'имя = значение'", Current.Span);
+				break;
+			}
+			var name = Advance();
+			Advance(); // '='
+			var value = ParseExpression();
+			items.Add(value);
+			names.Add(name.Text);
+			if (!Match(TokenKind.Comma))
+			{
+				missingComma = items.Count == 1;
+				break;
+			}
+		}
+		var close = Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка кортежа");
+		var span = new TextSpan(open.Span.Start, close.Span.End - open.Span.Start);
+		if (missingComma)
+			Report("PAR021", "Кортеж из одного именованного элемента требует запятую: (x = 1,)", span);
+		return new TupleExpression(items, span, names);
 	}
 
 	private bool HasNewlineBeforeCurrent()

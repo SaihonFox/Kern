@@ -3,4 +3,11 @@ using Kern.Core.Diagnostics;
 
 namespace Kern.Compiler.Syntax;
 
-public sealed record TupleExpression(IReadOnlyList<ExpressionNode> Items, TextSpan Span) : ExpressionNode(Span);
+/// <summary>
+/// Литерал кортежа: <c>(10, "hello")</c> или именованный <c>(lo = 1, hi = 10)</c>.
+/// <see cref="Names"/> заполнен только у именованного литерала (spec §3).
+/// </summary>
+public sealed record TupleExpression(
+	IReadOnlyList<ExpressionNode> Items,
+	TextSpan Span,
+	IReadOnlyList<string?>? Names = null) : ExpressionNode(Span);

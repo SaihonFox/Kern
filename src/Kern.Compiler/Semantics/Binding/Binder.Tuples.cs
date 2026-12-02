@@ -6,9 +6,9 @@ using Kern.Core.Diagnostics;
 namespace Kern.Compiler.Semantics.Binding;
 
 /// <summary>
-/// Кортежи (spec §3): литерал <c>(10, "hello")</c> и доступ к элементу <c>t.x</c>.
-/// Ожидаемый тип у литерала забирает имена элементов (<c>(i32 x, i32 y) point = (3, 4)</c>):
-/// собственного именованного синтаксиса литерала spec §3 не описывает.
+/// Кортежи (spec §3): литерал <c>(10, "hello")</c>, именованный литерал
+/// <c>(lo = 1, hi = 10)</c> и доступ к элементу <c>t.x</c>. Имена берутся из литерала,
+/// а если его элементы безымянные — из ожидаемого типа (<c>(i32 x, i32 y) p = (3, 4)</c>).
 /// </summary>
 public sealed partial class Binder
 {
@@ -22,6 +22,19 @@ public sealed partial class Binder
 				$"У кортежа {expected.Elements.Count} элементов, а в литерале {literal.Items.Count}",
 				literal.Span);
 			return new BoundErrorExpression(literal.Span);
+		}
+
+		var names = literal.Names;
+		if (names is not null)
+		{
+			var seen = new HashSet<string>(StringComparer.Ordinal);
+			foreach (var name in names)
+			{
+				if (name is null || seen.Add(name))
+					continue;
+				Report("KRN2101", $"Имя элемента кортежа '{name}' повторяется", literal.Span);
+				return new BoundErrorExpression(literal.Span);
+			}
 		}
 
 		var items = new List<BoundExpression>(literal.Items.Count);
@@ -40,8 +53,22 @@ public sealed partial class Binder
 			if (IsError(converted.Type))
 				return new BoundErrorExpression(literal.Span);
 
+			// Имя из литерала важнее имени ожидаемого типа, но при обоих именах они
+			// обязаны совпадать: иначе объявленный тип и значение разошлись бы молча.
+			var expectedName = expected?.Elements[index].Name;
+			var name = names?[index];
+			if (name is not null && expectedName is not null &&
+				!string.Equals(name, expectedName, StringComparison.Ordinal))
+			{
+				Report(
+					"KRN2102",
+					$"Имя элемента кортежа '{name}' не совпадает с ожидаемым '{expectedName}'",
+					literal.Items[index].Span);
+				return new BoundErrorExpression(literal.Span);
+			}
+
 			items.Add(converted);
-			elements.Add(new TupleElement(type, expected?.Elements[index].Name));
+			elements.Add(new TupleElement(type, name ?? expectedName));
 		}
 
 		return new BoundTupleExpression(items, new TupleType(elements), literal.Span);

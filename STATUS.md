@@ -2,6 +2,13 @@
 
 ## Now
 
+### Batch 2026-12-02: named argument shorthand and named tuple literals
+
+- `f(host:, port:)` is shorthand for `f(host: host, port: port)`. The value is an unqualified name at the call site, so ordering, duplicate and type checks are unchanged; an unresolved name reports `KRN2103` on `host:`.
+- Named tuple literals `(lo = 1, hi = 10)` take their names from the literal (`bounds.hi`). A named expected type must match (`KRN2102`), a duplicate name is `KRN2101`, and a single member needs the trailing comma (`PAR021`).
+- Tests `NamedArgumentsAndTuplesTests` (11); spec §3/§6, `CHANGELOG_LANG.md`, `DECISIONS_NEEDED.md` Q27 and `docs/WISHLIST.md` updated.
+- Verification: build 0 errors, tests **767/767**, style clean.
+
 ### Decisions confirmed for stage 1 on 2026-12-01
 
 - Keep the current std scope, .NET wrappers and type erasure, and attribute validation. Keep dynamic types process-local and regex replacements string-based.

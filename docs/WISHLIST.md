@@ -33,9 +33,11 @@ fun size(dimension d) -> i32 {
 }
 ```
 
-### Named tuple literals
+### Named tuple literals — **implemented 2026-12-02**
 
 Infer member names directly from a literal such as `var bounds = (lo = 1, hi = 10)` and allow access through `bounds.hi`. Require a comma to distinguish the literal from a parenthesized assignment. Keep the existing interpretation of `(x = 1)` and named call arguments. A single-member literal `(x = 1,)` is an open design question.
+
+Implemented as proposed: names come from the literal (they must match a named expected type, `KRN2102`; duplicates are `KRN2101`), and a single member requires the trailing comma (`(x = 1)` is `PAR021`). See `NamedArgumentsAndTuplesTests`.
 
 ### Structured concurrency
 
@@ -56,9 +58,11 @@ await tasks.scope(fun(task_group group) {
 
 Suggested implementation order: or-pattern bindings, range coverage diagnostics, then numeric diagnostics.
 
-### Named argument shorthand
+### Named argument shorthand — **implemented 2026-12-02**
 
 Allow `connect(host:, port:)` as shorthand for `connect(host: host, port: port)`. Resolve each value as an unqualified name at the call site. Apply the usual named-argument ordering, duplicate-name and type checks. If the value name is unresolved, point the diagnostic at the shorthand.
+
+Implemented as proposed; an unresolved name reports `KRN2103` with the span of `host:`. See `NamedArgumentsAndTuplesTests`.
 
 ### Match editor actions and shadowing diagnostics
 

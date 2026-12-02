@@ -221,7 +221,7 @@ Owner instruction: finish every item from the third section (open questions) and
 - **Q24:** option 1 - ordering a `type` without `op compare` stays `KRN2101`; identity hash/equality work. Already implemented; confirmed.
 - **Q25:** option 1 - `to_str` uses `Name(field=value, ...)` with nested `str`/`char` quoted and top-level unquoted; `to_debug` quotes top-level `str`/`char` too. Implemented (`KernFormat`, B8b, goldens); `04_flow` is an active golden.
 - **Q26:** option 1 - `#[derive(clone)]` stays shallow. Already implemented; confirmed.
-- **Q27:** option 1 - named tuple literals are not added; names come from the expected type. Current behaviour confirmed.
+- **Q27:** option 1 - named tuple literals are not added; names come from the expected type. Current behaviour confirmed. **Superseded 2026-12-02:** named literals implemented (`NamedArgumentsAndTuplesTests`).
 - **Q32:** option 1 - the regex match result type is `regex_match`, returned by `r.match(text) -> regex_match?`; `find_match` remains an alias. Implemented; tests `RegexModuleTests`.
 - **Q14:** API surfaces of M14 structures/libraries are fixed in the spec before each slice; no blanket API is invented now.
 - **`kernc test` (owner request):** new CLI command runs `#[test]` functions (project/all targets, convention folder, or one file); implemented 2026-11-01 with `TestRunner`/`TestCommand`, docs and `TestCommandTests`. The earlier "no test runner in stage 1" decision is superseded.
@@ -378,7 +378,7 @@ Recommendation: option 1.
 
 ### Q27: named tuple literal syntax
 
-**2026-12-02 update.** The current rule still applies. Named tuple literals are recorded as a [future proposal](docs/WISHLIST.md#named-tuple-literals), using a comma to distinguish a literal from an assignment. Single-member literals remain an open question.
+**Решено и реализовано (2026-12-02).** Owner выбрал добавить именованные литералы: `(lo = 1, hi = 10)`, имена берутся из литерала и доступны как `bounds.hi`. Если ожидаемый тип задаёт имена, они обязаны совпадать (`KRN2102`), повтор имени в литерале — `KRN2101`. Запятая отличает литерал от присваивания, поэтому один элемент пишется `(x = 1,)`; форма без запятой — `PAR021`. Тесты `NamedArgumentsAndTuplesTests`; spec §3 обновлён.
 
 The spec defines named tuple **types** `(i32 x, i32 y)` and member access `tuple.x`, but no syntax for a named tuple **literal**. The implementation takes member names from the expected type (`(i32 x, i32 y) p = (1, 2)`), so `p.x` works; writing `(x = 1, y = 2)` is not valid.
 
@@ -402,7 +402,7 @@ Recommendation: option 1 in the next `kern.regex` slice; option 3 now.
 **Decided 2026-11-01: option 1 implemented.** `regex_match` type + `r.match(text)`; `find_match` kept as an alias. Tests `RegexModuleTests`.
 
 ## Decided — owner answers (2026-10-31, M1–M3 push)
-- **Q27:** names of tuple members come from the expected type (`(i32 x, i32 y) p = (1, 2)`); no `(x = 1, …)` literal syntax for now.
+- **Q27:** names of tuple members come from the expected type (`(i32 x, i32 y) p = (1, 2)`); no `(x = 1, …)` literal syntax for now. **Superseded 2026-12-02:** named literals `(x = 1, y = 2)` are implemented, see Q27 above.
 - **Tests batching:** only language-level features count toward the batch of five; std modules and opcodes do not count, tests are written at batch boundaries.
 - **Stage-2 examples (13, 15, 19, 20, 25–28):** add **stub libraries** (native types/members with panics) so the examples compile; running them stays out of scope. **Updated 2026-11-02:** 13/15/20/25/26/27/31 use real `libs/` and run; only 19 (UI) remains unimplemented.
 - **`main`:** support both `fun main` and `fun main() -> i32` (the value becomes the process exit code); `void` `main` exits 0.

@@ -4,10 +4,10 @@ using Kern.Core.Diagnostics;
 namespace Kern.Compiler.Semantics.Bound;
 
 /// <summary>
-/// Литерал кортежа (spec §3): <c>(10, "hello")</c>. Элементы хранятся по порядку,
-/// тип — <see cref="TupleType"/>. Имена элементов берутся из ожидаемого типа
-/// (<c>(i32 x, i32 y) point = (3, 4)</c>), потому что отдельного именованного
-/// синтаксиса литерала spec §3 не содержит.
+/// Литерал кортежа (spec §3): <c>(10, "hello")</c> или именованный
+/// <c>(lo = 1, hi = 10)</c>. Элементы хранятся по порядку, тип — <see cref="TupleType"/>.
+/// Имена берутся из литерала, а у безымянного литерала — из ожидаемого типа
+/// (<c>(i32 x, i32 y) point = (3, 4)</c>).
 /// </summary>
 public sealed record BoundTupleExpression(
 	IReadOnlyList<BoundExpression> Items,
