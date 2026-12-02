@@ -6,7 +6,7 @@ namespace Kern.Lib.Transpile.Core;
 
 public abstract partial class Lowerer
 {
-	private string? PatternCondition(BoundPattern pattern, string subject, List<PatternBinding> bindings)
+	private string? PatternCondition(BoundPattern pattern, string subject, List<PatternBinding> bindings, KernType? subjectType = null)
 	{
 		switch (pattern)
 		{
@@ -30,7 +30,7 @@ public abstract partial class Lowerer
 				var parts = new List<string>();
 				foreach (BoundPattern alternative in orPattern.Alternatives)
 				{
-					string? condition = PatternCondition(alternative, subject, bindings);
+					string? condition = PatternCondition(alternative, subject, bindings, subjectType);
 					parts.Add(condition ?? "true");
 				}
 
@@ -53,15 +53,15 @@ public abstract partial class Lowerer
 				for (int index = 0; index < tuple.Items.Count; index++)
 				{
 					string item = TupleItemText(subject, index, tuple.Items.Count);
-					if (PatternCondition(tuple.Items[index], item, bindings) is { } condition)
+					if (PatternCondition(tuple.Items[index], item, bindings, (subjectType as TupleType)?.Elements[index].Type) is { } condition)
 						conditions.Add(condition);
 				}
 				return conditions.Count == 0 ? null : string.Join(" && ", conditions);
 			}
 			case BoundConstructorPattern constructor:
-				return ConstructorPatternCondition(constructor, subject, bindings);
+				return ConstructorPatternCondition(constructor, subject, bindings, subjectType);
 			case BoundStructuralPattern structural:
-				return StructuralPatternCondition(structural, subject, bindings);
+				return StructuralPatternCondition(structural, subject, bindings, subjectType);
 			case BoundGuardPattern guard:
 				return StripParens(Value(guard.Condition));
 			case BoundUnsupportedPattern:
@@ -88,7 +88,7 @@ public abstract partial class Lowerer
 			string element = afterRest
 				? $"{subject}[{LenText(subject)} - {count - index}]"
 				: $"{subject}[{index}]";
-			string? condition = PatternCondition(item, element, bindings);
+			string? condition = PatternCondition(item, element, bindings, pattern.ElementType);
 			if (condition is not null)
 				conditions.Add(condition);
 		}
@@ -107,7 +107,7 @@ public abstract partial class Lowerer
 		return string.Join(" && ", conditions);
 	}
 
-	private string? ConstructorPatternCondition(BoundConstructorPattern pattern, string subject, List<PatternBinding> bindings)
+	private string? ConstructorPatternCondition(BoundConstructorPattern pattern, string subject, List<PatternBinding> bindings, KernType? subjectType)
 	{
 		if (pattern.Type is UnitType unit && ResultTypes.IsResultVariant(unit.Symbol))
 		{
@@ -124,25 +124,28 @@ public abstract partial class Lowerer
 			return string.Join(" && ", conditions);
 		}
 
-		var parts = new List<string> { IsType(subject, pattern.Type, false) };
-		foreach (BoundFieldPattern field in pattern.Fields)
-		{
-			string? condition = PatternCondition(
-				field.Pattern, $"{Cast(subject, pattern.Type)}.{MemberName(field.Name)}", bindings);
-			if (condition is not null)
-				parts.Add(condition);
-		}
-
-		return string.Join(" && ", parts);
+		return FieldPatternCondition(pattern.Type, pattern.Fields, subject, bindings, subjectType);
 	}
 
-	private string? StructuralPatternCondition(BoundStructuralPattern pattern, string subject, List<PatternBinding> bindings)
+	private string? StructuralPatternCondition(
+		BoundStructuralPattern pattern, string subject, List<PatternBinding> bindings, KernType? subjectType) =>
+		FieldPatternCondition(pattern.Type, pattern.Fields, subject, bindings, subjectType);
+
+	private string? FieldPatternCondition(
+		KernType patternType, IReadOnlyList<BoundFieldPattern> fields,
+		string subject, List<PatternBinding> bindings, KernType? subjectType)
 	{
-		var parts = new List<string> { IsType(subject, pattern.Type, false) };
-		foreach (BoundFieldPattern field in pattern.Fields)
+		var parts = new List<string>();
+		if (patternType is not UnitType || !patternType.Equals(subjectType))
+		{
+			parts.Add(IsType(subject, patternType, false));
+			subject = Cast(subject, patternType);
+		}
+
+		foreach (BoundFieldPattern field in fields)
 		{
 			string? condition = PatternCondition(
-				field.Pattern, $"{Cast(subject, pattern.Type)}.{MemberName(field.Name)}", bindings);
+				field.Pattern, $"{subject}.{MemberName(field.Name)}", bindings, field.Type);
 			if (condition is not null)
 				parts.Add(condition);
 		}
@@ -185,7 +188,7 @@ public abstract partial class Lowerer
 			string? guard = arm.Guard is null ? null : StripParens(Value(arm.Guard));
 
 			var bindings = new List<PatternBinding>();
-			string? condition = match.Target is null ? null : PatternCondition(arm.Pattern, subject, bindings);
+			string? condition = match.Target is null ? null : PatternCondition(arm.Pattern, subject, bindings, match.Target.Type);
 			string? full = CombineCondition(condition, guard);
 
 			if (full is null)
@@ -237,7 +240,7 @@ public abstract partial class Lowerer
 			if (handled is not null)
 				W.Open($"if (!{handled})");
 			DeclarePatternSlots(arm.Bindings);
-			string matched = EmitPatternTest(arm.Pattern, subject);
+			string matched = EmitPatternTest(arm.Pattern, subject, target.Type);
 			W.Open($"if ({matched})");
 			if (arm.Guard is not null)
 				W.Open($"if ({StripParens(Value(arm.Guard))})");
@@ -266,7 +269,7 @@ public abstract partial class Lowerer
 			DeclareLocal(NameOfSlot(binding.Slot, binding.Name), binding.Type, null, false);
 	}
 
-	private string EmitPatternTest(BoundPattern pattern, string subject)
+	private string EmitPatternTest(BoundPattern pattern, string subject, KernType subjectType)
 	{
 		string matched = Temp("matched");
 		DeclareLocal(matched, PrimitiveType.Bool, "false", false);
@@ -274,7 +277,7 @@ public abstract partial class Lowerer
 		{
 			var bindings = new List<PatternBinding>();
 			W.Open($"if (!{matched})");
-			string? condition = PatternCondition(alternative, subject, bindings);
+			string? condition = PatternCondition(alternative, subject, bindings, subjectType);
 			if (condition is not null)
 				W.Open($"if ({condition})");
 			EmitBindings(bindings.Select(binding => binding with { Assign = true }));

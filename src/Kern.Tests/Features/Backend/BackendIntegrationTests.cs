@@ -14,6 +14,8 @@ namespace Kern.Tests.Features.Backend;
 [Collection("timing")]
 public sealed class BackendIntegrationTests
 {
+	private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
+
 	[Fact]
 	public async Task Routes_middleware_and_responses_work()
 	{
@@ -41,41 +43,41 @@ public sealed class BackendIntegrationTests
 			""");
 		using HttpClient client = server.CreateClient();
 
-		using HttpResponseMessage health = await client.GetAsync("/health");
+		using HttpResponseMessage health = await client.GetAsync("/health", TestCancellation);
 		Assert.Equal(HttpStatusCode.OK, health.StatusCode);
-		Assert.Equal("ok", await health.Content.ReadAsStringAsync());
+		Assert.Equal("ok", await health.Content.ReadAsStringAsync(TestCancellation));
 		Assert.Equal("*", health.Headers.GetValues("Access-Control-Allow-Origin").Single());
 
-		using HttpResponseMessage text = await client.GetAsync("/text");
-		Assert.Equal("hello", await text.Content.ReadAsStringAsync());
+		using HttpResponseMessage text = await client.GetAsync("/text", TestCancellation);
+		Assert.Equal("hello", await text.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage json = await client.GetAsync("/json");
+		using HttpResponseMessage json = await client.GetAsync("/json", TestCancellation);
 		Assert.Equal("application/json", json.Content.Headers.ContentType?.MediaType);
-		using JsonDocument document = JsonDocument.Parse(await json.Content.ReadAsStringAsync());
+		using JsonDocument document = JsonDocument.Parse(await json.Content.ReadAsStringAsync(TestCancellation));
 		Assert.Equal(1, document.RootElement.GetProperty("x").GetInt32());
 		Assert.Equal(2, document.RootElement.GetProperty("y").GetInt32());
 
-		using HttpResponseMessage parameter = await client.GetAsync("/param/42");
-		Assert.Equal("42", await parameter.Content.ReadAsStringAsync());
+		using HttpResponseMessage parameter = await client.GetAsync("/param/42", TestCancellation);
+		Assert.Equal("42", await parameter.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage stream = await client.GetAsync("/stream");
-		Assert.Equal("ab\n", await stream.Content.ReadAsStringAsync());
+		using HttpResponseMessage stream = await client.GetAsync("/stream", TestCancellation);
+		Assert.Equal("ab\n", await stream.Content.ReadAsStringAsync(TestCancellation));
 
 		using var echo = new HttpRequestMessage(HttpMethod.Post, "/echo")
 		{
 			Content = new StringContent("payload", Encoding.UTF8, "text/plain"),
 		};
-		using HttpResponseMessage echoed = await client.SendAsync(echo);
-		Assert.Equal("payload", await echoed.Content.ReadAsStringAsync());
+		using HttpResponseMessage echoed = await client.SendAsync(echo, TestCancellation);
+		Assert.Equal("payload", await echoed.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage missing = await client.GetAsync("/missing");
+		using HttpResponseMessage missing = await client.GetAsync("/missing", TestCancellation);
 		Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
 
-		using HttpResponseMessage wrongMethod = await client.PostAsync("/text", new StringContent(""));
+		using HttpResponseMessage wrongMethod = await client.PostAsync("/text", new StringContent(""), TestCancellation);
 		Assert.Equal(HttpStatusCode.MethodNotAllowed, wrongMethod.StatusCode);
 
 		using var options = new HttpRequestMessage(HttpMethod.Options, "/text");
-		using HttpResponseMessage preflight = await client.SendAsync(options);
+		using HttpResponseMessage preflight = await client.SendAsync(options, TestCancellation);
 		Assert.Equal(HttpStatusCode.NoContent, preflight.StatusCode);
 		Assert.Equal("*", preflight.Headers.GetValues("Access-Control-Allow-Origin").Single());
 	}
@@ -166,12 +168,13 @@ public sealed class BackendIntegrationTests
 			""");
 		using HttpClient client = server.CreateClient();
 
-		using HttpResponseMessage empty = await client.GetAsync("/api/items");
-		Assert.Equal("[]", await empty.Content.ReadAsStringAsync());
+		using HttpResponseMessage empty = await client.GetAsync("/api/items", TestCancellation);
+		Assert.Equal("[]", await empty.Content.ReadAsStringAsync(TestCancellation));
 
 		using HttpResponseMessage unauthorized = await client.PostAsync(
 			"/api/items",
-			new StringContent("""{"title":"first"}""", Encoding.UTF8, "application/json"));
+			new StringContent("""{"title":"first"}""", Encoding.UTF8, "application/json"),
+			TestCancellation);
 		Assert.Equal(HttpStatusCode.Unauthorized, unauthorized.StatusCode);
 
 		string adminToken = await Token(client, "/token");
@@ -182,75 +185,75 @@ public sealed class BackendIntegrationTests
 			Content = new StringContent("""{"title":"first"}""", Encoding.UTF8, "application/json"),
 		};
 		create.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-		using HttpResponseMessage created = await client.SendAsync(create);
+		using HttpResponseMessage created = await client.SendAsync(create, TestCancellation);
 		Assert.Equal(HttpStatusCode.OK, created.StatusCode);
-		using JsonDocument item = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+		using JsonDocument item = JsonDocument.Parse(await created.Content.ReadAsStringAsync(TestCancellation));
 		Assert.Equal(1, item.RootElement.GetProperty("id").GetInt64());
 		Assert.Equal("first", item.RootElement.GetProperty("title").GetString());
 
-		using HttpResponseMessage list = await client.GetAsync("/api/items");
-		Assert.Contains("\"title\":\"first\"", await list.Content.ReadAsStringAsync());
+		using HttpResponseMessage list = await client.GetAsync("/api/items", TestCancellation);
+		Assert.Contains("\"title\":\"first\"", await list.Content.ReadAsStringAsync(TestCancellation));
 
 		using var who = new HttpRequestMessage(HttpMethod.Get, "/api/items/who");
 		who.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-		using HttpResponseMessage whoResponse = await client.SendAsync(who);
-		Assert.Equal("admin", await whoResponse.Content.ReadAsStringAsync());
+		using HttpResponseMessage whoResponse = await client.SendAsync(who, TestCancellation);
+		Assert.Equal("admin", await whoResponse.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage anonymousWho = await client.GetAsync("/api/items/who");
-		Assert.Equal("none", await anonymousWho.Content.ReadAsStringAsync());
+		using HttpResponseMessage anonymousWho = await client.GetAsync("/api/items/who", TestCancellation);
+		Assert.Equal("none", await anonymousWho.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage search = await client.GetAsync("/api/items/search?q=hello");
-		Assert.Equal("hello", await search.Content.ReadAsStringAsync());
+		using HttpResponseMessage search = await client.GetAsync("/api/items/search?q=hello", TestCancellation);
+		Assert.Equal("hello", await search.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage emptySearch = await client.GetAsync("/api/items/search");
-		Assert.Equal("none", await emptySearch.Content.ReadAsStringAsync());
+		using HttpResponseMessage emptySearch = await client.GetAsync("/api/items/search", TestCancellation);
+		Assert.Equal("none", await emptySearch.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage resultOk = await client.GetAsync("/api/items/result-ok");
-		Assert.Equal("ok", await resultOk.Content.ReadAsStringAsync());
+		using HttpResponseMessage resultOk = await client.GetAsync("/api/items/result-ok", TestCancellation);
+		Assert.Equal("ok", await resultOk.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage resultErr = await client.GetAsync("/api/items/result-err");
+		using HttpResponseMessage resultErr = await client.GetAsync("/api/items/result-err", TestCancellation);
 		Assert.Equal(HttpStatusCode.BadRequest, resultErr.StatusCode);
-		Assert.Contains("\"error\"", await resultErr.Content.ReadAsStringAsync());
+		Assert.Contains("\"error\"", await resultErr.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage maybeMissing = await client.GetAsync("/api/items/maybe");
+		using HttpResponseMessage maybeMissing = await client.GetAsync("/api/items/maybe", TestCancellation);
 		Assert.Equal(HttpStatusCode.NotFound, maybeMissing.StatusCode);
 
-		using HttpResponseMessage maybePresent = await client.GetAsync("/api/items/maybe?q=yes");
-		Assert.Equal("yes", await maybePresent.Content.ReadAsStringAsync());
+		using HttpResponseMessage maybePresent = await client.GetAsync("/api/items/maybe?q=yes", TestCancellation);
+		Assert.Equal("yes", await maybePresent.Content.ReadAsStringAsync(TestCancellation));
 
 		using var admin = new HttpRequestMessage(HttpMethod.Get, "/api/items/admin");
 		admin.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-		using HttpResponseMessage adminResponse = await client.SendAsync(admin);
+		using HttpResponseMessage adminResponse = await client.SendAsync(admin, TestCancellation);
 		Assert.Equal(HttpStatusCode.OK, adminResponse.StatusCode);
 
 		using var denied = new HttpRequestMessage(HttpMethod.Get, "/api/items/admin");
 		denied.Headers.Authorization = new AuthenticationHeaderValue("Bearer", userToken);
-		using HttpResponseMessage deniedResponse = await client.SendAsync(denied);
+		using HttpResponseMessage deniedResponse = await client.SendAsync(denied, TestCancellation);
 		Assert.Equal(HttpStatusCode.Forbidden, deniedResponse.StatusCode);
 
 		using HttpClient cookieClient = server.CreateClient(cookies: true);
 		Assert.Equal(
 			"none",
-			await (await cookieClient.GetAsync("/api/items/session")).Content.ReadAsStringAsync());
+			await (await cookieClient.GetAsync("/api/items/session", TestCancellation)).Content.ReadAsStringAsync(TestCancellation));
 		Assert.Equal(
 			"ok",
-			await (await cookieClient.GetAsync("/login-session")).Content.ReadAsStringAsync());
+			await (await cookieClient.GetAsync("/login-session", TestCancellation)).Content.ReadAsStringAsync(TestCancellation));
 		Assert.Equal(
 			"cookie-user",
-			await (await cookieClient.GetAsync("/api/items/session")).Content.ReadAsStringAsync());
+			await (await cookieClient.GetAsync("/api/items/session", TestCancellation)).Content.ReadAsStringAsync(TestCancellation));
 
 		using var claimsRequest = new HttpRequestMessage(HttpMethod.Get, "/api/items/claims");
 		claimsRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-		using HttpResponseMessage claimsResponse = await client.SendAsync(claimsRequest);
-		Assert.Equal("admin", await claimsResponse.Content.ReadAsStringAsync());
+		using HttpResponseMessage claimsResponse = await client.SendAsync(claimsRequest, TestCancellation);
+		Assert.Equal("admin", await claimsResponse.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage secureWithoutToken = await client.GetAsync("/secure/me");
+		using HttpResponseMessage secureWithoutToken = await client.GetAsync("/secure/me", TestCancellation);
 		Assert.Equal(HttpStatusCode.Unauthorized, secureWithoutToken.StatusCode);
 
 		using var secureRequest = new HttpRequestMessage(HttpMethod.Get, "/secure/me");
 		secureRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", adminToken);
-		using HttpResponseMessage secure = await client.SendAsync(secureRequest);
-		Assert.Equal("admin", await secure.Content.ReadAsStringAsync());
+		using HttpResponseMessage secure = await client.SendAsync(secureRequest, TestCancellation);
+		Assert.Equal("admin", await secure.Content.ReadAsStringAsync(TestCancellation));
 	}
 
 	[Fact]
@@ -282,27 +285,27 @@ public sealed class BackendIntegrationTests
 			""");
 		using HttpClient client = server.CreateClient();
 
-		using HttpResponseMessage basicDenied = await client.GetAsync("/basic/");
+		using HttpResponseMessage basicDenied = await client.GetAsync("/basic/", TestCancellation);
 		Assert.Equal(HttpStatusCode.Unauthorized, basicDenied.StatusCode);
 
 		using var basicRequest = new HttpRequestMessage(HttpMethod.Get, "/basic/");
 		basicRequest.Headers.Authorization = new AuthenticationHeaderValue(
 			"Basic",
 			Convert.ToBase64String(Encoding.UTF8.GetBytes("user:pass")));
-		using HttpResponseMessage basicAllowed = await client.SendAsync(basicRequest);
-		Assert.Equal("user", await basicAllowed.Content.ReadAsStringAsync());
+		using HttpResponseMessage basicAllowed = await client.SendAsync(basicRequest, TestCancellation);
+		Assert.Equal("user", await basicAllowed.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage bearerDenied = await client.GetAsync("/bearer/");
+		using HttpResponseMessage bearerDenied = await client.GetAsync("/bearer/", TestCancellation);
 		Assert.Equal(HttpStatusCode.Unauthorized, bearerDenied.StatusCode);
 
 		using var bearerRequest = new HttpRequestMessage(HttpMethod.Get, "/bearer/");
 		bearerRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", "token");
-		using HttpResponseMessage bearerAllowed = await client.SendAsync(bearerRequest);
-		Assert.Equal("bearer", await bearerAllowed.Content.ReadAsStringAsync());
+		using HttpResponseMessage bearerAllowed = await client.SendAsync(bearerRequest, TestCancellation);
+		Assert.Equal("bearer", await bearerAllowed.Content.ReadAsStringAsync(TestCancellation));
 
-		using HttpResponseMessage first = await client.GetAsync("/limited/");
-		using HttpResponseMessage second = await client.GetAsync("/limited/");
-		using HttpResponseMessage third = await client.GetAsync("/limited/");
+		using HttpResponseMessage first = await client.GetAsync("/limited/", TestCancellation);
+		using HttpResponseMessage second = await client.GetAsync("/limited/", TestCancellation);
+		using HttpResponseMessage third = await client.GetAsync("/limited/", TestCancellation);
 		Assert.Equal(HttpStatusCode.OK, first.StatusCode);
 		Assert.Equal(HttpStatusCode.OK, second.StatusCode);
 		Assert.Equal(HttpStatusCode.TooManyRequests, third.StatusCode);
@@ -331,10 +334,10 @@ public sealed class BackendIntegrationTests
 		using HttpClient cookieClient = server.CreateClient(cookies: true);
 		using HttpClient anonymous = server.CreateClient();
 
-		Assert.Equal("none", await (await cookieClient.GetAsync("/me")).Content.ReadAsStringAsync());
-		Assert.Equal("ok", await (await cookieClient.GetAsync("/login")).Content.ReadAsStringAsync());
-		Assert.Equal("anya", await (await cookieClient.GetAsync("/me")).Content.ReadAsStringAsync());
-		Assert.Equal("none", await (await anonymous.GetAsync("/me")).Content.ReadAsStringAsync());
+		Assert.Equal("none", await (await cookieClient.GetAsync("/me", TestCancellation)).Content.ReadAsStringAsync(TestCancellation));
+		Assert.Equal("ok", await (await cookieClient.GetAsync("/login", TestCancellation)).Content.ReadAsStringAsync(TestCancellation));
+		Assert.Equal("anya", await (await cookieClient.GetAsync("/me", TestCancellation)).Content.ReadAsStringAsync(TestCancellation));
+		Assert.Equal("none", await (await anonymous.GetAsync("/me", TestCancellation)).Content.ReadAsStringAsync(TestCancellation));
 	}
 
 	[Fact]
@@ -357,21 +360,21 @@ public sealed class BackendIntegrationTests
 			""");
 
 		using HttpClient sseClient = server.CreateClient();
-		using HttpResponseMessage plainEcho = await sseClient.GetAsync("/echo");
+		using HttpResponseMessage plainEcho = await sseClient.GetAsync("/echo", TestCancellation);
 		Assert.Equal(HttpStatusCode.UpgradeRequired, plainEcho.StatusCode);
 		Assert.Equal("websocket", plainEcho.Headers.GetValues("Upgrade").Single());
 		Assert.Contains(
 			"WebSocket",
-			await plainEcho.Content.ReadAsStringAsync(),
+			await plainEcho.Content.ReadAsStringAsync(TestCancellation),
 			StringComparison.Ordinal);
 
-		using HttpResponseMessage sse = await sseClient.GetAsync("/events", HttpCompletionOption.ResponseHeadersRead);
-		await using Stream stream = await sse.Content.ReadAsStreamAsync();
+		using HttpResponseMessage sse = await sseClient.GetAsync("/events", HttpCompletionOption.ResponseHeadersRead, TestCancellation);
+		await using Stream stream = await sse.Content.ReadAsStreamAsync(TestCancellation);
 		using var reader = new StreamReader(stream);
 		var lines = new List<string>();
 		while (lines.Count < 8)
 		{
-			string? line = await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+			string? line = await reader.ReadLineAsync(TestCancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
 			if (line is null)
 				break;
 			lines.Add(line);
@@ -382,11 +385,11 @@ public sealed class BackendIntegrationTests
 		Assert.Contains("event: hello", lines);
 		Assert.Contains("data: world", lines);
 
-		using HttpResponseMessage notify = await sseClient.PostAsync("/notify", new StringContent(""));
-		Assert.Equal("1", await notify.Content.ReadAsStringAsync());
+		using HttpResponseMessage notify = await sseClient.PostAsync("/notify", new StringContent(""), TestCancellation);
+		Assert.Equal("1", await notify.Content.ReadAsStringAsync(TestCancellation));
 		while (lines.Count < 16)
 		{
-			string? line = await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+			string? line = await reader.ReadLineAsync(TestCancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
 			if (line is null)
 				break;
 			lines.Add(line);
@@ -401,13 +404,14 @@ public sealed class BackendIntegrationTests
 		replayRequest.Headers.TryAddWithoutValidation("Last-Event-ID", "1");
 		using HttpResponseMessage replay = await sseClient.SendAsync(
 			replayRequest,
-			HttpCompletionOption.ResponseHeadersRead);
-		await using Stream replayStream = await replay.Content.ReadAsStreamAsync();
+			HttpCompletionOption.ResponseHeadersRead,
+			TestCancellation);
+		await using Stream replayStream = await replay.Content.ReadAsStreamAsync(TestCancellation);
 		using var replayReader = new StreamReader(replayStream);
 		var replayLines = new List<string>();
 		while (replayLines.Count < 16)
 		{
-			string? line = await replayReader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5));
+			string? line = await replayReader.ReadLineAsync(TestCancellation).AsTask().WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
 			if (line is null)
 				break;
 			replayLines.Add(line);
@@ -419,26 +423,26 @@ public sealed class BackendIntegrationTests
 		Assert.Contains("data: broadcast", replayLines);
 
 		using var socket = new ClientWebSocket();
-		await socket.ConnectAsync(new Uri($"ws://localhost:{server.Port}/echo"), CancellationToken.None)
-			.WaitAsync(TimeSpan.FromSeconds(5));
-		using HttpResponseMessage wsNotify = await sseClient.PostAsync("/ws-notify", new StringContent(""));
-		Assert.Equal("1", await wsNotify.Content.ReadAsStringAsync());
+		await socket.ConnectAsync(new Uri($"ws://localhost:{server.Port}/echo"), TestCancellation)
+			.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+		using HttpResponseMessage wsNotify = await sseClient.PostAsync("/ws-notify", new StringContent(""), TestCancellation);
+		Assert.Equal("1", await wsNotify.Content.ReadAsStringAsync(TestCancellation));
 		var buffer = new byte[256];
-		WebSocketReceiveResult broadcast = await socket.ReceiveAsync(buffer, CancellationToken.None)
-			.WaitAsync(TimeSpan.FromSeconds(5));
+		WebSocketReceiveResult broadcast = await socket.ReceiveAsync(buffer, TestCancellation)
+			.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
 		Assert.Equal("all", Encoding.UTF8.GetString(buffer, 0, broadcast.Count));
 
 		await socket.SendAsync(
 				Encoding.UTF8.GetBytes("hi"),
 				WebSocketMessageType.Text,
 				true,
-				CancellationToken.None)
-			.WaitAsync(TimeSpan.FromSeconds(5));
-		WebSocketReceiveResult received = await socket.ReceiveAsync(buffer, CancellationToken.None)
-			.WaitAsync(TimeSpan.FromSeconds(5));
+				TestCancellation)
+			.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
+		WebSocketReceiveResult received = await socket.ReceiveAsync(buffer, TestCancellation)
+			.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
 		Assert.Equal("echo:hi", Encoding.UTF8.GetString(buffer, 0, received.Count));
-		await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "", CancellationToken.None)
-			.WaitAsync(TimeSpan.FromSeconds(5));
+		await socket.CloseAsync(WebSocketCloseStatus.NormalClosure, "", TestCancellation)
+			.WaitAsync(TimeSpan.FromSeconds(5), TestCancellation);
 	}
 
 	[Fact]
@@ -465,34 +469,34 @@ public sealed class BackendIntegrationTests
 				""");
 			using HttpClient client = server.CreateClient();
 
-			using HttpResponseMessage index = await client.GetAsync("/assets/");
-			Assert.Equal("index", await index.Content.ReadAsStringAsync());
+			using HttpResponseMessage index = await client.GetAsync("/assets/", TestCancellation);
+			Assert.Equal("index", await index.Content.ReadAsStringAsync(TestCancellation));
 
-			using HttpResponseMessage script = await client.GetAsync("/assets/app.js");
-			Assert.Equal("js", await script.Content.ReadAsStringAsync());
+			using HttpResponseMessage script = await client.GetAsync("/assets/app.js", TestCancellation);
+			Assert.Equal("js", await script.Content.ReadAsStringAsync(TestCancellation));
 			Assert.Equal("text/javascript", script.Content.Headers.ContentType?.MediaType);
 			string etag = script.Headers.GetValues("ETag").Single();
 			Assert.True(script.Content.Headers.Contains("Last-Modified"));
 
 			using var cachedRequest = new HttpRequestMessage(HttpMethod.Get, "/assets/app.js");
 			cachedRequest.Headers.TryAddWithoutValidation("If-None-Match", etag);
-			using HttpResponseMessage cached = await client.SendAsync(cachedRequest);
+			using HttpResponseMessage cached = await client.SendAsync(cachedRequest, TestCancellation);
 			Assert.Equal(HttpStatusCode.NotModified, cached.StatusCode);
-			Assert.Empty(await cached.Content.ReadAsByteArrayAsync());
+			Assert.Empty(await cached.Content.ReadAsByteArrayAsync(TestCancellation));
 
 			using var rangeRequest = new HttpRequestMessage(HttpMethod.Get, "/assets/app.js");
 			rangeRequest.Headers.TryAddWithoutValidation("Range", "bytes=0-1");
-			using HttpResponseMessage range = await client.SendAsync(rangeRequest);
+			using HttpResponseMessage range = await client.SendAsync(rangeRequest, TestCancellation);
 			Assert.Equal(HttpStatusCode.PartialContent, range.StatusCode);
-			Assert.Equal("js", await range.Content.ReadAsStringAsync());
+			Assert.Equal("js", await range.Content.ReadAsStringAsync(TestCancellation));
 			Assert.Equal("bytes 0-1/2", range.Content.Headers.GetValues("Content-Range").Single());
 
 			using var suffixRequest = new HttpRequestMessage(HttpMethod.Get, "/assets/app.js");
 			suffixRequest.Headers.TryAddWithoutValidation("Range", "bytes=-1");
-			using HttpResponseMessage suffix = await client.SendAsync(suffixRequest);
-			Assert.Equal("s", await suffix.Content.ReadAsStringAsync());
+			using HttpResponseMessage suffix = await client.SendAsync(suffixRequest, TestCancellation);
+			Assert.Equal("s", await suffix.Content.ReadAsStringAsync(TestCancellation));
 
-			using HttpResponseMessage missing = await client.GetAsync("/assets/missing.txt");
+			using HttpResponseMessage missing = await client.GetAsync("/assets/missing.txt", TestCancellation);
 			Assert.Equal(HttpStatusCode.NotFound, missing.StatusCode);
 		}
 		finally
@@ -517,8 +521,8 @@ public sealed class BackendIntegrationTests
 			""");
 		using HttpClient client = server.CreateClient();
 
-		using HttpResponseMessage health = await client.GetAsync("/health");
-		Assert.Equal("ok", await health.Content.ReadAsStringAsync());
+		using HttpResponseMessage health = await client.GetAsync("/health", TestCancellation);
+		Assert.Equal("ok", await health.Content.ReadAsStringAsync(TestCancellation));
 	}
 
 	[Fact]
@@ -542,8 +546,8 @@ public sealed class BackendIntegrationTests
 			""");
 		using HttpClient client = server.CreateClient();
 
-		using HttpResponseMessage value = await client.GetAsync("/value");
-		Assert.Equal("manual", await value.Content.ReadAsStringAsync());
+		using HttpResponseMessage value = await client.GetAsync("/value", TestCancellation);
+		Assert.Equal("manual", await value.Content.ReadAsStringAsync(TestCancellation));
 	}
 
 	private static async Task<string> Token(HttpClient client, string path)

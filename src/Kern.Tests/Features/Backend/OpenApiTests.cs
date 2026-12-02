@@ -8,6 +8,8 @@ namespace Kern.Tests.Features.Backend;
 [Collection("timing")]
 public sealed class OpenApiTests
 {
+	private static CancellationToken TestCancellation => TestContext.Current.CancellationToken;
+
 	private const string Source = """
 		use kern.backend[app, ctx, res]
 		use kern.backend.server.*
@@ -32,10 +34,10 @@ public sealed class OpenApiTests
 		using BackendTestServer server = BackendTestServer.Start(port => Source.Replace("__PORT__", port.ToString()));
 		using HttpClient client = server.CreateClient();
 
-		using HttpResponseMessage response = await client.GetAsync("/openapi.json");
+		using HttpResponseMessage response = await client.GetAsync("/openapi.json", TestCancellation);
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
 		Assert.Equal("application/json", response.Content.Headers.ContentType?.MediaType);
-		using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+		using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestCancellation));
 		JsonElement root = document.RootElement;
 		Assert.Equal("3.1.0", root.GetProperty("openapi").GetString());
 		Assert.Equal("Kern API", root.GetProperty("info").GetProperty("title").GetString());
@@ -82,9 +84,9 @@ public sealed class OpenApiTests
 			port => CustomSource.Replace("__PORT__", port.ToString()));
 		using HttpClient client = server.CreateClient();
 
-		using HttpResponseMessage response = await client.GetAsync("/spec.json");
+		using HttpResponseMessage response = await client.GetAsync("/spec.json", TestCancellation);
 		Assert.Equal(HttpStatusCode.OK, response.StatusCode);
-		using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync());
+		using JsonDocument document = JsonDocument.Parse(await response.Content.ReadAsStringAsync(TestCancellation));
 		JsonElement root = document.RootElement;
 		Assert.Equal("Custom API", root.GetProperty("info").GetProperty("title").GetString());
 		Assert.Equal("2.1.0", root.GetProperty("info").GetProperty("version").GetString());
@@ -96,8 +98,8 @@ public sealed class OpenApiTests
 		Assert.Equal("path", parameter.GetProperty("name").GetString());
 		Assert.True(parameter.GetProperty("required").GetBoolean());
 
-		using HttpResponseMessage ui = await client.GetAsync("/docs");
-		string html = await ui.Content.ReadAsStringAsync();
+		using HttpResponseMessage ui = await client.GetAsync("/docs", TestCancellation);
+		string html = await ui.Content.ReadAsStringAsync(TestCancellation);
 		Assert.Contains("/spec.json", html);
 	}
 
@@ -107,16 +109,16 @@ public sealed class OpenApiTests
 		using BackendTestServer server = BackendTestServer.Start(port => Source.Replace("__PORT__", port.ToString()));
 		using HttpClient client = server.CreateClient();
 
-		using HttpResponseMessage document = await client.GetAsync("/document");
+		using HttpResponseMessage document = await client.GetAsync("/document", TestCancellation);
 		Assert.Equal(HttpStatusCode.OK, document.StatusCode);
-		string text = await document.Content.ReadAsStringAsync();
+		string text = await document.Content.ReadAsStringAsync(TestCancellation);
 		Assert.Contains("\"openapi\"", text);
 		Assert.Contains("/users/{id}", text);
 
-		using HttpResponseMessage ui = await client.GetAsync("/docs");
+		using HttpResponseMessage ui = await client.GetAsync("/docs", TestCancellation);
 		Assert.Equal(HttpStatusCode.OK, ui.StatusCode);
 		Assert.Equal("text/html", ui.Content.Headers.ContentType?.MediaType);
-		string html = await ui.Content.ReadAsStringAsync();
+		string html = await ui.Content.ReadAsStringAsync(TestCancellation);
 		Assert.Contains("/openapi.json", html);
 		Assert.Contains("<table", html);
 	}

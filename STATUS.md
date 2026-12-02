@@ -2,6 +2,12 @@
 
 ## Now
 
+### Warning cleanup
+
+- Backend integration tests pass the xUnit cancellation token to HTTP, SSE and WebSocket calls.
+- The transpiler handles nullable slice bounds and property assignments. Unit patterns omit redundant type checks when the subject's static type already matches.
+- Clean solution rebuild and generated C# smoke build both pass with warnings treated as errors.
+
 ### Batch 2026-12-02: pattern binding fixes
 
 - Both transpiler targets now assign pattern bindings before evaluating guards and make successful `is` bindings available to the following code. A failed guard continues at the next match arm after the first matching alternative. Ordinary unions use the target's object type.

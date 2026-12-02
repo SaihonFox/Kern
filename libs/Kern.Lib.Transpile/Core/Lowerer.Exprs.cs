@@ -59,7 +59,7 @@ public abstract partial class Lowerer
 			case BoundIndexExpression index:
 				return $"{Value(index.Target)}[{Value(index.Index)}]";
 			case BoundSliceExpression slice:
-				return RestSlice(Value(slice.Target), Value(slice.Start), Value(slice.End), slice.Inclusive);
+				return SliceValue(slice);
 			case BoundFieldExpression field:
 				return FieldAccess(field);
 			case BoundObjectCreationExpression creation:
@@ -633,14 +633,26 @@ public abstract partial class Lowerer
 		return (ok.ToString(), error.ToString());
 	}
 
+	private string SliceValue(BoundSliceExpression slice)
+	{
+		string subject = Value(slice.Target);
+		if (slice.End is { } end)
+			return RestSlice(subject, Value(slice.Start), Value(end), slice.Inclusive);
+
+		string temp = Temp("slice");
+		DeclareLocal(temp, slice.Target.Type, StripParens(subject), true);
+		return RestSlice(temp, Value(slice.Start), LenText(temp), false);
+	}
+
 	private string WithValue(BoundWithExpression with)
 	{
 		string subject = HoistIfNeeded(Value(with.Target), with.Target.Type);
 		foreach (BoundWithAssignment assignment in with.Assignments)
 		{
-			string target = assignment.Field.Owner is null
-				? GlobalRef(MemberName(assignment.Field.Name))
-				: $"{subject}.{MemberName(assignment.Field.Name)}";
+			string name = MemberName(assignment.Field?.Name ?? assignment.Property!.Name);
+			string target = assignment.Field is { Owner: null }
+				? GlobalRef(name)
+				: $"{subject}.{name}";
 			W.Line($"{target} = {StripParens(Value(assignment.Value))}{End}");
 		}
 
@@ -655,12 +667,12 @@ public abstract partial class Lowerer
 			string subject = Temp("subject");
 			DeclareLocal(subject, isPattern.Subject.Type, StripParens(Value(isPattern.Subject)), true);
 			DeclarePatternSlots(isPattern.Bindings);
-			result = EmitPatternTest(isPattern.Pattern, subject);
+			result = EmitPatternTest(isPattern.Pattern, subject, isPattern.Subject.Type);
 		}
 		else
 		{
 			string subject = HoistIfNeeded(Value(isPattern.Subject), isPattern.Subject.Type);
-			result = PatternCondition(isPattern.Pattern, subject, []) ?? "true";
+			result = PatternCondition(isPattern.Pattern, subject, [], isPattern.Subject.Type) ?? "true";
 		}
 		return isPattern.Negated ? $"(!{result})" : result;
 	}
