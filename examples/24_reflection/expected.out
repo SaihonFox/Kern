@@ -1,5 +1,6 @@
 User
 email: str = 
+колонка email: mail
 name: str = Ян
 age: i32 = 30
 таблица: users

@@ -6,6 +6,7 @@
 
 - The bytecode catalog exposes native getters and setters through type.properties, type.get_property and property_info. Receiver type arguments specialize property types and accessors.
 - Undeclared attributes now fail compilation with KRN2307. Built-in attributes, expanded attribute macros and declared or imported custom attribute types still work.
+- The reflection example instantiates the declared entity and column attribute units and reads their fields. All eight example projects that use attributes pass kernc check.
 
 ### Pattern, reflection and standard library fixes
 

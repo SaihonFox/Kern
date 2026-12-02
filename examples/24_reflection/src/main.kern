@@ -2,8 +2,8 @@
 use kern.reflection[reflect]
 
 // Типы пользовательских атрибутов доступны для рефлексии и instantiate().
-type entity(str table)
-type column(str name)
+unit entity(str table)
+unit column(str name)
 #[entity("users")]
 type User(str name, i32 age) {
 	#[column("mail")]
@@ -18,15 +18,22 @@ fun main {
 	var t = typeof<User>()
 	println(t.name)
 
-	// Kotlin-стиль: перебор свойств и чтение через объект
+	// Читаем поля и создаём экземпляр атрибута column из его аргументов.
 	var u = User("Ян", 30)
 	loop var f in t.fields {
 		println(f"${f.name}: ${f.type.name} = ${f.get(u)}")
+		loop attribute in f.attributes {
+			if attribute.matches("column") && attribute.instantiate() is column mapping {
+				println(f"колонка ${f.name}: ${mapping.name}")
+			}
+		}
 	}
 
-	// атрибуты типа и полей
-	if t.has_attribute("entity") {
-		println(f"таблица: ${t.attribute("entity")!.args[0]}")
+	// Аргумент атрибута entity становится полем table.
+	if t.attribute("entity")!.instantiate() is entity schema {
+		println(f"таблица: ${schema.table}")
+	} else {
+		panic("Ожидался атрибут entity")
 	}
 
 	// C#-стиль: найти метод и вызвать

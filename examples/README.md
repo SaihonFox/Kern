@@ -53,7 +53,7 @@
 `collection<T>` (set/queue/stack/observable) и `stream` (streamwriter/streamreader).
 
 ## 24_reflection — рефлексия
-`typeof<T>()`, `t.fields`/`methods`/`attributes`, `get`/`set`/`call`/`create`, `reflect.types_with_attribute`, `reflect.define_type` (типы на лету), `name_of<T>()`/`field_names<T>()` (compile-time).
+`typeof<T>()`, `t.fields`/`methods`/`attributes`, объявление и создание экземпляров пользовательских атрибутов через `instantiate()`, `get`/`set`/`call`/`create`, `reflect.types_with_attribute`, `reflect.define_type` (типы на лету), `name_of<T>()`/`field_names<T>()` (compile-time).
 
 ## 25_transpile — транспилятор
 `transpiler("csharp"|"kotlin")`, `.file`/`.text`/`.project`, `.map_script` с пользовательскими `map_type/map_call/map_member` (нужна собранная библиотека `kern.transpile`, см. libs/).
