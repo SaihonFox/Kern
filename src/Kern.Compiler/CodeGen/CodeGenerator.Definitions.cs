@@ -24,8 +24,15 @@ public sealed partial class CodeGenerator
 		if (_functionIndices.ContainsKey(symbol) || symbol.NativeKey is null)
 			return;
 
-		bool reflects = symbol.Kind == FunctionKind.Function &&
-			(symbol.NativeSelfType is not null || symbol.NativeOwnerType is not null);
+		string? reflectionAttribute = symbol.NativeSelfType is not null || symbol.NativeOwnerType is not null
+			? symbol.Kind switch
+			{
+				FunctionKind.Function => "kern.native_method",
+				FunctionKind.Getter or FunctionKind.Setter => "kern.native_property",
+				_ => null,
+			}
+			: null;
+		bool reflects = reflectionAttribute is not null;
 		var typeParameters = reflects ? symbol.GenericParameters : null;
 		var builtin = reflects ? symbol.NativeSelfType as BuiltinGenericType : null;
 		var parameterTypes = new List<TypeSig>();
@@ -37,7 +44,7 @@ public sealed partial class CodeGenerator
 				? elementParameter : parameter.Type, _module.Name, typeParameters)));
 
 		var returnType = symbol.ReturnType ?? PrimitiveType.Void;
-		if (builtin is not null)
+		if (builtin is not null && symbol.Kind != FunctionKind.Setter)
 			returnType = BuiltinMemberSignatures.ResolveReturnType(builtin, symbol.Name, [], out _) ?? returnType;
 
 		var definition = new FunctionDef
@@ -50,9 +57,9 @@ public sealed partial class CodeGenerator
 			Flags = MemberFlags.Native | MemberFlags.Static,
 			NativeKey = symbol.NativeKey,
 		};
-		if (reflects)
+		if (reflectionAttribute is not null)
 			definition.Attributes.Add(new AttributeUse(
-				"kern.native_method", KConst.Bool(symbol.NativeSelfType is not null), KConst.I64(symbol.GenericParameters.Count)));
+				reflectionAttribute, KConst.Bool(symbol.NativeSelfType is not null), KConst.I64(symbol.GenericParameters.Count)));
 		foreach (string capability in symbol.NativeCapabilities)
 			definition.Attributes.Add(new AttributeUse("kern.capability", KConst.Str(capability)));
 		AddParameterNames(definition, symbol);

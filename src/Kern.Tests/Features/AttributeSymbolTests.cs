@@ -63,6 +63,7 @@ public sealed class AttributeSymbolTests
 	public void Attribute_arguments_become_typed_constants_and_identifiers_stay_strings()
 	{
 		var (module, _) = Collect("""
+			type custom(i32 count, f64 number, bool flag, str text, char character, str protocol)
 			#[custom(1, 2.5, true, "текст", 'c', derive)]
 			fun marked() -> i32 { 1 }
 			""");
@@ -205,16 +206,16 @@ public sealed class AttributeSymbolTests
 	}
 
 	[Fact]
-	public void Unknown_attribute_still_warns_KRN2307_once()
+	public void Unknown_attribute_reports_KRN2307_error_once()
 	{
 		var (_, diagnostics) = Collect("""
 			#[nonsense]
 			fun f() -> i32 { 1 }
 			""");
 
-		var warning = Assert.Single(diagnostics);
-		Assert.Equal("KRN2307", warning.Code);
-		Assert.Equal(DiagnosticSeverity.Warning, warning.Severity);
+		var error = Assert.Single(diagnostics);
+		Assert.Equal("KRN2307", error.Code);
+		Assert.Equal(DiagnosticSeverity.Error, error.Severity);
 	}
 
 	private sealed record Outcome(CodegenResult? Code, IReadOnlyList<Diagnostic> Diagnostics);

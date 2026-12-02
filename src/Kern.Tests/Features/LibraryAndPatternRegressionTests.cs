@@ -32,7 +32,7 @@ public sealed class LibraryAndPatternRegressionTests
 				var string_type = typeof<str>()
 				var list_type = typeof<list<i32>>()
 				var first = list_type.get_method("first")!
-				string_type.fields.len == 0 && string_type.properties.len == 0 &&
+				string_type.fields.len == 0 && string_type.properties.len > 0 &&
 					string_type.constructors.len == 0 && string_type.get_property("missing") == nil &&
 					first.return_type.name == "i32"
 			}

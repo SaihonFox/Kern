@@ -102,13 +102,15 @@ public static partial class MethodInfoApi
 public static class PropertyInfoApi
 {
 	[KernProperty]
-	public static string Name(KNativeBox self) => Require(self).Runtime?.Name ?? Require(self).Property!.Name;
+	public static string Name(KNativeBox self) => Require(self).Name;
 
 	[KernProperty]
 	[KernReturn("type")]
 	public static KValue Type(Interpreter interpreter, KNativeBox self)
 	{
 		KernPropertyInfo info = Require(self);
+		if (info.Native is { } native)
+			return KValue.Obj(native.Type);
 		if (info.Runtime is { } runtime)
 			return KValue.Obj(runtime.Type);
 		try
@@ -135,6 +137,14 @@ public static class PropertyInfoApi
 	public static KValue Get(Interpreter interpreter, KNativeBox self, KValue target)
 	{
 		KernPropertyInfo info = Require(self);
+		if (info.Native is { } native)
+		{
+			if (native.Getter is not { } nativeGetter)
+				throw new KernPanic($"property_info.get: у свойства '{native.Name}' нет геттера");
+			CheckNativeReceiver(interpreter, native, nativeGetter, target);
+			return interpreter.RunNativeMethod(nativeGetter.Method!, nativeGetter.HasNativeReceiver ? [target] : [],
+				nativeGetter.NativeTypeArguments ?? []);
+		}
 		if (info.Runtime is { } runtime)
 			return runtime.Getter is { } getter
 				? interpreter.RunValue(getter, [target])
@@ -150,6 +160,17 @@ public static class PropertyInfoApi
 	public static void Set(Interpreter interpreter, KNativeBox self, KValue target, KValue value)
 	{
 		KernPropertyInfo info = Require(self);
+		if (info.Native is { } native)
+		{
+			if (native.Setter is not { } nativeSetter)
+				throw new KernPanic($"property_info.set: свойство '{native.Name}' только для чтения");
+			CheckNativeReceiver(interpreter, native, nativeSetter, target);
+			if (!interpreter.MatchesNativeMemberType(value, native.Type))
+				throw new KernPanic($"property_info.set: свойство '{native.Name}' ожидает '{native.Type}', получено '{value.TypeName}'");
+			_ = interpreter.RunNativeMethod(nativeSetter.Method!, nativeSetter.HasNativeReceiver ? [target, value] : [value],
+				nativeSetter.NativeTypeArguments ?? []);
+			return;
+		}
 		if (info.Runtime is { } runtime)
 		{
 			if (runtime.Setter is { } setter)
@@ -176,6 +197,13 @@ public static class PropertyInfoApi
 		}
 
 		throw new KernPanic($"property_info.set: свойство '{info.Property.Name}' только для чтения");
+	}
+
+	private static void CheckNativeReceiver(Interpreter interpreter, KernNativeProperty property,
+		KernMethodInfo accessor, KValue target)
+	{
+		if (accessor.HasNativeReceiver && !interpreter.MatchesNativeMemberType(target, property.Owner))
+			throw new KernPanic($"property_info: для '{property.Name}' ожидался получатель типа '{property.Owner}'");
 	}
 
 	private static KValue ReadBackingField(KernPropertyInfo info, KValue target) =>

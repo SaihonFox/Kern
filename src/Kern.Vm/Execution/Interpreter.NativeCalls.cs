@@ -29,6 +29,16 @@ public sealed partial class Interpreter
 		return InvokeNative(function, arguments, typeArgumentsOverride: typeArguments);
 	}
 
+	/// <summary>Проверяет тип аргумента, переданного рефлексией в нативный член.</summary>
+	public bool MatchesNativeMemberType(KValue value, KType expected) => expected switch
+	{
+		KPrimType { Prim: PrimKind.Object } => true,
+		KPrimType { Prim: PrimKind.Type } => value.Ref is KType,
+		KNullableType nullable => value.Kind == ValueKind.Nil || MatchesNativeMemberType(value, nullable.Inner),
+		KUnionType union => union.Members.Any(member => MatchesNativeMemberType(value, member)),
+		_ => IsInstanceOf(InferType(value), expected),
+	};
+
 	private KValue InvokeNative(
 		FunctionDef function, KValue[] arguments, FunctionDef? caller = null, KType[]? typeArgumentsOverride = null)
 	{

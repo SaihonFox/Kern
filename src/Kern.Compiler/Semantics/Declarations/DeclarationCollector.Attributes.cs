@@ -68,11 +68,8 @@ public sealed partial class DeclarationCollector
 		{
 			if (!AttributeCatalog.IsKnown(attribute.Name))
 			{
-				Report(
-					"KRN2307",
-					$"Неизвестный атрибут '#[{attribute.Name}]'; известны: {string.Join(", ", AttributeCatalog.KnownNames)}",
-					attribute.Span,
-					DiagnosticSeverity.Warning);
+				if (!IsDeclaredAttribute(attribute.Name))
+					Report("KRN2307", $"Атрибут '#[{attribute.Name}]' не объявлен", attribute.Span);
 				continue;
 			}
 
@@ -81,6 +78,15 @@ public sealed partial class DeclarationCollector
 				Report("KRN2101", error, attribute.Span);
 		}
 	}
+
+	private bool IsDeclaredAttribute(string name) =>
+		_table.GetSymbols(name).Any(symbol => symbol.Declaration switch
+		{
+			TypeDeclaration type => !type.IsStatic && type.DeclaredUnionVariants.Count == 0,
+			UnitDeclaration => true,
+			_ => false,
+		}) || _externalType?.Invoke(name) is
+			{ Kind: Types.SymbolKind.Class or Types.SymbolKind.Unit or Types.SymbolKind.ImmutableUnit };
 
 	/// <summary>
 	/// B8a: <c>#[derive]</c> допустим только у <c>type</c>, который не union-алиас и не

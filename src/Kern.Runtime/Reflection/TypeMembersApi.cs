@@ -56,15 +56,7 @@ public static partial class TypeMembers
 	[KernReturn("list<property_info>")]
 	public static KValue Properties(Interpreter interpreter, KValue self)
 	{
-		var values = new List<KValue>();
-		if (Require(self) is not KClassType @class)
-			return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Object), values));
-		foreach (TypeDef definition in Layout(interpreter, @class))
-			foreach (PropertyDef property in definition.Properties)
-				values.Add(KValue.Obj(new KNativeBox(new KernPropertyInfo(@class, property))));
-		if (RuntimeTypeRegistry.Find(@class.Definition) is { } runtime)
-			foreach (RuntimeProperty property in runtime.Properties)
-				values.Add(KValue.Obj(new KNativeBox(new KernPropertyInfo(@class, null, property))));
+		var values = ReflectedProperties(interpreter, Require(self)).Select(BoxProperty).ToArray();
 		return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Object), values));
 	}
 
@@ -167,17 +159,11 @@ public static partial class TypeMembers
 	[KernReturn("property_info?")]
 	public static KValue GetProperty(Interpreter interpreter, KValue self, string name)
 	{
-		if (Require(self) is not KClassType @class)
-			return KValue.Nil;
-		if (RuntimeTypeRegistry.Find(@class.Definition) is { } runtime)
-			foreach (RuntimeProperty property in runtime.Properties)
-				if (property.Name == name)
-					return KValue.Obj(new KNativeBox(new KernPropertyInfo(@class, null, property)));
-		foreach (TypeDef definition in Layout(interpreter, @class))
-			foreach (PropertyDef property in definition.Properties)
-				if (property.Name == name)
-					return KValue.Obj(new KNativeBox(new KernPropertyInfo(@class, property)));
-		return KValue.Nil;
+		var property = ReflectedProperties(interpreter, Require(self))
+			.Where(property => property.Name == name)
+			.OrderByDescending(property => property.Runtime is not null)
+			.FirstOrDefault();
+		return property is null ? KValue.Nil : BoxProperty(property);
 	}
 
 	[KernName("get_methods")]
@@ -195,9 +181,12 @@ public static partial class TypeMembers
 	[KernMember]
 	public static void Set(Interpreter interpreter, KValue self, KValue target, string name, KValue value)
 	{
-		KClassType @class = RequireClass(self);
-		if (target.Ref is not KObject instance)
-			throw new KernPanic("type.set: ожидался объект");
+		KType type = Require(self);
+		if (type is not KClassType @class || target.Ref is not KObject instance)
+		{
+			PropertyInfoApi.Set(interpreter, RequireNativeProperty(interpreter, type, name), target, value);
+			return;
+		}
 		if (RuntimeTypeRegistry.Find(@class.Definition) is { } runtime)
 			foreach (RuntimeProperty property in runtime.Properties)
 				if (property.Name == name)
@@ -227,7 +216,7 @@ public static partial class TypeMembers
 				}
 		}
 
-		throw new KernPanic($"type.set: у '{@class.Canonical}' нет поля или свойства '{name}'");
+		PropertyInfoApi.Set(interpreter, RequireNativeProperty(interpreter, type, name), target, value);
 	}
 
 	[KernName("is_instance")]

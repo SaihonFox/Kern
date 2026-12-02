@@ -1,4 +1,7 @@
+using Kern.Binding.Resolution;
+using Kern.Bytecode;
 using Kern.Tests.Features.Support;
+using Kern.Vm.Execution;
 using Kern.Vm.Values;
 using Xunit;
 
@@ -10,6 +13,52 @@ namespace Kern.Tests.Features;
 /// </summary>
 public sealed class ReflectionModuleTests
 {
+	[Fact]
+	public void Native_properties_can_be_read_and_written_through_reflection()
+	{
+		const string source = """
+			fun run() -> str {
+				var text = typeof<str>()
+				var len = text.get_property("len")!
+				var cell = shared<i32>(3)
+				var cell_type = typeof<shared<i32>>()
+				var value = cell_type.get_property("value")!
+				value.set(cell, 7)
+				f"${len.type.name}/${len.get("abc")}/${text.get("abcd", "len")}/${value.type.name}/${value.get(cell)}"
+			}
+			""";
+		var catalog = StdPipeline.Catalog();
+		var module = StdPipeline.Compile(source, catalog).Module;
+		var restored = KbcReader.Read(KbcWriter.Write(module));
+		var interpreter = new Interpreter(restored, new NativeResolver(catalog));
+		Assert.Equal(KValue.Str("i32/3/4/i32/7"), interpreter.Run("run"));
+	}
+
+	[Fact]
+	public void Read_only_native_property_reports_the_missing_setter()
+	{
+		const string source = """
+			fun run() {
+				typeof<str>().get_property("len")!.set("abc", 1)
+			}
+			""";
+		Assert.Contains("только для чтения", StdPipeline.RunPanics(source, "run").Message);
+	}
+
+	[Theory]
+	[InlineData("shared<i32>(3)", "\"text\"", "ожидает 'i32'")]
+	[InlineData("shared<str>(\"text\")", "7", "ожидался получатель типа 'shared<i32>'")]
+	public void Native_property_setter_rejects_incompatible_values_and_receivers(string cell, string value, string error)
+	{
+		string source = $$"""
+			fun run() {
+				var cell = {{cell}}
+				typeof<shared<i32>>().get_property("value")!.set(cell, {{value}})
+			}
+			""";
+		Assert.Contains(error, StdPipeline.RunPanics(source, "run").Message);
+	}
+
 	[Fact]
 	public void Generic_native_method_keeps_owner_and_method_type_arguments_separate()
 	{
@@ -62,6 +111,8 @@ public sealed class ReflectionModuleTests
 	public void Full_type_surface_reads_members_and_flags()
 	{
 		const string source = """
+			type entity(str table)
+
 			#[entity("users")]
 			type User(str name, i32 age) {
 				str email = ""
@@ -93,6 +144,8 @@ public sealed class ReflectionModuleTests
 	public void Module_reflection_lists_types_and_functions()
 	{
 		const string source = """
+			type entity(str table)
+
 			#[entity("users")]
 			type User(str name)
 
@@ -205,6 +258,9 @@ public sealed class ReflectionModuleTests
 	public void Type_fields_attributes_and_method_call()
 	{
 		const string source = """
+			type entity(str table)
+			type column(str name)
+
 			#[entity("users")]
 			type User(str name, i32 age) {
 				#[column("mail")]
@@ -233,6 +289,8 @@ public sealed class ReflectionModuleTests
 	public void Compile_time_meta_returns_lists_and_flags()
 	{
 		const string source = """
+			type entity(str table)
+
 			#[entity("users")]
 			type User(str name, i32 age)
 

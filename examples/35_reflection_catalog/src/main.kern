@@ -38,6 +38,13 @@ fun show_native() {
 	var first = typeof<list<i32>>().get_method("first")!
 	println(f"list<i32>.first -> ${first.return_type.name}")
 	println(first.call(<i32>[42], <object>[]))
+
+	var length = typeof<str>().get_property("len")!
+	println(f"str.len: ${length.type.name} = ${length.get("kern")}")
+	var cell = shared<i32>(3)
+	var value = typeof<shared<i32>>().get_property("value")!
+	value.set(cell, 7)
+	println(f"shared<i32>.value = ${value.get(cell)}")
 }
 
 fun show_result() {

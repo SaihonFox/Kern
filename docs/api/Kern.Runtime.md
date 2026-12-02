@@ -2502,7 +2502,7 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L209)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L213)
 
 ### `instantiate() -> object`
 
@@ -2524,7 +2524,7 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L204)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L208)
 
 ### `named(str key) -> str?`
 
@@ -4247,7 +4247,7 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L109)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L113)
 
 ### `get(object target) -> object`
 
@@ -4255,19 +4255,19 @@
 
 `get(obj)`: значение поля у объекта.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L104)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L108)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L84)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L88)
 
 ### `type -> type (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L89)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L93)
 
 
 ## file
@@ -5317,7 +5317,7 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L65)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L66)
 
 ### `call(object target, object arguments) -> object`
 
@@ -5325,7 +5325,7 @@
 
 `call(obj, [args])`: вызвать метод в VM.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L138)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L142)
 
 ### `call_static(object arguments) -> object`
 
@@ -5333,13 +5333,13 @@
 
 `call_static([args])`: вызвать статическую функцию без получателя.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L76)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L77)
 
 ### `is_static -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L60)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L61)
 
 ### `make_generic_method(list<type> type_arguments) -> method_info`
 
@@ -5347,25 +5347,25 @@
 
 Подставляет собственные аргументы обобщённого нативного метода.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L164)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L168)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L133)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L137)
 
 ### `params -> list<param_info> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L15)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L16)
 
 ### `return_type -> type (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L43)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L44)
 
 
 ## mock
@@ -5723,19 +5723,19 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L200)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L229)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L197)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L226)
 
 ### `type -> type (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L205)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L234)
 
 
 ## pipe
@@ -6075,31 +6075,31 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L126)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L129)
 
 ### `get(object target) -> object`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L135)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L138)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L104)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L105)
 
 ### `set(object target, object value) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L150)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L161)
 
 ### `type -> type (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L109)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L110)
 
 
 ## queue
@@ -7928,19 +7928,19 @@
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L273)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L277)
 
 ### `attributes_of -> list<attribute_info> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L95)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L87)
 
 ### `constructors -> list<method_info> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L82)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L74)
 
 ### `create(object arguments) -> object`
 
@@ -7948,7 +7948,7 @@
 
 `create([args])`: создать экземпляр через конструктор (или поля).
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L290)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L294)
 
 ### `enum_names() -> list<str>`
 
@@ -7956,7 +7956,7 @@
 
 `enum_names()`: имена вариантов union-типа.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L132)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L124)
 
 ### `fields -> list<field_info> (get)`
 
@@ -7964,7 +7964,7 @@
 
 `fields`: экземплярные поля в порядке раскладки.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L252)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L256)
 
 ### `full_name -> str (get)`
 
@@ -7978,91 +7978,91 @@
 
 `get(obj, "field")`: значение поля или геттера свойства.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L320)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L324)
 
 ### `get_field(str name) -> field_info?`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L155)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L147)
 
 ### `get_method(str name) -> method_info?`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L281)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L285)
 
 ### `get_methods(str name) -> list<method_info>`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L187)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L173)
 
 ### `get_property(str name) -> property_info?`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L169)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L161)
 
 ### `has_attribute(str name) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L268)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L272)
 
 ### `is_abstract -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L115)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L107)
 
 ### `is_assignable_from(object other) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L252)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L241)
 
 ### `is_declared -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L125)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L117)
 
 ### `is_enum -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L110)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L102)
 
 ### `is_instance(object value) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L236)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L225)
 
 ### `is_interface -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L120)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L112)
 
 ### `is_unit -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L105)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L97)
 
 ### `methods -> list<method_info> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L74)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L66)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L241)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L245)
 
 ### `parents -> list<type> (get)`
 
@@ -8082,7 +8082,7 @@
 
 `set(obj, name, value)`: записать поле или свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L197)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L183)
 
 
 ## type_builder

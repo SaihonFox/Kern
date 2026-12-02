@@ -45,11 +45,15 @@ public sealed class KernMethodInfo(
 /// <summary>Описание свойства (<c>property_info</c>).</summary>
 [KernType("property_info")]
 public sealed class KernPropertyInfo(
-	KClassType owner,
+	KClassType? owner,
 	PropertyDef? property,
 	RuntimeProperty? runtime = null)
 {
-	public KClassType Owner { get; } = owner;
+	public KClassType? Owner { get; } = owner;
+
+	internal KernNativeProperty? Native { get; init; }
+
+	internal string Name => Native?.Name ?? Runtime?.Name ?? Property!.Name;
 
 	/// <summary>Свойство из <c>.kbc</c>; null у динамического свойства.</summary>
 	public PropertyDef? Property { get; } = property;
@@ -318,9 +322,9 @@ public static partial class TypeMembers
 	[KernMember]
 	public static KValue Get(Interpreter interpreter, KValue self, KValue target, string name)
 	{
-		KClassType @class = RequireClass(self);
-		if (target.Ref is not KObject instance)
-			throw new KernPanic("type.get: ожидался объект");
+		KType type = Require(self);
+		if (type is not KClassType @class || target.Ref is not KObject instance)
+			return PropertyInfoApi.Get(interpreter, RequireNativeProperty(interpreter, type, name), target);
 		foreach (FieldDef field in @class.Definition.Fields)
 			if (field.Name == name && (field.Flags & MemberFlags.Static) == 0)
 				return instance.GetField(field.Slot);
@@ -337,7 +341,7 @@ public static partial class TypeMembers
 						[KValue.Obj(instance)]);
 		}
 
-		throw new KernPanic($"type.get: у '{@class.Canonical}' нет поля или свойства '{name}'");
+		return PropertyInfoApi.Get(interpreter, RequireNativeProperty(interpreter, type, name), target);
 	}
 
 	private static KType Require(KValue self) =>

@@ -91,8 +91,21 @@ fun main {
 }
 ```
 
-[`method_info`](Kern.Runtime.md#method_info) предоставляет `params`, `return_type`, `is_static`, `call`, `call_static` и `make_generic_method`. Собственные параметры открытого нативного метода подставляются через `make_generic_method([typeof<str>()])`; аргументы владельца берутся из типа получателя. Для просмотра всего экспортируемого API пользуйся справочником каталога. Рефлексия исполняемой программы видит нативные методы, попавшие в её байткод. Для примитивов и встроенных контейнеров `fields`, `properties`, `constructors` и `attributes` возвращают пустые списки, а `get_field` и `get_property` возвращают `nil`. Этот набор отражает объявленные поля и свойства; нативные свойства, доступные в обычном Kern-коде, приведены в справочнике каталога.
+[`method_info`](Kern.Runtime.md#method_info) предоставляет `params`, `return_type`, `is_static`, `call`, `call_static` и `make_generic_method`. Собственные параметры открытого нативного метода подставляются через `make_generic_method([typeof<str>()])`; аргументы владельца берутся из типа получателя. Для просмотра всего экспортируемого API пользуйся справочником каталога. Рефлексия исполняемой программы видит нативные методы и свойства из её байткода. Для примитивов и встроенных контейнеров `fields`, `constructors` и `attributes` возвращают пустые списки.
+
+```kern
+fun main {
+	var len = typeof<str>().get_property("len")!
+	println(len.type.name) // i32
+	println(len.get("kern")) // 4
+
+	var cell = shared<i32>(3)
+	var value = typeof<shared<i32>>().get_property("value")!
+	value.set(cell, 7)
+	println(value.get(cell)) // 7
+}
+```
 
 ## Атрибуты
 
-Атрибуты записываются над объявлениями как `#[name(args)]`. Таблица допустимых целей и аргументов для `deprecated`, `cfg`, `if`, `allow`, `inline`, `no_inline`, `memo`, `must_use`, `needs`, `derive`, `test`, `macro`, атрибутов HTTP и DI находится в [спецификации атрибутов](../spec/kern.en.md#7-атрибуты).
+Атрибуты записываются над объявлениями как `#[name(args)]`. Для пользовательского атрибута объяви одноимённый тип или импортируй его. Необъявленный атрибут даёт ошибку компиляции `KRN2307`. Таблица допустимых целей и аргументов для `deprecated`, `cfg`, `if`, `allow`, `inline`, `no_inline`, `memo`, `must_use`, `needs`, `derive`, `test`, `macro`, атрибутов HTTP и DI находится в [спецификации атрибутов](../spec/kern.en.md#7-атрибуты).

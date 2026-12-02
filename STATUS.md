@@ -2,6 +2,11 @@
 
 ## Now
 
+### Native property reflection and attribute validation
+
+- The bytecode catalog exposes native getters and setters through type.properties, type.get_property and property_info. Receiver type arguments specialize property types and accessors.
+- Undeclared attributes now fail compilation with KRN2307. Built-in attributes, expanded attribute macros and declared or imported custom attribute types still work.
+
 ### Pattern, reflection and standard library fixes
 
 - Signed numeric literals and narrow integer ranges agree across the compiler, VM and transpiler. A negated range rejects incompatible values before comparison.

@@ -24,13 +24,21 @@ public static partial class TypeMembers
 					yield return new KernMethodInfo(@class, null, method);
 		}
 
+		foreach (var method in ReflectedNativeMembers(interpreter, type, "m", "kern.native_method"))
+			if (seen.Add(method.Method!))
+				yield return method;
+	}
+
+	private static IEnumerable<KernMethodInfo> ReflectedNativeMembers(
+		Interpreter interpreter, KType type, string kind, string attributeName)
+	{
 		string owner = type is KClassType nativeClass ? nativeClass.Definition.Name : type.Canonical.Split('<')[0];
 		foreach (FunctionDef function in interpreter.Module.FunctionPool)
 		{
-			if (!function.IsNative || function.NativeKey?.Split('|') is not [var name, _, "m", _, _] ||
-				name != owner || !seen.Add(function))
+			if (!function.IsNative || function.NativeKey?.Split('|') is not [var name, _, var memberKind, _, _] ||
+				name != owner || memberKind != kind)
 				continue;
-			var metadata = function.Attributes.FirstOrDefault(attribute => attribute.Name == "kern.native_method");
+			var metadata = function.Attributes.FirstOrDefault(attribute => attribute.Name == attributeName);
 			if (metadata?.Args.Count != 2 || function.NativeTypeArgs >= 0)
 				continue;
 

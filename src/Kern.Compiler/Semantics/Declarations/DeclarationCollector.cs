@@ -14,6 +14,7 @@ public sealed partial class DeclarationCollector
 {
 	private readonly SymbolTable _table;
 	private readonly TypeResolver _resolver;
+	private readonly Func<string, TypeSymbol?>? _externalType;
 	private readonly List<Diagnostic> _diagnostics = [];
 	private readonly Dictionary<TypeSymbol, TypeParameterScope> _typeScopes = new(ReferenceEqualityComparer.Instance);
 	private readonly HashSet<DeclarationNode> _duplicateTypes = new(ReferenceEqualityComparer.Instance);
@@ -31,6 +32,7 @@ public sealed partial class DeclarationCollector
 		IReadOnlyDictionary<string, TypeSymbol>? nativeTypes = null)
 	{
 		_table = table;
+		_externalType = external;
 		_nativeTypes = nativeTypes ?? new Dictionary<string, TypeSymbol>(StringComparer.Ordinal);
 		_resolver = new TypeResolver(
 			table,

@@ -8,7 +8,7 @@ namespace Kern.Tests.Features;
 
 /// <summary>
 /// Проверка целей и аргументов встроенных атрибутов (spec §7): недопустимая цель или форма
-/// аргументов — <c>KRN2101</c>; неизвестное имя по-прежнему только <c>KRN2307</c>.
+/// аргументов — <c>KRN2101</c>; необъявленный атрибут даёт ошибку <c>KRN2307</c>.
 /// </summary>
 public sealed class AttributeValidationTests
 {
