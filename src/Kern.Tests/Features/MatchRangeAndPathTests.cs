@@ -46,6 +46,23 @@ public sealed class MatchRangeAndPathTests
 	}
 
 	[Fact]
+	public void Range_accepts_signed_literals_at_both_ends()
+	{
+		const string source = """
+			fun pick(i32 value) -> i32 {
+				match value {
+					-5..-2 => 1
+					-2..=+2 => 2
+					-8 => 3
+					_ => 0
+				}
+			}
+			fun run() -> i32 { pick(-3) * 100 + pick(-2) * 10 + pick(-8) }
+			""";
+		Assert.Equal(KValue.I32(123), StdPipeline.Run(source, "run"));
+	}
+
+	[Fact]
 	public void Boolean_range_is_rejected_before_execution()
 	{
 		const string source = """

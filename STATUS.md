@@ -2,6 +2,12 @@
 
 ## Now
 
+### API reference and follow-up checks
+
+- Signed numeric literals work as patterns and as either endpoint of a range. Native reflected methods preserve Kern parameter names through generic specialization.
+- Added the Russian API reference for built-in types, Kern-authored modules, standard library and five optional libraries. The generator verifies all 1,305 native signatures against the compiler catalog.
+- Solution build passed with zero warnings and errors. All 812 tests passed.
+
 
 ### Match range and native reflection follow-up
 

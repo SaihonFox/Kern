@@ -1,5 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
+		<InternalsVisibleTo Include="Kern.Tools.ApiReference" />
 		<ProjectReference Include="../Kern.Core/Kern.Core.csproj" />
 		<ProjectReference Include="../Kern.Bytecode/Kern.Bytecode.csproj" />
 		<ProjectReference Include="../Kern.Binding/Kern.Binding.csproj" />

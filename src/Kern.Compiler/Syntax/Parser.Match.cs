@@ -184,10 +184,8 @@ public sealed partial class Parser
 			}
 			return token.Text == "_" ? new WildcardPattern(token.Span) : new IdentifierPattern(token.Text, token.Span);
 		}
-		if (token.Kind is TokenKind.IntegerLiteral or TokenKind.NumberLiteral or TokenKind.StringLiteral or TokenKind.CharLiteral)
+		if (ParseMatchLiteral() is { } startPattern)
 		{
-			Advance();
-			var startPattern = new LiteralPattern(token.Text, token.Kind, token.Span);
 			if (Current.Kind == TokenKind.Operator && Current.Text is ".." or "..=")
 				return ParseRangePattern(startPattern);
 			return startPattern;
@@ -196,6 +194,27 @@ public sealed partial class Parser
 		if (!AtEnd && Current.Kind is not (TokenKind.RightBrace or TokenKind.RightParen or TokenKind.Comma or TokenKind.Semicolon or TokenKind.Operator))
 			Advance();
 		return new WildcardPattern(token.Span);
+	}
+
+	private LiteralPattern? ParseMatchLiteral()
+	{
+		Token token = Current;
+		if (token.Kind is TokenKind.IntegerLiteral or TokenKind.NumberLiteral or TokenKind.StringLiteral or TokenKind.CharLiteral)
+		{
+			Advance();
+			return new LiteralPattern(token.Text, token.Kind, token.Span);
+		}
+
+		if (token.Kind == TokenKind.Operator && token.Text is "+" or "-" &&
+			_position + 1 < _tokens.Count && _tokens[_position + 1].Kind is TokenKind.IntegerLiteral or TokenKind.NumberLiteral)
+		{
+			Advance();
+			Token number = Advance();
+			return new LiteralPattern(token.Text + number.Text, number.Kind,
+				new TextSpan(token.Span.Start, number.Span.End - token.Span.Start));
+		}
+
+		return null;
 	}
 
 	private RangePattern ParseRangePattern(PatternNode start)
@@ -208,11 +227,8 @@ public sealed partial class Parser
 			Advance();
 			end = new IdentifierPattern(token.Text, token.Span);
 		}
-		else if (token.Kind is TokenKind.IntegerLiteral or TokenKind.NumberLiteral or TokenKind.StringLiteral or TokenKind.CharLiteral)
-		{
-			Advance();
-			end = new LiteralPattern(token.Text, token.Kind, token.Span);
-		}
+		else if (ParseMatchLiteral() is { } literal)
+			end = literal;
 		else if (token.Kind == TokenKind.LeftParen)
 		{
 			var expression = ParseExpression();

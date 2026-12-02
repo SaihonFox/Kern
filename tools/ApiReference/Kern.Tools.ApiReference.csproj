@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<RootNamespace>Kern.Tools.ApiReference</RootNamespace>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="../../src/Kern.Compiler/Kern.Compiler.csproj" />
+		<ProjectReference Include="../../src/Kern.Runtime/Kern.Runtime.csproj" />
+		<ProjectReference Include="../../libs/Kern.Lib.Backend/Kern.Lib.Backend.csproj" />
+		<ProjectReference Include="../../libs/Kern.Lib.Db/Kern.Lib.Db.csproj" />
+		<ProjectReference Include="../../libs/Kern.Lib.Di/Kern.Lib.Di.csproj" />
+		<ProjectReference Include="../../libs/Kern.Lib.Ffi/Kern.Lib.Ffi.csproj" />
+		<ProjectReference Include="../../libs/Kern.Lib.Transpile/Kern.Lib.Transpile.csproj" />
+	</ItemGroup>
+</Project>

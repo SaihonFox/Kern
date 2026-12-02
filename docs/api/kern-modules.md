@@ -1,0 +1,69 @@
+# Модули и типы, написанные на Kern
+
+[К справочнику](README.md) · [Нативный API](Kern.Runtime.md)
+
+При `use kern.parse[parse_integer]` вызывается экспорт из исходника стандартной библиотеки. У `kern.csv` и `kern.ansi` доступны также нативные экспорты. Их сигнатуры перечислены на странице стандартной библиотеки. При конфликте имён используй выборочный импорт либо названия-синонимы.
+
+## kern.parse
+
+| Сигнатура | Результат |
+| --- | --- |
+| `parse_ident(str text) -> result<str, str>` | `Ok(text)`, если вся строка — идентификатор. Начало должно быть буквой или `_`, остальные символы могут быть буквами, цифрами или `_`. `Err` содержит причину и позицию для недопустимого символа после первого. |
+| `parse_integer(str text) -> result<i64, str>` | Знаковое целое `i64`. Неверный ввод или переполнение дают `Err`. |
+| `parse_number(str text) -> result<f64, str>` | Конечное число `f64` в инвариантном формате. Неверный ввод даёт `Err`. |
+| `parse_quoted(str text) -> result<str, str>` | Строка без внешних двойных кавычек, с декодированием `\\n`, `\\t`, `\\r`, `\\\\`, экранированной кавычки и `\\uNNNN`. Ошибка внешних кавычек или escape-последовательности возвращается как `Err`. |
+| `parse_error(str text, i32 offset) -> str` | Диагностика со строкой, колонкой, исходной строкой и указателем позиции. Смещение ограничивается длиной текста. |
+| `is_ident(str text) -> bool` | Признак успешного разбора идентификатора. |
+
+## kern.csv
+
+| Сигнатура | Результат |
+| --- | --- |
+| `parse_rows(str text) -> list<list<str>>` | Строки и ячейки CSV. Поддерживает запятые внутри кавычек и удвоенные кавычки. Разбор допускает конец ввода внутри кавычек. |
+| `parse(str text) -> result<list<list<str>>, str>`, `csv_parse(str text) -> result<list<list<str>>, str>` | Версия на Kern оборачивает `parse_rows(text)` в `Ok`. |
+| `parse_dicts(str text) -> result<list<dict<str, str>>, str>`, `csv_parse_dicts(str text) -> result<list<dict<str, str>>, str>` | Использует первую строку как заголовок. В словарь строки попадают пары до конца заголовка или строки, в зависимости от того, что короче. |
+| `to_str(list<list<str>> rows) -> str`, `csv_to_str(list<list<str>> rows) -> str` | Сериализует строки. Экранирует ячейки с запятой, кавычкой или переводом строки, удваивая внутренние кавычки. |
+
+## kern.ansi
+
+| Сигнатура | Результат |
+| --- | --- |
+| `escape(str code) -> str` | Строит последовательность SGR для текстового кода `code`. |
+| `wrap(str code, str text) -> str` | Применяет SGR к `text` и добавляет сброс стиля. |
+| `red(str text) -> str`, `green(str text) -> str`, `yellow(str text) -> str`, `blue(str text) -> str`, `magenta(str text) -> str`, `cyan(str text) -> str`, `white(str text) -> str` | Окрашивают текст стандартным цветом. |
+| `bold(str text) -> str`, `dim(str text) -> str`, `italic(str text) -> str`, `underline(str text) -> str` | Применяют указанный стиль и добавляют сброс. |
+| `reset() -> str` | Возвращает код сброса SGR. |
+| `color256(i32 code, str text) -> str` | Задаёт цвет по индексу в палитре из 256 цветов. |
+| `rgb(i32 red, i32 green, i32 blue, str text) -> str` | Задаёт цвет по трём компонентам RGB. Версия на Kern вставляет компоненты в SGR напрямую. |
+| `strip(str text) -> str` | Удаляет последовательности от ESC до `m`. |
+| `supports() -> bool` | Версия на Kern возвращает `true`. У нативной версии свои правила определения поддержки. |
+
+## kern.build
+
+Эти типы доступны в `build.kern`. [Руководство по сборке](../BUILDER.md) описывает запуск, выбор профиля и поиск пакетов.
+
+| Тип и конструктор | Поля |
+| --- | --- |
+| `workspace()` | `str name = ""`, `str version = "0.0.0"`, `str root = ""`, `compiler_settings compiler`, пустые списки `list<str> includes`, `list<str> lib_paths`, `list<profile> profiles`, `list<target> targets`, `list<build_task> tasks`. CLI устанавливает `root` при создании рабочего пространства. |
+| `target(str name)` | `str name`, `str kind = "app"`, `list<str> src = ["src"]`, `str entry = "main"`, `compiler_settings compiler`. Пустые списки `list<str> deps`, `list<str> kbc_paths`, `list<str> libs`, `list<str> lib_paths`, `list<str> args`, `list<package> packages`, `list<build_task> tasks`. `dict<str, str> env` по умолчанию пуст. |
+| `profile(str name)` | `str name`, `i32 optimize = 1`, `bool warnings_as_errors = false`, пустой `dict<str, str> env`. |
+| `compiler_settings()` | `i32 optimize = 1`, `bool warnings_as_errors = false`, `bool macros = true`, `bool debug_info = true`. |
+| `build_task(str name, list<str> after, fun() -> void action)` | `name`, `after` с именами задач-предшественников и `action` с телом задачи. |
+| `package(str name, str url, str sha256)` | `name`, `url` архива и `sha256` ожидаемого содержимого. |
+
+| Член | Действие или результат |
+| --- | --- |
+| `workspace.include(str path) -> void` | Регистрирует подключаемый проект. |
+| `workspace.lib_path(str path) -> void` | Добавляет путь поиска библиотек. |
+| `workspace.profile(str name, fun(profile) -> void configure) -> void` | Создаёт профиль, вызывает настройку и регистрирует профиль. |
+| `workspace.target(str name, fun(target) -> void configure) -> target` | Создаёт, настраивает, регистрирует и возвращает цель. |
+| `workspace.task(str name, list<str> after, fun() -> void action) -> void` | Регистрирует задачу с зависимостями. |
+| `workspace.task(str name, fun() -> void action) -> void` | Регистрирует задачу без зависимостей. |
+| `workspace.env(str name) -> str?` | Читает переменную окружения сборки; отсутствующая переменная даёт `nil`. |
+| `target.kbc(str path) -> void` | Добавляет зависимость от байткода. |
+| `target.pkg(str name, str url, str sha256) -> void` | Добавляет пакет с адресом и контрольной суммой. |
+| `target.lib(str module) -> void` | Добавляет библиотеку по имени модуля. |
+| `target.lib_path(str path) -> void` | Добавляет путь поиска библиотек для цели. |
+| `target.task(str name, fun() -> void action) -> void` | Регистрирует задачу для цели. |
+
+Исходники: [parse.kern](../../src/Kern.Std/std/kern/parse.kern), [csv.kern](../../src/Kern.Std/std/kern/csv.kern), [ansi.kern](../../src/Kern.Std/std/kern/ansi.kern), [BuildPrelude.cs](../../src/Kern.Runtime/Build/BuildPrelude.cs).

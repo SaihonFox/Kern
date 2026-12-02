@@ -2,6 +2,7 @@
 
 | File | What |
 |---|---|
+| [Kern API](api/README.md) | Built-in types and public standard and external library API |
 | `spec/kern.en.md` | Language spec = source of truth (Russian original; English version created in M0) |
 | `DECISIONS.md` | All owner decisions, superseded ones marked |
 | `ROADMAP.md` | Milestones M0-M14, acceptance, examples scope |

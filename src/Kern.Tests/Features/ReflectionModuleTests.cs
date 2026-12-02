@@ -20,11 +20,11 @@ public sealed class ReflectionModuleTests
 				var mapped = method.make_generic_method([typeof<str>()])
 				var values = mapped.call(numbers(), <object>[fun(i32 x) -> str f"n${x}"])
 				var advance = typeof<seq<str>>().get_method("next")!
-				f"${mapped.return_type.args[0].name}/${advance.call(values, <object>[])}"
+				f"${mapped.return_type.args[0].name}/${advance.call(values, <object>[])}/${mapped.params[0].name}"
 			}
 			""";
 
-		Assert.Equal(KValue.Str("str/n7"), StdPipeline.Run(source, "run"));
+		Assert.Equal(KValue.Str("str/n7/function"), StdPipeline.Run(source, "run"));
 	}
 
 	[Theory]

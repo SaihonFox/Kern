@@ -47,6 +47,7 @@ public sealed partial class CodeGenerator
 				"kern.native_method", KConst.Bool(symbol.NativeSelfType is not null), KConst.I64(symbol.GenericParameters.Count)));
 		foreach (string capability in symbol.NativeCapabilities)
 			definition.Attributes.Add(new AttributeUse("kern.capability", KConst.Str(capability)));
+		AddParameterNames(definition, symbol);
 		_functionIndices[symbol] = _module.AddFunction(definition);
 	}
 
@@ -119,6 +120,17 @@ public sealed partial class CodeGenerator
 
 			_typeDefs[type] = definition;
 			_typeIndices[type] = _module.AddType(definition);
+		}
+	}
+
+	private static void AddParameterNames(FunctionDef definition, FunctionSymbol symbol)
+	{
+		if (symbol.Parameters.Count > 0 &&
+			!definition.Attributes.Any(attribute => attribute.Name == "kern.param_names"))
+		{
+			definition.Attributes.Add(new AttributeUse(
+				"kern.param_names",
+				KConst.Str(string.Join(",", symbol.Parameters.Select(parameter => parameter.Name)))));
 		}
 	}
 
@@ -239,13 +251,7 @@ public sealed partial class CodeGenerator
 
 		// HTTP-прокси (spec round 10): путь `{id}` ссылается на имена параметров, а в
 		// FunctionDef имён нет — добавляем служебный атрибут рядом с #[get]/#[post].
-		if (function.Symbol.Parameters.Count > 0 &&
-			!definition.Attributes.Any(attribute => attribute.Name == "kern.param_names"))
-		{
-			definition.Attributes.Add(new AttributeUse(
-				"kern.param_names",
-				KConst.Str(string.Join(",", function.Symbol.Parameters.Select(parameter => parameter.Name)))));
-		}
+		AddParameterNames(definition, function.Symbol);
 		if (function.Symbol.Kind == FunctionKind.Getter)
 			definition.Flags |= MemberFlags.Getter;
 		else if (function.Symbol.Kind == FunctionKind.Setter)
