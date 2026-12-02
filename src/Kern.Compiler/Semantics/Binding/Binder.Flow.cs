@@ -216,8 +216,13 @@ public sealed partial class Binder
 				ApplyTypeTestFacts(state, test.Operand, test.TestType, whenTrue != test.Negated);
 				break;
 
-			case BoundIsPatternExpression { Pattern: BoundTypePattern typePattern } isPattern:
-				ApplyTypeTestFacts(state, isPattern.Subject, typePattern.Type, whenTrue != isPattern.Negated);
+			case BoundIsPatternExpression isPattern:
+				bool matched = whenTrue != isPattern.Negated;
+				if (matched)
+					foreach (var binding in isPattern.Bindings)
+						state.MarkAssigned(binding.Slot);
+				if (isPattern.Pattern is BoundTypePattern typePattern)
+					ApplyTypeTestFacts(state, isPattern.Subject, typePattern.Type, matched);
 				break;
 
 			case BoundUnaryExpression { Operator: "!" } unary:

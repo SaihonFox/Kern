@@ -303,16 +303,12 @@ public sealed partial class Binder
 	/// </summary>
 	private BoundPattern BindRangePattern(RangePattern pattern, KernType? subject)
 	{
-		if (pattern.Start is not LiteralPattern startLiteral || pattern.End is not LiteralPattern endLiteral)
-		{
-			Report("KRN2114", "Границы диапазона в паттерне должны быть литералами", pattern.Span);
+		var start = BindRangeEndpoint(pattern.Start);
+		var end = BindRangeEndpoint(pattern.End);
+		if (IsError(start.Type) || IsError(end.Type))
 			return new BoundUnsupportedPattern(pattern.Span);
-		}
-
-		var start = BindRangeBoundLiteral(startLiteral);
-		var end = BindRangeBoundLiteral(endLiteral);
-		var startValid = CheckRangeBound(start, startLiteral, subject);
-		var endValid = CheckRangeBound(end, endLiteral, subject);
+		var startValid = CheckRangeBound(start, pattern.Start, subject);
+		var endValid = CheckRangeBound(end, pattern.End, subject);
 		if (!startValid || !endValid)
 			return new BoundUnsupportedPattern(pattern.Span);
 
@@ -340,6 +336,26 @@ public sealed partial class Binder
 		return new BoundRangePattern(start, end, pattern.IsInclusive, type, pattern.Span);
 	}
 
+	private BoundExpression BindRangeEndpoint(PatternNode endpoint)
+	{
+		if (endpoint is LiteralPattern literal)
+			return BindRangeBoundLiteral(literal);
+		if (endpoint is IdentifierPattern identifier)
+		{
+			if (_scope.Lookup(identifier.Name) is { } variable)
+			{
+				if (variable.PatternConstant is { } constant)
+					return constant;
+			}
+			else if (VisibleGlobal(identifier.Name) is { IsConst: true, Initializer: { } initializer } field &&
+				initializer is IntegerLiteralExpression or NumberLiteralExpression or CharLiteralExpression)
+				return Convert(BindExpression(initializer, field.Type), field.Type, endpoint.Span);
+		}
+
+		Report("KRN2114", "Граница диапазона должна быть литералом или константой с литеральным значением", endpoint.Span);
+		return new BoundErrorExpression(endpoint.Span);
+	}
+
 	/// <summary>Связывает литерал границы без проверки совместимости с субъектом.</summary>
 	private BoundExpression BindRangeBoundLiteral(LiteralPattern literal) => literal.Kind switch
 	{
@@ -350,14 +366,14 @@ public sealed partial class Binder
 	};
 
 	/// <summary>Граница диапазона должна быть представима типом субъекта (KRN2112).</summary>
-	private bool CheckRangeBound(BoundExpression bound, LiteralPattern literal, KernType? subject)
+	private bool CheckRangeBound(BoundExpression bound, PatternNode literal, KernType? subject)
 	{
 		if (IsValuePatternCompatible(subject, bound.Type))
 			return true;
 
 		Report(
 			"KRN2112",
-			$"Граница диапазона '{literal.Text}' типа '{bound.Type}' несовместима с типом субъекта '{subject}'",
+			$"Граница диапазона типа '{bound.Type}' несовместима с типом субъекта '{subject}'",
 			literal.Span);
 		return false;
 	}

@@ -453,6 +453,7 @@ public sealed partial class Parser
 			return new LocalDeclarationStatement(null, varName.Text, varInitializer, true,
 				new TextSpan(varStart, (varInitializer?.Span.End ?? varName.Span.End) - varStart))
 			{
+				NameSpan = varName.Span,
 				IsSingleAssignment = varSingleAssignment
 			};
 		}
@@ -492,6 +493,7 @@ public sealed partial class Parser
 		return new LocalDeclarationStatement(type, name.Text, initializer, false,
 			new TextSpan(start, end - start), additionalBindings)
 		{
+			NameSpan = name.Span,
 			IsSingleAssignment = type is NamedTypeSyntax { IsSingleAssignment: true }
 		};
 	}

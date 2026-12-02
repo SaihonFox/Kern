@@ -53,6 +53,27 @@ public sealed class LspTests
 	}
 
 	[Fact]
+	public void Match_quick_fix_inserts_missing_arms()
+	{
+		const string source = "fun choose(bool b) -> i32 {\n\tmatch b {\n\t\ttrue => 1\n\t}\n}\n";
+		var server = Create(out _);
+		Notify(server, "textDocument/didOpen", Document(source));
+		var position = new { line = 1, character = 2 };
+
+		JsonNode? result = Call(server, 11, "textDocument/codeAction", new
+		{
+			textDocument = new { uri = Uri },
+			range = new { start = position, end = position },
+			context = new { diagnostics = Array.Empty<object>() },
+		});
+
+		var action = Assert.Single(result!.AsArray());
+		var edit = Assert.Single(action!["edit"]!["changes"]![Uri]!.AsArray());
+		Assert.Equal(3, (int)edit!["range"]!["start"]!["line"]!);
+		Assert.StartsWith("\t\tfalse => ", (string)edit["newText"]!);
+	}
+
+	[Fact]
 	public void Definition_finds_a_function_declaration()
 	{
 		const string source = "fun foo() -> i32 { 1 }\n\nfun main {\n\tfoo()\n}\n";

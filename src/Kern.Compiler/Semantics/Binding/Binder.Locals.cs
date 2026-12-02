@@ -34,6 +34,8 @@ public sealed partial class Binder
 			initializer = Convert(initializer, declared, declaration.Initializer!.Span);
 
 		var variable = DeclareLocal(declaration.Name, type, declaration.IsSingleAssignment, declaration.Span);
+		RecordPatternConstant(variable, initializer);
+		WarnModuleShadowing(declaration.Name, declaration.NameSpan ?? declaration.Span);
 		// Объявленный union важнее типа инициализатора: `result<i32, str> v = Ok(3)` должен
 		// видеть оба варианта в match, а не сужаться до Ok<i32>.
 		var flowType = declared is UnionType ? declared : initializerType;
@@ -54,6 +56,8 @@ public sealed partial class Binder
 				extraInitializer = Convert(extraInitializer, declared, binding.Span);
 
 			var extraVariable = DeclareLocal(binding.Name, extraType, declaration.IsSingleAssignment, binding.Span);
+			RecordPatternConstant(extraVariable, extraInitializer);
+			WarnModuleShadowing(binding.Name, new(binding.Span.Start, binding.Name.Length));
 			DeclareFlow(extraVariable, extraInitializer is not null, extraInitializerType);
 			additional.Add(new BoundLocalBinding(binding.Name, extraVariable.Slot, extraInitializer));
 		}
@@ -66,5 +70,25 @@ public sealed partial class Binder
 			declaration.IsSingleAssignment,
 			declaration.Span,
 			additional);
+	}
+
+	private void WarnModuleShadowing(string name, Kern.Core.Diagnostics.TextSpan span)
+	{
+		if (VisibleType(name) is null && _moduleScope.FindModule(name) is { } hidden)
+			Warn("KRN2310", $"Переменная '{name}' скрывает модуль '{hidden.Module.Name}'", span);
+	}
+
+	private void RecordPatternConstant(BoundVariable variable, BoundExpression? initializer)
+	{
+		if (!variable.IsSingleAssignment || initializer is null)
+			return;
+
+		var value = UnwrapRangeBound(initializer);
+		if (value is BoundVariableExpression reference && _scope.Lookup(reference.Name) is { } source &&
+			source.Slot == reference.Slot && source.PatternConstant is { } constant)
+			value = UnwrapRangeBound(constant);
+
+		if (value is BoundLiteralExpression literal)
+			variable.PatternConstant = literal with { Type = variable.Type };
 	}
 }

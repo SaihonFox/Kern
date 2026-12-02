@@ -19,6 +19,8 @@ public sealed partial class Binder
 
 		var bindings = new List<BoundPatternBinding>();
 		BoundPattern pattern = BindPattern(expression.Pattern, expression.Negated ? null : subject.Type, bindings);
+		foreach (var binding in bindings)
+			_flow.Reset(binding.Slot);
 		if (expression.Negated && bindings.Count > 0)
 		{
 			Report(

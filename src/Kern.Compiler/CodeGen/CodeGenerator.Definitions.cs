@@ -24,21 +24,27 @@ public sealed partial class CodeGenerator
 		if (_functionIndices.ContainsKey(symbol) || symbol.NativeKey is null)
 			return;
 
+		bool reflects = symbol.Kind == FunctionKind.Function &&
+			(symbol.NativeSelfType is not null || symbol.NativeOwnerType is not null);
+		var typeParameters = reflects ? symbol.GenericParameters : null;
 		var parameterTypes = new List<TypeSig>();
 		if (symbol.NativeSelfType is { } self)
-			parameterTypes.Add(TypeSigMap.From(self, _module.Name));
-		parameterTypes.AddRange(symbol.Parameters.Select(parameter => TypeSigMap.From(parameter.Type, _module.Name)));
+			parameterTypes.Add(TypeSigMap.From(self, _module.Name, typeParameters));
+		parameterTypes.AddRange(symbol.Parameters.Select(parameter => TypeSigMap.From(parameter.Type, _module.Name, typeParameters)));
 
 		var definition = new FunctionDef
 		{
 			Name = symbol.Name,
 			ParamTypes = [.. parameterTypes],
-			ReturnType = TypeSigMap.From(symbol.ReturnType ?? PrimitiveType.Void, _module.Name),
+			ReturnType = TypeSigMap.From(symbol.ReturnType ?? PrimitiveType.Void, _module.Name, typeParameters),
 			LocalCount = 0,
 			MaxStack = 0,
 			Flags = MemberFlags.Native | MemberFlags.Static,
 			NativeKey = symbol.NativeKey,
 		};
+		if (reflects)
+			definition.Attributes.Add(new AttributeUse(
+				"kern.native_method", KConst.Bool(symbol.NativeSelfType is not null), KConst.I64(symbol.GenericParameters.Count)));
 		foreach (string capability in symbol.NativeCapabilities)
 			definition.Attributes.Add(new AttributeUse("kern.capability", KConst.Str(capability)));
 		_functionIndices[symbol] = _module.AddFunction(definition);

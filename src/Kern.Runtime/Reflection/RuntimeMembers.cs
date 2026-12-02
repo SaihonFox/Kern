@@ -51,6 +51,11 @@ internal static class KTypeSignature
 	public static TypeSig From(KType type) => type switch
 	{
 		KPrimType primitive => TypeSig.Prim(primitive.Prim),
+		KBuiltinGenericType builtin => new TypeSig.NamedSig(
+			builtin.Canonical.Split('<')[0], [.. builtin.TypeArgs.Select(From)]),
+		KFuncType function => new TypeSig.FuncSig([.. function.Params.Select(From)], From(function.Return)),
+		KTupleType tuple => new TypeSig.TupleSig([.. tuple.Items.Select(From)], tuple.Names),
+		KUnionType union => new TypeSig.UnionSig([.. union.Members.Select(From)]),
 		KNullableType nullable => new TypeSig.NullableSig(From(nullable.Inner)),
 		KClassType @class => new TypeSig.NamedSig(
 			@class.Definition.FullName,

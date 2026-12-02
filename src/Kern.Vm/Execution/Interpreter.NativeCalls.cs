@@ -22,7 +22,15 @@ public sealed partial class Interpreter
 	/// Вызов нативного члена через <see cref="INativeResolver"/>; результат кэшируется по
 	/// <see cref="FunctionDef.NativeKey"/>. Reified-аргументы берутся из пула подписей.
 	/// </summary>
-	private KValue InvokeNative(FunctionDef function, KValue[] arguments, FunctionDef? caller = null)
+	public KValue RunNativeMethod(FunctionDef function, KValue[] arguments, KType[] typeArguments)
+	{
+		if (!function.IsNative)
+			throw new KernPanic($"функция '{function.Name}' не является нативной");
+		return InvokeNative(function, arguments, typeArgumentsOverride: typeArguments);
+	}
+
+	private KValue InvokeNative(
+		FunctionDef function, KValue[] arguments, FunctionDef? caller = null, KType[]? typeArgumentsOverride = null)
 	{
 		Capabilities?.Check(function);
 		if (_natives is null)
@@ -40,9 +48,9 @@ public sealed partial class Interpreter
 			throw new KernPanic(
 				$"нативная функция '{key}' ожидает {binding.ParameterCount} аргументов, передано {arguments.Length}");
 
-		KType[] typeArguments = function.NativeTypeArgs >= 0
+		KType[] typeArguments = typeArgumentsOverride ?? (function.NativeTypeArgs >= 0
 			? [.. _module.TypeSigListPool[function.NativeTypeArgs].Select(index => _types.FromSig(_module.TypeSigPool[index]))]
-			: [];
+			: []);
 		FunctionDef? previousCaller = _nativeCaller.Value;
 		caller ??= previousCaller;
 		FileCapabilityScope.Check(function, caller, arguments, _capabilityRoot);

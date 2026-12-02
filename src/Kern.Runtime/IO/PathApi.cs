@@ -48,6 +48,15 @@ public static class PathApi
 			? System.IO.Path.GetFullPath(path)
 			: NormalizeRelative(path);
 
+	/// <summary>Путь от каталога base к target. Для разных корней возвращает абсолютный target.</summary>
+	[KernMember]
+	public static string Relative(string @base, string target) => System.IO.Path.GetRelativePath(@base, target);
+
+	/// <summary>Меняет расширение имени файла; пустое расширение удаляет его.</summary>
+	[KernMember]
+	public static string WithExtension(string path, string extension) =>
+		System.IO.Path.ChangeExtension(path, extension.Length == 0 ? null : extension);
+
 	private static string NormalizeRelative(string path)
 	{
 		if (string.IsNullOrEmpty(path))

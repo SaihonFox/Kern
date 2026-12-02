@@ -52,7 +52,6 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - **Recursive local functions require an explicit signature.** Local declarations without a return annotation are not predeclared for recursive calls.
 - **`is` constructor/structural patterns require `unit` types** (same restriction as `match`); bindings under `!is`/left of `||` are rejected.
 - **`with`:** `unit!` is rejected by design; inside `[...]` a `:` starts a dictionary entry, so a with-expression as a list element needs a local variable first.
-- **Named tuple literals `(x = 1, y = 2)` do not exist** (DECISIONS_NEEDED Q27).
 - **`array<T>[...]` prefix syntax is intentionally not supported.** The approved form is `<T>[...]` with an expected `array<T>`.
 
 ### `use dotnet.X[...]`
@@ -72,7 +71,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - **`kern.toml`:** no multiline basic/literal strings and no full date/time type model.
 - **`kern.parse`:** only the basic builders/diagnostics listed in spec; no parser-combinator/PEG API.
 - **`kern.regex`:** no `replace` with a function argument.
-- **`kern.reflection` / `define_type`:** dynamic types support fields, parents, methods and properties (`method`, `static_method`, `property`); `type.methods`/`properties`/`get_method`/`get_property` include inherited and dynamic members. Dynamic members live only in the current process and are not serialized to `.kbc`. `reflect.functions()`/`find_function` expose native functions referenced by the module's bytecode (not the whole imported catalog); native members of builtin types are not listed in `type.methods`.
+- **`kern.reflection` / `define_type`:** dynamic types support fields, parents, methods and properties (`method`, `static_method`, `property`); `type.methods`/`properties`/`get_method`/`get_property` include inherited and dynamic members. Dynamic members live only in the current process and are not serialized to `.kbc`. `reflect.functions()`/`find_function` expose native functions referenced by the module's bytecode (not the whole imported catalog); `type.methods` includes native type methods from the bytecode catalog. Methods with generic parameters beyond the receiver type arguments are omitted.
 - **M7 runtime limits:** ordinary `list`/`dict` are not thread-safe (use `conc_*`/`mutex`); `conc_*.snapshot()/keys()/values()` return `list<object>`; a blocking `worker.join()` inside async stops the event loop; proxies (`mock`, `http_client.proxy`) cover abstract `@fun`s only; `mock` matches arguments by value equality (no matchers).
 - **FFI:** cdecl only; no callbacks/structs/arrays/by-ref; returned pointers are not freed automatically.
 - **DB/DI:** ORM stores non-primitive fields as JSON (no migrations/relations); PostgreSQL placeholders differ; `Kern.Lib.Di` factories need explicit lambda result types.

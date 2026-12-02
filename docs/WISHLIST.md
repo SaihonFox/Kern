@@ -54,11 +54,9 @@ await tasks.scope(fun(task_group group) {
 
 ### Match semantics and lexer diagnostics
 
-- Allow immutable values known at compile time as range-pattern endpoints. For example, after `i32! max_retries = 3`, a match arm may use `1..=max_retries => retry()`.
-- Report an unreachable match arm when an earlier unguarded range fully covers it. For example, flag `3 => ...` after `1..=5 => ...`. An earlier guard can fail, so that arm cannot establish coverage.
+- **Implemented for literal-valued constants.** Allow immutable values known at compile time as range-pattern endpoints. For example, after `i32! max_retries = 3`, a match arm may use `1..=max_retries => retry()`.
+- **Implemented.** Report an unreachable match arm when an earlier unguarded range fully covers it. For example, flag `3 => ...` after `1..=5 => ...`. An earlier guard can fail, so that arm cannot establish coverage.
 - ~~Make `LEX005` point to the offending part of a malformed number and explain the rule. In `0b102`, highlight `2` and list the valid binary digits. For `1e+`, report that a digit is required after the exponent sign.~~ — **implemented 2026-12-02**: the span covers the bad character (or the prefix/sign), and messages name the rule and the allowed digits. See `NumericDiagnosticTests`.
-
-Suggested implementation order: range coverage diagnostics next; numeric diagnostics are done (2026-12-02).
 
 ### Named argument shorthand — **implemented 2026-12-02**
 
@@ -66,7 +64,7 @@ Allow `connect(host:, port:)` as shorthand for `connect(host: host, port: port)`
 
 Implemented as proposed; an unresolved name reports `KRN2103` with the span of `host:`. See `NamedArgumentsAndTuplesTests`.
 
-### Match editor actions and shadowing diagnostics
+### Match editor actions and shadowing diagnostics — **implemented**
 
 - `KRN2110` already names missing variants for unions, nullable types and booleans. Add an editor quick fix that inserts arm stubs for those missing cases. Where coverage analysis can only suggest a wildcard, offer a wildcard arm. Preserve the existing arms and their formatting.
 - Warn when a local declaration hides an imported module's short name, such as `var config = ...` after importing `kern.config`. Highlight the local declaration and identify the hidden module. Keep local-name precedence.
@@ -75,4 +73,4 @@ Implemented as proposed; an unresolved name reports `KRN2103` with the span of `
 
 - **`kern.config`.** The module already loads flat key-value configuration and offers typed scalar getters and manual merging. Add binding to a declared Kern type, layered defaults, file values and environment overrides, and diagnostics that name the invalid field. Possible API: `config.load<app_settings>("app.json", env_prefix: "APP_")`. Apply values in that order so the environment has highest priority.
 - **`kern.test`.** Assertions and the test runner already exist. Add property-based testing with generators, a reproducible seed and shrinking of failing inputs. A first property could verify that `decode(encode(value))` returns the original value.
-- **`kern.path`.** `join`, `dir_name`, `file_name`, `ext`, `is_absolute`, `absolute` and `normalize` already exist. Add lexical `relative(base, target)` and `with_extension(path, ext)`. Define the result for paths on different roots and follow platform path conventions. Keep `ext` as the existing extension getter.
+- **`kern.path` — implemented.** `join`, `dir_name`, `file_name`, `ext`, `is_absolute`, `absolute` and `normalize` already exist. Add lexical `relative(base, target)` and `with_extension(path, ext)`. Paths on different roots return the absolute target path. Keep `ext` as the existing extension getter.

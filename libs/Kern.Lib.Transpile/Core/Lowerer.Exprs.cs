@@ -351,10 +351,33 @@ public abstract partial class Lowerer
 		_ => $"(!{StripParens(Value(unary.Operand))})"
 	};
 
+	private readonly HashSet<int> _conditionSlots = [];
+	private static IEnumerable<BoundPatternBinding> LogicalBindings(BoundExpression expression) => expression switch
+	{
+		BoundIsPatternExpression pattern => pattern.Bindings,
+		BoundBinaryExpression { Operator: "&&" or "||" } binary =>
+			LogicalBindings(binary.Left).Concat(LogicalBindings(binary.Right)),
+		_ => []
+	};
+
 	private string Binary(BoundBinaryExpression binary)
 	{
 		string left = Value(binary.Left);
-		var (right, text) = Capture(() => Value(binary.Right));
+		var bindings = binary.Operator is "&&" or "||"
+			? LogicalBindings(binary.Right).Where(binding => _conditionSlots.Add(binding.Slot)).ToArray()
+			: [];
+		DeclarePatternSlots(bindings);
+		string right;
+		string text;
+		try
+		{
+			(right, text) = Capture(() => Value(binary.Right));
+		}
+		finally
+		{
+			foreach (var binding in bindings)
+				_conditionSlots.Remove(binding.Slot);
+		}
 		if (text.Length != 0 && binary.Operator is "&&" or "||")
 		{
 			string temp = Temp();
@@ -666,7 +689,7 @@ public abstract partial class Lowerer
 		{
 			string subject = Temp("subject");
 			DeclareLocal(subject, isPattern.Subject.Type, StripParens(Value(isPattern.Subject)), true);
-			DeclarePatternSlots(isPattern.Bindings);
+			DeclarePatternSlots(isPattern.Bindings.Where(binding => !_conditionSlots.Contains(binding.Slot)));
 			result = EmitPatternTest(isPattern.Pattern, subject, isPattern.Subject.Type);
 		}
 		else

@@ -71,14 +71,7 @@ public static partial class TypeMembers
 	[KernReturn("list<method_info>")]
 	public static KValue Methods(Interpreter interpreter, KValue self)
 	{
-		KClassType @class = RequireClass(self);
-		var values = new List<KValue>();
-		foreach (TypeDef definition in Layout(interpreter, @class))
-			foreach (int index in definition.Methods)
-				values.Add(KValue.Obj(new KNativeBox(new KernMethodInfo(@class, interpreter.Module.FunctionPool[index]))));
-		if (RuntimeTypeRegistry.Find(@class.Definition) is { } runtime)
-			foreach (RuntimeMethod method in runtime.Methods)
-				values.Add(KValue.Obj(new KNativeBox(new KernMethodInfo(@class, null, method))));
+		var values = ReflectedMethods(interpreter, Require(self)).Select(BoxMethod).ToArray();
 		return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Object), values));
 	}
 
@@ -188,21 +181,9 @@ public static partial class TypeMembers
 	[KernReturn("list<method_info>")]
 	public static KValue GetMethods(Interpreter interpreter, KValue self, string name)
 	{
-		KClassType @class = RequireClass(self);
-		var values = new List<KValue>();
-		foreach (TypeDef definition in Layout(interpreter, @class))
-			foreach (int index in definition.Methods)
-			{
-				FunctionDef method = interpreter.Module.FunctionPool[index];
-				if (method.Name == name)
-					values.Add(KValue.Obj(new KNativeBox(new KernMethodInfo(@class, method))));
-			}
-
-		if (RuntimeTypeRegistry.Find(@class.Definition) is { } runtime)
-			foreach (RuntimeMethod method in runtime.Methods)
-				if (method.Name == name)
-					values.Add(KValue.Obj(new KNativeBox(new KernMethodInfo(@class, null, method))));
-
+		var values = ReflectedMethods(interpreter, Require(self))
+			.Where(method => (method.Runtime?.Name ?? method.Method!.Name) == name)
+			.Select(BoxMethod).ToArray();
 		return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Object), values));
 	}
 

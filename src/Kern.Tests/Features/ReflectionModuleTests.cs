@@ -11,6 +11,21 @@ namespace Kern.Tests.Features;
 public sealed class ReflectionModuleTests
 {
 	[Fact]
+	public void Builtin_method_can_be_discovered_and_invoked()
+	{
+		const string source = """
+			fun run() -> str {
+				var t = typeof<str>()
+				var method = t.get_method("upper")!
+				var first = typeof<list<i32>>().get_method("first")!
+				f"${t.methods.len > 0}/${method.is_static}/${method.params.len}/${method.call("kern", <object>[])}/${first.call(<i32>[7], <object>[])}"
+			}
+			""";
+
+		Assert.Equal(KValue.Str("true/false/0/KERN/7"), StdPipeline.Run(source, "run"));
+	}
+
+	[Fact]
 	public void Full_type_surface_reads_members_and_flags()
 	{
 		const string source = """

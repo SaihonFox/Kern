@@ -1,3 +1,4 @@
+using System.Numerics;
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Types;
 using Kern.Compiler.Semantics.Types.Conversions;
@@ -30,6 +31,7 @@ public sealed partial class Binder
 	private void AnalyzeUnreachableArms(IReadOnlyList<BoundMatchArm> arms)
 	{
 		var literals = new List<BoundLiteralPattern>();
+		var ranges = new List<(BigInteger Start, BigInteger End)>();
 		var types = new List<KernType>();
 		var hasNil = false;
 		var hasCatchAll = false;
@@ -39,6 +41,13 @@ public sealed partial class Binder
 			if (hasCatchAll)
 			{
 				Warn("KRN2111", "Ветвь недостижима: более ранняя ветвь покрывает все значения", arm.Span);
+				continue;
+			}
+
+			var alternatives = PatternAlternatives(arm.Pattern).ToArray();
+			if (ranges.Count > 0 && alternatives.All(pattern => IsCoveredRange(pattern, ranges)))
+			{
+				Warn("KRN2111", "Ветвь недостижима: диапазон уже покрыт более ранними ветвями", arm.Span);
 				continue;
 			}
 
@@ -52,6 +61,10 @@ public sealed partial class Binder
 				hasCatchAll = true;
 				continue;
 			}
+
+			foreach (var alternative in alternatives.OfType<BoundRangePattern>())
+				if (TryGetInterval(alternative, out var interval))
+					ranges.Add(interval);
 
 			switch (arm.Pattern)
 			{
@@ -96,6 +109,58 @@ public sealed partial class Binder
 		}
 	}
 
+	private static bool IsCoveredRange(BoundPattern pattern, List<(BigInteger Start, BigInteger End)> ranges)
+	{
+		if (!TryGetInterval(pattern, out var interval))
+			return false;
+		BigInteger next = interval.Start;
+		foreach (var previous in ranges.OrderBy(range => range.Start))
+		{
+			if (previous.End < next)
+				continue;
+			if (previous.Start > next)
+				return false;
+			if (previous.End >= interval.End)
+				return true;
+			next = previous.End + 1;
+		}
+		return false;
+	}
+
+	private static bool TryGetInterval(BoundPattern pattern, out (BigInteger Start, BigInteger End) interval)
+	{
+		interval = default;
+		if (pattern is BoundRangePattern range &&
+			TryGetOrdinal(range.Start, out var start) && TryGetOrdinal(range.End, out var end))
+		{
+			interval = (start, range.Inclusive ? end : end - 1);
+			return interval.End >= interval.Start;
+		}
+		if (pattern is BoundLiteralPattern literal && TryGetOrdinal(literal.Value, out var value))
+		{
+			interval = (value, value);
+			return true;
+		}
+		return false;
+	}
+
+	private static bool TryGetOrdinal(BoundExpression expression, out BigInteger value)
+	{
+		object? constant = (UnwrapRangeBound(expression) as BoundLiteralExpression)?.Value;
+		switch (constant)
+		{
+			case BigInteger integer:
+				value = integer;
+				return true;
+			case char character:
+				value = character;
+				return true;
+			default:
+				value = default;
+				return false;
+		}
+	}
+
 	/// <summary>KRN2110: по типу субъекта считаем, каких значений не хватает.</summary>
 	private void AnalyzeExhaustiveness(KernType subject, IReadOnlyList<BoundMatchArm> arms, TextSpan span)
 	{
@@ -111,7 +176,7 @@ public sealed partial class Binder
 				WarnMissingCoverage(span, MissingForBool(arms));
 				break;
 			default:
-				Warn("KRN2110", "Match не покрывает все случаи: добавьте ветвь '_'", span);
+				WarnMissingCoverage(span, ["_"]);
 				break;
 		}
 	}
@@ -122,7 +187,13 @@ public sealed partial class Binder
 			return;
 
 		var names = string.Join(", ", missing.Select(name => $"'{name}'"));
-		Warn("KRN2110", $"Match не покрывает все случаи: не хватает ветвей для {names}", span);
+		var message = missing is ["_"]
+			? "Match не покрывает все случаи: добавьте ветвь '_'"
+			: $"Match не покрывает все случаи: не хватает ветвей для {names}";
+		_diagnostics.Add(new Diagnostic("KRN2110", message, span, DiagnosticSeverity.Warning)
+		{
+			SuggestedPatterns = missing,
+		});
 	}
 
 	private static List<string> MissingForBool(IReadOnlyList<BoundMatchArm> arms)
@@ -186,8 +257,10 @@ public sealed partial class Binder
 						hasNil = true;
 						break;
 					case BoundTypePattern type when CoversType(type.Type, nullable.Underlying):
-					case BoundConstructorPattern constructor when CoversType(constructor.Type, nullable.Underlying):
-					case BoundStructuralPattern structural when CoversType(structural.Type, nullable.Underlying):
+					case BoundConstructorPattern constructor when CoversType(constructor.Type, nullable.Underlying) &&
+						constructor.Fields.All(field => IsCatchAllPattern(field.Pattern)):
+					case BoundStructuralPattern structural when CoversType(structural.Type, nullable.Underlying) &&
+						structural.Fields.All(field => IsCatchAllPattern(field.Pattern)):
 						hasValue = true;
 						break;
 				}
@@ -220,8 +293,10 @@ public sealed partial class Binder
 				switch (pattern)
 				{
 					case BoundTypePattern type when CoversType(type.Type, variant):
-					case BoundConstructorPattern constructor when CoversType(constructor.Type, variant):
-					case BoundStructuralPattern structural when CoversType(structural.Type, variant):
+					case BoundConstructorPattern constructor when CoversType(constructor.Type, variant) &&
+						constructor.Fields.All(field => IsCatchAllPattern(field.Pattern)):
+					case BoundStructuralPattern structural when CoversType(structural.Type, variant) &&
+						structural.Fields.All(field => IsCatchAllPattern(field.Pattern)):
 						return true;
 					case BoundNilPattern when variant is NullableType:
 						return true;

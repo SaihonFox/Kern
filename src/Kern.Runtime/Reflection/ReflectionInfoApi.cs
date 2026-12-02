@@ -25,7 +25,7 @@ public static partial class MethodInfoApi
 		}
 
 		FunctionDef method = info.Method!;
-		bool instance = info.Owner is not null && !IsStatic(method);
+		bool instance = info.HasNativeReceiver || info.Owner is not null && !IsStatic(method);
 		int skip = instance ? 1 : 0;
 		var names = ParameterNames(method);
 		for (var index = skip; index < method.ParamTypes.Length; index++)
@@ -58,7 +58,7 @@ public static partial class MethodInfoApi
 	[KernProperty]
 	[KernName("is_static")]
 	public static bool IsStaticProperty(KNativeBox self) =>
-		Require(self).Runtime?.IsStatic ?? IsStatic(Require(self).Method!);
+		Require(self).Runtime?.IsStatic ?? (!Require(self).HasNativeReceiver && IsStatic(Require(self).Method!));
 
 	[KernProperty]
 	[KernReturn("list<attribute_info>")]
@@ -79,7 +79,7 @@ public static partial class MethodInfoApi
 		KValue[] values = ListValues(arguments);
 		return info.Runtime is { } runtime
 			? interpreter.RunValue(runtime.Function, values)
-			: interpreter.RunValue(KValue.Obj(info.Method!), values);
+			: InvokeMethod(interpreter, info, values);
 	}
 
 	private static bool IsStatic(FunctionDef method) => (method.Flags & MemberFlags.Static) != 0;

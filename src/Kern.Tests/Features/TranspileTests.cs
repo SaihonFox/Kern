@@ -72,7 +72,7 @@ public sealed class TranspileTests
 			}
 
 			fun measure(bool enabled, dimension d) -> i32 {
-				if d is width(var n) | height(var n) && enabled { n } else { 0 }
+				if enabled && d is width(var n) | height(var n) { n } else { 0 }
 			}
 			""";
 
@@ -83,7 +83,7 @@ public sealed class TranspileTests
 		Assert.Contains(unionType, functions[0]);
 		Assert.DoesNotContain("KResult<", text);
 		Assert.Matches($@"(?s)n = .*?\{member}.*?if \(n > .*?\)", functions[1]);
-		Assert.Contains("&& enabled", functions[2]);
+		Assert.Matches(@"(?s)= enabled.*?if \(t[0-9]+\)", functions[2]);
 		Assert.Contains("n = ", functions[2]);
 		Assert.DoesNotContain("перенесены без объявления", text);
 	}

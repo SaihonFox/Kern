@@ -21,9 +21,17 @@ public sealed class KernFieldInfo(KClassType owner, FieldDef field)
 public sealed class KernMethodInfo(
 	KClassType? owner,
 	FunctionDef? method,
-	RuntimeMethod? runtime = null)
+	RuntimeMethod? runtime = null,
+	bool? nativeReceiver = null,
+	KType[]? nativeTypeArguments = null)
 {
 	public KClassType? Owner { get; } = owner;
+
+	public bool? NativeReceiver { get; } = nativeReceiver;
+
+	public bool HasNativeReceiver => NativeReceiver == true;
+
+	public KType[]? NativeTypeArguments { get; } = nativeTypeArguments;
 
 	/// <summary>Метод из <c>.kbc</c>; null у динамического метода.</summary>
 	public FunctionDef? Method { get; } = method;
@@ -138,12 +146,18 @@ public static partial class MethodInfoApi
 			return interpreter.RunValue(runtime.Function, instanceCall);
 		}
 
-		KValue fn = KValue.Obj(info.Method!);
+		if (info.NativeReceiver == false)
+			return InvokeMethod(interpreter, info, values);
 		KValue[] call = new KValue[values.Length + 1];
 		call[0] = target;
 		Array.Copy(values, 0, call, 1, values.Length);
-		return interpreter.RunValue(fn, call);
+		return InvokeMethod(interpreter, info, call);
 	}
+
+	private static KValue InvokeMethod(Interpreter interpreter, KernMethodInfo info, KValue[] args) =>
+		info.NativeTypeArguments is { } types
+			? interpreter.RunNativeMethod(info.Method!, args, types)
+			: interpreter.RunValue(KValue.Obj(info.Method!), args);
 
 	private static KernMethodInfo Require(KNativeBox self) => self.Value switch
 	{
@@ -239,20 +253,9 @@ public static partial class TypeMembers
 	[KernReturn("method_info?")]
 	public static KValue GetMethod(Interpreter interpreter, KValue self, string name)
 	{
-		KClassType @class = RequireClass(self);
-		foreach (TypeDef definition in Layout(interpreter, @class))
-			foreach (int index in definition.Methods)
-			{
-				FunctionDef method = interpreter.Module.FunctionPool[index];
-				if (method.Name == name)
-					return KValue.Obj(new KNativeBox(new KernMethodInfo(@class, method)));
-			}
-
-		if (RuntimeTypeRegistry.Find(@class.Definition) is { } runtime)
-			foreach (RuntimeMethod method in runtime.Methods)
-				if (method.Name == name)
-					return KValue.Obj(new KNativeBox(new KernMethodInfo(@class, null, method)));
-		return KValue.Nil;
+		var method = ReflectedMethods(interpreter, Require(self))
+			.FirstOrDefault(method => (method.Runtime?.Name ?? method.Method!.Name) == name);
+		return method is null ? KValue.Nil : BoxMethod(method);
 	}
 
 	/// <summary><c>create([args])</c>: создать экземпляр через конструктор (или поля).</summary>

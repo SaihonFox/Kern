@@ -80,6 +80,7 @@ public sealed class LspServer
 		"initialize" => Initialize(parameters),
 		"shutdown" => null,
 		"textDocument/completion" => Completion(parameters),
+		"textDocument/codeAction" => CodeActions(parameters),
 		"textDocument/hover" => Hover(parameters),
 		"textDocument/signatureHelp" => SignatureHelp(parameters),
 		"textDocument/definition" => Definition(parameters),
@@ -160,6 +161,7 @@ public sealed class LspServer
 				completionProvider = new { triggerCharacters = new[] { ".", "[" } },
 				signatureHelpProvider = new { triggerCharacters = new[] { "(", "," } },
 				hoverProvider = true,
+				codeActionProvider = true,
 				definitionProvider = true,
 				documentFormattingProvider = true,
 				documentSymbolProvider = true,
@@ -246,6 +248,31 @@ public sealed class LspServer
 		int character = position?["character"]?.GetValue<int>() ?? 0;
 		return new TextMap(text).Offset(line, character);
 	}
+
+	private object CodeActions(JsonNode? parameters)
+	{
+		string text = RequireText(parameters);
+		if (parameters?["context"]?["only"] is JsonArray { Count: > 0 } kinds &&
+			!kinds.Any(kind => kind?.GetValue<string>() == "quickfix"))
+			return Array.Empty<object>();
+
+		string uri = parameters!["textDocument"]!["uri"]!.GetValue<string>();
+		var map = new TextMap(text);
+		int start = Offset(parameters["range"], text, "start");
+		int end = Offset(parameters["range"], text, "end");
+		string relative = _documents.RelativePath(uri);
+		return _analysis.Analyze(_documents)
+			.Where(item => string.Equals(item.Path.Replace('\\', '/'), relative, StringComparison.OrdinalIgnoreCase))
+			.Select(item => item.Diagnostic)
+			.Where(diagnostic => diagnostic.Code == "KRN2110" &&
+				diagnostic.Span.Start <= end && diagnostic.Span.End >= start)
+			.Select(diagnostic => MatchQuickFix.Create(uri, text, map, diagnostic))
+			.OfType<object>()
+			.ToArray();
+	}
+
+	private static int Offset(JsonNode? range, string text, string edge) =>
+		Offset(new JsonObject { ["position"] = range?[edge]?.DeepClone() }, text);
 
 	private void PublishDiagnostics()
 	{

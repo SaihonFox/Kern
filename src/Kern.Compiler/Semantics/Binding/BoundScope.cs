@@ -1,3 +1,4 @@
+using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Semantics.Types;
 
@@ -16,6 +17,8 @@ internal sealed class BoundVariable(string name, KernType type, int slot, bool i
 	public bool IsSingleAssignment { get; } = isSingleAssignment;
 
 	public bool IsParameter { get; init; }
+
+	public BoundExpression? PatternConstant { get; set; }
 
 	/// <summary>Способ передачи параметра (spec §6); у локальных переменных — <c>Value</c>.</summary>
 	public ParameterPassing Passing { get; init; }

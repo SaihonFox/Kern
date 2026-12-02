@@ -2,6 +2,13 @@
 
 ## Now
 
+### Compiler, editor, reflection and paths
+
+- Successful is-pattern conditions record their bindings across short-circuit conjunctions. Verified the VM and emitted C#, with regression coverage for Kotlin generation.
+- Match range coverage detects unreachable arms. Literal-valued constants are accepted as bounds, and the LSP offers to insert missing match arms. Local declarations that hide imported module names report KRN2310.
+- Native type methods are discoverable and callable through reflection, including methods closed by receiver type arguments. Added relative and with_extension to kern.path.
+- Verification passed with warnings treated as errors, 802 tests and style clean.
+
 ### Warning cleanup
 
 - Backend integration tests pass the xUnit cancellation token to HTTP, SSE and WebSocket calls.

@@ -23,6 +23,8 @@ public sealed record Diagnostic(
 	DiagnosticSeverity Severity = DiagnosticSeverity.Error,
 	IReadOnlyList<DiagnosticNote>? Notes = null)
 {
+	public IReadOnlyList<string>? SuggestedPatterns { get; init; }
+
 	public bool IsError => Severity == DiagnosticSeverity.Error;
 
 	/// <summary>Связанные места (может быть пусто).</summary>

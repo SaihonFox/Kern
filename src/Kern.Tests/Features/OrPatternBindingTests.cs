@@ -84,7 +84,7 @@ public sealed class OrPatternBindingTests
 			type dimension = [width, height]
 
 			fun measure(dimension d) -> i32 {
-				if d is width(var n) | height(var n) {
+				if true && d is width(var n) | height(var n) {
 					n * 2
 				} else {
 					0

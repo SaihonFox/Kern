@@ -107,6 +107,18 @@ public sealed class ModuleQualifiedAccessTests
 		Assert.Equal(KValue.I32(7), RunProject(project, "main"));
 	}
 
+	[Fact]
+	public void Local_variable_warns_when_it_hides_an_imported_module()
+	{
+		var project = CompileProject(
+			("src/util.kern", "fun twice(i32 x) -> i32 x * 2"),
+			("src/main.kern", "use util[twice]\nfun main() -> i32 { var util = 7\n util }"));
+
+		var warning = Assert.Single(project.Diagnostics, item => item.Diagnostic.Code == "KRN2310");
+		Assert.Equal("util".Length, warning.Diagnostic.Span.Length);
+		Assert.Equal(KValue.I32(7), RunProject(project, "main"));
+	}
+
 	private static NativeCatalog Catalog() => StdPipeline.Catalog();
 
 	private static ProjectCompileResult CompileProject(params (string Path, string Text)[] files) =>

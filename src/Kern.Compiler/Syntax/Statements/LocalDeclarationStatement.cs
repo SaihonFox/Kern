@@ -11,6 +11,8 @@ public sealed record LocalDeclarationStatement(
 	TextSpan Span,
 	IReadOnlyList<LocalBindingNode>? AdditionalBindings = null) : StatementNode(Span)
 {
+	public TextSpan? NameSpan { get; init; }
+
 	public IReadOnlyList<LocalBindingNode> DeclaredBindings { get; } = AdditionalBindings ?? [];
 
 	/// <summary>

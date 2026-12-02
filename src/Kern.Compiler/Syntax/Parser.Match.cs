@@ -146,6 +146,8 @@ public sealed partial class Parser
 		if (token.Kind == TokenKind.Identifier)
 		{
 			Advance();
+			if (Current.Kind == TokenKind.Operator && Current.Text is ".." or "..=")
+				return ParseRangePattern(new IdentifierPattern(token.Text, token.Span));
 			if (Current.Kind == TokenKind.LeftParen && IsStructuralPatternAhead())
 				return ParseNamedStructuralPattern(token);
 			if (Current.Kind == TokenKind.LeftParen)
@@ -187,35 +189,43 @@ public sealed partial class Parser
 			Advance();
 			var startPattern = new LiteralPattern(token.Text, token.Kind, token.Span);
 			if (Current.Kind == TokenKind.Operator && Current.Text is ".." or "..=")
-			{
-				var range = Advance();
-				var endToken = Current;
-				PatternNode endPattern;
-				if (endToken.Kind is TokenKind.IntegerLiteral or TokenKind.NumberLiteral or TokenKind.StringLiteral or TokenKind.CharLiteral)
-				{
-					Advance();
-					endPattern = new LiteralPattern(endToken.Text, endToken.Kind, endToken.Span);
-				}
-				else if (endToken.Kind is TokenKind.Identifier or TokenKind.LeftParen)
-				{
-					// Не литерал (имя или выражение): синтаксис сохраняем, binder сообщит KRN2114.
-					var expression = ParseExpression();
-					endPattern = new ExpressionPattern(expression, expression.Span);
-				}
-				else
-				{
-					Report("PAR006", "Ожидалась граница диапазона в паттерне");
-					endPattern = new LiteralPattern(endToken.Text, endToken.Kind, endToken.Span);
-				}
-				return new RangePattern(startPattern, endPattern, range.Text == "..=",
-					new TextSpan(token.Span.Start, endPattern.Span.End - token.Span.Start));
-			}
+				return ParseRangePattern(startPattern);
 			return startPattern;
 		}
 		Report("PAR006", "Ожидался паттерн match");
 		if (!AtEnd && Current.Kind is not (TokenKind.RightBrace or TokenKind.RightParen or TokenKind.Comma or TokenKind.Semicolon or TokenKind.Operator))
 			Advance();
 		return new WildcardPattern(token.Span);
+	}
+
+	private RangePattern ParseRangePattern(PatternNode start)
+	{
+		var range = Advance();
+		var token = Current;
+		PatternNode end;
+		if (token.Kind == TokenKind.Identifier)
+		{
+			Advance();
+			end = new IdentifierPattern(token.Text, token.Span);
+		}
+		else if (token.Kind is TokenKind.IntegerLiteral or TokenKind.NumberLiteral or TokenKind.StringLiteral or TokenKind.CharLiteral)
+		{
+			Advance();
+			end = new LiteralPattern(token.Text, token.Kind, token.Span);
+		}
+		else if (token.Kind == TokenKind.LeftParen)
+		{
+			var expression = ParseExpression();
+			end = new ExpressionPattern(expression, expression.Span);
+		}
+		else
+		{
+			Report("PAR006", "Ожидалась граница диапазона в паттерне");
+			end = new WildcardPattern(token.Span);
+		}
+
+		return new RangePattern(start, end, range.Text == "..=",
+			new TextSpan(start.Span.Start, end.Span.End - start.Span.Start));
 	}
 
 	private StructuralPattern ParseNamedStructuralPattern(Token type)
