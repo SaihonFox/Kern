@@ -32,24 +32,59 @@ public sealed partial class Binder
 	};
 
 	/// <summary>
-	/// B4a2: or-паттерн <c>p1 | p2</c>. Альтернативы связываются по отдельности; связывание
-	/// имён внутри or-паттерна в этом срезе не поддержано (KRN2114), чтобы не изобретать
-	/// перенос слотов между альтернативами.
+	/// B4a2: or-паттерн <c>p1 | p2</c>. Без связываний альтернативы ограничены литералами,
+	/// диапазонами, типами, nil и '_'. Если альтернативы связывают имена, первая объявляет
+	/// слоты, а остальные переиспользуют их (KRN2115 при расхождении имён или типов), поэтому
+	/// guard и тело видят одно значение независимо от выбранной альтернативы.
 	/// </summary>
 	private BoundPattern BindOrPattern(OrPattern pattern, KernType? subject, List<BoundPatternBinding> bindings)
+	{
+		if (!pattern.Alternatives.Any(OrAlternativeBinds))
+			return BindPlainOrPattern(pattern, subject, bindings);
+
+		// Первая альтернатива объявляет слоты; остальные пишут в те же слоты.
+		var firstBindings = new List<BoundPatternBinding>();
+		var first = BindPattern(pattern.Alternatives[0], subject, firstBindings);
+		var shared = new Dictionary<string, (int Slot, KernType Type)>(StringComparer.Ordinal);
+		foreach (var binding in firstBindings)
+			shared.TryAdd(binding.Name, (binding.Slot, binding.Type));
+		bindings.AddRange(firstBindings);
+
+		var alternatives = new List<BoundPattern>(pattern.Alternatives.Count) { first };
+		var previousShared = _orPatternShared;
+		_orPatternShared = shared;
+		try
+		{
+			foreach (var alternative in pattern.Alternatives.Skip(1))
+			{
+				var alternativeBindings = new List<BoundPatternBinding>();
+				alternatives.Add(BindPattern(alternative, subject, alternativeBindings));
+				var names = alternativeBindings.Select(binding => binding.Name).ToHashSet(StringComparer.Ordinal);
+				foreach (var name in shared.Keys)
+					if (!names.Contains(name))
+						Report(
+							"KRN2115",
+							$"Альтернативы or-паттерна должны связывать одинаковые имена: '{name}' отсутствует в этой альтернативе",
+							alternative.Span);
+			}
+		}
+		finally
+		{
+			_orPatternShared = previousShared;
+		}
+
+		return new BoundOrPattern(alternatives, pattern.Span);
+	}
+
+	/// <summary>Or-паттерн без связываний: литералы, диапазоны, типы, nil и '_'.</summary>
+	private BoundPattern BindPlainOrPattern(OrPattern pattern, KernType? subject, List<BoundPatternBinding> bindings)
 	{
 		var alternatives = new List<BoundPattern>(pattern.Alternatives.Count);
 		foreach (var alternative in pattern.Alternatives)
 		{
-			if (OrAlternativeBinds(alternative))
-			{
-				Report("KRN2114", "Связывание имён в or-паттернах пока не поддержано", alternative.Span);
-				continue;
-			}
-
 			if (!IsSupportedOrAlternative(alternative))
 			{
-				Report("KRN2114", "В or-паттерне пока поддержаны только литералы, диапазоны, типы, nil и '_'", alternative.Span);
+				Report("KRN2114", "В or-паттерне поддержаны только литералы, диапазоны, типы, nil и '_'", alternative.Span);
 				continue;
 			}
 
@@ -114,8 +149,8 @@ public sealed partial class Binder
 		if (rest?.Name is { } restName)
 		{
 			var restType = new BuiltinGenericType(BuiltinGenericKind.List, [elementType]);
-			var variable = DeclarePatternBinding(restName, restType, rest.Span, bindings);
-			restBinding = new BoundPatternBinding(restName, variable.Slot, restType, rest.Span);
+			var slot = DeclarePatternBinding(restName, restType, rest.Span, bindings);
+			restBinding = new BoundPatternBinding(restName, slot, restType, rest.Span);
 		}
 
 		return new BoundListPattern(items, itemsBeforeRest, elementType, restBinding, pattern.Span);
@@ -210,8 +245,8 @@ public sealed partial class Binder
 		}
 
 		var bindingType = subject ?? ErrorType.Instance;
-		var variable = DeclarePatternBinding(pattern.Name, bindingType, pattern.Span, bindings);
-		return new BoundBindingPattern(pattern.Name, variable.Slot, bindingType, pattern.Span);
+		var slot = DeclarePatternBinding(pattern.Name, bindingType, pattern.Span, bindings);
+		return new BoundBindingPattern(pattern.Name, slot, bindingType, pattern.Span);
 	}
 
 	private BoundPattern BindLiteralPattern(LiteralPattern pattern, KernType? subject)
@@ -387,8 +422,8 @@ public sealed partial class Binder
 		if (pattern.Name.Length == 0 || pattern.Name == "_")
 			return new BoundTypePattern(type, null, pattern.Span);
 
-		var variable = DeclarePatternBinding(pattern.Name, type, pattern.Span, bindings);
-		var binding = new BoundBindingPattern(pattern.Name, variable.Slot, type, pattern.Span);
+		var slot = DeclarePatternBinding(pattern.Name, type, pattern.Span, bindings);
+		var binding = new BoundBindingPattern(pattern.Name, slot, type, pattern.Span);
 		return new BoundTypePattern(type, binding, pattern.Span);
 	}
 
@@ -538,8 +573,8 @@ public sealed partial class Binder
 		List<BoundPatternBinding> bindings)
 	{
 		var type = subject ?? ErrorType.Instance;
-		var variable = DeclarePatternBinding(pattern.Name, type, pattern.Span, bindings);
-		return new BoundBindingPattern(pattern.Name, variable.Slot, type, pattern.Span);
+		var slot = DeclarePatternBinding(pattern.Name, type, pattern.Span, bindings);
+		return new BoundBindingPattern(pattern.Name, slot, type, pattern.Span);
 	}
 
 	private BoundPattern BindExpressionPattern(ExpressionPattern pattern)
@@ -554,19 +589,43 @@ public sealed partial class Binder
 		return new BoundGuardPattern(condition, pattern.Span);
 	}
 
-	private BoundVariable DeclarePatternBinding(
+	/// <summary>
+	/// Объявляет переменную паттерна и возвращает её слот. Внутри or-паттерна после первой
+	/// альтернативы слот берётся из общего набора; расхождение имени или типа — KRN2115.
+	/// </summary>
+	private int DeclarePatternBinding(
 		string name,
 		KernType type,
 		TextSpan span,
 		List<BoundPatternBinding> bindings)
 	{
+		if (_orPatternShared is not null)
+		{
+			if (_orPatternShared.TryGetValue(name, out var shared))
+			{
+				if (!shared.Type.Equals(type) && !IsError(shared.Type) && !IsError(type))
+					Report(
+						"KRN2115",
+						$"Альтернативы or-паттерна связывают '{name}' с разными типами: '{shared.Type}' и '{type}'",
+						span);
+
+				bindings.Add(new BoundPatternBinding(name, shared.Slot, shared.Type, span));
+				return shared.Slot;
+			}
+
+			Report(
+				"KRN2115",
+				$"Альтернативы or-паттерна должны связывать одинаковые имена: '{name}' отсутствует в других альтернативах",
+				span);
+		}
+
 		var variable = new BoundVariable(name, type, _nextSlot++, isSingleAssignment: true) { Frame = _frame };
 		if (!_scope.TryDeclare(variable))
 			Report("KRN2106", $"Переменная '{name}' уже объявлена в этом паттерне", span);
 
 		_flow.MarkAssigned(variable.Slot);
 		bindings.Add(new BoundPatternBinding(name, variable.Slot, type, span));
-		return variable;
+		return variable.Slot;
 	}
 
 	private void CheckPatternCompatible(KernType? subject, KernType pattern, TextSpan span, string kind)

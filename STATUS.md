@@ -2,6 +2,14 @@
 
 ## Now
 
+### Batch 2026-12-02: bindings in or-patterns
+
+- Every alternative of `p1 | p2` may bind names; the first alternative declares the shared slots and the rest write into them, so the guard and arm body see one value. Name or type mismatches report `KRN2115`.
+- Or-patterns are now accepted after `is` as well (`d is width(var n) | height(var n)`).
+- The transpiler lowers or-patterns with bindings as one branch per alternative, so each branch declares its own values.
+- Tests `OrPatternBindingTests` (8); spec §11 and the diagnostics table, `CHANGELOG_LANG.md` and `docs/WISHLIST.md` updated.
+- Verification: build 0 errors, tests **775/775**, style clean.
+
 ### Batch 2026-12-02: named argument shorthand and named tuple literals
 
 - `f(host:, port:)` is shorthand for `f(host: host, port: port)`. The value is an unqualified name at the call site, so ordering, duplicate and type checks are unchanged; an unresolved name reports `KRN2103` on `host:`.

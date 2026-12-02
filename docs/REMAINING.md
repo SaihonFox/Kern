@@ -8,6 +8,9 @@
 - Проверка ключей `dict` вне литералов, ожидаемые типы в ветках и блоках, точные счётчики строк профайлера при возобновлении `await` и параллельной записи.
 - Сокращённые именованные аргументы `f(host:, port:)` и именованные литералы кортежей
   `(lo = 1, hi = 10)` с доступом `bounds.hi` (spec §3/§6, `NamedArgumentsAndTuplesTests`).
+- Связывания в or-паттернах `width(var n) | height(var n)`: общие имена и типы, guard и
+  тело видят одно значение, расхождение — `KRN2115`; or-паттерны работают и после `is`
+  (spec §11, `OrPatternBindingTests`).
 - **Stage 1 (M0–M12) и M13/M14** закрыты: лексер, парсер, binder, типы, codegen,
   `.kbc` v4, VM, async/threads, std, CLI, builder, `kernc dll`, fmt, repl, optimizer,
   NativeAOT, goldens, CI.
@@ -49,7 +52,7 @@
   раскладываются как у скомпилированного типа.
 - **Протоколы:** derived `hash`/`compare`/`clone` материализуются в обычные методы и
   видны в `MemberTable`, `.kbc` и рефлексии.
-- **Актуальное состояние:** build 0 errors, suite **767/767**, style clean.
+- **Актуальное состояние:** build 0 errors, suite **775/775**, style clean.
 
 ## Отложено
 

@@ -47,7 +47,8 @@ public sealed partial class Parser
 			var operatorToken = Advance();
 			if (operatorToken.Text is "is" or "!is")
 			{
-				var pattern = ParsePattern();
+				// `is` принимает те же паттерны, что и ветвь match, включая or-паттерны.
+				var pattern = ParseOrPattern();
 				left = new IsPatternExpression(
 					left,
 					pattern,

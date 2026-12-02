@@ -17,7 +17,7 @@ Order is a suggestion; ask the owner which first. Implemented items are marked b
 
 Recorded at the owner's request on 2026-12-02. Examples describe the proposed behavior.
 
-### Bindings in or-patterns
+### Bindings in or-patterns — **implemented 2026-12-02**
 
 Allow every alternative in a `|` pattern to bind the same names with the same types. The selected alternative supplies the values to the shared guard and arm body. Different bindings or types produce a diagnostic.
 
@@ -32,6 +32,8 @@ fun size(dimension d) -> i32 {
 	}
 }
 ```
+
+Implemented as proposed: the first alternative declares the shared slots, later alternatives reuse them, and a mismatch reports `KRN2115`. Or-patterns also work after `is`. See `OrPatternBindingTests`.
 
 ### Named tuple literals — **implemented 2026-12-02**
 

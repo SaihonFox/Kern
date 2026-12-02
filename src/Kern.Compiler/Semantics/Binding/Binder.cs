@@ -62,6 +62,14 @@ public sealed partial class Binder
 	private FlowState _flow = new();
 
 	/// <summary>
+	/// Связывания or-паттерна: имя → слот и тип, объявленные первой альтернативой.
+	/// Пока поле задано, <see cref="DeclarePatternBinding"/> переиспользует слот вместо
+	/// объявления новой переменной, поэтому каждая альтернатива пишет в общий слот,
+	/// а guard и тело видят одно значение (spec §11).
+	/// </summary>
+	private IReadOnlyDictionary<string, (int Slot, KernType Type)>? _orPatternShared;
+
+	/// <summary>
 	/// Стек объемлющих циклов текущей функции: метка, инкремент итерации и состояния
 	/// <c>stop</c>. Верхний элемент — ближайший цикл (spec §3, раунд 27).
 	/// </summary>

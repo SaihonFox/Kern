@@ -166,16 +166,24 @@ public abstract partial class Lowerer
 		bool exhaustive = false;
 		foreach (BoundMatchArm arm in match.Arms)
 		{
+			string? guard = arm.Guard is null ? null : StripParens(Value(arm.Guard));
+
+			// Or-паттерн со связываниями: каждая альтернатива — отдельная ветвь, чтобы
+			// объявить её собственные значения в общий слот (spec §11).
+			if (match.Target is not null && arm.Pattern is BoundOrPattern orPattern && HasBindings(orPattern))
+			{
+				if (EmitOrPatternBranches(match, arm, orPattern, subject, guard, dest, ref opened))
+				{
+					exhaustive = true;
+					break;
+				}
+
+				continue;
+			}
+
 			var bindings = new List<PatternBinding>();
 			string? condition = match.Target is null ? null : PatternCondition(arm.Pattern, subject, bindings);
-			string? guard = arm.Guard is null ? null : StripParens(Value(arm.Guard));
-			string? full = (condition, guard) switch
-			{
-				(null, null) => null,
-				({ } c, null) => c,
-				(null, { } g) => g,
-				({ } c, { } g) => $"{c} && ({g})"
-			};
+			string? full = CombineCondition(condition, guard);
 
 			if (full is null)
 			{
@@ -210,6 +218,77 @@ public abstract partial class Lowerer
 
 		W.Close();
 	}
+
+	/// <summary>
+	/// Ветви or-паттерна со связываниями: каждая альтернатива проверяется и объявляет
+	/// свои значения отдельно, тело ветви повторяется в каждой. Возвращает <c>true</c>,
+	/// если альтернатива безусловна и дальнейшие ветви недостижимы.
+	/// </summary>
+	private bool EmitOrPatternBranches(
+		BoundMatchExpression match,
+		BoundMatchArm arm,
+		BoundOrPattern pattern,
+		string subject,
+		string? guard,
+		Dest dest,
+		ref bool opened)
+	{
+		foreach (BoundPattern alternative in FlattenOr(pattern))
+		{
+			var bindings = new List<PatternBinding>();
+			string? condition = PatternCondition(alternative, subject, bindings);
+			string? full = CombineCondition(condition, guard);
+
+			if (full is null)
+			{
+				if (opened)
+					W.CloseOpen("else");
+				else
+					W.Open("");
+				opened = true;
+				EmitBindings(bindings);
+				WithResultHint(match.Type, () => Control(arm.Body, dest));
+				return true;
+			}
+
+			string head = $"if ({full})";
+			if (opened)
+				W.CloseOpen("else " + head);
+			else
+				W.Open(head);
+			opened = true;
+			EmitBindings(bindings);
+			WithResultHint(match.Type, () => Control(arm.Body, dest));
+		}
+
+		return false;
+	}
+
+	private static string? CombineCondition(string? condition, string? guard) => (condition, guard) switch
+	{
+		(null, null) => null,
+		({ } c, null) => c,
+		(null, { } g) => g,
+		({ } c, { } g) => $"{c} && ({g})"
+	};
+
+	private static IEnumerable<BoundPattern> FlattenOr(BoundPattern pattern) =>
+		pattern is BoundOrPattern or
+			? or.Alternatives.SelectMany(FlattenOr)
+			: [pattern];
+
+	/// <summary>Есть ли в паттерне связывания имён.</summary>
+	private static bool HasBindings(BoundPattern pattern) => pattern switch
+	{
+		BoundBindingPattern => true,
+		BoundTypePattern { Binding: not null } => true,
+		BoundConstructorPattern constructor => constructor.Fields.Any(field => HasBindings(field.Pattern)),
+		BoundStructuralPattern structural => structural.Fields.Any(field => HasBindings(field.Pattern)),
+		BoundListPattern list => list.Rest is not null || list.Items.Any(HasBindings),
+		BoundTuplePattern tuple => tuple.Items.Any(HasBindings),
+		BoundOrPattern or => or.Alternatives.Any(HasBindings),
+		_ => false
+	};
 
 	private string LoopValue(BoundLoopExpression loop)
 	{
