@@ -188,9 +188,8 @@ public sealed class Lexer
 	{
 		var radix = 10;
 		var isRadix = false;
-		var malformed = false;
 		var hasExponent = false;
-		var bodyStart = start;
+		var suppressedSuffixAt = -1;
 		var remaining = source.AsSpan(position);
 		var isZeroByte = remaining.StartsWith("0b", StringComparison.Ordinal) &&
 			(remaining.Length == 2 || !char.IsLetterOrDigit(remaining[2]) && remaining[2] != '_');
@@ -201,61 +200,212 @@ public sealed class Lexer
 		{
 			isRadix = true;
 			radix = char.ToLowerInvariant(source[position + 1]) switch { 'x' => 16, 'b' => 2, _ => 8 };
-			position += 2;
-			bodyStart = position;
-			while (position < source.Length && (char.IsLetterOrDigit(source[position]) || source[position] == '_'))
-				position++;
-			var body = source.AsSpan(bodyStart, position - bodyStart);
-			malformed = body.IsEmpty || body[0] == '_' || body[^1] == '_' ||
-				body.Contains("__", StringComparison.Ordinal);
-			foreach (var digit in body)
-				if (digit != '_' && (DigitValue(digit) < 0 || DigitValue(digit) >= radix))
-					malformed = true;
+			var prefixStart = position;
+			ReadRadixNumber(source, prefixStart, ref position, radix, diagnostics);
 		}
 		else
 		{
-			if (source[position] == '.') position++;
-			bodyStart = position;
-			while (position < source.Length && (char.IsDigit(source[position]) || source[position] == '_')) position++;
-			var integerEnd = position;
-			if (position < source.Length && source[position] == '.' &&
-				(position + 1 >= source.Length || char.IsDigit(source[position + 1])))
-			{
-				position++;
-				var fractionStart = position;
-				while (position < source.Length && (char.IsDigit(source[position]) || source[position] == '_')) position++;
-				malformed = fractionStart < position && (source[fractionStart] == '_' || source[position - 1] == '_');
-			}
-			var integerPart = source.AsSpan(bodyStart, integerEnd - bodyStart);
-			malformed |= integerPart.Length > 0 && (integerPart[0] == '_' || integerPart[^1] == '_' ||
-				integerPart.Contains("__", StringComparison.Ordinal));
-
-			// Экспонента (spec §3): `1e3`, `1e-6`, `2E10`; `_` разрешены в цифрах, но не по краям.
-			if (position < source.Length && source[position] is 'e' or 'E')
-			{
-				hasExponent = true;
-				position++;
-				if (position < source.Length && source[position] is '+' or '-')
-					position++;
-				var exponentStart = position;
-				while (position < source.Length && (char.IsDigit(source[position]) || source[position] == '_'))
-					position++;
-				var exponentPart = source.AsSpan(exponentStart, position - exponentStart);
-				malformed |= exponentPart.IsEmpty || exponentPart[0] == '_' || exponentPart[^1] == '_' ||
-					exponentPart.Contains("__", StringComparison.Ordinal);
-			}
+			suppressedSuffixAt = ReadDecimalNumber(source, ref position, ref hasExponent, diagnostics);
 		}
+
 		var numberEnd = position;
 		while (position < source.Length && char.IsLetterOrDigit(source[position])) position++;
 		var suffix = source[numberEnd..position];
-		if (suffix.Length > 0 && !IsNumericSuffix(suffix))
-			malformed = true;
+		if (!isRadix && suffix.Length > 0 && numberEnd != suppressedSuffixAt && !IsNumericSuffix(suffix))
+			ReportNumberError(
+				diagnostics,
+				numberEnd,
+				suffix.Length,
+				$"Неизвестный суффикс числового литерала '{suffix}'");
+
 		var text = source[start..position];
-		var kind = !isRadix && (suffix.Length > 0 || text.Contains('.') || hasExponent) ? TokenKind.NumberLiteral : TokenKind.IntegerLiteral;
-		if (malformed)
-			diagnostics.Add(new("LEX005", "Некорректный числовой литерал", new(start, position - start)));
+		var kind = !isRadix && (suffix.Length > 0 || text.Contains('.') || hasExponent)
+			? TokenKind.NumberLiteral
+			: TokenKind.IntegerLiteral;
 		tokens.Add(new(kind, text, new(start, position - start)));
 	}
+
+	/// <summary>
+	/// Литерал с префиксом <c>0x</c>/<c>0b</c>/<c>0h</c>: цифры, разделители и необязательный
+	/// суффикс. Диагностика указывает на конкретный символ и перечисляет допустимые цифры (§3).
+	/// </summary>
+	private static void ReadRadixNumber(
+		string source,
+		int prefixStart,
+		ref int position,
+		int radix,
+		List<Diagnostic> diagnostics)
+	{
+		var digitsStart = position + 2;
+		position = digitsStart;
+		while (position < source.Length && (char.IsLetterOrDigit(source[position]) || source[position] == '_'))
+			position++;
+		var bodyEnd = position;
+
+		var digitsEnd = digitsStart;
+		while (digitsEnd < bodyEnd && (IsRadixDigit(source[digitsEnd], radix) || source[digitsEnd] == '_'))
+			digitsEnd++;
+
+		var digits = source.AsSpan(digitsStart, digitsEnd - digitsStart);
+		var tail = source.AsSpan(digitsEnd, bodyEnd - digitsEnd);
+		var prefix = source.AsSpan(prefixStart, 2);
+		var hasDigit = false;
+		foreach (var digit in digits)
+			if (digit != '_')
+			{
+				hasDigit = true;
+				break;
+			}
+
+		if (!hasDigit)
+		{
+			if (!digits.IsEmpty)
+				ReportNumberError(
+					diagnostics,
+					digitsStart,
+					1,
+					$"После префикса '{prefix}' требуется хотя бы одна цифра");
+			else if (tail.IsEmpty || IsNumericSuffix(tail.ToString()))
+				ReportNumberError(
+					diagnostics,
+					prefixStart,
+					2,
+					$"После префикса '{prefix}' требуется хотя бы одна цифра");
+			else
+				ReportInvalidRadixCharacter(diagnostics, radix, tail[0], digitsEnd);
+			return;
+		}
+
+		CheckDigitSeparators(diagnostics, digitsStart, digits);
+		if (tail.IsEmpty || IsNumericSuffix(tail.ToString()))
+			return;
+
+		if (DigitValue(tail[0]) >= 0 || !IsSuffixStart(tail[0]))
+			ReportInvalidRadixCharacter(diagnostics, radix, tail[0], digitsEnd);
+		else
+			ReportNumberError(
+				diagnostics,
+				digitsEnd,
+				tail.Length,
+				$"Неизвестный суффикс числового литерала '{tail}'");
+	}
+
+	/// <summary>
+	/// Десятичный литерал: целая и дробная части, экспонента и разделители <c>_</c>.
+	/// Возвращает позицию уже отмеченного символа после знака экспоненты (суффикс там
+	/// повторно не проверяется) или <c>-1</c>.
+	/// </summary>
+	private static int ReadDecimalNumber(
+		string source,
+		ref int position,
+		ref bool hasExponent,
+		List<Diagnostic> diagnostics)
+	{
+		var suppressedSuffixAt = -1;
+		if (source[position] == '.') position++;
+
+		var integerStart = position;
+		while (position < source.Length && (char.IsDigit(source[position]) || source[position] == '_')) position++;
+		CheckDigitSeparators(diagnostics, integerStart, source.AsSpan(integerStart, position - integerStart));
+
+		if (position < source.Length && source[position] == '.' &&
+			(position + 1 >= source.Length || char.IsDigit(source[position + 1])))
+		{
+			position++;
+			var fractionStart = position;
+			while (position < source.Length && (char.IsDigit(source[position]) || source[position] == '_')) position++;
+			CheckDigitSeparators(diagnostics, fractionStart, source.AsSpan(fractionStart, position - fractionStart));
+		}
+
+		// Экспонента (spec §3): `1e3`, `1e-6`, `2E10`; `_` разрешены в цифрах, но не по краям.
+		if (position < source.Length && source[position] is 'e' or 'E')
+		{
+			hasExponent = true;
+			var exponentMarker = position;
+			position++;
+			int? signIndex = null;
+			if (position < source.Length && source[position] is '+' or '-')
+			{
+				signIndex = position;
+				position++;
+			}
+
+			var exponentStart = position;
+			while (position < source.Length && (char.IsDigit(source[position]) || source[position] == '_')) position++;
+			var exponentPart = source.AsSpan(exponentStart, position - exponentStart);
+			if (exponentPart.IsEmpty)
+			{
+				if (position < source.Length && char.IsLetterOrDigit(source[position]))
+				{
+					ReportNumberError(
+						diagnostics,
+						position,
+						1,
+						$"После {(signIndex is null ? "'e'" : "знака экспоненты")} требуется цифра, получено '{source[position]}'");
+					suppressedSuffixAt = position;
+				}
+				else
+				{
+					ReportNumberError(
+						diagnostics,
+						signIndex ?? exponentMarker,
+						1,
+						signIndex is null ? "После 'e' требуется цифра экспоненты" : "После знака экспоненты требуется цифра");
+				}
+			}
+			else
+			{
+				CheckDigitSeparators(diagnostics, exponentStart, exponentPart);
+			}
+		}
+
+		return suppressedSuffixAt;
+	}
+
+	/// <summary>Разделители <c>_</c> в группе цифр: не по краям и не подряд.</summary>
+	private static void CheckDigitSeparators(List<Diagnostic> diagnostics, int start, ReadOnlySpan<char> digits)
+	{
+		for (var index = 0; index < digits.Length; index++)
+		{
+			if (digits[index] != '_')
+				continue;
+			if (index == 0)
+				ReportNumberError(diagnostics, start, 1, "Разделитель '_' не может начинать запись числа");
+			else if (index == digits.Length - 1)
+				ReportNumberError(diagnostics, start + index, 1, "Разделитель '_' не может завершать запись числа");
+			else if (digits[index - 1] == '_')
+				ReportNumberError(diagnostics, start + index, 1, "Два разделителя '_' не могут идти подряд");
+		}
+	}
+
+	private static void ReportInvalidRadixCharacter(
+		List<Diagnostic> diagnostics,
+		int radix,
+		char character,
+		int offset)
+	{
+		var (name, allowed) = radix switch
+		{
+			2 => ("двоичного", "0 и 1"),
+			8 => ("восьмеричного", "0–7"),
+			_ => ("шестнадцатеричного", "0–9 и a–f"),
+		};
+		var message = DigitValue(character) >= 0
+			? $"Недопустимая цифра '{character}' для {name} литерала; допустимы {allowed}"
+			: $"Недопустимый символ '{character}' для {name} литерала; допустимы {allowed}";
+		ReportNumberError(diagnostics, offset, 1, message);
+	}
+
+	private static void ReportNumberError(List<Diagnostic> diagnostics, int start, int length, string message) =>
+		diagnostics.Add(new("LEX005", message, new(start, length)));
+
+	private static bool IsRadixDigit(char value, int radix)
+	{
+		var digit = DigitValue(value);
+		return digit >= 0 && digit < radix;
+	}
+
+	private static bool IsSuffixStart(char value) => value is 'b' or 'f' or 'i' or 'u';
 
 	/// <summary>
 	/// `!is`/`!in` — операторы только на границе слова: `!is_letter(x)` — это `!` и вызов

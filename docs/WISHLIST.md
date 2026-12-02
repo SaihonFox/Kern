@@ -56,9 +56,9 @@ await tasks.scope(fun(task_group group) {
 
 - Allow immutable values known at compile time as range-pattern endpoints. For example, after `i32! max_retries = 3`, a match arm may use `1..=max_retries => retry()`.
 - Report an unreachable match arm when an earlier unguarded range fully covers it. For example, flag `3 => ...` after `1..=5 => ...`. An earlier guard can fail, so that arm cannot establish coverage.
-- Make `LEX005` point to the offending part of a malformed number and explain the rule. In `0b102`, highlight `2` and list the valid binary digits. For `1e+`, report that a digit is required after the exponent sign.
+- ~~Make `LEX005` point to the offending part of a malformed number and explain the rule. In `0b102`, highlight `2` and list the valid binary digits. For `1e+`, report that a digit is required after the exponent sign.~~ — **implemented 2026-12-02**: the span covers the bad character (or the prefix/sign), and messages name the rule and the allowed digits. See `NumericDiagnosticTests`.
 
-Suggested implementation order: or-pattern bindings, range coverage diagnostics, then numeric diagnostics.
+Suggested implementation order: range coverage diagnostics next; numeric diagnostics are done (2026-12-02).
 
 ### Named argument shorthand — **implemented 2026-12-02**
 

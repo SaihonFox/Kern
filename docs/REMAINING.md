@@ -11,6 +11,9 @@
 - Связывания в or-паттернах `width(var n) | height(var n)`: общие имена и типы, guard и
   тело видят одно значение, расхождение — `KRN2115`; or-паттерны работают и после `is`
   (spec §11, `OrPatternBindingTests`).
+- Точный `LEX005`: подсвечивается конкретный символ (цифра не по основанию, знак экспоненты,
+  разделитель `_`, суффикс) или префикс без цифр, сообщение объясняет правило (spec §3,
+  `NumericDiagnosticTests`).
 - **Stage 1 (M0–M12) и M13/M14** закрыты: лексер, парсер, binder, типы, codegen,
   `.kbc` v4, VM, async/threads, std, CLI, builder, `kernc dll`, fmt, repl, optimizer,
   NativeAOT, goldens, CI.
@@ -52,7 +55,7 @@
   раскладываются как у скомпилированного типа.
 - **Протоколы:** derived `hash`/`compare`/`clone` материализуются в обычные методы и
   видны в `MemberTable`, `.kbc` и рефлексии.
-- **Актуальное состояние:** build 0 errors, suite **775/775**, style clean.
+- **Актуальное состояние:** build 0 errors, suite **794/794**, style clean.
 
 ## Отложено
 

@@ -26,7 +26,7 @@ reflection stubs, stage-2 stubs.
 | Item | Status | Evidence / gap |
 |---|---|---|
 | Numbers: decimal, hex, binary, `0h` octal, `.5`, suffixes, separators | ✅ | lexer tests (archived suite), examples 01 |
-| Number exponents (`1e-6`) | ✅ | `Lexer.ReadNumber`; `NumericLiteralTests` (2026-11-01); malformed → `LEX005` |
+| Number exponents (`1e-6`) | ✅ | `Lexer.ReadNumber`; `NumericLiteralTests` (2026-11-01); malformed → `LEX005`; precise spans since 2026-12-02 (`NumericDiagnosticTests`) |
 | Strings: escapes, `\uNNNN`, raw `r`, verbatim `v`, triple quotes | ✅ | examples 01/12; `StringLiteralText` |
 | Interpolation `f`, `fr`, `fv`; `${}`, `${=}`, format specs | ✅ | Batch 0; `InterpolationTests` ran before archiving |
 | Regex literal `x"…"` value | ✅ | 2026-11-01: `x"…"` (raw pattern) и `fx"…"` (интерполяция) сворачиваются в `regex(pattern)` из `kern.regex`; `RegexLiteralTests` |

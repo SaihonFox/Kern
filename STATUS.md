@@ -2,6 +2,13 @@
 
 ## Now
 
+### Batch 2026-12-02: precise `LEX005` for numeric literals
+
+- `Lexer.ReadNumber` is split into `ReadRadixNumber`/`ReadDecimalNumber`; each malformed form now reports the offending character instead of the whole literal.
+- Radix digits: `0b102` highlights `2` and says `допустимы 0 и 1`; `0x1G`/`0h19` name the allowed sets. A prefix without digits (`0x`, `0B`) highlights the prefix; the standalone `0b` zero token stays valid.
+- Decimal forms: a missing exponent digit highlights the sign (`1e+`) or the bad character (`1.5e-x` → `x`); `_` at an edge or doubled is reported at that separator; an unknown suffix is highlighted whole (`1q`).
+- Tests `NumericDiagnosticTests` (19); spec §3 and `CHANGELOG_LANG.md` updated.
+
 ### Batch 2026-12-02: bindings in or-patterns
 
 - Every alternative of `p1 | p2` may bind names; the first alternative declares the shared slots and the rest write into them, so the guard and arm body see one value. Name or type mismatches report `KRN2115`.
