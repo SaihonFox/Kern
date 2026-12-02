@@ -166,6 +166,19 @@ public sealed partial class Binder
 		return new BoundLiteralExpression(value, null, PrimitiveType.Char, span);
 	}
 
+	private BoundExpression? TryBindSignedLiteral(UnaryExpression unary)
+	{
+		if (unary.Operator is not ("+" or "-"))
+			return null;
+
+		return unary.Operand switch
+		{
+			IntegerLiteralExpression integer => BindNumericLiteral(unary.Operator + integer.Text, unary.Span),
+			NumberLiteralExpression number => BindNumericLiteral(unary.Operator + number.Text, unary.Span),
+			_ => null,
+		};
+	}
+
 	private BoundExpression BindNumericLiteral(string text, TextSpan span)
 	{
 		if (!NumericLiteralValue.TryParse(text, out var numeric))

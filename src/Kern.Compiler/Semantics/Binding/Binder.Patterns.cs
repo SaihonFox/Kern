@@ -10,10 +10,11 @@ namespace Kern.Compiler.Semantics.Binding;
 public sealed partial class Binder
 {
 	/// <summary>
-	/// Связывает синтаксический паттерн с типом субъекта. <paramref name="subject"/> = null
-	/// только в targetless-match, где допустимы wildcard и чистое условие.
+	/// Связывает синтаксический паттерн. Для `!is` диапазоны могут использовать
+	/// целочисленный тип субъекта, пока другие альтернативы проверяются независимо.
 	/// </summary>
-	private BoundPattern BindPattern(PatternNode pattern, KernType? subject, List<BoundPatternBinding> bindings) => pattern switch
+	private BoundPattern BindPattern(PatternNode pattern, KernType? subject,
+		List<BoundPatternBinding> bindings, KernType? rangeSubject = null) => pattern switch
 	{
 		WildcardPattern wildcard => new BoundWildcardPattern(wildcard.Span),
 		IdentifierPattern identifier => BindIdentifierPattern(identifier, subject, bindings),
@@ -23,8 +24,8 @@ public sealed partial class Binder
 		StructuralPattern structural => BindStructuralPattern(structural, subject, bindings),
 		BindingPattern binding => BindBindingPattern(binding, subject, bindings),
 		ExpressionPattern expression => BindExpressionPattern(expression),
-		RangePattern range => BindRangePattern(range, subject),
-		OrPattern or => BindOrPattern(or, subject, bindings),
+		RangePattern range => BindRangePattern(range, rangeSubject ?? subject),
+		OrPattern or => BindOrPattern(or, subject, bindings, rangeSubject),
 		ListPattern list => BindListPattern(list, subject, bindings),
 		TuplePattern tuple => BindTuplePattern(tuple, subject, bindings),
 		RestPattern rest => UnsupportedPattern(rest, "rest-паттерн"),
@@ -37,14 +38,15 @@ public sealed partial class Binder
 	/// слоты, а остальные переиспользуют их (KRN2115 при расхождении имён или типов), поэтому
 	/// guard и тело видят одно значение независимо от выбранной альтернативы.
 	/// </summary>
-	private BoundPattern BindOrPattern(OrPattern pattern, KernType? subject, List<BoundPatternBinding> bindings)
+	private BoundPattern BindOrPattern(OrPattern pattern, KernType? subject,
+		List<BoundPatternBinding> bindings, KernType? rangeSubject)
 	{
 		if (!pattern.Alternatives.Any(OrAlternativeBinds))
-			return BindPlainOrPattern(pattern, subject, bindings);
+			return BindPlainOrPattern(pattern, subject, bindings, rangeSubject);
 
 		// Первая альтернатива объявляет слоты; остальные пишут в те же слоты.
 		var firstBindings = new List<BoundPatternBinding>();
-		var first = BindPattern(pattern.Alternatives[0], subject, firstBindings);
+		var first = BindPattern(pattern.Alternatives[0], subject, firstBindings, rangeSubject);
 		var shared = new Dictionary<string, (int Slot, KernType Type)>(StringComparer.Ordinal);
 		foreach (var binding in firstBindings)
 			shared.TryAdd(binding.Name, (binding.Slot, binding.Type));
@@ -58,7 +60,7 @@ public sealed partial class Binder
 			foreach (var alternative in pattern.Alternatives.Skip(1))
 			{
 				var alternativeBindings = new List<BoundPatternBinding>();
-				alternatives.Add(BindPattern(alternative, subject, alternativeBindings));
+				alternatives.Add(BindPattern(alternative, subject, alternativeBindings, rangeSubject));
 				var names = new HashSet<string>(StringComparer.Ordinal);
 				foreach (var binding in alternativeBindings)
 					if (!names.Add(binding.Name))
@@ -80,7 +82,8 @@ public sealed partial class Binder
 	}
 
 	/// <summary>Or-паттерн без связываний: литералы, диапазоны, типы, nil и '_'.</summary>
-	private BoundPattern BindPlainOrPattern(OrPattern pattern, KernType? subject, List<BoundPatternBinding> bindings)
+	private BoundPattern BindPlainOrPattern(OrPattern pattern, KernType? subject,
+		List<BoundPatternBinding> bindings, KernType? rangeSubject)
 	{
 		var alternatives = new List<BoundPattern>(pattern.Alternatives.Count);
 		foreach (var alternative in pattern.Alternatives)
@@ -91,7 +94,7 @@ public sealed partial class Binder
 				continue;
 			}
 
-			alternatives.Add(BindPattern(alternative, subject, bindings));
+			alternatives.Add(BindPattern(alternative, subject, bindings, rangeSubject));
 		}
 
 		return alternatives.Count == 0
@@ -307,20 +310,20 @@ public sealed partial class Binder
 		var end = BindRangeEndpoint(pattern.End);
 		if (IsError(start.Type) || IsError(end.Type))
 			return new BoundUnsupportedPattern(pattern.Span);
-		var startValid = CheckRangeBound(start, pattern.Start, subject);
-		var endValid = CheckRangeBound(end, pattern.End, subject);
-		if (!startValid || !endValid)
-			return new BoundUnsupportedPattern(pattern.Span);
-
-		var type = subject is null || IsError(subject) ? start.Type : subject;
+		var subjectValue = subject is NullableType nullable ? nullable.Underlying : subject;
+		var type = subjectValue is null || IsError(subjectValue) ? start.Type : subjectValue;
 		if (!IsRangeType(type) || !IsRangeType(start.Type) || !IsRangeType(end.Type))
 		{
 			Report("KRN2114", $"Диапазон значений типа '{type}' пока не поддержан (B4a)", pattern.Span);
 			return new BoundUnsupportedPattern(pattern.Span);
 		}
 
-		start = CoerceRangeBound(start, subject, pattern.Span);
-		end = CoerceRangeBound(end, subject, pattern.Span);
+		var convertedStart = ConvertRangeBound(start, pattern.Start, type);
+		var convertedEnd = ConvertRangeBound(end, pattern.End, type);
+		if (convertedStart is null || convertedEnd is null)
+			return new BoundUnsupportedPattern(pattern.Span);
+		start = convertedStart;
+		end = convertedEnd;
 
 		// Пустой (для `..`) или перевёрнутый диапазон проверяем по значениям литералов.
 		if (TryCompareRangeBounds(start, end, out var comparison) &&
@@ -330,7 +333,7 @@ public sealed partial class Binder
 			return new BoundUnsupportedPattern(pattern.Span);
 		}
 
-		return new BoundRangePattern(start, end, pattern.IsInclusive, type, pattern.Span);
+		return new BoundRangePattern(start, end, pattern.IsInclusive, type, !type.Equals(subject), pattern.Span);
 	}
 
 	private static bool IsRangeType(KernType type) => IsIntegralFamily(type) || type.Equals(PrimitiveType.Char);
@@ -386,27 +389,14 @@ public sealed partial class Binder
 	};
 
 	/// <summary>Граница диапазона должна быть представима типом субъекта (KRN2112).</summary>
-	private bool CheckRangeBound(BoundExpression bound, PatternNode literal, KernType? subject)
+	private BoundExpression? ConvertRangeBound(BoundExpression bound, PatternNode endpoint, KernType type)
 	{
-		if (IsValuePatternCompatible(subject, bound.Type))
-			return true;
+		if (TryConvert(bound, type, endpoint.Span) is { } converted)
+			return converted;
 
-		Report(
-			"KRN2112",
-			$"Граница диапазона типа '{bound.Type}' несовместима с типом субъекта '{subject}'",
-			literal.Span);
-		return false;
-	}
-
-	/// <summary>Приводит границу к типу субъекта так же, как литеральный паттерн.</summary>
-	private static BoundExpression CoerceRangeBound(BoundExpression bound, KernType? subject, TextSpan span)
-	{
-		if (subject is null || IsError(subject) || subject.Equals(bound.Type))
-			return bound;
-
-		return Conversions.TryClassify(bound.Type, subject, out var conversion)
-			? new BoundConversionExpression(bound, conversion, subject, span)
-			: bound;
+		Report("KRN2112", $"Граница диапазона типа '{bound.Type}' несовместима с типом субъекта '{type}'",
+			endpoint.Span);
+		return null;
 	}
 
 	/// <summary>Сравнивает значения границ для проверки пустого/перевёрнутого диапазона.</summary>

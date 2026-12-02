@@ -1,0 +1,43 @@
+// Имя файла csv.kern не скрывает стандартный модуль kern.csv.
+use kern.csv[csv_parse, csv_to_str]
+use kern.parse[parse_integer]
+use kern.text[parse_f64]
+
+fun show_csv() {
+	match csv_parse("name,score\nАнна,42\nБорис,17") {
+		Ok(rows) => {
+			loop row in rows[1..] {
+				match parse_integer(row[1]) {
+					Ok(score) => println(f"${row[0]}: ${score}")
+					Err(message) => println(message)
+				}
+			}
+			println(csv_to_str(rows))
+		}
+		Err(message) => panic(message)
+	}
+}
+
+fun show_paths_and_regex() {
+	var output = path.with_extension(path.join("reports", "score.csv"), "json")
+	println(path.relative("reports", output))
+
+	var pattern = regex("[0-9]+")
+	println(pattern.replace("score=42", "<число>"))
+	println(parse_f64("1.25") ?: 0.0)
+}
+
+fun show_json_and_shared() {
+	var cell = shared<i32>(40)
+	println(to_str(cell.update(fun(i32 previous) -> i32 previous + 2)))
+	match json.parse("{\"active\":true}") {
+		Ok(value) => println(json.to_str(value))
+		Err(message) => panic(message)
+	}
+}
+
+fun main {
+	show_csv()
+	show_paths_and_regex()
+	show_json_and_shared()
+}

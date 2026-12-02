@@ -1,0 +1,57 @@
+// Метаданные объявленного типа, перегрузки, нативные методы и типы значений.
+type account(str name, i32 balance) {
+	i32 available { get => balance }
+
+	fun deposit(i32 amount) -> i32 balance + amount
+	fun deposit(i32 amount, i32 bonus) -> i32 balance + amount + bonus
+}
+
+fun numbers() -> seq<i32> {
+	yield 7
+	yield 9
+}
+
+fun show_schema() {
+	var schema = typeof<account>()
+	var sample = account("Анна", 10)
+	loop field in schema.fields {
+		println(f"${field.name}: ${field.type.name} = ${field.get(sample)}")
+	}
+	loop property in schema.properties {
+		println(f"${property.name}: ${property.type.name} = ${property.get(sample)}")
+	}
+	println(f"Конструкторов: ${schema.constructors.len}")
+	loop method in schema.get_methods("deposit") {
+		println(f"${method.name}, аргументов: ${method.params.len}, результат: ${method.return_type.name}")
+		if method.params.len == 1 { println(method.call(sample, <object>[3])) }
+	}
+}
+
+fun show_native() {
+	var method = typeof<seq<i32>>().get_methods("map")[0]
+	var closed = method.make_generic_method([typeof<str>()])
+	var result_seq = closed.call(numbers(), <object>[fun(i32 n) -> str f"число ${n}"])
+	var advance = typeof<seq<str>>().get_method("next")!
+	println(f"${closed.params[0].name} -> ${closed.return_type.args[0].name}")
+	println(advance.call(result_seq, <object>[]))
+
+	var first = typeof<list<i32>>().get_method("first")!
+	println(f"list<i32>.first -> ${first.return_type.name}")
+	println(first.call(<i32>[42], <object>[]))
+}
+
+fun show_result() {
+	var files = file.list_dir(".")
+	var variant = typeof(files)
+	println(f"Вариант: ${variant.name}<${variant.args[0].full_name}>")
+	match files {
+		Ok(entries) => println(f"Записей в каталоге: ${entries.len}")
+		Err(message) => println(message)
+	}
+}
+
+fun main {
+	show_schema()
+	show_native()
+	show_result()
+}

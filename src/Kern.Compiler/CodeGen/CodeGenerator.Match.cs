@@ -109,6 +109,13 @@ public sealed partial class CodeGenerator
 					// Субъект лежит на вершине; для второй границы сохраняем его во временный слот.
 					var rangeSlot = AllocateLocalSlot();
 					Emit(OpCode.StoreLocal, rangeSlot);
+					int mismatch = -1;
+					if (range.RequiresTypeTest)
+					{
+						Emit(OpCode.LoadLocal, rangeSlot);
+						EmitTypeTestOnStack(range.Type, span);
+						mismatch = EmitJump(OpCode.JmpIfNot);
+					}
 					Emit(OpCode.LoadLocal, rangeSlot);
 					EmitExpression(range.Start);
 					Emit(OpCode.Ge);
@@ -116,6 +123,13 @@ public sealed partial class CodeGenerator
 					EmitExpression(range.End);
 					Emit(range.Inclusive ? OpCode.Le : OpCode.Lt);
 					Emit(OpCode.And);
+					if (mismatch >= 0)
+					{
+						int done = EmitJump(OpCode.Jmp);
+						Patch(mismatch, Position);
+						Emit(OpCode.PushFalse);
+						Patch(done, Position);
+					}
 					break;
 				}
 

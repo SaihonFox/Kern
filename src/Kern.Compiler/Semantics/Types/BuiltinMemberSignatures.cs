@@ -73,7 +73,9 @@ internal static class BuiltinMemberSignatures
 			BuiltinGenericKind.Event => member == "emit" ? receiver.Arguments[0] : null,
 			BuiltinGenericKind.Channel => member == "send" ? receiver.Arguments[0] : null,
 			BuiltinGenericKind.Pipe => member == "send" ? receiver.Arguments[0] : null,
-			BuiltinGenericKind.Shared => member is "set" or "swap" or "update" ? receiver.Arguments[0] : null,
+			BuiltinGenericKind.Shared when member == "update" =>
+				new FunctionType([receiver.Arguments[0]], receiver.Arguments[0]),
+			BuiltinGenericKind.Shared => member is "set" or "swap" ? receiver.Arguments[0] : null,
 			_ => null,
 		};
 	}

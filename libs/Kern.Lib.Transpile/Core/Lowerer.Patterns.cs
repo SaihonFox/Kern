@@ -20,10 +20,11 @@ public abstract partial class Lowerer
 				return $"{subject} == {StripParens(Value(literal.Value))}";
 			case BoundRangePattern range:
 			{
-				var parts = new List<string>();
-				parts.Add($"{subject} >= {StripParens(Value(range.Start))}");
-				parts.Add($"{subject} {(range.Inclusive ? "<=" : "<")} {StripParens(Value(range.End))}");
-				return "(" + string.Join(" && ", parts) + ")";
+				string start = StripParens(Value(range.Start));
+				string end = StripParens(Value(range.End));
+				string endOperator = range.Inclusive ? "<=" : "<";
+				string Compare(string value) => $"({value} >= {start} && {value} {endOperator} {end})";
+				return range.RequiresTypeTest ? GuardedPatternCondition(subject, range.Type, Compare) : Compare(subject);
 			}
 			case BoundOrPattern orPattern:
 			{

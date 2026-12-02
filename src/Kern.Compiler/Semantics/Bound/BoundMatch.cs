@@ -33,6 +33,7 @@ public sealed record BoundRangePattern(
 	BoundExpression End,
 	bool Inclusive,
 	KernType Type,
+	bool RequiresTypeTest,
 	TextSpan Span) : BoundPattern(Span);
 
 /// <summary>B4a2: or-паттерн <c>p1 | p2</c> — совпадает любая из альтернатив.</summary>

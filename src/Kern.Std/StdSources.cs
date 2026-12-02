@@ -4,9 +4,8 @@ using System.Text.RegularExpressions;
 namespace Kern.Std;
 
 /// <summary>
-/// Встроенные исходники <c>Kern.Std/std/**/*.kern</c>. <c>kern.ansi</c> подключается
-/// автоматически при <c>use kern.ansi…</c>; <c>kern.csv</c> пока компилируется отдельно,
-/// потому что одноимённый C#-модуль ещё не удалён.
+/// Встроенные исходники <c>Kern.Std/std/**/*.kern</c>: модули
+/// <c>kern.ansi</c>, <c>kern.csv</c> и <c>kern.parse</c> подключаются по <c>use</c>.
 /// </summary>
 public static class StdSources
 {
@@ -38,7 +37,7 @@ public static class StdSources
 
 	/// <summary>
 	/// Добавить std-модуль, если проект использует <c>use kern.&lt;name&gt;</c>. Уже
-	/// присутствующий в проекте файл с тем же именем не дублируется.
+	/// явно объявленный в проекте одноимённый модуль не дублируется.
 	/// </summary>
 	public static IReadOnlyList<(string Path, string Text)> Include(
 		IReadOnlyList<(string Path, string Text)> files)
@@ -64,7 +63,7 @@ public static class StdSources
 		foreach (var (path, text) in Load())
 		{
 			string name = Path.GetFileNameWithoutExtension(path);
-			if (!names.Contains(name) || !Auto.Contains(name) || defined.Contains(name) || defined.Contains("kern." + name) || paths.Contains(path))
+			if (!names.Contains(name) || !Auto.Contains(name) || defined.Contains("kern." + name) || paths.Contains(path))
 				continue;
 			result.Add((path, text));
 			paths.Add(path);

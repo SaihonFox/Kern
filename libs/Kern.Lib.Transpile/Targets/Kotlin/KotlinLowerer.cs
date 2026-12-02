@@ -179,10 +179,12 @@ public sealed partial class KotlinLowerer(IMappings maps) : Lowerer(maps)
 			return kind is PrimitiveKind.F16 or PrimitiveKind.F32 ? digits + "f" : digits;
 		}
 
+		string signedReceiver = numeric.IntegerValue.Sign < 0 ? $"({digits})" : digits;
 		return kind switch
 		{
-			PrimitiveKind.I8 => $"{digits}.toByte()",
-			PrimitiveKind.I16 => $"{digits}.toShort()",
+			PrimitiveKind.I8 => $"{signedReceiver}.toByte()",
+			PrimitiveKind.I16 => $"{signedReceiver}.toShort()",
+			PrimitiveKind.I64 when numeric.IntegerValue == long.MinValue => "Long.MIN_VALUE",
 			PrimitiveKind.I64 => digits + "L",
 			PrimitiveKind.U8 => $"{digits}u.toUByte()",
 			PrimitiveKind.U16 => $"{digits}u.toUShort()",
@@ -238,6 +240,12 @@ public sealed partial class KotlinLowerer(IMappings maps) : Lowerer(maps)
 		$"({left} {(negated ? "!==" : "===")} {right})";
 
 	protected override string Cast(string subject, KernType type) => $"({subject} as {TypeName(type)})";
+
+	protected override string GuardedPatternCondition(string subject, KernType type, Func<string, string> predicate)
+	{
+		string variable = Temp("range");
+		return $"run {{ val {variable}: Any? = {subject}; {variable} is {TypeName(type)} && {predicate(variable)} }}";
+	}
 
 	protected override string IsType(string subject, KernType type, bool negated) =>
 		$"({subject} {(negated ? "!is" : "is")} {TypeName(type)})";

@@ -8,6 +8,12 @@
 - Поставляемые отдельно библиотеки: [Backend](Kern.Lib.Backend.md), [DB](Kern.Lib.Db.md), [DI](Kern.Lib.Di.md), [FFI](Kern.Lib.Ffi.md), [Transpile](Kern.Lib.Transpile.md). Подключение и примеры описаны в [LIBRARIES.md](../LIBRARIES.md).
 - [Синтаксис и семантика языка](../spec/kern.en.md), [сборка](../BUILDER.md) и [разрешения](../CAPABILITIES.md) дополняют справочник API.
 
+## Примеры
+
+- [Объявленные типы, перегрузки и нативные методы](../../examples/35_reflection_catalog/src/main.kern).
+- [CSV, парсинг, пути, регулярные выражения и JSON](../../examples/36_std_library_workflows/src/csv.kern).
+- [Динамический тип с методом и свойством](../../examples/37_reflection_dynamic/src/main.kern).
+
 ## Обозначения
 
 | Запись | Что означает |

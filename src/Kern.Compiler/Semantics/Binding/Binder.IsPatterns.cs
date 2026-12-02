@@ -18,7 +18,9 @@ public sealed partial class Binder
 			return new BoundErrorExpression(expression.Span);
 
 		var bindings = new List<BoundPatternBinding>();
-		BoundPattern pattern = BindPattern(expression.Pattern, expression.Negated ? null : subject.Type, bindings);
+		var rangeSubject = subject.Type is NullableType nullable ? nullable.Underlying : subject.Type;
+		BoundPattern pattern = BindPattern(expression.Pattern, expression.Negated ? null : subject.Type, bindings,
+			expression.Negated && IsRangeType(rangeSubject) ? subject.Type : null);
 		foreach (var binding in bindings)
 			_flow.Reset(binding.Slot);
 		if (expression.Negated && bindings.Count > 0)

@@ -53,6 +53,25 @@ public sealed class TranspileTests
 		Assert.Contains("class KResult", result.Files["KernRuntime.kt"]);
 	}
 
+	[Fact]
+	public void Kotlin_parenthesizes_negative_byte_and_short_receivers()
+	{
+		const string source = """
+			fun main {
+				i8 byte_value = -128i8
+				i16 short_value = -32768i16
+				i64 long_value = -9223372036854775808i64
+				println(byte_value)
+				println(short_value)
+				println(long_value)
+			}
+			""";
+		string text = new Transpiler("kotlin").RunText("signed", source).Files["Signed.kt"];
+		Assert.Contains("(-128).toByte()", text);
+		Assert.Contains("(-32768).toShort()", text);
+		Assert.Contains("Long.MIN_VALUE", text);
+	}
+
 	[Theory]
 	[InlineData("csharp", "Bindings.cs", "int n =", "object")]
 	[InlineData("kotlin", "Bindings.kt", "var n: Int =", "Any")]

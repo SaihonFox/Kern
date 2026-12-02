@@ -167,7 +167,7 @@ internal static class Program
 			argumentTypes = [callback];
 			parameters[0] = callback.ToString();
 		}
-		else if (member.Kind == NativeMemberKind.Method && !(kind == BuiltinGenericKind.Shared && member.Name == "update") &&
+		else if (member.Kind == NativeMemberKind.Method &&
 			BuiltinMemberSignatures.ElementParameterType(receiver, member.Name) is { } element)
 		{
 			for (int index = 0; index < parameters.Length; index++)

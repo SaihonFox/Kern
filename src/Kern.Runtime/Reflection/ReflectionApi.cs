@@ -250,8 +250,9 @@ public static partial class TypeMembers
 	[KernReturn("list<field_info>")]
 	public static KValue Fields(Interpreter interpreter, KValue self)
 	{
-		KClassType @class = RequireClass(self);
 		var fields = new List<KValue>();
+		if (Require(self) is not KClassType @class)
+			return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Object), fields));
 		foreach (FieldDef field in @class.Definition.Fields)
 		{
 			if ((field.Flags & MemberFlags.Static) != 0 || field.Name.StartsWith("$slot", StringComparison.Ordinal))
@@ -264,12 +265,12 @@ public static partial class TypeMembers
 	[KernName("has_attribute")]
 	[KernMember]
 	public static bool HasAttribute(KValue self, string name) =>
-		Attributes(RequireClass(self)).Any(attribute => attribute.Name == name);
+		Require(self) is KClassType @class && Attributes(@class).Any(attribute => attribute.Name == name);
 
 	[KernMember]
 	[KernReturn("attribute_info?")]
 	public static KValue Attribute(KValue self, string name) =>
-		Attributes(RequireClass(self)).FirstOrDefault(attribute => attribute.Name == name) is { } found
+		Require(self) is KClassType @class && Attributes(@class).FirstOrDefault(attribute => attribute.Name == name) is { } found
 			? KValue.Obj(new KNativeBox(new KernAttributeInfo(found)))
 			: KValue.Nil;
 

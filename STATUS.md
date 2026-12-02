@@ -2,6 +2,13 @@
 
 ## Now
 
+### Pattern, reflection and standard library fixes
+
+- Signed numeric literals and narrow integer ranges agree across the compiler, VM and transpiler. A negated range rejects incompatible values before comparison.
+- Reflection on primitives returns empty declared-member collections, and native descriptors report receiver-specialized signatures. Shared updates are typed as callbacks. Unqualified core formatting and standard module imports resolve without filename collisions.
+- Three runnable examples cover declared and dynamic reflection, native generic methods, CSV, paths, regex, JSON and shared cells.
+- All 817 tests passed. The generated C# and Kotlin regression compiled with warnings treated as errors and produced the same results as the VM.
+
 ### API reference and follow-up checks
 
 - Signed numeric literals work as patterns and as either endpoint of a range. Native reflected methods preserve Kern parameter names through generic specialization.

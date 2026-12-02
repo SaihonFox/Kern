@@ -56,8 +56,9 @@ public static partial class TypeMembers
 	[KernReturn("list<property_info>")]
 	public static KValue Properties(Interpreter interpreter, KValue self)
 	{
-		KClassType @class = RequireClass(self);
 		var values = new List<KValue>();
+		if (Require(self) is not KClassType @class)
+			return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Object), values));
 		foreach (TypeDef definition in Layout(interpreter, @class))
 			foreach (PropertyDef property in definition.Properties)
 				values.Add(KValue.Obj(new KNativeBox(new KernPropertyInfo(@class, property))));
@@ -79,8 +80,9 @@ public static partial class TypeMembers
 	[KernReturn("list<method_info>")]
 	public static KValue Constructors(Interpreter interpreter, KValue self)
 	{
-		KClassType @class = RequireClass(self);
 		var values = new List<KValue>();
+		if (Require(self) is not KClassType @class)
+			return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Object), values));
 		foreach (TypeDef definition in Layout(interpreter, @class))
 			foreach (int index in definition.Ctors)
 				values.Add(KValue.Obj(new KNativeBox(new KernMethodInfo(@class, interpreter.Module.FunctionPool[index]))));
@@ -91,9 +93,9 @@ public static partial class TypeMembers
 	[KernReturn("list<attribute_info>")]
 	public static KValue AttributesOf(Interpreter interpreter, KValue self)
 	{
-		var values = Attributes(RequireClass(self))
-			.Select(attribute => KValue.Obj(new KNativeBox(new KernAttributeInfo(attribute))))
-			.ToArray();
+		KValue[] values = Require(self) is KClassType @class
+			? [.. Attributes(@class).Select(attribute => KValue.Obj(new KNativeBox(new KernAttributeInfo(attribute))))]
+			: [];
 		return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Object), values));
 	}
 
@@ -151,7 +153,8 @@ public static partial class TypeMembers
 	[KernReturn("field_info?")]
 	public static KValue GetField(Interpreter interpreter, KValue self, string name)
 	{
-		KClassType @class = RequireClass(self);
+		if (Require(self) is not KClassType @class)
+			return KValue.Nil;
 		foreach (TypeDef definition in Layout(interpreter, @class))
 			foreach (FieldDef field in definition.Fields)
 				if (field.Name == name && (field.Flags & MemberFlags.Static) == 0)
@@ -164,7 +167,8 @@ public static partial class TypeMembers
 	[KernReturn("property_info?")]
 	public static KValue GetProperty(Interpreter interpreter, KValue self, string name)
 	{
-		KClassType @class = RequireClass(self);
+		if (Require(self) is not KClassType @class)
+			return KValue.Nil;
 		if (RuntimeTypeRegistry.Find(@class.Definition) is { } runtime)
 			foreach (RuntimeProperty property in runtime.Properties)
 				if (property.Name == name)

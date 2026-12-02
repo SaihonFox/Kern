@@ -189,6 +189,8 @@ public sealed partial class Binder
 
 	private BoundExpression BindUnary(UnaryExpression unary)
 	{
+		if (TryBindSignedLiteral(unary) is { } literal)
+			return literal;
 		var operand = BindExpression(unary.Operand);
 		if (IsError(operand.Type))
 			return new BoundErrorExpression(unary.Span);

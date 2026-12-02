@@ -6860,7 +6860,7 @@
 
 [Реализация](../../src/Kern.Runtime/Threading/ConcurrentApi.cs#L401)
 
-### `update(object function) -> T`
+### `update(fun(T)->T function) -> T`
 
 Метод.
 
@@ -7928,19 +7928,19 @@
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L272)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L273)
 
 ### `attributes_of -> list<attribute_info> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L93)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L95)
 
 ### `constructors -> list<method_info> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L81)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L82)
 
 ### `create(object arguments) -> object`
 
@@ -7948,7 +7948,7 @@
 
 `create([args])`: создать экземпляр через конструктор (или поля).
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L289)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L290)
 
 ### `enum_names() -> list<str>`
 
@@ -7956,7 +7956,7 @@
 
 `enum_names()`: имена вариантов union-типа.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L130)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L132)
 
 ### `fields -> list<field_info> (get)`
 
@@ -7978,85 +7978,85 @@
 
 `get(obj, "field")`: значение поля или геттера свойства.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L319)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L320)
 
 ### `get_field(str name) -> field_info?`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L153)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L155)
 
 ### `get_method(str name) -> method_info?`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L280)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L281)
 
 ### `get_methods(str name) -> list<method_info>`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L183)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L187)
 
 ### `get_property(str name) -> property_info?`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L166)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L169)
 
 ### `has_attribute(str name) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L267)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionApi.cs#L268)
 
 ### `is_abstract -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L113)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L115)
 
 ### `is_assignable_from(object other) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L248)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L252)
 
 ### `is_declared -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L123)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L125)
 
 ### `is_enum -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L108)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L110)
 
 ### `is_instance(object value) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L232)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L236)
 
 ### `is_interface -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L118)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L120)
 
 ### `is_unit -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L103)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L105)
 
 ### `methods -> list<method_info> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L73)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L74)
 
 ### `name -> str (get)`
 
@@ -8082,7 +8082,7 @@
 
 `set(obj, name, value)`: записать поле или свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L193)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeMembersApi.cs#L197)
 
 
 ## type_builder

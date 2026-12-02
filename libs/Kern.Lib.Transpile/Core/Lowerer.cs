@@ -639,6 +639,7 @@ public abstract partial class Lowerer(IMappings maps)
 	protected abstract string RefEq(string left, string right, bool negated);
 
 	protected abstract string Cast(string subject, KernType type);
+	protected abstract string GuardedPatternCondition(string subject, KernType type, Func<string, string> predicate);
 
 	protected abstract string IsType(string subject, KernType type, bool negated);
 

@@ -75,3 +75,15 @@
 
 ## 31_kbc — библиотека .kbc через `use`
 `mathx` собирается `kernc dll`, приложение подключает её в `app/build.kern` (`t.kbc("../mathx/out/mathx.kbc")`) и использует обычным `use mathx.vec[...]`.
+
+## 35_reflection_catalog — типы, члены и перегрузки
+
+Перебор полей и свойств объявленного типа, чтение сигнатур и вызов перегрузки. Закрытие нативного обобщённого метода `make_generic_method`, тип результата `list<i32>.first()` и фактический тип `Ok` или `Err`. Запуск `kernc run examples/35_reflection_catalog`.
+
+## 36_std_library_workflows — CSV, парсинг, пути и JSON
+
+Импорт `kern.csv` из файла `csv.kern`, числовой разбор, обработка строк CSV, пути, регулярные выражения, JSON и `shared<T>.update`. Запуск `kernc run examples/36_std_library_workflows`.
+
+## 37_reflection_dynamic — динамические типы
+
+Построение типа через `reflect.define_type`, метаданные поля, свойство с чтением и записью, добавление и вызов метода. Запуск `kernc run examples/37_reflection_dynamic`.

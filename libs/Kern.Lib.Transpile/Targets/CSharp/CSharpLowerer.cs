@@ -237,6 +237,12 @@ public sealed partial class CSharpLowerer(IMappings maps) : Lowerer(maps)
 
 	protected override string Cast(string subject, KernType type) => $"(({TypeName(type)}){subject})";
 
+	protected override string GuardedPatternCondition(string subject, KernType type, Func<string, string> predicate)
+	{
+		string variable = Temp("range");
+		return $"(((object?){subject}) is {TypeName(type)} {variable} && {predicate(variable)})";
+	}
+
 	protected override string IsType(string subject, KernType type, bool negated) =>
 		$"({subject} is {(negated ? "not " : "")}{TypeName(type)})";
 

@@ -221,6 +221,16 @@ public sealed partial class Binder
 		}
 
 		var candidates = new List<FunctionSymbol>(VisibleFunctions(name));
+		if (name == "to_str")
+		{
+			var imported = candidates.Where(function => function.NativeModuleName is { } module &&
+				_module.Uses.Any(use => use.Path == module &&
+					(use.IsWildcard || use.ImportItems.Contains(name)))).ToHashSet();
+			if (imported.Count == 0)
+				imported.UnionWith(candidates.Where(function => function.NativeModuleName == "kern.core"));
+			if (imported.Count > 0)
+				candidates.RemoveAll(function => function.NativeModuleName is not null && !imported.Contains(function));
+		}
 		var preferred = _module.GetFunctions(name).Where(function => !function.IsNative).ToHashSet();
 		// Статические методы своего типа участвуют в том же выборе, что и функции модуля.
 		if (_current?.Owner is { } owner)

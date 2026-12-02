@@ -1,0 +1,25 @@
+// Создание типа во время выполнения, вызов добавленного метода и изменение свойства.
+use kern.reflection[reflect]
+
+fun main {
+	var current = 5
+	var builder = reflect.define_type("counter").as_unit().field("label", str)
+	builder = builder.property("current", i32,
+		fun(object receiver) -> i32 current,
+		fun(object receiver, i32 value) { current = value })
+	builder = builder.method("increment", <object>[], i32, fun(object receiver) -> i32 {
+		current += 1
+		current
+	})
+
+	var description = builder.build()
+	var instance = description.create(<object>["Счётчик"])
+	var property = description.get_property("current")!
+	var method = description.get_method("increment")!
+
+	println(description.get(instance, "label"))
+	println(property.get(instance))
+	property.set(instance, 41)
+	println(method.call(instance, <object>[]))
+	println(property.get(instance))
+}
