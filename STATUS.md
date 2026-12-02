@@ -2,6 +2,13 @@
 
 ## Now
 
+### Batch 2026-12-02: pattern binding fixes
+
+- Both transpiler targets now assign pattern bindings before evaluating guards and make successful `is` bindings available to the following code. A failed guard continues at the next match arm after the first matching alternative. Ordinary unions use the target's object type.
+- The binder reports duplicate names in later alternatives as `KRN2106`. Added regression tests for the binder and both generators.
+- Compiled and ran the generated C# against guarded, overlapping, and `is` patterns. Kotlin generation is covered by the regression tests.
+- Verification met: build 0 errors, tests **797/797**, style clean.
+
 ### Batch 2026-12-02: precise `LEX005` for numeric literals
 
 - `Lexer.ReadNumber` is split into `ReadRadixNumber`/`ReadDecimalNumber`; each malformed form now reports the offending character instead of the whole literal.

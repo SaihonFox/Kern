@@ -649,11 +649,19 @@ public abstract partial class Lowerer
 
 	private string IsPatternValue(BoundIsPatternExpression isPattern)
 	{
-		var bindings = new List<PatternBinding>();
-		string? condition = PatternCondition(isPattern.Pattern, HoistIfNeeded(Value(isPattern.Subject), isPattern.Subject.Type), bindings);
-		if (bindings.Count > 0)
-			Warnings.Add("связывания is-паттерна в выражении перенесены без объявления переменных");
-		string result = condition ?? "true";
+		string result;
+		if (isPattern.Bindings.Count > 0)
+		{
+			string subject = Temp("subject");
+			DeclareLocal(subject, isPattern.Subject.Type, StripParens(Value(isPattern.Subject)), true);
+			DeclarePatternSlots(isPattern.Bindings);
+			result = EmitPatternTest(isPattern.Pattern, subject);
+		}
+		else
+		{
+			string subject = HoistIfNeeded(Value(isPattern.Subject), isPattern.Subject.Type);
+			result = PatternCondition(isPattern.Pattern, subject, []) ?? "true";
+		}
 		return isPattern.Negated ? $"(!{result})" : result;
 	}
 

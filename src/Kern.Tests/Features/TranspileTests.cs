@@ -53,6 +53,41 @@ public sealed class TranspileTests
 		Assert.Contains("class KResult", result.Files["KernRuntime.kt"]);
 	}
 
+	[Theory]
+	[InlineData("csharp", "Bindings.cs", "int n =", "object")]
+	[InlineData("kotlin", "Bindings.kt", "var n: Int =", "Any")]
+	public void Pattern_binding_is_assigned_before_the_guard_and_available_after_is(
+		string target, string file, string declaration, string unionType)
+	{
+		const string source = """
+			unit width(i32 value)
+			unit height(i32 value)
+			type dimension = [width, height]
+
+			fun size(dimension d) -> i32 {
+				match d {
+					width(var n) | height(var n) if n > 4 => n
+					_ => 0
+				}
+			}
+
+			fun measure(bool enabled, dimension d) -> i32 {
+				if d is width(var n) | height(var n) && enabled { n } else { 0 }
+			}
+			""";
+
+		string text = new Transpiler(target).RunText("bindings", source).Files[file];
+		string member = target == "csharp" ? ".Value" : ".value";
+		string[] functions = text.Split(declaration, StringSplitOptions.None);
+		Assert.Equal(3, functions.Length);
+		Assert.Contains(unionType, functions[0]);
+		Assert.DoesNotContain("KResult<", text);
+		Assert.Matches($@"(?s)n = .*?\{member}.*?if \(n > .*?\)", functions[1]);
+		Assert.Contains("&& enabled", functions[2]);
+		Assert.Contains("n = ", functions[2]);
+		Assert.DoesNotContain("перенесены без объявления", text);
+	}
+
 	[Fact]
 	public void Script_mappings_override_calls()
 	{

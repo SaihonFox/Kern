@@ -59,7 +59,10 @@ public sealed partial class Binder
 			{
 				var alternativeBindings = new List<BoundPatternBinding>();
 				alternatives.Add(BindPattern(alternative, subject, alternativeBindings));
-				var names = alternativeBindings.Select(binding => binding.Name).ToHashSet(StringComparer.Ordinal);
+				var names = new HashSet<string>(StringComparer.Ordinal);
+				foreach (var binding in alternativeBindings)
+					if (!names.Add(binding.Name))
+						Report("KRN2106", $"Переменная '{binding.Name}' уже объявлена в этом паттерне", binding.Span);
 				foreach (var name in shared.Keys)
 					if (!names.Contains(name))
 						Report(

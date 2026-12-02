@@ -50,7 +50,7 @@ public sealed partial class CSharpLowerer(IMappings maps) : Lowerer(maps)
 		TypeParameterType parameter => Naming.Sanitize(parameter.Name),
 		FunctionType function => FunctionName(function),
 		TupleType tuple => "(" + string.Join(", ", tuple.Elements.Select(element => TypeName(element.Type))) + ")",
-		UnionType union => UnionName(union),
+		UnionType union => ResultTypes.IsResultType(union) ? UnionName(union) : "object",
 		BuiltinGenericType builtin => BuiltinName(builtin),
 		_ => "object"
 	};

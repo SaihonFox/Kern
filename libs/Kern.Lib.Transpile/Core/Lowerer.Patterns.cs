@@ -47,6 +47,17 @@ public abstract partial class Lowerer
 			}
 			case BoundListPattern listPattern:
 				return ListPatternCondition(listPattern, subject, bindings);
+			case BoundTuplePattern tuple:
+			{
+				var conditions = new List<string>();
+				for (int index = 0; index < tuple.Items.Count; index++)
+				{
+					string item = TupleItemText(subject, index, tuple.Items.Count);
+					if (PatternCondition(tuple.Items[index], item, bindings) is { } condition)
+						conditions.Add(condition);
+				}
+				return conditions.Count == 0 ? null : string.Join(" && ", conditions);
+			}
 			case BoundConstructorPattern constructor:
 				return ConstructorPatternCondition(constructor, subject, bindings);
 			case BoundStructuralPattern structural:
@@ -117,7 +128,7 @@ public abstract partial class Lowerer
 		foreach (BoundFieldPattern field in pattern.Fields)
 		{
 			string? condition = PatternCondition(
-				field.Pattern, $"{subject}.{MemberName(field.Name)}", bindings);
+				field.Pattern, $"{Cast(subject, pattern.Type)}.{MemberName(field.Name)}", bindings);
 			if (condition is not null)
 				parts.Add(condition);
 		}
@@ -127,13 +138,11 @@ public abstract partial class Lowerer
 
 	private string? StructuralPatternCondition(BoundStructuralPattern pattern, string subject, List<PatternBinding> bindings)
 	{
-		var parts = new List<string>();
-		if (pattern.Type is not ClassType and not UnitType)
-			parts.Add(IsType(subject, pattern.Type, false));
+		var parts = new List<string> { IsType(subject, pattern.Type, false) };
 		foreach (BoundFieldPattern field in pattern.Fields)
 		{
 			string? condition = PatternCondition(
-				field.Pattern, $"{subject}.{MemberName(field.Name)}", bindings);
+				field.Pattern, $"{Cast(subject, pattern.Type)}.{MemberName(field.Name)}", bindings);
 			if (condition is not null)
 				parts.Add(condition);
 		}
@@ -159,6 +168,13 @@ public abstract partial class Lowerer
 
 	private void MatchControl(BoundMatchExpression match, Dest dest)
 	{
+		if (match.Target is not null && match.Arms.Any(arm =>
+			arm.Bindings.Count > 0 && (arm.Guard is not null || arm.Pattern is BoundOrPattern)))
+		{
+			MatchWithBindings(match, dest);
+			return;
+		}
+
 		string subject = match.Target is null
 			? "true"
 			: HoistIfNeeded(Value(match.Target), match.Target.Type);
@@ -167,19 +183,6 @@ public abstract partial class Lowerer
 		foreach (BoundMatchArm arm in match.Arms)
 		{
 			string? guard = arm.Guard is null ? null : StripParens(Value(arm.Guard));
-
-			// Or-паттерн со связываниями: каждая альтернатива — отдельная ветвь, чтобы
-			// объявить её собственные значения в общий слот (spec §11).
-			if (match.Target is not null && arm.Pattern is BoundOrPattern orPattern && HasBindings(orPattern))
-			{
-				if (EmitOrPatternBranches(match, arm, orPattern, subject, guard, dest, ref opened))
-				{
-					exhaustive = true;
-					break;
-				}
-
-				continue;
-			}
 
 			var bindings = new List<PatternBinding>();
 			string? condition = match.Target is null ? null : PatternCondition(arm.Pattern, subject, bindings);
@@ -213,55 +216,74 @@ public abstract partial class Lowerer
 		if (!exhaustive && dest.Kind != DestKind.Discard)
 		{
 			W.CloseOpen("else");
-			W.Line(ThrowText("match: ни одна ветвь не совпала"));
+			W.Line(ThrowText("match: ни одна ветвь не совпала") + End);
 		}
 
 		W.Close();
 	}
 
-	/// <summary>
-	/// Ветви or-паттерна со связываниями: каждая альтернатива проверяется и объявляет
-	/// свои значения отдельно, тело ветви повторяется в каждой. Возвращает <c>true</c>,
-	/// если альтернатива безусловна и дальнейшие ветви недостижимы.
-	/// </summary>
-	private bool EmitOrPatternBranches(
-		BoundMatchExpression match,
-		BoundMatchArm arm,
-		BoundOrPattern pattern,
-		string subject,
-		string? guard,
-		Dest dest,
-		ref bool opened)
+	// Guard проверяется один раз после первого совпавшего варианта.
+	private void MatchWithBindings(BoundMatchExpression match, Dest dest)
 	{
+		var target = match.Target!;
+		string subject = Temp("subject");
+		DeclareLocal(subject, target.Type, StripParens(Value(target)), true);
+		string? handled = dest.Kind == DestKind.Return ? null : Temp("handled");
+		if (handled is not null)
+			DeclareLocal(handled, PrimitiveType.Bool, "false", false);
+
+		foreach (BoundMatchArm arm in match.Arms)
+		{
+			if (handled is not null)
+				W.Open($"if (!{handled})");
+			DeclarePatternSlots(arm.Bindings);
+			string matched = EmitPatternTest(arm.Pattern, subject);
+			W.Open($"if ({matched})");
+			if (arm.Guard is not null)
+				W.Open($"if ({StripParens(Value(arm.Guard))})");
+			if (handled is not null)
+				W.Line($"{handled} = true{End}");
+			WithResultHint(match.Type, () => Control(arm.Body, dest));
+			if (arm.Guard is not null)
+				W.Close();
+			W.Close();
+			if (handled is not null)
+				W.Close();
+		}
+
+		if (dest.Kind == DestKind.Discard)
+			return;
+		if (handled is not null)
+			W.Open($"if (!{handled})");
+		W.Line(ThrowText("match: ни одна ветвь не совпала") + End);
+		if (handled is not null)
+			W.Close();
+	}
+
+	private void DeclarePatternSlots(IEnumerable<BoundPatternBinding> bindings)
+	{
+		foreach (BoundPatternBinding binding in bindings)
+			DeclareLocal(NameOfSlot(binding.Slot, binding.Name), binding.Type, null, false);
+	}
+
+	private string EmitPatternTest(BoundPattern pattern, string subject)
+	{
+		string matched = Temp("matched");
+		DeclareLocal(matched, PrimitiveType.Bool, "false", false);
 		foreach (BoundPattern alternative in FlattenOr(pattern))
 		{
 			var bindings = new List<PatternBinding>();
+			W.Open($"if (!{matched})");
 			string? condition = PatternCondition(alternative, subject, bindings);
-			string? full = CombineCondition(condition, guard);
-
-			if (full is null)
-			{
-				if (opened)
-					W.CloseOpen("else");
-				else
-					W.Open("");
-				opened = true;
-				EmitBindings(bindings);
-				WithResultHint(match.Type, () => Control(arm.Body, dest));
-				return true;
-			}
-
-			string head = $"if ({full})";
-			if (opened)
-				W.CloseOpen("else " + head);
-			else
-				W.Open(head);
-			opened = true;
-			EmitBindings(bindings);
-			WithResultHint(match.Type, () => Control(arm.Body, dest));
+			if (condition is not null)
+				W.Open($"if ({condition})");
+			EmitBindings(bindings.Select(binding => binding with { Assign = true }));
+			W.Line($"{matched} = true{End}");
+			if (condition is not null)
+				W.Close();
+			W.Close();
 		}
-
-		return false;
+		return matched;
 	}
 
 	private static string? CombineCondition(string? condition, string? guard) => (condition, guard) switch
@@ -276,19 +298,6 @@ public abstract partial class Lowerer
 		pattern is BoundOrPattern or
 			? or.Alternatives.SelectMany(FlattenOr)
 			: [pattern];
-
-	/// <summary>Есть ли в паттерне связывания имён.</summary>
-	private static bool HasBindings(BoundPattern pattern) => pattern switch
-	{
-		BoundBindingPattern => true,
-		BoundTypePattern { Binding: not null } => true,
-		BoundConstructorPattern constructor => constructor.Fields.Any(field => HasBindings(field.Pattern)),
-		BoundStructuralPattern structural => structural.Fields.Any(field => HasBindings(field.Pattern)),
-		BoundListPattern list => list.Rest is not null || list.Items.Any(HasBindings),
-		BoundTuplePattern tuple => tuple.Items.Any(HasBindings),
-		BoundOrPattern or => or.Alternatives.Any(HasBindings),
-		_ => false
-	};
 
 	private string LoopValue(BoundLoopExpression loop)
 	{

@@ -169,4 +169,21 @@ public sealed class OrPatternBindingTests
 		Assert.Null(StdPipeline.CompileOrNull(source, out var diagnostics));
 		Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "KRN2115" && diagnostic.IsError);
 	}
+
+	[Fact]
+	public void Duplicate_binding_in_a_later_alternative_reports_KRN2106()
+	{
+		const string source = """
+			unit pair(i32 a, i32 b)
+			fun size(pair p) -> i32 {
+				match p {
+					pair(var n, _) | pair(var n, var n) => n
+					_ => 0
+				}
+			}
+			""";
+
+		Assert.Null(StdPipeline.CompileOrNull(source, out var diagnostics));
+		Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "KRN2106" && diagnostic.IsError);
+	}
 }

@@ -49,7 +49,7 @@ public sealed partial class KotlinLowerer(IMappings maps) : Lowerer(maps)
 		TypeParameterType parameter => Naming.Sanitize(parameter.Name),
 		FunctionType function => FunctionName(function),
 		TupleType tuple => TupleName(tuple),
-		UnionType union => UnionName(union),
+		UnionType union => ResultTypes.IsResultType(union) ? UnionName(union) : "Any",
 		BuiltinGenericType builtin => BuiltinName(builtin),
 		_ => "Any"
 	};
