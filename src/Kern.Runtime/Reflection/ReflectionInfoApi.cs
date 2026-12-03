@@ -1,7 +1,6 @@
 using Kern.Binding.Attributes;
 using Kern.Bytecode;
 using Kern.Vm.Execution;
-using Kern.Vm.Types;
 using Kern.Vm.Values;
 
 namespace Kern.Runtime.Reflection;

@@ -1,9 +1,8 @@
 using System.Text;
+
 using Kern.Binding.Attributes;
 using Kern.Binding.Values;
-using Kern.Bytecode;
 using Kern.Vm.Execution;
-using Kern.Vm.Types;
 using Kern.Vm.Values;
 
 namespace Kern.Runtime.IO;
@@ -33,7 +32,7 @@ public static class FileApi
 	public static KResult<bool, string> WriteText(string path, string text) =>
 		Try(path, () =>
 		{
-			System.IO.File.WriteAllText(path, text, Utf8);
+			File.WriteAllText(path, text, Utf8);
 			return true;
 		});
 
@@ -44,7 +43,7 @@ public static class FileApi
 	public static KResult<bool, string> AppendText(string path, string text) =>
 		Try(path, () =>
 		{
-			System.IO.File.AppendAllText(path, text, Utf8);
+			File.AppendAllText(path, text, Utf8);
 			return true;
 		});
 
@@ -53,7 +52,7 @@ public static class FileApi
 	[KernCapability("fs.read")]
 	[KernMember]
 	public static bool Exists(string path) =>
-		System.IO.File.Exists(path) || System.IO.Directory.Exists(path);
+		File.Exists(path) || Directory.Exists(path);
 
 	/// <summary><c>file.delete(path)</c>: удалить файл; отсутствие файла — не ошибка.</summary>
 	[KernStatic]
