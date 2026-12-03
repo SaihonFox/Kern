@@ -4,19 +4,18 @@ using Xunit;
 namespace Kern.Tests.Examples;
 
 /// <summary>
-/// M12: примеры с маркером <c>.compile-only</c> (сеть/тесты/библиотека) обязаны проходить
-/// <c>kernc check</c>, но не запускаются как golden-примеры.
+/// M12: каждый пример обязан проходить <c>kernc check</c>, включая примеры без
+/// <c>expected.out</c> (сеть, тесты, внешние библиотеки).
+/// Запуск примеров с эталоном проверяет <see cref="ExampleGoldenTests"/>.
 /// </summary>
 [Collection("timing")]
 public sealed class ExampleCompileTests
 {
 	[Theory]
-	[InlineData("16_mocks")]
-	[InlineData("17_http_clients")]
-	[InlineData("31_kbc/mathx")]
-	public void Compile_only_example_checks(string example)
+	[MemberData(nameof(Examples))]
+	public void Example_checks(string example)
 	{
-		string directory = Path.Combine(RepositoryRoot(), "examples", example.Replace('/', Path.DirectorySeparatorChar));
+		string directory = Path.Combine(RepositoryRoot(), "examples", example);
 		var stdout = new StringWriter();
 		var stderr = new StringWriter();
 
@@ -24,6 +23,24 @@ public sealed class ExampleCompileTests
 
 		Assert.True(code == 0, stderr.ToString());
 		Assert.Equal(string.Empty, stderr.ToString());
+	}
+
+	public static TheoryData<string> Examples()
+	{
+		var data = new TheoryData<string>();
+		string root = Path.Combine(RepositoryRoot(), "examples");
+		foreach (string directory in Directory.EnumerateDirectories(root).OrderBy(path => path, StringComparer.Ordinal))
+		{
+			string name = Path.GetFileName(directory);
+			// 19_gui требует `kern.ui` (второй этап, библиотеки ещё нет).
+			if (name == "19_gui")
+				continue;
+			if (!File.Exists(Path.Combine(directory, "src", "main.kern")))
+				continue;
+			data.Add(name);
+		}
+
+		return data;
 	}
 
 	private static string RepositoryRoot()

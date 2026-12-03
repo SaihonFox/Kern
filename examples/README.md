@@ -32,6 +32,19 @@
 | 22_events_patterns | `event`/`signal`, `observable`, структурный `match` по именам полей |
 | 23_native_inheritance | `collection<T>`, `stream` и иерархия нативных типов |
 | 24_reflection | рефлексия: `typeof`, `reflect.*`, `define_type`, `name_of<T>()` и др. |
+| 25_transpile | транспилятор C#/Kotlin: `transpiler`, `map_script`, `.text`/`.file`/`.project` (библиотека `kern.transpile`) |
+| 26_di | контейнер DI: `singleton`/`transient`/`scoped`, `scan`, `#[inject]` (библиотека `kern.di`) |
+| 27_backend | backend: middleware, контроллеры, JWT, SSE, WebSocket (библиотека `kern.backend`) |
+| 28_macros | `#[macro]` над описанием типа, `#[derive(to_text)]`, `m!(...)` |
+| 29_async | `tasks.*`, отмена, `pipe<T>`, `parallel.map`, `pool` |
+| 30_threads | потоки, `shared<T>`, `conc_*`, `parallel.for_range`, `rw_lock` |
+| 31_kbc | библиотека `.kbc` через `use` (`mathx`) |
+| 32_data_structures | `deque`, `priority_queue`, `sorted_set/dict`, `bitset`, `ring_buffer`, `lazy`, `frozen_*`, `span` |
+| 33_references | параметры `&T` (in) и `*T` (ref): ячейки, поля, статика, алиасы |
+| 34_out_parameters | «out» через `*T`: запись по месту вызывающего |
+| 35_reflection_catalog | типы, поля, свойства, перегрузки и нативные обобщённые методы |
+| 36_std_library_workflows | CSV, числовой разбор, пути, регулярные выражения, JSON, `shared<T>` |
+| 37_reflection_dynamic | динамический тип через `reflect.define_type` |
 
 Примечание: примеры написаны по `docs/spec/kern.en.md` **без запуска** (у автора не было `dotnet`): они могут содержать ошибки. Если пример противоречит спецификации — правьте пример (и сообщите lead), спорное выносите в `DECISIONS_NEEDED.md`. Ожидаемый вывод выводите из спецификации, а не из того, что печатает реализация.
 
@@ -75,6 +88,18 @@
 
 ## 31_kbc — библиотека .kbc через `use`
 `mathx` собирается `kernc dll`, приложение подключает её в `app/build.kern` (`t.kbc("../mathx/out/mathx.kbc")`) и использует обычным `use mathx.vec[...]`.
+
+## 32_data_structures — структуры данных
+
+`deque`, `priority_queue`, `sorted_set`, `sorted_dict`, `bitset`, `ring_buffer`, `lazy`, `frozen_list/frozen_dict/frozen_set` и `span`. Запуск `kernc run examples/32_data_structures`.
+
+## 33_references — параметры `&T` и `*T`
+
+`&T` — только чтение, `*T` — изменяемая ссылка на переменную, поле или статическое поле; алиасы (`f(*x, *x)`) работают. Запуск `kernc run examples/33_references`.
+
+## 34_out_parameters — «out» через `*T`
+
+Отдельного `out` нет: функция пишет результат по месту вызывающего через `*T`, включая замену самой переменной (`*list<T>`). Запуск `kernc run examples/34_out_parameters`.
 
 ## 35_reflection_catalog — типы, члены и перегрузки
 

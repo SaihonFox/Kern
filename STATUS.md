@@ -2,6 +2,15 @@
 
 ## Now
 
+### Backlog without owner decisions (2026-12-03)
+
+- `use dotnet`: an open generic type now closes with Kern-declared `type`/`unit` arguments (`List<Point>`); the marshaller keeps the VM object instead of wrapping it twice.
+- `kernc test` runs `#[test]` instance methods: fields default to `none`, the receiver-only constructor runs, then the method; tests in generic types and generic methods are skipped.
+- Debugger `print` accepts list literals (`[1, 2]`, `[]`) and constructs `type`/`unit` by short name (`Point(21)`), adapting numeric literals to declared field and parameter types. `match` and lambdas remain unsupported.
+- `ExampleCompileTests` now runs `kernc check` over every example with `src/main.kern` (all but `19_gui`), not just three fixed paths.
+- Docs synced: `examples/README.md` rows 25–37 and sections 32–34, `KNOWN_ISSUES.md` §E ORM claim (`migrate`, `belongs_to`/`has_many` exist), spec §12.10 generic arguments and §15 `kernc test` methods, `docs/REMAINING.md`.
+- Verified: solution build 0 warnings / 0 errors, **861/861** tests, style clean.
+
 ### Review 2026-12-03: owner push verification
 
 - Local `master` is even with `origin/master` at `b36911f`; the tree is clean.

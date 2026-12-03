@@ -166,6 +166,9 @@ public static class KMarshal
 			return KValue.Nil;
 		if (value is KValue kern)
 			return kern;
+		// Значение Kern, закрытое в CLR как `KObject` (`List<Point>`), — тот же объект VM.
+		if (value is KObject or KTuple or KClosure or KTask or KType)
+			return KValue.Obj(value);
 		if (value.GetType().IsValueType)
 			return FromObject(value);
 		return KValue.Obj(new KNativeBox(value));

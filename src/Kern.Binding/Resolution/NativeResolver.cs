@@ -620,13 +620,23 @@ public sealed class NativeResolver : INativeResolver
 			PrimKind.Object => typeof(object),
 			_ => null,
 		},
-		KClassType @class => DotnetCatalog.FindImportedType(@class.Definition.Name),
+		KClassType @class => DotnetCatalog.FindImportedType(@class.Definition.Name) ?? UserObjectType(@class),
 		KNullableType nullable => ClrType(nullable.Inner) is { IsValueType: true } inner
 			? typeof(Nullable<>).MakeGenericType(inner)
 			: null,
 		KBuiltinGenericType builtin => CloseBuiltin(builtin),
 		_ => null,
 	};
+
+	/// <summary>
+	/// Пользовательский тип Kern в роли аргумента открытого generic-типа CLR: в CLR он
+	/// непрозрачный объект VM (<see cref="KObject"/>), поэтому <c>List&lt;Point&gt;</c>
+	/// закрывается как <c>List&lt;KObject&gt;</c>, а значения остаются объектами Kern.
+	/// </summary>
+	private static Type? UserObjectType(KClassType @class) =>
+		@class.Definition.Kind is TypeDefKind.Class or TypeDefKind.Unit or TypeDefKind.ImmutableUnit
+			? typeof(KObject)
+			: null;
 
 	private static Type? CloseBuiltin(KBuiltinGenericType builtin)
 	{

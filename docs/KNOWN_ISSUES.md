@@ -59,7 +59,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - `params T[]` accepts both the expanded form and an explicit array.
 - `ref`/`out` parameters map to Kern `*T` (argument must be `*variable`/`*field` and is written back).
 - Delegate parameters (`Action<T>`, `Func<T,R>`, `Predicate<T>`, `Comparison<T>`, `Converter<A,B>`) accept Kern functions, and a delegate returned by a BCL method becomes a callable Kern value (`var f = helper.Twice(); f(21)`) that also works as a callback and can be passed back to CLR. NativeAOT still rejects Kern → CLR delegates.
-- An open generic type can be closed only with primitives, Kern collections or other types imported by the same `use dotnet`.
+- An open generic type can be closed with primitives, Kern collections, other types imported by `use dotnet`, and Kern-declared `type`/`unit` (the latter is an opaque VM object in CLR, so CLR equality is reference equality).
 - Members whose return/parameter types are neither primitives nor the imported owner type are skipped.
 - NativeAOT invokes imported members through `MethodInfo.Invoke` (no compiled delegates yet).
 
@@ -74,17 +74,17 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - **`kern.reflection` / `define_type`:** dynamic types support fields, parents, methods and properties (`method`, `static_method`, `property`); `type.methods`/`properties`/`get_method`/`get_property` include inherited and dynamic members. Dynamic members live only in the current process and are not serialized to `.kbc`. `reflect.functions()`/`find_function` expose native functions referenced by the module's bytecode (not the whole imported catalog); `type.methods` and `type.properties` include native members from the bytecode catalog. Native methods with additional type parameters can be closed with `make_generic_method([typeof<T>()])` before invocation.
 - **M7 runtime limits:** ordinary `list`/`dict` are not thread-safe (use `conc_*`/`mutex`); `conc_*.snapshot()/keys()/values()` return `list<object>`; a blocking `worker.join()` inside async stops the event loop; proxies (`mock`, `http_client.proxy`) cover abstract `@fun`s only; `mock` matches arguments by value equality (no matchers).
 - **FFI:** cdecl only; no callbacks/structs/arrays/by-ref; returned pointers are not freed automatically.
-- **DB/DI:** ORM stores non-primitive fields as JSON (no migrations/relations); PostgreSQL placeholders differ; `Kern.Lib.Di` factories need explicit lambda result types.
+- **DB/DI:** ORM stores non-primitive fields as JSON; `migrate()` and `belongs_to`/`has_many` relations are supported; PostgreSQL placeholders differ; `Kern.Lib.Di` factories need explicit lambda result types.
 - **Backend:** `HttpListener`-based; rate limits/SSE replay are in memory; no static-file compression; controllers bind primitive parameters by `kern.param_names`.
 - **`kern.ui` (Avalonia)** is absent — stage 2, needs owner approval and an external dependency.
 - **`kernc wasm` (NetWasm)** is not implemented — stage 2, plan in `DECISIONS_NEEDED.md`.
 
 ### Tools / runtime
 - **Capabilities:** Path scopes cover `file.*` operations. Package `permissions` are metadata only.
-- **Debugger:** synchronous only. `--dap <port>` provides a DAP server for remote/IDE debugging; attaching to an already-running process by PID is not possible. `.kbc` v4 stores local slot names, so `locals`/`print <name>` work; `print` evaluates literals, locals, arithmetic/comparison/logic, fields, indexes and calls (no `match`/lambdas/object creation). Step pauses on the next bytecode instruction.
+- **Debugger:** synchronous only. `--dap <port>` provides a DAP server for remote/IDE debugging; attaching to an already-running process by PID is not possible. `.kbc` v4 stores local slot names, so `locals`/`print <name>` work; `print` evaluates literals (including lists), locals, arithmetic/comparison/logic, fields, indexes, calls and construction of `type`/`unit` by short name (no `match`/lambdas). Step pauses on the next bytecode instruction.
 - **Optimizer:** `-O2` inlines `#[inline]` functions with branches/loops/multiple `ret`; async/generator/ctor/memo/native/ref stay calls; dead-function elimination keeps type methods and `Pub`/`#[test]` functions.
 - **`build --native`:** some programs fall back to a self-contained single-file host (generic natives, external DLLs, `use dotnet`, reflection, foreign RID); needs the source tree and C++ toolchain.
-- **`kernc test`:** async tests are pumped now, but tests with an implicit receiver (methods) are not supported.
+- **`kernc test`:** async tests are pumped; `#[test]` instance methods run on a fresh receiver (fields `none`, then the receiver-only constructor). Tests in generic types and generic methods are skipped.
 - **Modules:** module-level static initializers of all files are merged and run before the entry point; native module functions are global (a std module must not reuse a common name); qualified `mod.member` access works for both native and source modules.
 - **Project mode / `.kbc`:** types are matched by full name (`module.Type`), so a library and a consumer may use the same simple type name; only unqualified legacy types fall back to the simple name.
 

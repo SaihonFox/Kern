@@ -104,6 +104,29 @@ public sealed class DotnetInteropAdvancedTests
 	}
 
 	[Fact]
+	public void Open_generic_type_accepts_kern_class_argument()
+	{
+		var output = Run("""
+			use dotnet.System.Collections.Generic[List]
+
+			type Point {
+				i32 x = 1
+			}
+
+			fun main {
+				List<Point> xs = List<Point>()
+				var point = Point()
+				xs.Add(point)
+				println(xs.Count)
+				println(xs.Contains(point))
+				println(xs.IndexOf(point))
+			}
+			""");
+
+		Assert.Equal("1\ntrue\n0\n", output);
+	}
+
+	[Fact]
 	public void Generic_static_method_takes_explicit_type_arguments()
 	{
 		var output = Run("""
