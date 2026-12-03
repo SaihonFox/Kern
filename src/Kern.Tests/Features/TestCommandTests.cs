@@ -50,6 +50,30 @@ public sealed class TestCommandTests : IDisposable
 	}
 
 	[Fact]
+	public void Test_command_runs_a_test_method_with_implicit_receiver()
+	{
+		string root = Create(
+			("src/main.kern", """
+				type counter {
+					i32 value
+					ctor() { value = 7 }
+
+					#[test]
+					fun keeps_receiver() { assert_eq(7, value) }
+				}
+
+				fun main { }
+				"""));
+
+		var (code, stdout, stderr) = Run("test", root);
+
+		Assert.Equal(0, code);
+		Assert.Equal(string.Empty, stderr);
+		Assert.Contains("тест counter.keeps_receiver: ок", stdout, StringComparison.Ordinal);
+		Assert.Contains("тестов: 1, успешно: 1, ошибок: 0", stdout, StringComparison.Ordinal);
+	}
+
+	[Fact]
 	public void Test_command_runs_a_single_file()
 	{
 		string root = Create(

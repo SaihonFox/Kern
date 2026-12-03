@@ -13,6 +13,10 @@
 4. **CLI tests**: run `kernc` as a process on temp dirs (convention project, `build.kern` workspace, `dll` + consumer).
 5. **Cross-platform**: path separators, CRLF vs LF in outputs, culture (use invariant culture everywhere — `InvariantGlobalization=true`).
 
+`kernc test` runs both free `#[test]` functions and `#[test]` methods: the receiver is
+created automatically (fields default to `none`, then the first constructor that takes only
+the receiver is called). Tests in generic types and generic methods are skipped.
+
 ## Rules for expected outputs (important)
 - The old examples were **never executed**. `expected.out` must be derived by the QA agent **from the spec and by reading the example**, not by pasting what the implementation printed.
   If the example's behaviour is unclear or looks like a spec gap → `.pending` + question in `DECISIONS_NEEDED.md`.
