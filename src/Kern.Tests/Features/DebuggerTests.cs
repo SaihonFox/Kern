@@ -172,6 +172,70 @@ public sealed class DebuggerTests
 	}
 
 	[Fact]
+	public void Console_debugger_evaluates_list_literals()
+	{
+		var output = new StringWriter();
+		var debugger = new ConsoleDebugger(
+			new StringReader("print [1, 2].len\nprint [10, 20][1]\nprint [].len\ncontinue\n"),
+			output);
+		var pause = new DebugPauseInfo
+		{
+			Function = "main",
+			SourceFile = "main.kern",
+			Line = 3,
+			Offset = 0,
+			FrameCount = 0,
+			Stack = [],
+			Locals = [],
+			LocalNames = [],
+			ParamCount = 0,
+		};
+
+		Assert.True(debugger.Pause(pause));
+		string text = output.ToString();
+		Assert.Contains("[1, 2].len = 2", text);
+		Assert.Contains("[10, 20][1] = 20", text);
+		Assert.Contains("[].len = 0", text);
+	}
+
+	[Fact]
+	public void Console_debugger_constructs_objects_while_paused()
+	{
+		const string source = """
+			type Point(i32 x) {
+				fun double() -> i32 x * 2
+			}
+
+			fun main() -> i32 {
+				var point = Point(21)
+				point.double()
+			}
+			""";
+
+		string file = Path.Combine(Path.GetTempPath(), "kern-debug-" + Guid.NewGuid().ToString("N") + ".kern");
+		TextReader previous = Console.In;
+		try
+		{
+			File.WriteAllText(file, source);
+			Console.SetIn(new StringReader(
+				"break 7\ncontinue\nprint Point(5).x\nprint Point(6).double()\ncontinue\n"));
+			var stdout = new StringWriter();
+			var stderr = new StringWriter();
+
+			_ = KernCli.Run(["debug", file], stdout, stderr);
+
+			string text = stdout.ToString();
+			Assert.Contains("Point(5).x = 5", text);
+			Assert.Contains("Point(6).double() = 12", text);
+		}
+		finally
+		{
+			Console.SetIn(previous);
+			File.Delete(file);
+		}
+	}
+
+	[Fact]
 	public void Console_debugger_handles_breakpoints_locals_stack_and_continue()
 	{
 		var output = new StringWriter();

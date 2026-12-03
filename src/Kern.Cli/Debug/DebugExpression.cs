@@ -1,16 +1,16 @@
 using System.Globalization;
 using Kern.Bytecode;
 using Kern.Vm.Execution;
+using Kern.Vm.Types;
 using Kern.Vm.Values;
 
 namespace Kern.Cli.Debug;
 
 /// <summary>
-/// Вычислитель отладочных выражений (docs/DEBUGGER.md): литералы, локальные имена,
-/// арифметика/сравнения/логика, поля, индексы и вызовы функций/методов. Полноценный
-/// Kern-компилятор в контексте кадра недоступен, поэтому <c>match</c>, лямбды и
-/// конструкции типов не поддерживаются — выражение должно состоять из уже существующих
-/// значений и вызовов.
+/// Вычислитель отладочных выражений (docs/DEBUGGER.md): литералы (включая списки),
+/// локальные имена, арифметика/сравнения/логика, поля, индексы, вызовы функций/методов
+/// и создание <c>type</c>/<c>unit</c> по короткому имени. Полноценный Kern-компилятор
+/// в контексте кадра недоступен, поэтому <c>match</c> и лямбды не поддерживаются.
 /// </summary>
 internal static class DebugExpression
 {
@@ -197,6 +197,8 @@ internal static class DebugExpression
 				return value;
 			}
 
+			if (TryTake("["))
+				return ParseList();
 			if (!AtEnd && text[_position] == '"')
 				return KValue.Str(ParseString());
 			if (!AtEnd && char.IsDigit(text[_position]))
@@ -210,8 +212,22 @@ internal static class DebugExpression
 			if (name == "nil")
 				return KValue.Nil;
 			if (TryTake("("))
-				return CallFunction(name, ParseArguments());
+				return CallOrConstruct(name, ParseArguments());
 			return Lookup(name);
+		}
+
+		private KValue ParseList()
+		{
+			var items = new List<KValue>();
+			if (TryTake("]"))
+				return KValue.Obj(new KList(null, items));
+			while (true)
+			{
+				items.Add(ParseExpression());
+				if (TryTake("]"))
+					return KValue.Obj(new KList(null, items));
+				Expect(",");
+			}
 		}
 
 		private List<KValue> ParseArguments()
@@ -237,7 +253,7 @@ internal static class DebugExpression
 			throw new FormatException($"нет локальной переменной '{name}'");
 		}
 
-		private KValue CallFunction(string name, List<KValue> arguments)
+		private KValue CallOrConstruct(string name, List<KValue> arguments)
 		{
 			Interpreter interpreter = Interpreter();
 			foreach (FunctionDef function in interpreter.Module.FunctionPool)
@@ -249,7 +265,73 @@ internal static class DebugExpression
 				return interpreter.RunValue(KValue.Obj(function), [.. arguments]);
 			}
 
-			throw new FormatException($"нет функции '{name}' с {arguments.Count} аргументами");
+			TypeDef? definition = interpreter.Module.TypePool.FirstOrDefault(candidate => candidate.Name == name);
+			if (definition is null)
+				throw new FormatException($"нет функции или типа '{name}' с {arguments.Count} аргументами");
+			if (definition.Kind == TypeDefKind.Union)
+				throw new FormatException($"создание union-типа '{name}' в отладочном выражении не поддержано");
+			if (definition.GenericParams.Count > 0)
+				throw new FormatException($"создание generic-типа '{name}' в отладочном выражении не поддержано");
+
+			KClassType objectType = interpreter.Types.Named(definition);
+			KValue[] fields = new KValue[definition.Fields.Count];
+			Array.Fill(fields, KValue.None);
+			var instance = new KObject(
+				objectType,
+				fields,
+				definition.Kind is TypeDefKind.Unit or TypeDefKind.ImmutableUnit);
+
+			foreach (int index in definition.Ctors)
+			{
+				FunctionDef constructor = interpreter.Module.FunctionPool[index];
+				if (constructor.ParamCount != arguments.Count + 1)
+					continue;
+				if (constructor.IsNative)
+					throw new FormatException($"вызов нативного конструктора '{name}' не поддержан");
+				KValue[] call = new KValue[arguments.Count + 1];
+				call[0] = KValue.Obj(instance);
+				for (var position = 0; position < arguments.Count; position++)
+					call[position + 1] = Adapt(
+						arguments[position],
+						position + 1 < constructor.ParamTypes.Length
+							? constructor.ParamTypes[position + 1]
+							: TypeSig.Object);
+				interpreter.RunValue(KValue.Obj(constructor), call);
+				return KValue.Obj(instance);
+			}
+
+			if (arguments.Count != fields.Length)
+				throw new FormatException(
+					$"'{name}' ждёт {fields.Length} значений полей, передано {arguments.Count}");
+			for (var index = 0; index < arguments.Count; index++)
+				instance.SetField(index, Adapt(arguments[index], definition.Fields[index].Type));
+			return KValue.Obj(instance);
+		}
+
+		/// <summary>
+		/// Привести числовой литерал отладчика (по умолчанию <c>i64</c>) к объявленному
+		/// числовому типу параметра/поля, иначе конструктор получит значение чужого типа.
+		/// </summary>
+		private static KValue Adapt(KValue value, TypeSig expected)
+		{
+			if (!IsNumeric(value) || expected is not TypeSig.PrimSig prim)
+				return value;
+			ValueKind target = prim.Kind switch
+			{
+				PrimKind.I8 => ValueKind.I8,
+				PrimKind.I16 => ValueKind.I16,
+				PrimKind.I32 => ValueKind.I32,
+				PrimKind.I64 => ValueKind.I64,
+				PrimKind.U8 => ValueKind.U8,
+				PrimKind.U16 => ValueKind.U16,
+				PrimKind.U32 => ValueKind.U32,
+				PrimKind.U64 => ValueKind.U64,
+				PrimKind.F16 => ValueKind.F16,
+				PrimKind.F32 => ValueKind.F32,
+				PrimKind.F64 => ValueKind.F64,
+				_ => value.Kind,
+			};
+			return target == value.Kind ? value : KValueMath.Convert(value, target);
 		}
 
 		private KValue CallMethod(KValue receiver, string name, List<KValue> arguments)
