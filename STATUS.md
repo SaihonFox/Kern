@@ -2,6 +2,13 @@
 
 ## Now
 
+### Review 2026-12-03: owner push verification
+
+- Local `master` is even with `origin/master` at `b36911f`; the tree is clean.
+- The eight owner commits `79d4386..e67eb8d` matched the recorded status: signed and range patterns, native property reflection, `KRN2307` for undeclared attributes, the API reference and examples 35–37.
+- `253f247` ("lol") dropped unused `using` directives in `FileApi`/`ReflectionInfoApi` and shortened `System.IO.File`/`Directory` to `File`/`Directory`. `b36911f` ("lol2") removed the two stray `examples/swift_pairs*.swift` files, so those two commits changed nothing except the `using` cleanup.
+- Verified: solution build 0 warnings and 0 errors, **821/821** tests, style clean. The API generator still reports 36 modules, 112 types and 1,305 signatures; `docs/api/Kern.Runtime.md` only needed regenerated source line links after the `using` removal.
+
 ### Native property reflection and attribute validation
 
 - The bytecode catalog exposes native getters and setters through type.properties, type.get_property and property_info. Receiver type arguments specialize property types and accessors.

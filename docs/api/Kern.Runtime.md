@@ -5317,7 +5317,7 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L66)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L65)
 
 ### `call(object target, object arguments) -> object`
 
@@ -5333,13 +5333,13 @@
 
 `call_static([args])`: вызвать статическую функцию без получателя.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L77)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L76)
 
 ### `is_static -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L61)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L60)
 
 ### `make_generic_method(list<type> type_arguments) -> method_info`
 
@@ -5359,13 +5359,13 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L16)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L15)
 
 ### `return_type -> type (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L44)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L43)
 
 
 ## mock
@@ -5723,19 +5723,19 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L229)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L228)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L226)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L225)
 
 ### `type -> type (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L234)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L233)
 
 
 ## pipe
@@ -6075,31 +6075,31 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L129)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L128)
 
 ### `get(object target) -> object`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L138)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L137)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L105)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L104)
 
 ### `set(object target, object value) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L161)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L160)
 
 ### `type -> type (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L110)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L109)
 
 
 ## queue
