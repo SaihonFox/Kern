@@ -1,6 +1,7 @@
 using Kern.Binding.Resolution;
 using Kern.Bytecode;
 using Kern.Cli.Build;
+using Kern.Cli.Debug;
 using Kern.Cli.Infrastructure;
 using Kern.Vm.Async;
 using Kern.Vm.Execution;
@@ -27,25 +28,57 @@ internal static class RunCommand
 		string commandName = "run")
 	{
 		if (commandName == "run" && args.Contains("--watch"))
+		{
+			if (args.Contains("--debug") || args.Contains("--debug-port"))
+			{
+				stderr.WriteLine("ошибка: --debug несовместим с --watch");
+				return 2;
+			}
+
 			return WatchCommand.Run(args, stdout, stderr);
+		}
+
 		if (!SourceArguments.TryParse(
 			args, commandName, allowOutput: false, allowProgramArguments: true, stderr,
 			out string path, out SourceKind kind, out _, out IReadOnlyList<string> programArguments,
 			out CliOptions options))
 			return 2;
 
-		if (kind == SourceKind.Project && File.Exists(Path.Combine(path, BuildSession.ScriptName)))
-			return RunProject(path, programArguments, options, stdout, stderr, debugger, Policy(options));
+		RemoteDebugHost? remote = null;
+		try
+		{
+			if (options.Debug)
+			{
+				if (debugger is not null)
+				{
+					stderr.WriteLine("ошибка: --debug нельзя сочетать с другим режимом отладки");
+					return 2;
+				}
 
-		CompileResult result = SourceCompiler.Compile(path, kind, options.Apply(CompileOptions.Default));
-		SourceCompiler.Report(result, stderr);
-		if (!result.Success)
-			return 1;
+				remote = new RemoteDebugHost(options.DebugPort, Path.GetFullPath(path));
+				debugger = remote;
+				stderr.WriteLine(
+					$"отладка: процесс {Environment.ProcessId}, порт {remote.Port}; " +
+					$"подключение: kernc debug --attach {Environment.ProcessId}");
+			}
 
-		string workingDirectory = kind == SourceKind.Project
-			? Path.GetFullPath(path)
-			: Path.GetDirectoryName(Path.GetFullPath(path)) ?? Environment.CurrentDirectory;
-		return Execute(result.Program!, kind, programArguments, stdout, stderr, workingDirectory: workingDirectory, profile: options.RunProfile, debugger: debugger, capabilities: Policy(options));
+			if (kind == SourceKind.Project && File.Exists(Path.Combine(path, BuildSession.ScriptName)))
+				return RunProject(path, programArguments, options, stdout, stderr, debugger, Policy(options));
+
+			CompileResult result = SourceCompiler.Compile(path, kind, options.Apply(CompileOptions.Default));
+			SourceCompiler.Report(result, stderr);
+			if (!result.Success)
+				return 1;
+
+			string workingDirectory = kind == SourceKind.Project
+				? Path.GetFullPath(path)
+				: Path.GetDirectoryName(Path.GetFullPath(path)) ?? Environment.CurrentDirectory;
+			return Execute(result.Program!, kind, programArguments, stdout, stderr, workingDirectory: workingDirectory, profile: options.RunProfile, debugger: debugger, capabilities: Policy(options));
+		}
+		finally
+		{
+			remote?.Dispose();
+		}
 	}
 
 	private static CapabilityPolicy? Policy(CliOptions options) =>

@@ -34,6 +34,12 @@ internal sealed record CliOptions
 	/// <summary><c>debug --dap &lt;порт&gt;</c>: отладочный сервер DAP вместо консоли.</summary>
 	public int? DapPort { get; init; }
 
+	/// <summary><c>run --debug</c>: поднять отладочный сервер и ждать attach по PID.</summary>
+	public bool Debug { get; init; }
+
+	/// <summary><c>--debug-port &lt;порт&gt;</c>: фиксированный порт отладочного сервера.</summary>
+	public int? DebugPort { get; init; }
+
 	public CompileOptions Apply(CompileOptions defaults) =>
 		defaults with
 		{
@@ -125,6 +131,28 @@ internal static class SourceArguments
 				}
 
 				options = options with { DapPort = port };
+				index++;
+				continue;
+			}
+
+			if (argument == "--debug")
+			{
+				options = options with { Debug = true };
+				continue;
+			}
+
+			if (argument == "--debug-port")
+			{
+				if (index + 1 >= args.Length ||
+					!int.TryParse(args[index + 1], out int debugPort) ||
+					debugPort <= 0 ||
+					debugPort > 65535)
+				{
+					stderr.WriteLine("ошибка: параметр --debug-port требует TCP-порт 1..65535");
+					return false;
+				}
+
+				options = options with { Debug = true, DebugPort = debugPort };
 				index++;
 				continue;
 			}

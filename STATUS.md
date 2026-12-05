@@ -2,6 +2,16 @@
 
 ## Now
 
+### Debugger attach by PID (2026-12-04)
+
+- `kernc run --debug [--debug-port <port>]` starts a loopback debug server inside the running process and publishes PID, port and a one-shot token to `<temp>/kern-debug/<pid>.json`; before attach the program runs normally.
+- `kernc debug --attach <pid>` validates the PID and process start time against the discovery file, connects, and stops the program on the next instruction. `break`/`step`/`locals`/`stack`/`print` then work as in the local debugger.
+- `detach`/`quit` disconnect without terminating the program; `terminate` aborts it. Closing the client input detaches as well. Discovery files are removed when the host stops.
+- Shared command handling moved to `DebugSession` (used by both `ConsoleDebugger` and `RemoteDebugHost`).
+- Tests `AttachDebuggerTests` (5): in-process attach/breakpoint/locals/detach, unknown PID, CLI argument validation, `--debug` conflicts with `--watch`/the console debugger, discovery lifecycle.
+- Fixed `kernc debug --dap <port>`: the port is validated (`1..65535`) before a listener is created, so `--dap 0`/bad ports now fail with a diagnostic instead of blocking in `AcceptClient()` forever.
+- Verified: solution build 0 warnings / 0 errors, **866/866** tests, style clean. Docs: `docs/DEBUGGER.md`, `KNOWN_ISSUES.md`, `REMAINING.md`, `DECISIONS_NEEDED.md`, spec §15, `CHANGELOG_LANG.md`.
+
 ### Backlog without owner decisions (2026-12-03)
 
 - `use dotnet`: an open generic type now closes with Kern-declared `type`/`unit` arguments (`List<Point>`); the marshaller keeps the VM object instead of wrapping it twice.
