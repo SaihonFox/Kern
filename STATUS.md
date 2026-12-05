@@ -2,6 +2,10 @@
 
 ## Now
 
+### Documentation audit
+
+- Updated the LSP quick fix and compiler tooling references, the standard-library status, and the debugger attach description. The Russian source specification now points to the maintained canonical document.
+
 ### Attribute fields, TOML and example coverage
 
 - Attribute instances use the declared field slots, skipping class layout padding. The reflection example exercises both class attributes.
@@ -20,7 +24,7 @@
 
 ### Debugger attach by PID (2026-12-04)
 
-- `kernc run --debug [--debug-port <port>]` starts a loopback debug server inside the running process and publishes PID, port and a one-shot token to `<temp>/kern-debug/<pid>.json`; before attach the program runs normally.
+- `kernc run --debug [--debug-port <port>]` starts a loopback debug server inside the running process and publishes PID, port and a per-run token to `<temp>/kern-debug/<pid>.json`; before attach the program runs normally.
 - `kernc debug --attach <pid>` validates the PID and process start time against the discovery file, connects, and stops the program on the next instruction. `break`/`step`/`locals`/`stack`/`print` then work as in the local debugger.
 - `detach`/`quit` disconnect without terminating the program; `terminate` aborts it. Closing the client input detaches as well. Discovery files are removed when the host stops.
 - Shared command handling moved to `DebugSession` (used by both `ConsoleDebugger` and `RemoteDebugHost`).

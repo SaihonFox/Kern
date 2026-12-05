@@ -56,7 +56,7 @@ LSP даёт редактору то, чего не даёт обычный те
 
 | Method | Behaviour |
 |---|---|
-| `initialize` | `textDocumentSync` = full, completion, signature help, hover, definition, formatting, document symbols |
+| `initialize` | `textDocumentSync` = full, completion, signature help, hover, definition, formatting, code actions, document symbols |
 | `textDocument/didOpen`, `didChange`, `didClose` | keeps open documents in memory and publishes diagnostics |
 | `textDocument/publishDiagnostics` | `ProjectCompiler` over open documents **plus unopened `.kern` files of the project** (so `use` between files resolves); codes/messages/severity are compiler diagnostics |
 | `textDocument/completion` | keywords, functions/types/globals with signatures, members after `.` (simple local type inference), module names after `use`, symbols inside `use mod[…]` |
@@ -65,6 +65,7 @@ LSP даёт редактору то, чего не даёт обычный те
 | `textDocument/definition` | declaration of `fun`/`type`/`unit`, functions from imported files and members after `obj.` (cross-file, semantic index) |
 | `textDocument/documentSymbol` | top-level functions, types, units and globals with ranges |
 | `textDocument/formatting` | full-document edit from `SourceFormatter` (tabs/CRLF/trailing spaces) |
+| `textDocument/codeAction` | Quick fix for `KRN2110`. Inserts missing `match` branches with a `panic` placeholder for each generated body. |
 | `shutdown` / `exit` | standard lifecycle |
 
 ## Syntax highlighting
@@ -90,7 +91,7 @@ LSP даёт редактору то, чего не даёт обычный те
 - Hover/definition: для известных функций/типов используется семантический индекс (включая
   импортированные файлы и члены после `.`); если имя не найдено в индексе, definition ищет
   объявление в текущем файле по токенам.
-- Нет references, rename, semantic tokens или code actions.
+- References, rename и semantic tokens пока отсутствуют.
 - Formatting is the conservative `kernc fmt` formatter, not a pretty-printer.
 
 ## Tests

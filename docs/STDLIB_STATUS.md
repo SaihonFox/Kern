@@ -1,7 +1,6 @@
 # STDLIB_STATUS — библиотеки и что они разблокируют
 
-Карта на 2026-11-02: языковое ядро M1–M3 и этапы M6–M12 закрыты. Открыты M13 (package fetching) и часть M14: структуры данных, doc/CLI-инструменты, `kern.net`/`kern.ansi`/`kern.toml`/`kern.ini`, часовые пояса, UI.
-Таблица помогает выбирать следующий срез по эффекту на `examples/`.
+Карта реализованных библиотек. Полные сигнатуры собраны в [справочнике API](api/README.md), текущий план — в [REMAINING.md](REMAINING.md).
 
 ## Реализовано (частично)
 
@@ -12,41 +11,43 @@
 | `kern.test` | `assert`, `assert_eq`, `assert_ne`, `assert_near`, `assert_nil`, `assert_not_nil`, `fail` | `fail` имеет тип `never` |
 | `kern.math` | базовые функции | — |
 | `kern.collections` | нативные `list`/`array`/`dict` (включая `first/last/get/set/map/filter/keys/values/get_or`), члены `str`/`char`; generic-контейнеры `set<T>`, `queue<T>`, `stack<T>`, `observable<T>` (add/remove/clear/on_change); общий протокол `collection<T>` (len/is_empty/contains/to_list) с адаптерами и итерацией | — |
+| `kern.parse` | `parse_ident`, `parse_integer`, `parse_number`, `parse_quoted`, `parse_error`, `is_ident` | базовый разбор текста и диагностика. [Сигнатуры](api/kern-modules.md#kernparse) |
 | `kern.text` | `len/upper/lower/trim*/contains/starts_with/ends_with/replace/repeat/split/lines/join/chars/from_chars/parse_i32/i64/f64/pad_left/right` | — |
 | `kern.numerics` | `decimal` и `bigint`: фабрики из str/i64/f64, арифметика, сравнения, `to_str/to_f64/to_i64`, `abs/round/truncate/pow/compare` | `-0`/переполнение decimal — как в .NET |
 | `str`/`char` (встроенные) | `len`, `upper`, `lower`, `trim*`, `contains`, `starts_with`, `ends_with`, `index_of`, `substring`, `replace`, `split`, `chars`, `lines`, `join`, `pad_left/right`, `repeat`, `to_str`, `to_i32/to_i64/to_f64/to_bool` | `str` пока не все члены из старых примеров |
 | `kern.regex` | `regex(pattern[, flags])` → `regex` (panic по-русски), `try_new`, члены `is_match/find/find_all/match/find_match/replace/split`, свойства `pattern/options`; `match` → `regex_match?` (`text/start/end/len/groups/group`); `x"…"`/`fx"…"` lowering | `replace` с функцией-заменой и со строкой `$1`; `try_new` доступен и как `regex.try_new(…)` |
 | `kern.json` | `to_str`, `to_str_pretty`, `parse` → `dict<str, object>`/`list<object>`, `from_str<T>` (reified `[KernTypeArgs]`) | `Err` только при ошибке разбора |
+| `kern.path` | операции с путями, включая `relative(base, target)` и `with_extension(path, extension)` | формат путей и относительные пути зависят от платформы |
 | `kern.env` | `get`, `get_or`, `set`, свойства `os`, `cwd`, `home` | — |
 | `file.*` / `kern.path` | чтение/запись/список/копирование/удаление (IO → `result<T, str>`); `join/dir_name/file_name/ext/normalize/is_absolute/absolute` | — |
 | `kern.csv` / `kern.yaml` / `kern.xml` | CSV RFC 4180 (`parse`, `parse_dicts`, `to_str`); YAML-подмножество (`parse`, `to_str`); XML (`parse`, `new`, `xml_node.name/text/children/attr/child/find_all/add`) | YAML без якорей/тегов; XML — только элементы и атрибуты |
 | `kern.crypto` / `kern.uuid` | sha1/sha256/sha512/md5, hmac_sha256, base64, random_hex, hash_password/verify_password; `uuid.new()` | — |
 | `kern.time` | `duration` (parse/from_*/total_*/арифметика/сравнения/печать), `datetime` (of/now/поля/weekday/format/add_months/±/сравнения), `stopwatch` (запускается сразу), `time.sleep/measure/unix_*` | `datetime.of` принимает 3–6 аргументов (недостающие время/минуты/секунды — 0) |
-| `kern.reflection` / `kern.macro` | `type` (`name/full_name/args/parents/fields/properties/methods/constructors/attributes`, `is_*`, `enum_names`, `get_*/get/set/create/is_instance/is_assignable_from`), `field_info/property_info/method_info/param_info/attribute_info`, `reflect.*`, `define_type`; `macro_ctx` + `#[macro]`/`#[macro("expr")]`/`#[derive]`/`name!(...)` | динамические члены `define_type` живут в процессе и не пишутся в `.kbc`; `reflect.functions` — функции модуля и использованные нативы; макросы не раскрываются в одиночном `CompileCore` |
+| `kern.reflection` / `kern.macro` | `type` (`name/full_name/args/parents/fields/properties/methods/constructors/attributes`, `is_*`, `enum_names`, `get_*/get/set/create/is_instance/is_assignable_from`), `field_info/property_info/method_info/param_info/attribute_info`, `reflect.*`, `define_type`; `macro_ctx` + `#[macro]`/`#[macro("expr")]`/`#[derive]`/`name!(...)` | методы и свойства из нативного каталога байткода доступны через `type`. Динамические члены `define_type` живут в процессе. `reflect.functions` показывает функции модуля и использованные нативы. Макросы раскрывает конвейер CLI |
 | `kern.db.*` / `kern.db` | внешняя `libs/Kern.Lib.Db`: `sqlite`, `postgres`, `mysql` (`exec/query/scalar/begin/commit/rollback`, async, `last_id`, `close`), `orm.table<T>` (`create/drop/migrate/insert/update/delete/all/where/find/count`, `name`), JSON-поля, `belongs_to`/`has_many`, версионные `migration`/`migrator` | SQLite/PostgreSQL/MySQL проверены живыми CRUD/boolean/транзакциями (`DbLiveTests`); связи без каскадов/eager-loading |
 | `kern.ffi` | внешняя `libs/Kern.Lib.Ffi`: `native_lib`/`native_fn`, загрузка `.dll/.so/.dylib`, `fn(symbol, "i32(i32, str)")`, `call([...])`, `has`, `close`; cdecl, типы void/bool/i8…u64/f32/f64/ptr/str | только cdecl; без callbacks/struct/массивов; возвращённые строки/указатели освобождает C-код |
 | `kern.di` | внешняя `libs/Kern.Lib.Di`: `container` (`singleton/transient/scoped`, `*_as`, `instance`, `scan`, `get/try_get/has/create/inject/scope/dispose`, `count`) | фабрики требуют явного типа результата лямбды (`fun -> T`); атрибуты библиотеки теперь известны компилятору (без `KRN2307`) |
 | `kern.backend` / `kern.backend.server` | внешняя `libs/Kern.Lib.Backend`: `app`/`route_group`/`ctx`/`res`/`res_writer`/`chain`/`middleware`/`jwt`/`session`/`claims`/`socket`/`sse`/`work`; маршруты, middleware, контроллеры (`#[controller]`, `#[get]`, `#[auth]`, `#[roles]`), DI-scope на запрос, JWT HS256, сессии (в памяти/файле), WebSocket, SSE с replay, static files с ETag/Range, `res.stream`, OpenAPI (`a.openapi`), `await a.serve()` | `kern.backend.server.*` — импорт модуля; `serve` объявлен членом `app`; rate limit/SSE-буфер в памяти; сервер на `HttpListener`; отмена потокового ответа кооперативная |
-| `kern.transpile` | внешняя `libs/Kern.Lib.Transpile`: `transpiler("csharp"\|"kotlin")`, `map_script`, `text/file/project` → `result`; цели C#/Kotlin, `KResult`-runtime, подстановки `map_type/map_call/map_member` | сгенерированный C# проверяется сборкой (`TranspileTests`); Kotlin — только текстом (нет `kotlinc`); сложные конструкции упрощаются с предупреждением |
+| `kern.transpile` | внешняя `libs/Kern.Lib.Transpile`: `transpiler("csharp"\|"kotlin")`, `map_script`, `text/file/project` → `result`; цели C#/Kotlin, `KResult`-runtime, подстановки `map_type/map_call/map_member` | сгенерированный C# проверяется сборкой (`TranspileTests`); автоматические тесты сравнивают текст Kotlin; сложные конструкции упрощаются с предупреждением |
 | `kern.log` / `kern.cli` / `kern.config` / `kern.process` | внутренние std-модули (2026-11-02): уровни/файл логов; парсер аргументов; JSON/YAML/`.env`/`key=value`; `run/run_in/shell/spawn/which` | — (`log.level = …` и `to_file -> result<bool, str>` поддержаны) |
 | `kern.auth` / `kern.random` | внутренние std-модули (2026-11-02): TOTP/HOTP/токены; криптостойкие числа/байты и детерминированный `rng(seed)` | TOTP — HMAC-SHA1; `rng` — xorshift64 и хранит состояние (продолжает последовательность) |
 | `kern.net` / `kern.ansi` | `net.hostname/resolve/ip_of/local_addresses/is_reachable`; ANSI-цвета/стили, `strip`, `supports` | сеть — DNS/TCP-проверка без сокет-клиента; ANSI не включает цвета при перенаправлении вывода |
 | `kern.security` / `kern.num` | SHA-3, BLAKE2b (keyed, 1..64 байта), HMAC, AES-GCM, ChaCha20, RSA, JWT, PBKDF2, `secret<str>`; статистика, матрицы (`det/inverse/matrix_rank/qr/eigen_symmetric/solve/matmul`), интерполяция, интеграл, корень, FFT, `complex` | нет BLAKE3/Ed25519/argon2/bcrypt; `eigen_symmetric` только для симметричных матриц |
-| `kern.ini` / `kern.toml` | `ini.parse/to_str`; `toml.parse/to_str` (таблицы, массивы, inline-таблицы, массивы таблиц, hex/oct/bin, даты как ISO-строки) | TOML без multiline-строк и полной спецификации дат |
+| `kern.ini` / `kern.toml` | `ini.parse/to_str`; `toml.parse/to_str` (таблицы, массивы, inline-таблицы, массивы таблиц, hex/oct/bin, многострочные basic- и literal-строки с кавычками перед закрывающим разделителем) | даты и время TOML читаются как строки |
 | `kern.time` time zones | `time.zone/zones`, `datetime.now_in/in_zone`, `zone_name`, `tz.offset_minutes` | `datetime` хранит UTC, отображается в поясе |
 | M14-структуры | `src/Kern.Runtime/Collections`: `deque`, `priority_queue`, `sorted_dict`, `sorted_set`, `bitset`, `ring_buffer`, `lazy`, `frozen_list/dict/set`, `span`; пример `32_data_structures` | сортировка поддерживает числа/bool/char/str/unit/`op compare`; `span` не проверяет stack-only |
-| LSP | `src/Kern.Lsp` (`kern-lsp`, JSON-RPC over stdio): диагностика, completion, hover, definition, symbols, formatting | внешние `Kern.Lib.*` ищутся в `libs/**` и `libs/_out/**` (`docs/LSP.md`); hover/definition синтаксические |
+| LSP | `src/Kern.Lsp` (`kern-lsp`, JSON-RPC over stdio): диагностика, completion, signature help, hover, definition, symbols, formatting, code actions | внешние `Kern.Lib.*` ищутся в `libs/**` и `libs/_out/**` (`docs/LSP.md`); hover/definition используют индекс объявлений. Для `KRN2110` доступно быстрое исправление |
 
-## Отсутствует (M13/M14 и UI)
+## Второй этап и границы поддержки
 
 - `kern.ui` (Avalonia, `libs/Kern.Lib.Ui` отсутствует; `examples/19_gui` не запускается).
 
 - Инструменты: `kernc wasm` (решено: WASI P2 через NetWasm, не реализовано); package fetching (M13), архитектурные примеры и отладчик реализованы 2026-11-03. `kernc new`, `kernc doc` (doctest) и `kernc run --watch` реализованы 2026-11-02.
-- Языковые ограничения: `use dotnet.X[...]`, запись через пользовательский `op []` (оставлено read-only, как в C#), async-генераторы (решено не поддерживать). `in/ref` (`&T`/`*T`), `seq.len`/повторная итерация, identity для `unit` (`===`/`!==`), инлайнинг/удаление мёртвых функций и точный `MaxStack` реализованы 2026-11-03.
+- Реализованы `use dotnet.X[...]` и пользовательский сеттер индексатора `op []=`. Для асинхронного обхода есть `async_iter<T>` и `async loop`. `in/ref` (`&T`/`*T`), `seq.len`/повторная итерация, identity для `unit` (`===`/`!==`), инлайнинг/удаление мёртвых функций и точный `MaxStack` реализованы 2026-11-03.
 
 M7 закрыт 2026-11-01: `kern.events`, `kern.compress`, `kern.http` (оба варианта), `kern.threading`,
 `kern.tasks`, `kern.parallel`, `kern.pipes`, моки `kern.test.mock`, базовая рефлексия
-`kern.reflection` и `kern.build` (типы builder'а живут в `Kern.Cli/Build/BuildPrelude.cs`).
+`kern.reflection` и `kern.build` (типы builder'а живут в `src/Kern.Runtime/Build/BuildPrelude.cs`).
 
 M9 закрыт 2026-11-01: полная рантайм-поверхность значения `type`, обёртки
 `field_info/property_info/method_info/param_info/attribute_info`, статический `reflect.*`,
@@ -55,10 +56,10 @@ M9 закрыт 2026-11-01: полная рантайм-поверхность �
 `#[macro("expr")]`, `#[derive(name)]`, `name!(...)`, KRN1502/1503).
 
 M12 закрыт: эталоны 09/18/23 и 04_flow, форматтер проверяется на идемпотентность
-по всем примерам, `.compile-only` примеры 16/17/31-mathx проверяются отдельным тестом.
+по всем примерам, `ExampleCompileTests` проверяет проекты с `src/main.kern` или `build.kern`, а также вложенную библиотеку `31_kbc/mathx`. Эталонный вывод проверяет `ExampleGoldenTests`.
 CI запускался; исправления первого прогона — `66fcc80` (async-отмена, пути в style-check, CRLF).
 
-## Блокеры примеров (1 из 31 не проходит `kernc check`; 30 чистых — на 2026-11-02)
+## История первой проверки примеров (2026-11-02)
 
 | Пример | Первый блокер | Что нужно |
 |---|---|---|
