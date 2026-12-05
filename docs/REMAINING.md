@@ -81,7 +81,7 @@
 
 Осталось исправить (без решения владельца):
 - Отладчик: `print` не умеет `match`/лямбды; DAP-attach по PID; пауза только перед байткод-инструкцией; один клиент.
-- LSP: внешние `Kern.Lib.*` не загружаются; hover/definition синтаксические.
+- LSP: hover/definition синтаксические (без семантического разрешения типов).
 - `kernc fmt`: нет повторного выравнивания; макросы не раскрываются в `fmt`/`repl`.
 - `kernc test`: тесты generic-типов/методов пропускаются.
 - `use dotnet`: члены с не-примитивными типами пропускаются; NativeAOT — `MethodInfo.Invoke` без `MakeGenericMethod` и compiled delegates.

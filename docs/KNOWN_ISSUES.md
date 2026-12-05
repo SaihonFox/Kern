@@ -72,9 +72,9 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - **`kern.text` / `kern.num` stay in C#.** The owner allowed a C# fallback; a full Kern port needs BCL primitives that Kern does not expose (`StringInfo` grapheme segmentation, Unicode normalization, UTF-8 codec, complex/linear-algebra kernels). The public Kern API is unchanged (`use kern.text[...]`/`use kern.num[...]`), so a later port is source-compatible.
 - **`kern.security`:** no BLAKE3, Ed25519 or argon2/bcrypt (not in BCL; own implementation is XL and needs crypto review).
 - **`kern.num`:** `eigen_symmetric` handles real symmetric matrices only (Jacobi), `qr` requires rows >= columns; no sparse matrices or dedicated rational/vector types.
-- **`kern.toml`:** no multiline basic/literal strings and no full date/time type model.
+- **`kern.toml`:** no full date/time type model (dates stay strings).
 - **`kern.parse`:** only the basic builders/diagnostics listed in spec; no parser-combinator/PEG API.
-- **`kern.regex`:** no `replace` with a function argument.
+- **`kern.regex`:** no named-group/backreference-specific API beyond `groups`/`group`; replacement strings use `$1`.
 - **`kern.reflection` / `define_type`:** dynamic types support fields, parents, methods and properties (`method`, `static_method`, `property`); `type.methods`/`properties`/`get_method`/`get_property` include inherited and dynamic members. Dynamic members live only in the current process and are not serialized to `.kbc`. `reflect.functions()`/`find_function` expose native functions referenced by the module's bytecode (not the whole imported catalog); `type.methods` and `type.properties` include native members from the bytecode catalog. Native methods with additional type parameters can be closed with `make_generic_method([typeof<T>()])` before invocation.
 - **M7 runtime limits:** ordinary `list`/`dict` are not thread-safe (use `conc_*`/`mutex`); a blocking `worker.join()` inside async stops the event loop; proxies (`mock`, `http_client.proxy`) cover abstract `@fun`s only; `mock` matches arguments by value equality (no matchers).
 - **FFI:** cdecl only; no callbacks/structs/arrays/by-ref; returned pointers are not freed automatically.

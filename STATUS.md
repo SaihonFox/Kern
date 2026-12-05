@@ -9,7 +9,7 @@
 - `kern.toml` parses TOML 1.0 multiline basic (`"""…"""`) and literal (`'''…'''`) strings, including the opening-newline trim, escapes/line-ending backslash and multiline strings inside arrays.
 - `kern.regex.replace(text, fun(str) -> str)` replaces each match with the callback result; a panic propagates.
 - `KNOWN_ISSUES.md` §E was re-audited: spec-mandated/owner-decided items (`is` patterns on `unit`, `!is`/`||` binding rules, derived protocol materialization, `kern.text`/`kern.num` in C#) moved to "By design"; stale claims removed (`conc_*.snapshot/keys/values` are already typed, `kern.test.fail` is already `never`, `.kbc` types match by full name). `STDLIB_STATUS.md` and `REMAINING.md` synchronised.
-- Spec updated for derived protocols (§15), `with` in lists (§7), `datetime.of` (§16), TOML multiline and regex callback (§16); `CHANGELOG_LANG.md` has the entries.
+- Spec updated for derived protocols (§15), `with` in lists (round 27), `datetime.of` (§16), TOML multiline and regex callback (§16); `CHANGELOG_LANG.md` has the entries.
 - Verified: solution build 0 warnings / 0 errors, **869/869** tests, style clean.
 
 ### Debugger attach by PID (2026-12-04)
