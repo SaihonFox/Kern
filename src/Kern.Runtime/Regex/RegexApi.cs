@@ -157,6 +157,14 @@ public static class RegexMembers
 	public static string Replace(KNativeBox self, string text, string replacement) =>
 		Require(self).Compiled.Replace(text, replacement);
 
+	/// <summary>
+	/// <c>replace(text, fun(str) -&gt; str)</c>: заменить каждое совпадение результатом функции,
+	/// которая получает полный текст совпадения. Паника из функции пробрасывается как паника Kern.
+	/// </summary>
+	[KernMember]
+	public static string Replace(Interpreter interpreter, KNativeBox self, string text, KFunc<string, string> replacement) =>
+		Require(self).Compiled.Replace(text, match => replacement.Invoke(interpreter, match.Value));
+
 	/// <summary><c>split(text)</c>: части между совпадениями.</summary>
 	[KernMember]
 	public static KList<string> Split(KNativeBox self, string text) =>

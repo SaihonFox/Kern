@@ -101,6 +101,42 @@ public sealed class StdModulesExtraTests
 	}
 
 	[Fact]
+	public void Toml_parses_multiline_strings()
+	{
+		const string source = """
+			fun basic() -> str {
+				match toml.parse("text = \"\"\"\nfirst\nsecond\tend\"\"\"\n") {
+					Ok(value) => json.to_str(value)
+					Err(e) => e
+				}
+			}
+			fun literal() -> str {
+				match toml.parse("text = '''\nfirst\nsecond\\tend'''\n") {
+					Ok(value) => json.to_str(value)
+					Err(e) => e
+				}
+			}
+			fun line_ending_backslash() -> str {
+				match toml.parse("text = \"\"\"\nline1 \\\n   line2\"\"\"\n") {
+					Ok(value) => json.to_str(value)
+					Err(e) => e
+				}
+			}
+			fun in_array() -> str {
+				match toml.parse("items = [\"\"\"\na\"\"\", '''b''']\n") {
+					Ok(value) => json.to_str(value)
+					Err(e) => e
+				}
+			}
+			""";
+
+		Assert.Equal(KValue.Str("""{"text":"first\nsecond\tend"}"""), StdPipeline.Run(source, "basic"));
+		Assert.Equal(KValue.Str("""{"text":"first\nsecond\\tend"}"""), StdPipeline.Run(source, "literal"));
+		Assert.Equal(KValue.Str("""{"text":"line1 line2"}"""), StdPipeline.Run(source, "line_ending_backslash"));
+		Assert.Equal(KValue.Str("""{"items":["a","b"]}"""), StdPipeline.Run(source, "in_array"));
+	}
+
+	[Fact]
 	public void Net_resolves_localhost()
 	{
 		const string source = """

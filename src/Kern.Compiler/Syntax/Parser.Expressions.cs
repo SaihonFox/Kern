@@ -179,6 +179,44 @@ public sealed partial class Parser
 		};
 	}
 
+	/// <summary>
+	/// Скобки: группировка, кортеж или именованный кортеж. Внутри скобок <c>:</c> уже не
+	/// может быть элементом словаря, поэтому with-выражение разрешено снова:
+	/// <c>[(p:{ x = 1 })]</c>. Подавление действует только на верхнем уровне элемента коллекции.
+	/// </summary>
+	private ExpressionNode ParseParenthesizedOrTuple(Token token)
+	{
+		bool suppressed = _suppressWith;
+		_suppressWith = false;
+		try
+		{
+			Advance();
+			if (Current.Kind == TokenKind.Identifier && _position + 1 < _tokens.Count &&
+				_tokens[_position + 1].Kind == TokenKind.Equals)
+				return ParseNamedTupleLiteral(token);
+			var tupleItems = new List<ExpressionNode>();
+			var firstItem = ParseExpression();
+			tupleItems.Add(firstItem);
+			if (Match(TokenKind.Comma))
+			{
+				while (!AtEnd && Current.Kind != TokenKind.RightParen)
+				{
+					tupleItems.Add(ParseExpression());
+					if (!Match(TokenKind.Comma)) break;
+				}
+				var tupleClose = Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка кортежа");
+				return new TupleExpression(tupleItems, new TextSpan(token.Span.Start, tupleClose.Span.End - token.Span.Start));
+			}
+			var close = Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка");
+			return new ParenthesizedExpression(firstItem,
+				new TextSpan(token.Span.Start, close.Span.End - token.Span.Start));
+		}
+		finally
+		{
+			_suppressWith = suppressed;
+		}
+	}
+
 	private ExpressionNode ParseCollectionElement()
 	{
 		bool previous = _suppressWith;
@@ -527,26 +565,7 @@ public sealed partial class Parser
 				Advance();
 				return new CharLiteralExpression(token.Text, token.Span);
 			case TokenKind.LeftParen:
-				Advance();
-				if (Current.Kind == TokenKind.Identifier && _position + 1 < _tokens.Count &&
-					_tokens[_position + 1].Kind == TokenKind.Equals)
-					return ParseNamedTupleLiteral(token);
-				var tupleItems = new List<ExpressionNode>();
-				var firstItem = ParseExpression();
-				tupleItems.Add(firstItem);
-				if (Match(TokenKind.Comma))
-				{
-					while (!AtEnd && Current.Kind != TokenKind.RightParen)
-					{
-						tupleItems.Add(ParseExpression());
-						if (!Match(TokenKind.Comma)) break;
-					}
-					var tupleClose = Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка кортежа");
-					return new TupleExpression(tupleItems, new TextSpan(token.Span.Start, tupleClose.Span.End - token.Span.Start));
-				}
-				var close = Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка");
-				return new ParenthesizedExpression(firstItem,
-					new TextSpan(token.Span.Start, close.Span.End - token.Span.Start));
+				return ParseParenthesizedOrTuple(token);
 			case TokenKind.LeftBracket:
 				Advance();
 				var items = new List<ExpressionNode>();

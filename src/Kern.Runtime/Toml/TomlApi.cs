@@ -31,9 +31,7 @@ public static class TomlApi
 		string[] lines = text.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
 		for (var index = 0; index < lines.Length; index++)
 		{
-			string line = StripComment(lines[index]).Trim();
-			while (NeedsContinuation(line) && index + 1 < lines.Length)
-				line += " " + StripComment(lines[++index]).Trim();
+			string line = ReadStatement(lines, ref index, out int start).Trim();
 			if (line.Length == 0)
 				continue;
 			if (line.StartsWith("[[", StringComparison.Ordinal) && line.EndsWith("]]", StringComparison.Ordinal))
@@ -62,7 +60,7 @@ public static class TomlApi
 
 			int equals = FindEquals(line);
 			if (equals <= 0)
-				return Failure(interpreter, $"toml: строка {index + 1}: ожидалось key = value");
+				return Failure(interpreter, $"toml: строка {start + 1}: ожидалось key = value");
 			string key = Unquote(line[..equals].Trim());
 			string raw = line[(equals + 1)..].Trim();
 			try
@@ -71,7 +69,7 @@ public static class TomlApi
 			}
 			catch (FormatException error)
 			{
-				return Failure(interpreter, $"toml: строка {index + 1}: {error.Message}");
+				return Failure(interpreter, $"toml: строка {start + 1}: {error.Message}");
 			}
 		}
 
@@ -145,6 +143,10 @@ public static class TomlApi
 
 	private static KValue Value(string raw, Interpreter interpreter)
 	{
+		if (raw.StartsWith("\"\"\"", StringComparison.Ordinal) && raw.EndsWith("\"\"\"", StringComparison.Ordinal) && raw.Length >= 6)
+			return KValue.Str(UnescapeMultiline(TrimOpeningNewline(raw[3..^3])));
+		if (raw.StartsWith("'''", StringComparison.Ordinal) && raw.EndsWith("'''", StringComparison.Ordinal) && raw.Length >= 6)
+			return KValue.Str(TrimOpeningNewline(raw[3..^3]));
 		if (raw.StartsWith('"') && raw.EndsWith('"') && raw.Length >= 2)
 			return KValue.Str(Unescape(raw[1..^1]));
 		if (raw.StartsWith('\'') && raw.EndsWith('\'') && raw.Length >= 2)
@@ -249,6 +251,24 @@ public static class TomlApi
 		for (var index = 0; index < text.Length; index++)
 		{
 			char symbol = text[index];
+			if (quote is 'B' or 'L')
+			{
+				char delimiter = quote == 'B' ? '"' : '\'';
+				if (quote == 'B' && symbol == '\\')
+				{
+					index++;
+					continue;
+				}
+
+				if (symbol == delimiter && IsTriple(text, index, delimiter))
+				{
+					index += 2;
+					quote = '\0';
+				}
+
+				continue;
+			}
+
 			if (quote != '\0')
 			{
 				if (symbol == quote && (index == 0 || text[index - 1] != '\\'))
@@ -257,7 +277,15 @@ public static class TomlApi
 			}
 
 			if (symbol is '"' or '\'')
-				quote = symbol;
+			{
+				if (IsTriple(text, index, symbol))
+				{
+					quote = symbol == '"' ? 'B' : 'L';
+					index += 2;
+				}
+				else
+					quote = symbol;
+			}
 			else if (symbol is '[' or '{')
 				depth++;
 			else if (symbol is ']' or '}')
@@ -272,29 +300,123 @@ public static class TomlApi
 		yield return text[start..];
 	}
 
-	private static bool NeedsContinuation(string line)
+	private static bool IsTriple(string text, int position, char symbol) =>
+		position + 2 < text.Length && text[position] == symbol && text[position + 1] == symbol && text[position + 2] == symbol;
+
+	/// <summary>
+	/// Собрать логическую строку TOML из физических: массивы и inline-таблицы продолжаются
+	/// на следующих строках, а многострочные строки <c>"""…"""</c>/<c>'''…'''</c> сохраняют
+	/// переводы строк. Возвращает текст без комментариев; <paramref name="index"/> остаётся
+	/// на последней использованной физической строке.
+	/// </summary>
+	private static string ReadStatement(string[] lines, ref int index, out int start)
 	{
-		var quote = '\0';
+		start = index;
+		var builder = new StringBuilder();
+		var mode = '\0';
 		var depth = 0;
-		for (var index = 0; index < line.Length; index++)
+		while (index < lines.Length)
 		{
-			char symbol = line[index];
-			if (quote != '\0')
+			string line = lines[index];
+			for (var position = 0; position < line.Length; position++)
 			{
-				if (symbol == quote && (index == 0 || line[index - 1] != '\\'))
-					quote = '\0';
-				continue;
+				char symbol = line[position];
+				if (mode == 'B')
+				{
+					if (symbol == '\\')
+					{
+						builder.Append(symbol);
+						if (position + 1 < line.Length)
+						{
+							builder.Append(line[position + 1]);
+							position++;
+						}
+
+						continue;
+					}
+
+					if (IsTriple(line, position, '"'))
+					{
+						builder.Append("\"\"\"");
+						position += 2;
+						mode = '\0';
+						continue;
+					}
+
+					builder.Append(symbol);
+					continue;
+				}
+
+				if (mode == 'L')
+				{
+					if (IsTriple(line, position, '\''))
+					{
+						builder.Append("'''");
+						position += 2;
+						mode = '\0';
+						continue;
+					}
+
+					builder.Append(symbol);
+					continue;
+				}
+
+				if (mode == '"')
+				{
+					builder.Append(symbol);
+					if (symbol == '\\' && position + 1 < line.Length)
+						builder.Append(line[++position]);
+					else if (symbol == '"')
+						mode = '\0';
+					continue;
+				}
+
+				if (mode == '\'')
+				{
+					builder.Append(symbol);
+					if (symbol == '\'')
+						mode = '\0';
+					continue;
+				}
+
+				if (symbol == '#')
+					break;
+				if (symbol is '"' or '\'')
+				{
+					if (IsTriple(line, position, symbol))
+					{
+						builder.Append(symbol, 3);
+						position += 2;
+						mode = symbol == '"' ? 'B' : 'L';
+					}
+					else
+					{
+						builder.Append(symbol);
+						mode = symbol;
+					}
+
+					continue;
+				}
+
+				if (symbol is '[' or '{')
+					depth++;
+				else if (symbol is ']' or '}')
+					depth--;
+				builder.Append(symbol);
 			}
 
-			if (symbol is '"' or '\'')
-				quote = symbol;
-			else if (symbol is '[' or '{')
-				depth++;
-			else if (symbol is ']' or '}')
-				depth--;
+			bool multiline = mode is 'B' or 'L';
+			bool open = multiline || depth > 0 || mode is '"' or '\'';
+			if (multiline)
+				builder.Append('\n');
+			else if (open)
+				builder.Append(' ');
+			if (!open)
+				return builder.ToString();
+			index++;
 		}
 
-		return quote != '\0' || depth > 0;
+		return builder.ToString();
 	}
 
 	private static KDict EnsureTable(KDict root, string path, KType strType, KType objType)
@@ -358,28 +480,6 @@ public static class TomlApi
 		return -1;
 	}
 
-	private static string StripComment(string line)
-	{
-		var quote = '\0';
-		for (var index = 0; index < line.Length; index++)
-		{
-			char symbol = line[index];
-			if (quote != '\0')
-			{
-				if (symbol == quote && (index == 0 || line[index - 1] != '\\'))
-					quote = '\0';
-				continue;
-			}
-
-			if (symbol is '"' or '\'')
-				quote = symbol;
-			else if (symbol == '#')
-				return line[..index];
-		}
-
-		return line;
-	}
-
 	private static string Unquote(string text) =>
 		text.Length >= 2 && text[0] == text[^1] && text[0] is '"' or '\''
 			? text[1..^1]
@@ -415,6 +515,60 @@ public static class TomlApi
 	private static string Quote(string text) =>
 		"\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"")
 			.Replace("\n", "\\n").Replace("\t", "\\t").Replace("\r", "\\r") + "\"";
+
+	/// <summary>TOML: перевод строки сразу после открывающего <c>"""</c>/<c>'''</c> отбрасывается.</summary>
+	private static string TrimOpeningNewline(string text) =>
+		text.StartsWith('\n') ? text[1..] : text;
+
+	/// <summary>
+	/// Раскодировать escape-последовательности многострочной basic-строки: те же, что у
+	/// обычной строки в кавычках, плюс <c>\</c> в конце строки убирает перевод строки и
+	/// ведущие пробелы следующей строки. Literal-строки не обрабатываются вовсе.
+	/// </summary>
+	private static string UnescapeMultiline(string text)
+	{
+		var builder = new StringBuilder(text.Length);
+		for (var index = 0; index < text.Length; index++)
+		{
+			char symbol = text[index];
+			if (symbol != '\\')
+			{
+				builder.Append(symbol);
+				continue;
+			}
+
+			int lookahead = index + 1;
+			while (lookahead < text.Length && text[lookahead] is ' ' or '\t')
+				lookahead++;
+			if (lookahead < text.Length && text[lookahead] == '\n')
+			{
+				lookahead++;
+				while (lookahead < text.Length && text[lookahead] is ' ' or '\t' or '\n')
+					lookahead++;
+				index = lookahead - 1;
+				continue;
+			}
+
+			if (index + 1 < text.Length)
+			{
+				char next = text[++index];
+				builder.Append(next switch
+				{
+					'n' => '\n',
+					't' => '\t',
+					'r' => '\r',
+					'"' => '"',
+					'\\' => '\\',
+					_ => next,
+				});
+				continue;
+			}
+
+			builder.Append(symbol);
+		}
+
+		return builder.ToString();
+	}
 
 	private static KValue Failure(Interpreter interpreter, string message) =>
 		KernResults.Err(interpreter, interpreter.Types.Prim(PrimKind.Str), KValue.Str(message));

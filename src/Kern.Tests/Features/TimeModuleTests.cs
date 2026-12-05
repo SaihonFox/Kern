@@ -67,11 +67,17 @@ public sealed class TimeModuleTests
 			fun year() -> i64 datetime.of(2026, 10, 14, 12, 30, 0).year
 			fun weekday() -> i64 datetime.of(2026, 10, 14, 0, 0, 0).weekday
 			fun text() -> str datetime.of(2026, 10, 14, 12, 30, 0).format("yyyy-MM-dd HH:mm")
+			fun short_text() -> str datetime.of(2026, 10, 14).format("yyyy-MM-dd HH:mm")
+			fun hour_text() -> str datetime.of(2026, 10, 14, 9).format("HH:mm")
+			fun minute_text() -> str datetime.of(2026, 10, 14, 9, 45).format("HH:mm")
 			""";
 
 		Assert.Equal(KValue.I64(2026), Run(source, "year"));
 		Assert.Equal(KValue.I64(3), Run(source, "weekday"));
 		Assert.Equal(KValue.Str("2026-10-14 12:30"), Run(source, "text"));
+		Assert.Equal(KValue.Str("2026-10-14 00:00"), Run(source, "short_text"));
+		Assert.Equal(KValue.Str("09:00"), Run(source, "hour_text"));
+		Assert.Equal(KValue.Str("09:45"), Run(source, "minute_text"));
 	}
 
 	[Fact]

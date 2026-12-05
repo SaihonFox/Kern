@@ -77,6 +77,22 @@ public sealed class WithExpressionTests
 	}
 
 	[Fact]
+	public void With_works_as_a_list_element_in_parentheses()
+	{
+		const string source = """
+			unit Point(i32 x, i32 y)
+
+			fun run() -> str {
+				var p = Point(1, 2)
+				list<Point> values = [(p:{ x = 3 })]
+				f"${values[0].x}/${p.x}"
+			}
+			""";
+
+		Assert.Equal(KValue.Str("3/1"), StdPipeline.Run(source, "run"));
+	}
+
+	[Fact]
 	public void With_replaces_writable_properties()
 	{
 		const string source = """

@@ -48,11 +48,15 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 
 ### Compiler / language
 
-- **Derived `hash`/`compare`/`clone` are materialized as methods.** They appear in `MemberTable`, `.kbc` (`TypeDef.Methods`) and reflection (`type.get_method`), and still use the intrinsic VM opcodes.
-- **Recursive local functions require an explicit signature.** Local declarations without a return annotation are not predeclared for recursive calls.
-- **`is` constructor/structural patterns require `unit` types** (same restriction as `match`); bindings under `!is`/left of `||` are rejected.
-- **`with`:** `unit!` is rejected by design; inside `[...]` a `:` starts a dictionary entry, so a with-expression as a list element needs a local variable first.
+- **Recursive local functions require an explicit signature.** Local declarations without a return annotation are not predeclared for recursive calls (inference would be cyclic); recursive calls need `-> T` on the local function.
+- **`with`:** `unit!` is rejected by design; inside `[...]` a `:` starts a dictionary entry, so a with-expression used as a list element needs parentheses: `[(p:{ x = 1 })]`.
 - **`array<T>[...]` prefix syntax is intentionally not supported.** The approved form is `<T>[...]` with an expected `array<T>`.
+
+### By design (not gaps)
+
+- **`is` constructor/structural patterns** follow spec §11: only `unit` types; bindings under `!is` and to the left of `||` are rejected with `KRN2101`.
+- **Derived `hash`/`compare`/`clone` are materialized as methods** (intrinsic VM opcodes, visible in `MemberTable`, `.kbc` and reflection). This is an implementation detail, not a functional limitation.
+- **`kern.text` / `kern.num` stay in C#**, as approved by the owner.
 
 ### `use dotnet.X[...]`
 - Open generic BCL types are imported (`List<T>`, `Dictionary<K,V>`, …); generic *methods* are imported too and closed at call time (`xs.ConvertAll(fun(i32 x) -> str …)`, `xs.ConvertAll<str>(…)`, `Activator.CreateInstance<i32>()`). Explicit `<…>` on an instance member names the method's own parameters; owner type arguments come from the receiver. NativeAOT has no `MakeGenericMethod`, so generic methods (like the rest of `use dotnet`) fall back to the non-AOT host.
@@ -72,7 +76,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - **`kern.parse`:** only the basic builders/diagnostics listed in spec; no parser-combinator/PEG API.
 - **`kern.regex`:** no `replace` with a function argument.
 - **`kern.reflection` / `define_type`:** dynamic types support fields, parents, methods and properties (`method`, `static_method`, `property`); `type.methods`/`properties`/`get_method`/`get_property` include inherited and dynamic members. Dynamic members live only in the current process and are not serialized to `.kbc`. `reflect.functions()`/`find_function` expose native functions referenced by the module's bytecode (not the whole imported catalog); `type.methods` and `type.properties` include native members from the bytecode catalog. Native methods with additional type parameters can be closed with `make_generic_method([typeof<T>()])` before invocation.
-- **M7 runtime limits:** ordinary `list`/`dict` are not thread-safe (use `conc_*`/`mutex`); `conc_*.snapshot()/keys()/values()` return `list<object>`; a blocking `worker.join()` inside async stops the event loop; proxies (`mock`, `http_client.proxy`) cover abstract `@fun`s only; `mock` matches arguments by value equality (no matchers).
+- **M7 runtime limits:** ordinary `list`/`dict` are not thread-safe (use `conc_*`/`mutex`); a blocking `worker.join()` inside async stops the event loop; proxies (`mock`, `http_client.proxy`) cover abstract `@fun`s only; `mock` matches arguments by value equality (no matchers).
 - **FFI:** cdecl only; no callbacks/structs/arrays/by-ref; returned pointers are not freed automatically.
 - **DB/DI:** ORM stores non-primitive fields as JSON; `migrate()` and `belongs_to`/`has_many` relations are supported; PostgreSQL placeholders differ; `Kern.Lib.Di` factories need explicit lambda result types.
 - **Backend:** `HttpListener`-based; rate limits/SSE replay are in memory; no static-file compression; controllers bind primitive parameters by `kern.param_names`.

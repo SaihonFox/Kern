@@ -78,11 +78,30 @@ public sealed class RegexModuleTests
 			fun plain() -> str { regex r = regex(r"\d+")  r.replace("a1 b22 c333", "#") }
 			fun groups() -> str { regex r = regex(r"(\w)(\d+)")  r.replace("a1 b22", "$2$1") }
 			fun untouched() -> str { regex r = regex(r"\d+")  r.replace("abc", "#") }
+			fun callback() -> str { regex r = regex(r"\d+")  r.replace("a1 b22", fun(str hit) -> str hit + "!") }
 			""";
 
 		Assert.Equal(KValue.Str("a# b# c#"), Run(source, "plain"));
 		Assert.Equal(KValue.Str("1a 22b"), Run(source, "groups"));
 		Assert.Equal(KValue.Str("abc"), Run(source, "untouched"));
+		Assert.Equal(KValue.Str("a1! b22!"), Run(source, "callback"));
+	}
+
+	[Fact]
+	public void Replace_callback_panic_propagates()
+	{
+		const string source = """
+			fun boom() -> str {
+				regex r = regex(r"\d+")
+				r.replace("a1", fun(str hit) -> str { panic("regex callback") })
+			}
+			""";
+
+		var module = Compile(source);
+		var interpreter = new Interpreter(module.Module, new NativeResolver(Catalog()));
+
+		var error = Assert.Throws<KernPanic>(() => interpreter.Run("boom"));
+		Assert.Contains("regex callback", error.Message, StringComparison.Ordinal);
 	}
 
 	[Fact]

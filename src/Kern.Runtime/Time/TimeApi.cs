@@ -235,6 +235,20 @@ public static class DateTimeApi
 	public static KernDateTime Of(long year, long month, long day, long hour = 0, long minute = 0, long second = 0) =>
 		new(new DateTime((int)year, (int)month, (int)day, (int)hour, (int)minute, (int)second, DateTimeKind.Utc));
 
+	// Нативные параметры по умолчанию пока не импортируются, поэтому неполные даты
+	// закрываются явными перегрузками (spec §16: `datetime.of` без обязательных шести аргументов).
+	[KernStatic]
+	public static KernDateTime Of(long year, long month, long day) =>
+		Of(year, month, day, 0, 0, 0);
+
+	[KernStatic]
+	public static KernDateTime Of(long year, long month, long day, long hour) =>
+		Of(year, month, day, hour, 0, 0);
+
+	[KernStatic]
+	public static KernDateTime Of(long year, long month, long day, long hour, long minute) =>
+		Of(year, month, day, hour, minute, 0);
+
 	[KernStatic]
 	public static KernDateTime Now() => new(System.DateTime.UtcNow);
 
