@@ -65,7 +65,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - Delegate parameters (`Action<T>`, `Func<T,R>`, `Predicate<T>`, `Comparison<T>`, `Converter<A,B>`) accept Kern functions, and a delegate returned by a BCL method becomes a callable Kern value (`var f = helper.Twice(); f(21)`) that also works as a callback and can be passed back to CLR. NativeAOT still rejects Kern → CLR delegates.
 - An open generic type can be closed with primitives, Kern collections, other types imported by `use dotnet`, and Kern-declared `type`/`unit` (the latter is an opaque VM object in CLR, so CLR equality is reference equality).
 - Members whose return/parameter types are neither primitives nor the imported owner type are skipped.
-- NativeAOT invokes imported members through `MethodInfo.Invoke` (no compiled delegates yet).
+- The AOT host uses reflection to invoke supported Kern native bindings.
 
 ### Std / libraries
 

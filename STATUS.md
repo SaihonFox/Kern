@@ -2,6 +2,10 @@
 
 ## Now
 
+### Remaining work audit
+
+- Updated the stage 1 backlog and wishlist to record shipped regex callback replacement, TOML multiline strings, path helpers, and the LSP match quick fix and external library discovery. Documented the remaining limits of PID attach, editor analysis and NativeAOT.
+
 ### Documentation audit
 
 - Updated the LSP quick fix and compiler tooling references, the standard-library status, and the debugger attach description. The Russian source specification now points to the maintained canonical document.

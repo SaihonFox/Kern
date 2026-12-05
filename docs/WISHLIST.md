@@ -66,11 +66,11 @@ Implemented as proposed; an unresolved name reports `KRN2103` with the span of `
 
 ### Match editor actions and shadowing diagnostics — **implemented**
 
-- `KRN2110` already names missing variants for unions, nullable types and booleans. Add an editor quick fix that inserts arm stubs for those missing cases. Where coverage analysis can only suggest a wildcard, offer a wildcard arm. Preserve the existing arms and their formatting.
-- Warn when a local declaration hides an imported module's short name, such as `var config = ...` after importing `kern.config`. Highlight the local declaration and identify the hidden module. Keep local-name precedence.
+- The `KRN2110` editor quick fix inserts arm stubs for missing union variants, nullable cases and booleans. It offers a wildcard arm when coverage analysis suggests one. [LSP guide](LSP.md)
+- A local declaration that hides an imported module's short name gets a warning on the declaration, such as `var config = ...` after importing `kern.config`. Local-name precedence still applies.
 
 ## Extensions to existing standard modules
 
 - **`kern.config`.** The module already loads flat key-value configuration and offers typed scalar getters and manual merging. Add binding to a declared Kern type, layered defaults, file values and environment overrides, and diagnostics that name the invalid field. Possible API: `config.load<app_settings>("app.json", env_prefix: "APP_")`. Apply values in that order so the environment has highest priority.
 - **`kern.test`.** Assertions and the test runner already exist. Add property-based testing with generators, a reproducible seed and shrinking of failing inputs. A first property could verify that `decode(encode(value))` returns the original value.
-- **`kern.path` — implemented.** `join`, `dir_name`, `file_name`, `ext`, `is_absolute`, `absolute` and `normalize` already exist. Add lexical `relative(base, target)` and `with_extension(path, ext)`. Paths on different roots return the absolute target path. Keep `ext` as the existing extension getter.
+- **`kern.path` (implemented).** `relative(base, target)` computes the relative path and returns the resolved target when the paths have different roots. `with_extension(path, extension)` changes the extension or removes it when given an empty string. `ext(path)` reads the extension. [API reference](api/Kern.Runtime.md)
