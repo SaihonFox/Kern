@@ -29,13 +29,15 @@ public sealed class ExampleCompileTests
 	{
 		var data = new TheoryData<string>();
 		string root = Path.Combine(RepositoryRoot(), "examples");
+		data.Add("31_kbc/mathx");
 		foreach (string directory in Directory.EnumerateDirectories(root).OrderBy(path => path, StringComparer.Ordinal))
 		{
 			string name = Path.GetFileName(directory);
 			// 19_gui требует `kern.ui` (второй этап, библиотеки ещё нет).
 			if (name == "19_gui")
 				continue;
-			if (!File.Exists(Path.Combine(directory, "src", "main.kern")))
+			if (!File.Exists(Path.Combine(directory, "build.kern")) &&
+				!File.Exists(Path.Combine(directory, "src", "main.kern")))
 				continue;
 			data.Add(name);
 		}

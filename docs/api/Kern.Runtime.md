@@ -1646,7 +1646,7 @@
 
 `escape(text)`: экранировать спецсимволы регулярного выражения.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L226)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L234)
 
 ### `kern.regex.regex(str pattern) -> regex`
 
@@ -1654,7 +1654,7 @@
 
 `regex(pattern)`: скомпилировать шаблон без флагов.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L207)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L215)
 
 ### `kern.regex.regex(str pattern, str flags) -> regex`
 
@@ -1662,7 +1662,7 @@
 
 `regex(pattern, flags)`: скомпилировать шаблон с флагами `imsx`.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L212)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L220)
 
 ### `kern.regex.try_new(str pattern) -> regex?`
 
@@ -1670,7 +1670,7 @@
 
 `try_new(pattern)`: `nil` вместо паники при неверном шаблоне.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L217)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L225)
 
 ### `kern.regex.try_new(str pattern, str flags) -> regex?`
 
@@ -1678,7 +1678,7 @@
 
 `try_new(pattern, flags)`: `nil` при неверном шаблоне или флаге.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L222)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L230)
 
 
 ## kern.security
@@ -2234,25 +2234,25 @@
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L350)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L364)
 
 ### `kern.time.sleep(i32 milliseconds) -> void`
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L346)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L360)
 
 ### `kern.time.unix_ms() -> i64`
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L359)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L373)
 
 ### `kern.time.unix_s() -> i64`
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L363)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L377)
 
 ### `kern.time.zone(str name) -> time_zone?`
 
@@ -2260,7 +2260,7 @@
 
 `time.zone(name)`: часовой пояс по IANA/Windows-имени или `nil`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L369)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L383)
 
 ### `kern.time.zones() -> list<str>`
 
@@ -2268,7 +2268,7 @@
 
 `time.zones()`: известные имена часовых поясов.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L384)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L398)
 
 
 ## kern.toml
@@ -2289,7 +2289,7 @@
 
 `toml.to_str(value)`: записать словарь как TOML (без дат).
 
-[Реализация](../../src/Kern.Runtime/Toml/TomlApi.cs#L90)
+[Реализация](../../src/Kern.Runtime/Toml/TomlApi.cs#L88)
 
 
 ## kern.uuid
@@ -2532,7 +2532,7 @@
 
 `named(key)`: значение именованного аргумента `key = value`.
 
-[Реализация](../../src/Kern.Runtime/Reflection/ReflectionAttributeApi.cs#L61)
+[Реализация](../../src/Kern.Runtime/Reflection/ReflectionAttributeApi.cs#L63)
 
 
 ## bigint
@@ -3607,49 +3607,49 @@
 
 Оператор `+`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L287)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L301)
 
 ### `add_months(i64 months) -> datetime`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L283)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L297)
 
 ### `day -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L263)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L277)
 
 ### `equal(datetime other) -> bool`
 
 Оператор `==`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L307)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L321)
 
 ### `format(str pattern) -> str`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L279)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L293)
 
 ### `greater(datetime other) -> bool`
 
 Оператор `>`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L300)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L314)
 
 ### `greater_or_equal(datetime other) -> bool`
 
 Оператор `>=`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L304)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L318)
 
 ### `hour -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L266)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L280)
 
 ### `in_zone(time_zone zone) -> datetime`
 
@@ -3657,43 +3657,43 @@
 
 `dt.in_zone(tz)`: тот же момент в другом часовом поясе.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L249)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L263)
 
 ### `less(datetime other) -> bool`
 
 Оператор `<`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L294)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L308)
 
 ### `less_or_equal(datetime other) -> bool`
 
 Оператор `<=`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L297)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L311)
 
 ### `minute -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L269)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L283)
 
 ### `month -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L260)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L274)
 
 ### `not_equal(datetime other) -> bool`
 
 Оператор `!=`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L310)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L324)
 
 ### `datetime.now() -> datetime`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L239)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L253)
 
 ### `datetime.now_in(time_zone zone) -> datetime`
 
@@ -3701,7 +3701,25 @@
 
 `datetime.now_in(tz)`: текущий момент в часовом поясе.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L244)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L258)
+
+### `datetime.of(i64 year, i64 month, i64 day) -> datetime`
+
+Статический метод.
+
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L242)
+
+### `datetime.of(i64 year, i64 month, i64 day, i64 hour) -> datetime`
+
+Статический метод.
+
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L246)
+
+### `datetime.of(i64 year, i64 month, i64 day, i64 hour, i64 minute) -> datetime`
+
+Статический метод.
+
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L250)
 
 ### `datetime.of(i64 year, i64 month, i64 day, i64 hour, i64 minute, i64 second) -> datetime`
 
@@ -3713,25 +3731,25 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L272)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L286)
 
 ### `subtract(datetime other) -> duration`
 
 Оператор `-`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L291)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L305)
 
 ### `weekday -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L275)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L289)
 
 ### `year -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L257)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L271)
 
 ### `zone_name -> str (get)`
 
@@ -3739,7 +3757,7 @@
 
 `dt.zone_name`: имя пояса; пустая строка для UTC.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L254)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L268)
 
 
 ## decimal
@@ -6268,7 +6286,7 @@
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L246)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L254)
 
 ### `find(str text) -> str?`
 
@@ -6292,7 +6310,7 @@
 
 `find_match(text)`: совпадение с позициями и группами или `nil` (spec §18c). Имя `match` из спеки не парсится после точки — это ключевое слово (Q32).
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L172)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L180)
 
 ### `is_match(str text) -> bool`
 
@@ -6308,7 +6326,7 @@
 
 `match(text)`: то же, что `find_match` (Q32, имя типа `regex_match`).
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L181)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L189)
 
 ### `options -> str (get)`
 
@@ -6326,6 +6344,14 @@
 
 [Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L131)
 
+### `replace(str text, fun(str)->str replacement) -> str`
+
+Метод.
+
+`replace(text, fun(str) -> str)`: заменить каждое совпадение результатом функции, которая получает полный текст совпадения. Паника из функции пробрасывается как паника Kern.
+
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L166)
+
 ### `replace(str text, str replacement) -> str`
 
 Метод.
@@ -6340,19 +6366,19 @@
 
 `split(text)`: части между совпадениями.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L163)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L171)
 
 ### `regex.try_new(str pattern) -> regex?`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L238)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L246)
 
 ### `regex.try_new(str pattern, str flags) -> regex?`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L242)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L250)
 
 
 ## regex_match
@@ -7292,31 +7318,31 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L326)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L340)
 
 ### `reset() -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L335)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L349)
 
 ### `start() -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L329)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L343)
 
 ### `stop() -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L332)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L346)
 
 ### `stopwatch() -> object`
 
 Конструктор.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L322)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L336)
 
 
 ## str

@@ -260,9 +260,10 @@ public static class TomlApi
 					continue;
 				}
 
-				if (symbol == delimiter && IsTriple(text, index, delimiter))
+				int closingLength = MultilineClosingLength(text, index, delimiter);
+				if (closingLength > 0)
 				{
-					index += 2;
+					index += closingLength - 1;
 					quote = '\0';
 				}
 
@@ -303,6 +304,18 @@ public static class TomlApi
 	private static bool IsTriple(string text, int position, char symbol) =>
 		position + 2 < text.Length && text[position] == symbol && text[position + 1] == symbol && text[position + 2] == symbol;
 
+	// Перед закрывающим разделителем допустимы ещё одна или две кавычки как часть значения.
+	private static int MultilineClosingLength(string text, int position, char delimiter)
+	{
+		if (!IsTriple(text, position, delimiter))
+			return 0;
+
+		int length = 3;
+		while (length < 5 && position + length < text.Length && text[position + length] == delimiter)
+			length++;
+		return length;
+	}
+
 	/// <summary>
 	/// Собрать логическую строку TOML из физических: массивы и inline-таблицы продолжаются
 	/// на следующих строках, а многострочные строки <c>"""…"""</c>/<c>'''…'''</c> сохраняют
@@ -321,38 +334,22 @@ public static class TomlApi
 			for (var position = 0; position < line.Length; position++)
 			{
 				char symbol = line[position];
-				if (mode == 'B')
+				if (mode is 'B' or 'L')
 				{
-					if (symbol == '\\')
+					if (mode == 'B' && symbol == '\\')
 					{
 						builder.Append(symbol);
 						if (position + 1 < line.Length)
-						{
-							builder.Append(line[position + 1]);
-							position++;
-						}
-
+							builder.Append(line[++position]);
 						continue;
 					}
 
-					if (IsTriple(line, position, '"'))
+					char delimiter = mode == 'B' ? '"' : '\'';
+					int closingLength = MultilineClosingLength(line, position, delimiter);
+					if (closingLength > 0)
 					{
-						builder.Append("\"\"\"");
-						position += 2;
-						mode = '\0';
-						continue;
-					}
-
-					builder.Append(symbol);
-					continue;
-				}
-
-				if (mode == 'L')
-				{
-					if (IsTriple(line, position, '\''))
-					{
-						builder.Append("'''");
-						position += 2;
+						builder.Append(line, position, closingLength);
+						position += closingLength - 1;
 						mode = '\0';
 						continue;
 					}

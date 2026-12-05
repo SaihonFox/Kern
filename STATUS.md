@@ -2,6 +2,12 @@
 
 ## Now
 
+### Attribute fields, TOML and example coverage
+
+- Attribute instances use the declared field slots, skipping class layout padding. The reflection example exercises both class attributes.
+- TOML keeps quotes immediately before multiline closing delimiters, including strings inside arrays and before a following key.
+- Example checks include builder workspaces and the nested mathx library. Refreshed the API reference for datetime.of overloads and regex callback replacement.
+
 ### Stage-1 limitations, batch 1 (2026-12-05)
 
 - `datetime.of` accepts 3–6 arguments (missing hour/minute/second default to 0) via explicit native overloads; native C# optional parameters are still not imported generally.

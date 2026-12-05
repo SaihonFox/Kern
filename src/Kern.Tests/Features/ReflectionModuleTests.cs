@@ -14,6 +14,29 @@ namespace Kern.Tests.Features;
 public sealed class ReflectionModuleTests
 {
 	[Fact]
+	public void Instantiate_writes_positional_and_named_arguments_to_class_field_slots()
+	{
+		const string source = """
+			type first_tag(str value)
+			type second_tag(str value, str label)
+			#[first_tag("one"), second_tag("two", label = "named")]
+			type tagged
+
+			fun run() -> str {
+				var info = typeof<tagged>()
+				var first = info.attribute("first_tag")!.instantiate()
+				var second = info.attribute("second_tag")!.instantiate()
+				if first is first_tag a && second is second_tag b {
+					f"${a.value}/${b.value}/${b.label}"
+				} else {
+					panic("Ожидались экземпляры атрибутов")
+				}
+			}
+			""";
+		Assert.Equal(KValue.Str("one/two/named"), StdPipeline.Run(source, "run"));
+	}
+
+	[Fact]
 	public void Native_properties_can_be_read_and_written_through_reflection()
 	{
 		const string source = """

@@ -26,6 +26,8 @@ public static partial class AttributeInfoApi
 			type.FullName.EndsWith("." + attribute.Name, StringComparison.OrdinalIgnoreCase));
 		if (definition is null)
 			throw new KernPanic($"attribute_info.instantiate: тип атрибута '{attribute.Name}' не найден");
+		var assignable = definition.Fields.Where(field => (field.Flags & MemberFlags.Static) == 0 &&
+			!field.Name.StartsWith("$slot", StringComparison.Ordinal)).ToArray();
 		KValue[] fields = new KValue[definition.Fields.Count];
 		Array.Fill(fields, KValue.None);
 		int position = 0;
@@ -37,7 +39,7 @@ public static partial class AttributeInfoApi
 				attribute.Args[index + 1].AsStr == "=")
 			{
 				string name = attribute.Args[index].AsStr;
-				FieldDef? field = definition.Fields.FirstOrDefault(item => item.Name == name);
+				FieldDef? field = assignable.FirstOrDefault(item => item.Name == name);
 				if (field is not null && field.Slot >= 0 && field.Slot < fields.Length)
 				{
 					fields[field.Slot] = ToValue(attribute.Args[index + 2]);
@@ -46,8 +48,8 @@ public static partial class AttributeInfoApi
 				}
 			}
 
-			if (position < fields.Length)
-				fields[position++] = ToValue(attribute.Args[index]);
+			if (position < assignable.Length)
+				fields[assignable[position++].Slot] = ToValue(attribute.Args[index]);
 		}
 
 		return KValue.Obj(new KObject(interpreter.Types.Named(definition), fields));

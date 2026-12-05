@@ -136,6 +136,24 @@ public sealed class StdModulesExtraTests
 		Assert.Equal(KValue.Str("""{"items":["a","b"]}"""), StdPipeline.Run(source, "in_array"));
 	}
 
+	[Theory]
+	[InlineData("a = '''text''''\nb = 1", """{"a":"text'","b":1}""")]
+	[InlineData("a = \"\"\"text\"\"\"\"\"\nb = 1", "{\"a\":\"text\\\"\\\"\",\"b\":1}")]
+	[InlineData("a = ['''text''''', \"\"\"next\"\"\"\"]", "{\"a\":[\"text''\",\"next\\\"\"]}")]
+	public void Toml_preserves_quotes_next_to_multiline_delimiters(string input, string expected)
+	{
+		const string source = """
+			fun run(str input) -> str {
+				match toml.parse(input) {
+					Ok(value) => json.to_str(value)
+					Err(e) => panic(e)
+				}
+			}
+			""";
+
+		Assert.Equal(KValue.Str(expected), StdPipeline.Run(source, "run", KValue.Str(input)));
+	}
+
 	[Fact]
 	public void Net_resolves_localhost()
 	{
