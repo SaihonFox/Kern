@@ -1,4 +1,4 @@
-# Kern LSP (MVP)
+# Kern LSP
 
 `src/Kern.Lsp` is a language server for Kern over JSON-RPC 2.0 on stdio (LSP base
 protocol, `Content-Length` framing). It is an implemented tool (part of the stage-2
@@ -42,9 +42,8 @@ npm install
 }
 ```
 
-Установка как обычного расширения: `vsce package` → `code --install-extension
-kern-language-0.1.0.vsix`. Можно также взять любой универсальный LSP-клиент и прописать ему
-команду `kernc lsp` (stdio).
+Расширение поддерживает пакет VSIX со встроенным `kernc`. Команды сборки и установки
+описаны в [руководстве расширения](../editors/vscode/README.md).
 
 ## Why LSP
 
@@ -99,8 +98,8 @@ LSP даёт редактору то, чего не даёт обычный те
 - Сервер ведёт отдельный индекс для каждой папки рабочей области. При вложенных папках
   открытый файл относится к ближайшей из них. Список папок можно менять во время сессии.
 - Запуск `kernc lsp --execute-project-code` включает выполнение `build.kern` и макросов.
-  В VS Code для доверенного проекта задайте **Kern › Lsp: Args** как
-  `["lsp", "--execute-project-code"]` и перезапустите расширение.
+  В VS Code для доверенного проекта включите `kern.lsp.executeProjectCode` и выполните
+  **Kern: Restart Language Server**.
   Для файла в нескольких целях сервер выбирает первую подходящую app-цель, затем lib-цель.
   При анализе используются зависимости цели, её библиотеки и текущие тексты открытых файлов.
 - После раскрытия макросов позиции диагностики и ссылок привязаны к исходному тексту.

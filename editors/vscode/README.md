@@ -1,8 +1,8 @@
-# Kern для VS Code (LSP-клиент)
+# Kern для VS Code
 
-Это минимальное расширение-клиент: само расширение не компилирует код, а запускает
-`kernc lsp` и показывает диагностику, автодополнение, hover, переход к определению,
-символы документа и форматирование.
+Расширение запускает `kernc lsp`. Оно поддерживает диагностику, автодополнение цепочек,
+подсказки сигнатур, переход к объявлению, поиск ссылок, переименование, семантическую
+подсветку, форматирование и быстрое добавление пропущенных ветвей `match`.
 
 ## 1. Соберите kernc
 
@@ -18,7 +18,7 @@ dotnet build src/Kern.Cli/Kern.Cli.csproj -c Release
 
 ```powershell
 cd editors/vscode
-npm install
+npm ci
 ```
 
 ## 3. Запустите расширение в режиме разработки
@@ -33,8 +33,7 @@ npm install
 
 ```json
 {
-	"kern.lsp.command": "C:/Users/ILNAR/Desktop/KernDS/src/Kern.Cli/bin/Release/net11.0/kernc.exe",
-	"kern.lsp.args": ["lsp"]
+	"kern.lsp.command": "C:/dev/Kern/src/Kern.Cli/bin/Release/net11.0/kernc.exe"
 }
 ```
 
@@ -49,43 +48,28 @@ npm install
 2. Либо пропишите абсолютный путь в `kern.lsp.command` (пример выше).
 3. Проверьте, что `kern.lsp.args` равен `["lsp"]`.
 
-## 4. Установка как обычного расширения
+## 4. Установка VSIX со встроенным сервером
+
+Для Windows x64 выполните из корня репозитория. Пакету требуется установленная среда .NET 11.
 
 ```powershell
-npm install -g @vscode/vsce
+dotnet publish src/Kern.Cli/Kern.Cli.csproj -c Release -r win-x64 --self-contained false -o editors/vscode/server
 cd editors/vscode
-vsce package
-code --install-extension kern-language-0.1.0.vsix
+npm ci
+npx --yes @vscode/vsce package --target win32-x64 --out kern-language-0.2.0-win32-x64.vsix
+code --install-extension kern-language-0.2.0-win32-x64.vsix
 ```
 
 Либо используйте любой универсальный LSP-клиент и укажите ему команду `kernc lsp`
 (stdio, JSON-RPC). Расширению нужен только запущенный `kernc`; отдельный `kern-lsp`
 собирать не обязательно.
 
-## Что уже работает
+## Цели сборки и макросы
 
-- подсветка синтаксиса (TextMate: ключевые слова, типы, строки с `r`/`f`/`x`/`v`,
-  интерполяция `${…}`, атрибуты `#[…]`, числа, операторы);
-- диагностика компилятора (`KRN…`) при открытии/изменении файла;
-- импорты между `.kern`-файлами проекта (LSP читает `src/**/*.kern` с диска) и внешние
-  `Kern.Lib.*` из `libs/`;
-- автодополнение: функции/типы/сигнатуры, члены после `obj.`, модули после `use`,
-  символы внутри `use module[…]`; для `i32.`/`bool.` доступны `to_str`/`to_debug`;
-- signature help — подсказка аргументов при `(` и `,`;
-- `build.kern`: видны `workspace`, `target`, `profile` и их члены;
-- hover: сигнатуры функций/типов;
-- переход к определению `fun`/`type`/`unit`, функций из импортированных файлов и членов
-  после `obj.`;
-- символы документа (функции, типы, unit, глобалы);
-- форматирование (табы/CRLF, хвостовые пробелы, как `kernc fmt`).
-
-## Ограничения MVP
-
-- hover/переход к определению синтаксические, не типовые;
-- нет references/rename/semantic tokens/code actions;
-- completion после `.` понимает простые объявления (`Type x = …`, параметры,
-  `var x = Type(…)`), но не цепочки `a.b.c.` и сложные выражения;
-- форматтер консервативный (не pretty-printer).
+В доверенной рабочей области включите `kern.lsp.executeProjectCode` и выполните
+**Kern: Restart Language Server**. Это разрешит анализатору выполнять `build.kern`
+и раскрывать макросы. Для символов, используемых сгенерированным кодом, переименование
+пока недоступно.
 
 ## Лицензия
 

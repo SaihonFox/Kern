@@ -2,6 +2,10 @@
 
 ## Now
 
+### VS Code integration
+
+- The extension can ship with the Kern server, enables semantic highlighting for Kern by default and exposes a restart command and workspace-trusted project analysis setting.
+
 ### LSP workspace folders and project-aware analysis
 
 - Each workspace folder has its own document and compiler state. The CLI can opt in to build target analysis and macro expansion with `kernc lsp --execute-project-code`.

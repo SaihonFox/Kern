@@ -6,6 +6,7 @@ dist/
 *.user
 node_modules/
 *.vsix
+/editors/vscode/server/
 logs/*.log
 # Локальные пробники/вывод запусков (отслеживаемые logs/* остаются в репозитории).
 logs/*.kern

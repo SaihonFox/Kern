@@ -2,7 +2,7 @@
 	"name": "kern-language",
 	"displayName": "Kern Language",
 	"description": "Kern language support through the bundled kernc LSP server.",
-	"version": "0.1.0",
+	"version": "0.2.0",
 	"publisher": "kern",
 	"license": "MIT",
 	"repository": {
@@ -19,8 +19,30 @@
 	"activationEvents": [
 		"onLanguage:kern"
 	],
+	"capabilities": {
+		"untrustedWorkspaces": {
+			"supported": "limited",
+			"description": "Выполнение кода проекта доступно в доверенной рабочей области.",
+			"restrictedConfigurations": [
+				"kern.lsp.command",
+				"kern.lsp.args",
+				"kern.lsp.executeProjectCode"
+			]
+		}
+	},
 	"main": "./extension.js",
 	"contributes": {
+		"commands": [
+			{
+				"command": "kern.lsp.restart",
+				"title": "Kern: Restart Language Server"
+			}
+		],
+		"configurationDefaults": {
+			"[kern]": {
+				"editor.semanticHighlighting.enabled": true
+			}
+		},
 		"languages": [
 			{
 				"id": "kern",
@@ -47,7 +69,7 @@
 				"kern.lsp.command": {
 					"type": "string",
 					"default": "",
-					"description": "Команда запуска сервера. Пусто — найти собранный kernc в репозитории автоматически; иначе укажите kernc или полный путь."
+					"description": "Команда запуска сервера. По умолчанию расширение ищет kernc в пакете, репозитории и PATH."
 				},
 				"kern.lsp.args": {
 					"type": "array",
@@ -58,6 +80,11 @@
 						"lsp"
 					],
 					"description": "Аргументы команды сервера (по умолчанию: lsp)."
+				},
+				"kern.lsp.executeProjectCode": {
+					"type": "boolean",
+					"default": false,
+					"description": "Выполнять build.kern и макросы для анализа целей и сгенерированного кода в доверенной рабочей области. После изменения перезапустите сервер командой Kern: Restart Language Server."
 				}
 			}
 		}
