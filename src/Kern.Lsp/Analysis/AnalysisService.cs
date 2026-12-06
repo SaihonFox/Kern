@@ -50,10 +50,11 @@ public sealed class AnalysisService
 	}
 
 	public IReadOnlyList<ProjectDiagnostic> Snapshot(DocumentStore documents, string path) =>
-		LoadTarget is null || _focus == path ? _diagnostics : Analyze(documents, path);
+		_root is null || _focus == path ? _diagnostics : Analyze(documents, path);
 
 	public IReadOnlyList<ProjectDiagnostic> Analyze(DocumentStore documents, string? focus = null)
 	{
+		focus ??= documents.Uris.FirstOrDefault() is { } uri ? documents.RelativePath(uri) : null;
 		_focus = focus;
 		_diagnostics = AnalyzeCore(documents, focus);
 		var paths = Last?.Bundle.Paths.ToHashSet(StringComparer.Ordinal) ?? [];
@@ -149,14 +150,16 @@ public sealed class AnalysisService
 	private NativeCatalog PrepareProject(List<ProjectSourceFile> files, DocumentStore documents, string? focus)
 	{
 		var catalog = _catalog;
-		if (_root is not null && focus is not null && LoadTarget?.Invoke(_root, focus, files) is { } target)
+		if (_root is not null && focus is not null && Path.GetFileName(focus) == "build.kern")
+			files.RemoveAll(file => file.RelativePath != focus);
+		else if (_root is not null && focus is not null && LoadTarget?.Invoke(_root, focus, files) is { } target)
 		{
 			files.Clear();
 			files.AddRange(target.Files);
 			catalog = target.Catalog;
 		}
 		else
-			AddProjectFiles(files, documents);
+			AddProjectFiles(files, documents, focus);
 		ConfigureBuildScripts(files);
 		var sources = files.Select(file => (file.RelativePath, file.Text)).ToArray();
 		files.AddRange(StdSources.Include(sources).Skip(sources.Length)
@@ -165,15 +168,22 @@ public sealed class AnalysisService
 	}
 
 	/// <summary>Добавить неоткрытые `.kern`-файлы проекта, чтобы `use` между файлами работал.</summary>
-	private void AddProjectFiles(List<ProjectSourceFile> files, DocumentStore documents)
+	private void AddProjectFiles(List<ProjectSourceFile> files, DocumentStore documents, string? focus)
 	{
 		if (string.IsNullOrEmpty(_root) || !Directory.Exists(_root))
 			return;
 
-		string sourceRoot = Path.Combine(_root, "src");
+		string projectRoot = focus is null ? _root : ProjectFolders.Find(_root, focus);
+		files.RemoveAll(file => ProjectFolders.Find(_root, file.RelativePath) != projectRoot);
+		for (int index = 0; index < files.Count; index++)
+			files[index] = files[index] with
+			{
+				ModulePath = Path.GetRelativePath(projectRoot, Path.GetFullPath(files[index].RelativePath, _root)),
+			};
+		string sourceRoot = Path.Combine(projectRoot, "src");
 		IEnumerable<string> paths = Directory.Exists(sourceRoot)
 			? Directory.EnumerateFiles(sourceRoot, "*.kern", SearchOption.AllDirectories)
-			: Directory.EnumerateFiles(_root, "*.kern", SearchOption.TopDirectoryOnly);
+			: Directory.EnumerateFiles(projectRoot, "*.kern", SearchOption.TopDirectoryOnly);
 		var known = new HashSet<string>(
 			files.Select(file => file.RelativePath.Replace('\\', '/')),
 			StringComparer.OrdinalIgnoreCase);
@@ -185,7 +195,7 @@ public sealed class AnalysisService
 				continue;
 			try
 			{
-				files.Add(new ProjectSourceFile(relative, File.ReadAllText(path)));
+				files.Add(new ProjectSourceFile(relative, File.ReadAllText(path), Path.GetRelativePath(projectRoot, path)));
 			}
 			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 			{

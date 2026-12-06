@@ -42,7 +42,7 @@ internal static class LspCommand
 		using Stream input = Console.OpenStandardInput();
 		using Stream output = Console.OpenStandardOutput();
 		var server = new LspServer(json => JsonRpc.WriteMessage(output, json),
-			analysisFactory: executeProjectCode ? LspProjectAnalysis.Create : null);
+			analysisFactory: () => LspProjectAnalysis.Create(executeProjectCode));
 		while (!server.ExitRequested)
 		{
 			string? message = JsonRpc.ReadMessage(input);

@@ -12,26 +12,43 @@ namespace Kern.Cli.Commands;
 
 internal static class LspProjectAnalysis
 {
-	public static AnalysisService Create() => new()
+	public static AnalysisService Create() => Create(executeProjectCode: true);
+
+	public static AnalysisService Create(bool executeProjectCode) => new()
 	{
-		LoadTarget = LoadTarget,
-		ExpandSources = ExpandSources,
+		LoadTarget = (root, focus, open) => LoadTarget(root, focus, open, executeProjectCode),
+		ExpandSources = executeProjectCode ? ExpandSources : null,
 	};
 
-	private static AnalysisProject? LoadTarget(string root, string focus, IReadOnlyList<ProjectSourceFile> open)
+	private static AnalysisProject? LoadTarget(string root, string focus, IReadOnlyList<ProjectSourceFile> open, bool executeProjectCode)
 	{
-		string? script = open.FirstOrDefault(file => file.RelativePath == BuildSession.ScriptName)?.Text;
-		if (Path.GetFileName(focus) == BuildSession.ScriptName ||
-			script is null && !File.Exists(Path.Combine(root, BuildSession.ScriptName)))
-			return null;
-		var session = WithoutConsoleOutput(() => BuildSession.OpenEditorSnapshot(root, script));
-		string active = Path.GetFullPath(focus, root);
 		var pending = open.ToDictionary(file => Path.GetFullPath(file.RelativePath, root),
 			file => file.Text, OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
+		string? project = ProjectFolders.FindBuild(root, focus, pending.ContainsKey);
+		if (project is null || Path.GetFileName(focus) == BuildSession.ScriptName)
+			return null;
+		string scriptPath = Path.Combine(project, BuildSession.ScriptName);
+		string? script = pending.GetValueOrDefault(scriptPath);
+		var session = executeProjectCode
+			? WithoutConsoleOutput(() => BuildSession.OpenEditorSnapshot(project, script))
+			: EditorBuildDeclarations.Read(project, script ?? File.ReadAllText(scriptPath));
+		if (session is null)
+			return null;
+		string active = Path.GetFullPath(focus, root);
+		BuildException? invalidTarget = null;
 		foreach (var target in session.Workspace.Targets.Where(target => !target.IsConvention)
 			.OrderBy(target => target.IsLibrary))
 		{
-			var sources = BuildTargetSources.Collect(session, target, pending);
+			IReadOnlyList<BuildSourceFile> sources;
+			try
+			{
+				sources = BuildTargetSources.Collect(session, target, pending);
+			}
+			catch (BuildException exception)
+			{
+				invalidTarget ??= exception;
+				continue;
+			}
 			if (!sources.Any(file => string.Equals(file.FullPath, active,
 				OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal)))
 				continue;
@@ -46,6 +63,8 @@ internal static class LspProjectAnalysis
 			}).ToArray();
 			return new AnalysisProject(files, session.CatalogFor(target));
 		}
+		if (invalidTarget is not null && executeProjectCode)
+			throw invalidTarget;
 		return null;
 	}
 

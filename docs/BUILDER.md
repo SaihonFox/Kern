@@ -76,8 +76,7 @@ as `.kbc` and link through stubs (ask owner before adding).
 `<project-path>:target:task` (project path relative to the root, `/` separators) from the root. `kernc build` at the root builds everything reachable; `kernc build libs/mathx` builds one project.
 
 ## 6. Library discovery (external `Kern.Lib.*.dll`) [FINAL: no toml]
-Search order: env `KERN_LIBS` (`;` on Windows, `:` elsewhere) → `libs` next to `kernc` → `libs/_out` upward from kernc → `~/.kern/libs` → project `libs` →
-`w.lib_path(...)` / `t.lib_path(...)`. A root is a folder (DLLs in it or in first-level subfolders) or a `.dll` itself. Dependencies (e.g. `Npgsql.dll`) are resolved next to the library.
+Search order is `KERN_LIBS` (`;` on Windows, `:` elsewhere), `libs` and `libs/_out` from the directory containing `kernc` upward, `~/.kern/libs`, the project's `libs` and `libs/_out`, explicit `w.lib_path(...)` and `t.lib_path(...)`, then the same library directories in the project's ancestors. A search root can be a DLL or a directory with DLLs in it or in its immediate subdirectories. Dependencies such as `Npgsql.dll` are resolved next to the library.
 (External libraries are implemented in `libs/`; discovery + `t.lib("name")` load them into the native catalogue.)
 
 ## 7. Profiles and environment [FINAL: wanted]

@@ -101,6 +101,9 @@ internal sealed class BuildSession
 	internal static BuildSession OpenEditorSnapshot(string directory, string? script) =>
 		Open(directory, new PackageFetcher(), new HashSet<string>(StringComparer.OrdinalIgnoreCase), script);
 
+	internal static BuildSession FromEditorDeclarations(BuildModel workspace) =>
+		new(workspace.Root, Path.Combine(workspace.Root, ScriptName), workspace, null);
+
 	internal static BuildSession Open(string directory, PackageFetcher fetcher) =>
 		Open(directory, fetcher, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
 

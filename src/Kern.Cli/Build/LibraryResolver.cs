@@ -169,8 +169,14 @@ internal static class LibraryResolver
 		roots.Add(Path.Combine(
 			Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".kern", "libs"));
 		roots.Add(Path.Combine(session.Root, "libs"));
+		roots.Add(Path.Combine(session.Root, "libs", "_out"));
 		foreach (string path in session.Workspace.LibPaths.Concat(target.LibPaths))
 			roots.Add(Path.IsPathRooted(path) ? path : Path.GetFullPath(Path.Combine(session.Root, path)));
+		for (DirectoryInfo? directory = Directory.GetParent(session.Root); directory is not null; directory = directory.Parent)
+		{
+			roots.Add(Path.Combine(directory.FullName, "libs"));
+			roots.Add(Path.Combine(directory.FullName, "libs", "_out"));
+		}
 		return [.. roots.Distinct(StringComparer.OrdinalIgnoreCase)];
 	}
 

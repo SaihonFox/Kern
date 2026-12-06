@@ -2,6 +2,10 @@
 
 ## Now
 
+### Example dependencies in VS Code
+
+- The installed CLI searches for libraries in the project's ancestors. LSP isolates nested projects and reads literal build targets and dependencies without executing the build script.
+
 ### VS Code F5 launch
 
 - The Kern extension launches the nearest project or the active file under the debugger. DAP uses stdio and forwards program output to the Debug Console.

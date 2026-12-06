@@ -16,6 +16,43 @@ public sealed class LspTests
 	private const string Uri = "file:///tmp/lsp_test.kern";
 
 	[Fact]
+	public void Default_cli_lsp_resolves_nested_project_dependencies_without_executing_build_scripts()
+	{
+		string root = Directory.CreateTempSubdirectory("kern-lsp-nested-").FullName;
+		try
+		{
+			var sent = new List<string>();
+			var server = new LspServer(sent.Add, analysisFactory: () => LspProjectAnalysis.Create(executeProjectCode: false));
+			Call(server, 1, "initialize", new { rootUri = new Uri(root).AbsoluteUri });
+			foreach (string name in new[] { "one", "two" })
+			{
+				string project = Path.Combine(root, name);
+				Directory.CreateDirectory(Path.Combine(project, "app", "src"));
+				Directory.CreateDirectory(Path.Combine(project, "core", "src"));
+				File.WriteAllText(Path.Combine(project, "build.kern"), """
+					fun build(workspace w) {
+						panic("Сценарий сборки запущен")
+						w.target("core", fun(target t) { t.kind = "lib" })
+						w.target("app", fun(target t) { t.deps = ["core"] })
+					}
+					""");
+				File.WriteAllText(Path.Combine(project, "core", "src", "util.kern"), "pub fun util_value() -> i32 { 42 }");
+				string path = Path.Combine(project, "app", "src", "main.kern");
+				string text = "use util[util_value]\nfun main { println(util_value()) }";
+				File.WriteAllText(path, text);
+				Notify(server, "textDocument/didOpen", new { textDocument = new { uri = new Uri(path).AbsoluteUri, text } });
+			}
+			Assert.Equal(3, sent.Count);
+			Assert.All(sent, report => Assert.DoesNotContain(
+				JsonNode.Parse(report)!["params"]!["diagnostics"]!.AsArray(), item => (int)item!["severity"]! == 1));
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	}
+
+	[Fact]
 	public void Workspace_folders_keep_same_named_modules_separate()
 	{
 		const string first = "file:///tmp/kern-one/main.kern";

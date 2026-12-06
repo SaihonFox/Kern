@@ -102,7 +102,7 @@ async function start(context, watcher) {
 
 async function activate(context) {
 	registerDebugger(context, () => resolveServer(context).command);
-	const watcher = workspace.createFileSystemWatcher('**/*.kern');
+	const watcher = workspace.createFileSystemWatcher('**/*.{kern,kbc}');
 	context.subscriptions.push(watcher);
 	let restart = Promise.resolve();
 	context.subscriptions.push(commands.registerCommand('kern.lsp.restart', () => {
