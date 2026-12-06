@@ -90,6 +90,7 @@ public sealed partial class LspServer
 		"textDocument/semanticTokens/full" => SemanticTokens.Full(RequireText(parameters), _analysis.Index),
 		"textDocument/hover" => Hover(parameters),
 		"textDocument/signatureHelp" => SignatureHelp(parameters),
+		"textDocument/inlayHint" => InlayHints(parameters),
 		"textDocument/definition" => Definition(parameters),
 		"textDocument/references" or "textDocument/prepareRename" or "textDocument/rename" => SymbolAction(method, parameters),
 		"textDocument/documentSymbol" => DocumentSymbols(parameters),
@@ -171,6 +172,7 @@ public sealed partial class LspServer
 				textDocumentSync = new { openClose = true, change = 1 },
 				completionProvider = new { triggerCharacters = new[] { ".", "[" } },
 				signatureHelpProvider = new { triggerCharacters = new[] { "(", "," } },
+				inlayHintProvider = true,
 				hoverProvider = true,
 				codeActionProvider = true,
 				definitionProvider = true,
@@ -212,8 +214,24 @@ public sealed partial class LspServer
 	private object? SignatureHelp(JsonNode? parameters)
 	{
 		string text = RequireText(parameters);
-		return LspFeatures.SignatureHelp(text, Offset(parameters, text), _analysis.Index,
-			_analysis.Semantics, _documents.RelativePath(RequireUri(parameters)));
+		string path = _documents.RelativePath(RequireUri(parameters));
+		int offset = Offset(parameters, text);
+		var (index, semantics) = _analysis.ForSignature(_documents, path, text, offset);
+		return LspFeatures.SignatureHelp(text, offset, index, semantics, path);
+	}
+
+	private object InlayHints(JsonNode? parameters)
+	{
+		string text = RequireText(parameters);
+		string path = _documents.RelativePath(RequireUri(parameters));
+		int start = Offset(parameters?["range"], text, "start");
+		int end = Offset(parameters?["range"], text, "end");
+		var map = new TextMap(text);
+		return _analysis.Semantics.ParameterHints(path, start, end).Select(hint =>
+		{
+			var (line, character) = map.Position(hint.Offset);
+			return new { position = new { line, character }, label = $"{hint.Name}:", kind = 2, paddingRight = true };
+		}).ToArray();
 	}
 
 	private object? Definition(JsonNode? parameters)

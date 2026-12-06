@@ -3,6 +3,7 @@ using Kern.Compiler.Semantics.Types;
 using Kern.Compiler.Semantics.Modules;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Syntax;
+using Kern.Core.Diagnostics;
 
 namespace Kern.Lsp.Analysis;
 
@@ -14,6 +15,7 @@ public sealed class ExpressionSemantics(IReadOnlyDictionary<string, SourceOrigin
 
 	private readonly Dictionary<string, ModuleScope> _scopes = [];
 	private readonly Dictionary<(string Path, int End), FunctionSymbol> _calls = [];
+	private readonly Dictionary<string, SortedDictionary<int, string>> _parameterHints = [];
 
 	public void AddScope(string path, ModuleScope scope) => _scopes[path] = scope;
 
@@ -21,9 +23,30 @@ public sealed class ExpressionSemantics(IReadOnlyDictionary<string, SourceOrigin
 
 	public FunctionSymbol? CallEndingAt(string path, int end) => _calls.GetValueOrDefault((path, end));
 
+	public IEnumerable<(int Offset, string Name)> ParameterHints(string path, int start, int end)
+	{
+		if (_parameterHints.TryGetValue(path, out var hints))
+			foreach (var (offset, name) in hints)
+			{
+				if (offset >= end)
+					yield break;
+				if (offset >= start)
+					yield return (offset, name);
+			}
+	}
+
 	public void Add(string path, ExpressionNode syntax, BoundExpression bound)
 	{
 		var map = origins?.GetValueOrDefault(path);
+		var callable = bound switch
+		{
+			BoundCallExpression call => call.Function,
+			BoundObjectCreationExpression instance => instance.Constructor,
+			_ => null,
+		};
+		if (callable is not null)
+			RecordParameterHints(path, syntax, callable.Parameters, map);
+
 		var key = (path, map?.End(syntax.Span.End) ?? syntax.Span.End);
 		if (bound.Type is not ErrorType &&
 			(!_types.TryGetValue(key, out var previous) || syntax.Span.Length >= previous.Length))
@@ -39,8 +62,8 @@ public sealed class ExpressionSemantics(IReadOnlyDictionary<string, SourceOrigin
 		if (target is not (MemberAccessExpression or IdentifierExpression))
 			return;
 		int targetEnd = map?.End(target.Span.End) ?? target.Span.End;
-		if (bound is BoundCallExpression invocation)
-			_calls[(path, targetEnd)] = invocation.Function;
+		if (callable is not null)
+			_calls[(path, targetEnd)] = callable;
 		string? detail = bound switch
 		{
 			BoundCallExpression call when call.Function.IsAccessor && target is MemberAccessExpression member =>
@@ -54,6 +77,30 @@ public sealed class ExpressionSemantics(IReadOnlyDictionary<string, SourceOrigin
 		};
 		if (detail is not null)
 			_details[(path, targetEnd)] = detail;
+	}
+
+	private void RecordParameterHints(string path, ExpressionNode syntax, IReadOnlyList<ParameterSymbol> parameters,
+		SourceOrigins? map)
+	{
+		IEnumerable<(TextSpan Span, ExpressionNode Value)> arguments = syntax switch
+		{
+			CallExpression call => call.Arguments.Select(argument => (argument.Span, argument)),
+			GenericCallExpression call => call.Arguments.Select(argument => (argument.Span, argument)),
+			StructuredCallExpression call => call.Arguments.TakeWhile(argument => argument.Name is null)
+				.Select(argument => (argument.Span, argument.Value)),
+			_ => [],
+		};
+
+		foreach (var ((span, value), parameter) in arguments.Zip(parameters))
+		{
+			if (string.IsNullOrEmpty(parameter.Name) ||
+				value is IdentifierExpression identifier && identifier.Name == parameter.Name ||
+				map is not null && !map.IsOriginal(new TextSpan(span.Start, 1)))
+				continue;
+			if (!_parameterHints.TryGetValue(path, out var hints))
+				_parameterHints.Add(path, hints = []);
+			hints.TryAdd(map?.Start(span.Start) ?? span.Start, parameter.Name);
+		}
 	}
 
 	public KernType? TypeEndingAt(string path, int end) =>

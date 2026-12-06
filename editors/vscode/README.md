@@ -1,7 +1,7 @@
 # Kern для VS Code
 
 Расширение запускает `kernc lsp`. Оно поддерживает диагностику, автодополнение цепочек,
-подсказки сигнатур, переход к объявлению, поиск ссылок, переименование, семантическую
+подсказки сигнатур и имён аргументов, переход к объявлению, поиск ссылок, переименование, семантическую
 подсветку, форматирование и быстрое добавление пропущенных ветвей `match`.
 
 ## 1. Соберите kernc
@@ -56,8 +56,8 @@ npm ci
 dotnet publish src/Kern.Cli/Kern.Cli.csproj -c Release -r win-x64 --self-contained false -o editors/vscode/server
 cd editors/vscode
 npm ci
-npx --yes @vscode/vsce package --target win32-x64 --out kern-language-0.2.0-win32-x64.vsix
-code --install-extension kern-language-0.2.0-win32-x64.vsix
+npx --yes @vscode/vsce package --target win32-x64 --out kern-language-win32-x64.vsix
+code --install-extension kern-language-win32-x64.vsix
 ```
 
 Либо используйте любой универсальный LSP-клиент и укажите ему команду `kernc lsp`

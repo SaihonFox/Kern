@@ -2,6 +2,10 @@
 
 ## Now
 
+### LSP parameter names
+
+- Inlay hints use the resolved callable's parameter names. Signature help shows names and types while the call is being entered.
+
 ### VS Code integration
 
 - The extension can ship with the Kern server, enables semantic highlighting for Kern by default and exposes a restart command and workspace-trusted project analysis setting.

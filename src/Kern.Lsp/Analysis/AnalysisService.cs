@@ -110,12 +110,30 @@ public sealed class AnalysisService
 	{
 		if (Index is not null || offset <= 0 || offset > text.Length || text[offset - 1] != '.')
 			return (Index, Semantics);
+		return AnalyzeProbe(documents, path, text.Insert(offset, "__lsp_member"));
+	}
 
+	internal (LspIndex? Index, ExpressionSemantics Semantics) ForSignature(
+		DocumentStore documents, string path, string text, int offset)
+	{
+		if (Index is not null)
+			return (Index, Semantics);
+		var before = text.AsSpan(0, offset).TrimEnd();
+		if (before.IsEmpty || before[^1] is not ('(' or ','))
+			return (Index, Semantics);
+		var after = text.AsSpan(offset).TrimStart();
+		bool closed = !after.IsEmpty && after[0] == ')';
+		string repair = before[^1] == ',' ? "nil" : "";
+		return AnalyzeProbe(documents, path, text.Insert(offset, closed ? repair : repair + ")"));
+	}
+
+	private (LspIndex? Index, ExpressionSemantics Semantics) AnalyzeProbe(DocumentStore documents, string path, string text)
+	{
 		var files = new List<ProjectSourceFile>(documents.ToProject());
 		int current = files.FindIndex(file => file.RelativePath == path);
 		if (current < 0)
 			return (Index, Semantics);
-		files[current] = new ProjectSourceFile(path, text.Insert(offset, "__lsp_member"));
+		files[current] = new ProjectSourceFile(path, text);
 		var catalog = PrepareProject(files, documents, path);
 		var expanded = ExpandSources?.Invoke(files, catalog);
 		var semantics = new ExpressionSemantics(expanded?.Origins);

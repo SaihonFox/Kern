@@ -60,6 +60,7 @@ LSP даёт редактору то, чего не даёт обычный те
 | `textDocument/publishDiagnostics` | `ProjectCompiler` over open documents **plus unopened `.kern` files of the project** (so `use` between files resolves); codes/messages/severity are compiler diagnostics |
 | `textDocument/completion` | keywords, functions/types/globals with signatures, members after `.` from the receiver type, including member chains, module names after `use`, symbols inside `use mod[…]` |
 | `textDocument/signatureHelp` | overload signatures and parameter labels for the call under the cursor |
+| `textDocument/inlayHint` | names of positional parameters from the resolved call, rendered before argument values |
 | `textDocument/hover` | markdown signature for known functions/types, otherwise the source line |
 | `textDocument/definition` | declaration of `fun`/`type`/`unit`, functions from imported files and members after `obj.` (cross-file, semantic index) |
 | `textDocument/references` | locations of references to the bound source symbol, optionally including its declaration |

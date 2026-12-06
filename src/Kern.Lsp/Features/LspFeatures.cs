@@ -194,8 +194,12 @@ public static class LspFeatures
 		var candidates = index.FindCallables(nameToken.Text)
 			.Where(function => selected is null || (function.Owner == selected.Owner &&
 				Equals(function.NativeSelfType, selected.NativeSelfType) && function.NativeModuleName == selected.NativeModuleName))
-			.OrderByDescending(function => ReferenceEquals(function, selected))
 			.ToList();
+		if (selected is not null)
+		{
+			candidates.Remove(selected);
+			candidates.Insert(0, selected);
+		}
 		if (candidates.Count == 0)
 			return null;
 

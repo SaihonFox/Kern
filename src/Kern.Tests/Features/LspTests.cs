@@ -378,7 +378,7 @@ public sealed class LspTests
 		const string source = "fun add(i32 a, str b) -> i32 { a }\nfun main { add(1, \"x\") }\n";
 		var server = Create(out _);
 		Notify(server, "textDocument/didOpen", Document(source));
-		int offset = source.IndexOf("add(", StringComparison.Ordinal) + 4;
+		int offset = source.LastIndexOf("add(", StringComparison.Ordinal) + 4;
 		JsonNode? result = Call(server, 8, "textDocument/signatureHelp", new
 		{
 			textDocument = new { uri = Uri },
@@ -388,6 +388,53 @@ public sealed class LspTests
 		string label = (string)result!["signatures"]![0]!["label"]!;
 		Assert.Contains("add", label);
 		Assert.Contains("i32", label);
+		Assert.Equal("i32 a", (string?)result["signatures"]![0]!["parameters"]![0]!["label"]);
+	}
+
+	[Fact]
+	public void Signature_help_shows_names_before_the_call_is_complete()
+	{
+		const string source = "fun add(i32 left, i32 right) -> i32 { left + right }\nfun main { add( }";
+		var server = Create(out _);
+		Notify(server, "textDocument/didOpen", Document(source));
+		int offset = source.LastIndexOf('(') + 1;
+		var result = Call(server, 8, "textDocument/signatureHelp", new
+		{
+			textDocument = new { uri = Uri },
+			position = Position(new TextMap(source), offset),
+		});
+		Assert.Equal("i32 left", (string?)result?["signatures"]?[0]?["parameters"]?[0]?["label"]);
+	}
+
+	[Fact]
+	public void Inlay_hints_use_the_selected_method_and_omit_named_arguments()
+	{
+		const string source = """
+			type printer {
+				fun write(i32 count, str suffix) { }
+				fun write(str text, str suffix) { }
+			}
+			fun main {
+				printer p()
+				p.write(42, "a")
+				p.write("hi", suffix: "!")
+				i32 count = 7
+				p.write(count, "b")
+			}
+			""";
+		var server = Create(out _);
+		Notify(server, "textDocument/didOpen", Document(source));
+		var map = new TextMap(source);
+		var result = Call(server, 8, "textDocument/inlayHint", new
+		{
+			textDocument = new { uri = Uri },
+			range = new { start = Position(map, 0), end = Position(map, source.Length) },
+		});
+		var hints = result!.AsArray();
+		Assert.Equal(new[] { "count:", "suffix:", "text:", "suffix:" },
+			hints.Select(hint => (string?)hint!["label"]));
+		Assert.Equal(6, (int)hints[0]!["position"]!["line"]!);
+		Assert.Equal(9, (int)hints[0]!["position"]!["character"]!);
 	}
 
 	[Fact]
