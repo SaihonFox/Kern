@@ -15,7 +15,7 @@ public sealed class ExpressionSemantics(IReadOnlyDictionary<string, SourceOrigin
 
 	private readonly Dictionary<string, ModuleScope> _scopes = [];
 	private readonly Dictionary<(string Path, int End), FunctionSymbol> _calls = [];
-	private readonly Dictionary<string, SortedDictionary<int, string>> _parameterHints = [];
+	private readonly Dictionary<string, SortedDictionary<int, ParameterHint>> _parameterHints = [];
 
 	public void AddScope(string path, ModuleScope scope) => _scopes[path] = scope;
 
@@ -23,17 +23,8 @@ public sealed class ExpressionSemantics(IReadOnlyDictionary<string, SourceOrigin
 
 	public FunctionSymbol? CallEndingAt(string path, int end) => _calls.GetValueOrDefault((path, end));
 
-	public IEnumerable<(int Offset, string Name)> ParameterHints(string path, int start, int end)
-	{
-		if (_parameterHints.TryGetValue(path, out var hints))
-			foreach (var (offset, name) in hints)
-			{
-				if (offset >= end)
-					yield break;
-				if (offset >= start)
-					yield return (offset, name);
-			}
-	}
+	internal IEnumerable<ParameterHint> ParameterHints(string path) =>
+		_parameterHints.TryGetValue(path, out var hints) ? hints.Values : [];
 
 	public void Add(string path, ExpressionNode syntax, BoundExpression bound)
 	{
@@ -99,7 +90,8 @@ public sealed class ExpressionSemantics(IReadOnlyDictionary<string, SourceOrigin
 				continue;
 			if (!_parameterHints.TryGetValue(path, out var hints))
 				_parameterHints.Add(path, hints = []);
-			hints.TryAdd(map?.Start(span.Start) ?? span.Start, parameter.Name);
+			int offset = map?.Start(span.Start) ?? span.Start;
+			hints.TryAdd(offset, new ParameterHint(offset, parameter.Name, map?.Map(syntax.Span) ?? syntax.Span));
 		}
 	}
 

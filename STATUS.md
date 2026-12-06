@@ -2,6 +2,10 @@
 
 ## Now
 
+### Stable parameter hints
+
+- Inlay hints stay visible on unchanged calls while the project has errors. The server remaps their positions after edits and replaces them after a successful analysis.
+
 ### VS Code signature help
 
 - Signature help shows named, typed overloads and highlights the current parameter, including named arguments. It opens on typing an opening parenthesis or by pressing Ctrl+Shift+Space inside a call.

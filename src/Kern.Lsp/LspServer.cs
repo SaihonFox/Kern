@@ -223,11 +223,11 @@ public sealed partial class LspServer
 	private object InlayHints(JsonNode? parameters)
 	{
 		string text = RequireText(parameters);
-		string path = _documents.RelativePath(RequireUri(parameters));
+		string uri = RequireUri(parameters);
 		int start = Offset(parameters?["range"], text, "start");
 		int end = Offset(parameters?["range"], text, "end");
 		var map = new TextMap(text);
-		return _analysis.Semantics.ParameterHints(path, start, end).Select(hint =>
+		return _analysis.ParameterHints(uri, start, end).Select(hint =>
 		{
 			var (line, character) = map.Position(hint.Offset);
 			return new { position = new { line, character }, label = $"{hint.Name}:", kind = 2, paddingRight = true };

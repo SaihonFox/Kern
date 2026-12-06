@@ -473,6 +473,47 @@ public sealed class LspTests
 	}
 
 	[Fact]
+	public void Inlay_hints_survive_parse_errors_and_move_with_unchanged_calls()
+	{
+		const string other = "file:///tmp/other_hint_file.kern";
+		const string source = "fun show(i32 value) { }\nfun main {\n\tshow(1)\n\tshow(2)\n\tshow(3)\n}\n";
+		var server = Create(out var sent);
+		Notify(server, "textDocument/didOpen", Document(source));
+		Assert.Equal(new[] { ("value:", 2), ("value:", 3), ("value:", 4) }, Hints(source));
+
+		Notify(server, "textDocument/didOpen", new { textDocument = new { uri = other, text = "fun unfinished(" } });
+		Assert.Equal(new[] { ("value:", 2), ("value:", 3), ("value:", 4) }, Hints(source));
+		Notify(server, "textDocument/didClose", new { textDocument = new { uri = other } });
+
+		string broken = source.Replace("\tshow(2)", "\n\tshow(", StringComparison.Ordinal);
+		Change(broken);
+		var diagnostics = JsonNode.Parse(sent.Last())!["params"]!["diagnostics"]!.AsArray();
+		Assert.Contains(diagnostics, item => (int)item!["severity"]! == 1);
+		Assert.Equal(new[] { ("value:", 2), ("value:", 5) }, Hints(broken));
+
+		string repaired = source.Replace("i32 value", "i32 number", StringComparison.Ordinal);
+		Change(repaired);
+		Assert.Equal(new[] { ("number:", 2), ("number:", 3), ("number:", 4) }, Hints(repaired));
+
+		void Change(string text) => Notify(server, "textDocument/didChange", new
+		{
+			textDocument = new { uri = Uri },
+			contentChanges = new[] { new { text } },
+		});
+
+		(string Label, int Line)[] Hints(string text)
+		{
+			var map = new TextMap(text);
+			var result = Call(server, 8, "textDocument/inlayHint", new
+			{
+				textDocument = new { uri = Uri },
+				range = new { start = Position(map, 0), end = Position(map, text.Length) },
+			});
+			return [.. result!.AsArray().Select(hint => ((string)hint!["label"]!, (int)hint["position"]!["line"]!))];
+		}
+	}
+
+	[Fact]
 	public void Imports_from_unopened_project_files_are_resolved()
 	{
 		string directory = Path.Combine(Path.GetTempPath(), $"kern-lsp-{Guid.NewGuid():N}");

@@ -60,7 +60,7 @@ LSP даёт редактору то, чего не даёт обычный те
 | `textDocument/publishDiagnostics` | `ProjectCompiler` over open documents **plus unopened `.kern` files of the project** (so `use` between files resolves); codes/messages/severity are compiler diagnostics |
 | `textDocument/completion` | keywords, functions/types/globals with signatures, members after `.` from the receiver type, including member chains, module names after `use`, symbols inside `use mod[…]` |
 | `textDocument/signatureHelp` | typed parameter names, overloads and the active parameter. VS Code opens it on `(` or with Ctrl+Shift+Space inside the call |
-| `textDocument/inlayHint` | names of positional parameters from the resolved call, rendered before argument values |
+| `textDocument/inlayHint` | names of positional parameters rendered before argument values. Keeps hints on unchanged calls while the project has errors |
 | `textDocument/hover` | markdown signature for known functions/types, otherwise the source line |
 | `textDocument/definition` | declaration of `fun`/`type`/`unit`, functions from imported files and members after `obj.` (cross-file, semantic index) |
 | `textDocument/references` | locations of references to the bound source symbol, optionally including its declaration |

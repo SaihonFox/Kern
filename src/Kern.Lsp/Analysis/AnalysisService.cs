@@ -20,6 +20,7 @@ public sealed class AnalysisService
 	private string? _root;
 	private string? _focus;
 	private IReadOnlyList<ProjectDiagnostic> _diagnostics = [];
+	private readonly ParameterHintCache _parameterHints = new();
 
 	public Func<string, string, IReadOnlyList<ProjectSourceFile>, AnalysisProject?>? LoadTarget { get; init; }
 	public Func<IReadOnlyList<ProjectSourceFile>, NativeCatalog, ExpandedSources>? ExpandSources { get; init; }
@@ -54,8 +55,14 @@ public sealed class AnalysisService
 	public IReadOnlyList<ProjectDiagnostic> Analyze(DocumentStore documents, string? focus = null)
 	{
 		_focus = focus;
-		return _diagnostics = AnalyzeCore(documents, focus);
+		_diagnostics = AnalyzeCore(documents, focus);
+		var paths = Last?.Bundle.Paths.ToHashSet(StringComparer.Ordinal) ?? [];
+		_parameterHints.Update(documents, Semantics, paths, Last?.Success == true && !_diagnostics.Any(item => item.Diagnostic.IsError));
+		return _diagnostics;
 	}
+
+	internal IEnumerable<ParameterHint> ParameterHints(string uri, int start, int end) =>
+		_parameterHints.InRange(uri, start, end);
 
 	private IReadOnlyList<ProjectDiagnostic> AnalyzeCore(DocumentStore documents, string? focus)
 	{
