@@ -4,6 +4,7 @@
 kernc debug <файл.kern> [аргумент ...]
 kernc debug <папка> [аргумент ...]
 kernc debug --dap <порт> <файл.kern | папка> [аргумент ...]
+kernc debug --dap-stdio <файл.kern | папка> [-- аргумент ...]
 kernc run --debug [--debug-port <порт>] <файл.kern | папка> [аргумент ...]
 kernc debug --attach <pid>
 ```
@@ -19,6 +20,31 @@ kernc debug --attach <pid>
 loopback-порту: IDE/редактор или собственный клиент подключается после запуска и получает
 точки останова, стек, локальные и `evaluate`. Клиент должен подключиться до
 `configurationDone`; программа запускается после него.
+
+## Запуск в VS Code
+
+Откройте сохранённый `.kern` в доверенной рабочей области и нажмите **F5**.
+Расширение запускает ближайший проект с `build.kern`, `main.kern` или `src/main.kern`, а для
+отдельного файла запускает его напрямую. Вывод идёт в **Debug Console**. Для программы,
+которая читает ввод с клавиатуры, используйте `kernc run` во встроенном терминале.
+
+Файл `.vscode/launch.json` можно создать для явного выбора проекта или передачи аргументов.
+
+```json
+{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"type": "kern",
+			"request": "launch",
+			"name": "Kern: Run project",
+			"program": "${workspaceFolder}",
+			"args": [],
+			"stopOnEntry": false
+		}
+	]
+}
+```
 
 ## Команды
 

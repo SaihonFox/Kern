@@ -80,6 +80,11 @@ internal static class SourceArguments
 		for (var index = 0; index < args.Length; index++)
 		{
 			string argument = args[index];
+			if (argument == "--" && first is not null && allowProgramArguments)
+			{
+				program.AddRange(args[(index + 1)..]);
+				break;
+			}
 			if (argument == "-o" && allowOutput)
 			{
 				if (index + 1 >= args.Length || args[index + 1].StartsWith('-'))

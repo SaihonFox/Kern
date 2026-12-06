@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -14,6 +15,62 @@ namespace Kern.Tests.Features;
 [Collection("timing")]
 public sealed class DapDebuggerTests
 {
+	[Fact]
+	public async Task Dap_stdio_launch_routes_program_output_and_preserves_arguments()
+	{
+		string file = Path.Combine(Path.GetTempPath(), "kern-dap-" + Guid.NewGuid().ToString("N") + ".kern");
+		File.WriteAllText(file, "fun main(list<str> args) { println(args[0]) }");
+		var start = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory,
+			OperatingSystem.IsWindows() ? "kernc.exe" : "kernc"))
+		{
+			UseShellExecute = false,
+			RedirectStandardInput = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+		};
+		foreach (string argument in new[] { "debug", "--dap-stdio", file, "--", "--time" })
+			start.ArgumentList.Add(argument);
+		try
+		{
+			using var process = Process.Start(start)!;
+			try
+			{
+				var cancellation = TestContext.Current.CancellationToken;
+				await Task.Run(() =>
+				{
+					Stream input = process.StandardInput.BaseStream;
+					Stream output = process.StandardOutput.BaseStream;
+					int initialize = Send(input, "initialize", new JsonObject());
+					ReadUntil(output, "response", initialize);
+					Send(input, "launch", new JsonObject { ["stopOnEntry"] = true });
+					ReadUntil(output, "event", eventName: "initialized");
+					int configuration = Send(input, "configurationDone", new JsonObject());
+					ReadUntil(output, "response", configuration);
+					var stopped = ReadUntil(output, "event", eventName: "stopped");
+					Assert.Equal("entry", (string?)stopped["body"]?["reason"]);
+					int stack = Send(input, "stackTrace", new JsonObject { ["threadId"] = 1 });
+					var frames = ReadUntil(output, "response", stack);
+					Assert.Equal(file, (string?)frames["body"]?["stackFrames"]?[0]?["source"]?["path"]);
+					Send(input, "continue", new JsonObject { ["threadId"] = 1 });
+					var printed = ReadUntil(output, "event", eventName: "output");
+					Assert.Equal("--time", ((string?)printed["body"]?["output"])?.Trim());
+					ReadUntil(output, "event", eventName: "terminated");
+				}, cancellation).WaitAsync(TimeSpan.FromSeconds(15), cancellation);
+				await process.WaitForExitAsync(cancellation).WaitAsync(TimeSpan.FromSeconds(5), cancellation);
+				Assert.Equal(0, process.ExitCode);
+			}
+			finally
+			{
+				if (!process.HasExited)
+					process.Kill();
+			}
+		}
+		finally
+		{
+			File.Delete(file);
+		}
+	}
+
 	[Fact]
 	public void Dap_client_stops_evaluates_and_continues()
 	{
@@ -120,7 +177,7 @@ public sealed class DapDebuggerTests
 		throw new TimeoutException($"DAP-сервер не поднялся на порту {port}", last);
 	}
 
-	private static int Send(NetworkStream stream, string command, JsonObject arguments)
+	private static int Send(Stream stream, string command, JsonObject arguments)
 	{
 		int sequence = Interlocked.Increment(ref _sequence);
 		var message = new JsonObject
@@ -141,7 +198,7 @@ public sealed class DapDebuggerTests
 	private static int _sequence;
 
 	private static JsonObject ReadUntil(
-		NetworkStream stream,
+		Stream stream,
 		string type,
 		int requestSequence = 0,
 		string? eventName = null)
@@ -159,7 +216,7 @@ public sealed class DapDebuggerTests
 		}
 	}
 
-	private static JsonObject Read(NetworkStream stream)
+	private static JsonObject Read(Stream stream)
 	{
 		int length = -1;
 		while (true)
@@ -186,7 +243,7 @@ public sealed class DapDebuggerTests
 		return (JsonObject)JsonNode.Parse(body)!;
 	}
 
-	private static string? ReadLine(NetworkStream stream)
+	private static string? ReadLine(Stream stream)
 	{
 		var builder = new StringBuilder();
 		while (true)

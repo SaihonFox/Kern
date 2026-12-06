@@ -12,6 +12,7 @@ internal sealed record BuildTargetResult(TargetModel Target, CompileResult Compi
 {
 	/// <summary>Сборка пропущена: хэш исходников и настроек не изменился (BUILDER.md §4).</summary>
 	public bool UpToDate { get; init; }
+	public IReadOnlyDictionary<string, string>? DebugSourcePaths { get; init; }
 }
 
 /// <summary>
@@ -131,7 +132,11 @@ internal static class BuildTargetCompiler
 			AddStubs(compiled, files);
 		}
 		if (!write)
-			return new BuildTargetResult(target, compiled, null);
+			return new BuildTargetResult(target, compiled, null)
+			{
+				DebugSourcePaths = files.Where(file => Path.IsPathFullyQualified(file.FullPath))
+					.ToDictionary(file => file.ModulePath, file => file.FullPath, StringComparer.Ordinal),
+			};
 
 		Write(compiled.Program!.Module, path);
 		SaveHash(path, hash);

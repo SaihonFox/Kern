@@ -2,6 +2,7 @@ const fs = require('fs');
 const path = require('path');
 const { workspace, window, commands } = require('vscode');
 const { LanguageClient, TransportKind } = require('vscode-languageclient/node');
+const { registerDebugger } = require('./debugger');
 
 let client;
 
@@ -100,6 +101,7 @@ async function start(context, watcher) {
 }
 
 async function activate(context) {
+	registerDebugger(context, () => resolveServer(context).command);
 	const watcher = workspace.createFileSystemWatcher('**/*.kern');
 	context.subscriptions.push(watcher);
 	let restart = Promise.resolve();

@@ -16,7 +16,7 @@ namespace Kern.Cli.Debug;
 /// </summary>
 internal sealed class DapDebugger : IDebugHook, IDisposable
 {
-	private readonly TcpListener _listener;
+	private readonly TcpListener? _listener;
 	private readonly ManualResetEventSlim _clientReady = new(false);
 	private readonly ManualResetEventSlim _configured = new(false);
 	private readonly ManualResetEventSlim _resume = new(false);
@@ -24,13 +24,16 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 	private readonly object _stateLock = new();
 	private readonly Dictionary<string, HashSet<int>> _breakpoints = new(StringComparer.OrdinalIgnoreCase);
 	private readonly HashSet<string> _functionBreakpoints = new(StringComparer.Ordinal);
-	private NetworkStream? _stream;
+	private Stream? _input;
+	private Stream? _output;
 	private Thread? _reader;
 	private DebugPauseInfo? _current;
 	private volatile bool _abort;
 	private Mode _mode = Mode.None;
 	private int _depth;
 	private bool _stopOnEntry;
+	private bool _entryStop;
+	private bool _noDebug;
 	private bool _entry = true;
 	private (string Function, int Line)? _resumed;
 	private int _sequence;
@@ -53,15 +56,36 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		_configured.Wait(TimeSpan.FromSeconds(30));
 	}
 
+	public DapDebugger(Stream input, Stream output)
+	{
+		StartReader(input, output);
+	}
+
+	public bool WaitForLaunch() => _configured.Wait(TimeSpan.FromSeconds(30)) && !_abort;
+
+	public IReadOnlyDictionary<string, string> SourcePaths { get; set; } = new Dictionary<string, string>();
+
+	public void Output(string category, string value) =>
+		SendEvent("output", new JsonObject { ["category"] = category, ["output"] = value });
+
+	public void Complete(int exitCode)
+	{
+		SendEvent("exited", new JsonObject { ["exitCode"] = exitCode });
+		SendEvent("terminated", new JsonObject());
+	}
+
 	public bool ShouldPause(FunctionDef function, int offset, int? line, int frameCount)
 	{
-		if (_abort)
+		if (_abort || _noDebug)
 			return false;
 		if (_entry && string.Equals(function.Name, "main", StringComparison.Ordinal))
 		{
 			_entry = false;
 			if (_stopOnEntry)
+			{
+				_entryStop = true;
 				return true;
+			}
 		}
 
 		if (_functionBreakpoints.Contains(function.Name))
@@ -88,9 +112,9 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 			{
 				if (!lines.Contains(line.Value))
 					continue;
-				if (file.Length == 0 ||
-					string.Equals(Path.GetFileName(file), Path.GetFileName(function.SourceFile), StringComparison.OrdinalIgnoreCase) ||
-					string.Equals(file, function.SourceFile, StringComparison.OrdinalIgnoreCase))
+				string? source = SourcePath(function.SourceFile);
+				if (file.Length == 0 || string.Equals(file, source, PathComparison) ||
+					!Path.IsPathFullyQualified(file) && Path.GetFileName(file) == Path.GetFileName(source))
 					return true;
 			}
 		}
@@ -100,11 +124,12 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 
 	public bool Pause(DebugPauseInfo pause)
 	{
-		bool entry = _entry;
+		bool entry = _entryStop;
+		_entryStop = false;
 		_entry = false;
 		_mode = Mode.None;
 		_resumed = null;
-		if (!_clientReady.Wait(TimeSpan.FromSeconds(30)) || _stream is null)
+		if (!_clientReady.Wait(TimeSpan.FromSeconds(30)) || _output is null)
 			return !_abort;
 
 		lock (_stateLock)
@@ -132,12 +157,10 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 	{
 		try
 		{
-			TcpClient client = _listener.AcceptTcpClient();
+			TcpClient client = _listener!.AcceptTcpClient();
 			client.NoDelay = true;
-			_stream = client.GetStream();
-			_clientReady.Set();
-			_reader = new Thread(ReadLoop) { IsBackground = true, Name = "kern-dap-reader" };
-			_reader.Start();
+			var stream = client.GetStream();
+			StartReader(stream, stream);
 		}
 		catch (SocketException)
 		{
@@ -149,13 +172,22 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		}
 	}
 
+	private void StartReader(Stream input, Stream output)
+	{
+		_input = input;
+		_output = output;
+		_clientReady.Set();
+		_reader = new Thread(ReadLoop) { IsBackground = true, Name = "kern-dap-reader" };
+		_reader.Start();
+	}
+
 	private void ReadLoop()
 	{
 		try
 		{
-			while (!_abort && _stream is not null)
+			while (!_abort && _input is not null)
 			{
-				JsonNode? message = ReadMessage(_stream);
+				JsonNode? message = ReadMessage(_input);
 				if (message is null)
 					break;
 				if (!string.Equals((string?)message["type"], "request", StringComparison.Ordinal))
@@ -169,10 +201,14 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		catch (ObjectDisposedException)
 		{
 		}
+		catch (JsonException)
+		{
+		}
 		finally
 		{
 			_abort = true;
 			_resume.Set();
+			_configured.Set();
 		}
 	}
 
@@ -196,6 +232,7 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 			case "launch":
 			case "attach":
 				_stopOnEntry = (bool?)arguments?["stopOnEntry"] ?? false;
+				_noDebug = (bool?)arguments?["noDebug"] ?? false;
 				Respond(sequence, command);
 				SendEvent("initialized", new JsonObject());
 				break;
@@ -204,8 +241,7 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 				_configured.Set();
 				break;
 			case "setBreakpoints":
-				SetBreakpoints(arguments);
-				Respond(sequence, command, new JsonObject { ["breakpoints"] = new JsonArray() });
+				Respond(sequence, command, new JsonObject { ["breakpoints"] = SetBreakpoints(arguments) });
 				break;
 			case "setFunctionBreakpoints":
 				lock (_stateLock)
@@ -268,6 +304,7 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 				Respond(sequence, command);
 				_abort = true;
 				_resume.Set();
+				_configured.Set();
 				break;
 			default:
 				Respond(sequence, command);
@@ -275,13 +312,20 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		}
 	}
 
-	private void SetBreakpoints(JsonNode? arguments)
+	private JsonArray SetBreakpoints(JsonNode? arguments)
 	{
 		string path = (string?)arguments?["source"]?["path"] ?? "";
+		if (Path.IsPathFullyQualified(path))
+			path = Path.GetFullPath(path);
 		var lines = new HashSet<int>();
+		var result = new JsonArray();
 		foreach (JsonNode? item in (arguments?["breakpoints"] as JsonArray) ?? [])
-			if ((int?)item?["line"] is { } line)
+		{
+			int line = (int?)item?["line"] ?? 0;
+			result.Add(new JsonObject { ["verified"] = line > 0, ["line"] = line });
+			if (line > 0)
 				lines.Add(line);
+		}
 		lock (_stateLock)
 		{
 			if (lines.Count == 0)
@@ -289,7 +333,14 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 			else
 				_breakpoints[path] = lines;
 		}
+		return result;
 	}
+
+	private static StringComparison PathComparison =>
+		OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+
+	private string? SourcePath(string? file) => string.IsNullOrEmpty(file) ? null
+		: SourcePaths.GetValueOrDefault(file) ?? Path.GetFullPath(file);
 
 	private void Resume(Mode mode, int sequence, string command)
 	{
@@ -342,6 +393,7 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		for (var index = 0; index < pause.Stack.Count; index++)
 		{
 			DebugFrameInfo frame = pause.Stack[index];
+			string? source = SourcePath(frame.SourceFile);
 			frames.Add(new JsonObject
 			{
 				["id"] = index,
@@ -350,8 +402,8 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 				["column"] = 1,
 				["source"] = new JsonObject
 				{
-					["name"] = Path.GetFileName(frame.SourceFile),
-					["path"] = frame.SourceFile,
+					["name"] = Path.GetFileName(source),
+					["path"] = source,
 				},
 			});
 		}
@@ -425,7 +477,7 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 
 	private void Send(JsonObject message)
 	{
-		if (_stream is null)
+		if (_output is null)
 			return;
 		byte[] body = Encoding.UTF8.GetBytes(message.ToJsonString());
 		lock (_writeLock)
@@ -433,9 +485,9 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 			try
 			{
 				byte[] header = Encoding.ASCII.GetBytes($"Content-Length: {body.Length}\r\n\r\n");
-				_stream.Write(header);
-				_stream.Write(body);
-				_stream.Flush();
+				_output.Write(header);
+				_output.Write(body);
+				_output.Flush();
 			}
 			catch (IOException)
 			{
@@ -499,8 +551,12 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 	{
 		_abort = true;
 		_resume.Set();
-		_stream?.Dispose();
-		_listener.Stop();
+		_input?.Dispose();
+		if (!ReferenceEquals(_input, _output))
+			_output?.Dispose();
+		_listener?.Stop();
+		if (_reader?.Join(150) == false)
+			return;
 		_clientReady.Dispose();
 		_configured.Dispose();
 		_resume.Dispose();

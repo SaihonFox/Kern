@@ -2,6 +2,10 @@
 
 ## Now
 
+### VS Code F5 launch
+
+- The Kern extension launches the nearest project or the active file under the debugger. DAP uses stdio and forwards program output to the Debug Console.
+
 ### Stable parameter hints
 
 - Inlay hints stay visible on unchanged calls while the project has errors. The server remaps their positions after edits and replaces them after a successful analysis.

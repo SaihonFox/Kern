@@ -13,6 +13,9 @@ internal static class DebugCommand
 {
 	public static int Run(string[] args, TextWriter stdout, TextWriter stderr)
 	{
+		if (args is ["--dap-stdio", .. var launch])
+			return RunStdio(launch);
+
 		if (TryAttach(args, out int processId, out string? attachError))
 		{
 			if (attachError is not null)
@@ -48,6 +51,34 @@ internal static class DebugCommand
 		stdout.WriteLine("отладка: help — команды; break <строка|файл:строка|функция>, step, next, continue, locals, stack, quit");
 		var console = new ConsoleDebugger(Console.In, stdout);
 		return RunCommand.Run(args, stdout, stderr, console, "debug");
+	}
+
+	private static int RunStdio(string[] args)
+	{
+		using var debugger = new DapDebugger(Console.OpenStandardInput(), Console.OpenStandardOutput());
+		if (!debugger.WaitForLaunch())
+			return 130;
+
+		var previousOutput = Console.Out;
+		var previousError = Console.Error;
+		var previousInput = Console.In;
+		try
+		{
+			using var stdout = new DapConsoleWriter(debugger, "stdout");
+			using var stderr = new DapConsoleWriter(debugger, "stderr");
+			Console.SetOut(stdout);
+			Console.SetError(stderr);
+			Console.SetIn(TextReader.Null);
+			int code = RunCommand.Run(args, stdout, stderr, debugger, "debug");
+			debugger.Complete(code);
+			return code;
+		}
+		finally
+		{
+			Console.SetOut(previousOutput);
+			Console.SetError(previousError);
+			Console.SetIn(previousInput);
+		}
 	}
 
 	private static bool TryAttach(string[] args, out int processId, out string? error)

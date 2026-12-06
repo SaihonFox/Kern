@@ -1,8 +1,8 @@
 {
 	"name": "kern-language",
 	"displayName": "Kern Language",
-	"description": "Kern language support through the bundled kernc LSP server.",
-	"version": "0.2.3",
+	"description": "Kern language support, run and debug through the bundled kernc.",
+	"version": "0.2.4",
 	"publisher": "kern",
 	"license": "MIT",
 	"repository": {
@@ -17,7 +17,8 @@
 		"Programming Languages"
 	],
 	"activationEvents": [
-		"onLanguage:kern"
+		"onLanguage:kern",
+		"onDebugResolve:kern"
 	],
 	"capabilities": {
 		"untrustedWorkspaces": {
@@ -32,6 +33,41 @@
 	},
 	"main": "./extension.js",
 	"contributes": {
+		"debuggers": [
+			{
+				"type": "kern",
+				"label": "Kern",
+				"languages": ["kern"],
+				"configurationAttributes": {
+					"launch": {
+						"properties": {
+							"program": {
+								"type": "string",
+								"description": "Файл .kern или папка проекта. По умолчанию определяется по активному файлу."
+							},
+							"args": {
+								"type": "array",
+								"items": { "type": "string" },
+								"default": [],
+								"description": "Аргументы функции main."
+							},
+							"stopOnEntry": {
+								"type": "boolean",
+								"default": false,
+								"description": "Остановиться на входе в main."
+							}
+						}
+					}
+				},
+				"initialConfigurations": [
+					{
+						"type": "kern",
+						"request": "launch",
+						"name": "Kern: Run"
+					}
+				]
+			}
+		],
 		"commands": [
 			{
 				"command": "kern.lsp.restart",

@@ -65,6 +65,8 @@ internal static class RunCommand
 			if (kind == SourceKind.Project && File.Exists(Path.Combine(path, BuildSession.ScriptName)))
 				return RunProject(path, programArguments, options, stdout, stderr, debugger, Policy(options));
 
+			if (kind == SourceKind.File && debugger is DapDebugger)
+				path = Path.GetFullPath(path);
 			CompileResult result = SourceCompiler.Compile(path, kind, options.Apply(CompileOptions.Default));
 			SourceCompiler.Report(result, stderr);
 			if (!result.Success)
@@ -121,6 +123,8 @@ internal static class RunCommand
 		SourceCompiler.Report(built.Compile, stderr);
 		if (!built.Compile.Success)
 			return 1;
+		if (debugger is DapDebugger dap && built.DebugSourcePaths is { } sources)
+			dap.SourcePaths = sources;
 
 		IReadOnlyList<string> arguments = programArguments.Count > 0 ? programArguments : built.Target.Args;
 		return Execute(
