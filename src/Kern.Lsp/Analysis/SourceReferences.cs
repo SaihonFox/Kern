@@ -21,6 +21,9 @@ public sealed partial class SourceReferences
 	private readonly Dictionary<string, Document> _files;
 	private readonly IReadOnlyList<ProjectSourceFile> _sources;
 	private readonly NativeCatalog _catalog;
+	private readonly IReadOnlyDictionary<string, SourceOrigins>? _origins;
+	private readonly Func<IReadOnlyList<ProjectSourceFile>, NativeCatalog, ExpandedSources>? _expandSources;
+	private readonly HashSet<object> _generatedUses = new(ReferenceEqualityComparer.Instance);
 	private readonly Dictionary<string, Document> _moduleDocuments = [];
 	private readonly Dictionary<(string Path, int Start), Occurrence> _locations = [];
 	private readonly Dictionary<string, ModuleSymbol> _modules = [];
@@ -28,12 +31,18 @@ public sealed partial class SourceReferences
 	private readonly List<(Document File, UseDeclaration Use)> _imports = [];
 	private bool _importsResolved;
 
-	public SourceReferences(IReadOnlyList<ProjectSourceFile> files, NativeCatalog catalog)
+	public SourceReferences(IReadOnlyList<ProjectSourceFile> files, NativeCatalog catalog,
+		IReadOnlyDictionary<string, SourceOrigins>? origins = null, IReadOnlyList<ProjectSourceFile>? originals = null,
+		Func<IReadOnlyList<ProjectSourceFile>, NativeCatalog, ExpandedSources>? expandSources = null)
 	{
-		_sources = files;
+		_sources = originals ?? files;
 		_catalog = catalog;
-		_files = files.Where(file => Path.GetFileName(file.RelativePath) != "build_prelude.kern")
-			.ToDictionary(file => file.RelativePath, file => new Document(file));
+		_origins = origins;
+		_expandSources = expandSources;
+		var originalTexts = originals?.ToDictionary(file => file.RelativePath, file => file.Text);
+		_files = files.Where(file => Path.GetFileName(file.RelativePath) != "build_prelude.kern" &&
+			!file.RelativePath.StartsWith(".kern-lsp-kbc/", StringComparison.Ordinal))
+			.ToDictionary(file => file.RelativePath, file => new Document(file, originalTexts?.GetValueOrDefault(file.RelativePath)));
 	}
 
 	public void AddModule(string path, BoundModule module)
@@ -207,7 +216,19 @@ public sealed partial class SourceReferences
 				break;
 		}
 		if (selected is { } found)
-			_locations.TryAdd((file.Path, found.Span.Start), new Occurrence(file.Path, found.Span, symbol, declaration));
+		{
+			var spanInSource = found.Span;
+			if (_origins?.GetValueOrDefault(file.Path) is { } map)
+			{
+				if (!map.IsOriginal(found.Span))
+				{
+					_generatedUses.Add(symbol);
+					return;
+				}
+				spanInSource = map.Map(found.Span);
+			}
+			_locations.TryAdd((file.Path, spanInSource.Start), new Occurrence(file.Path, spanInSource, symbol, declaration));
+		}
 	}
 
 	private Occurrence? At(string path, int offset)
@@ -249,7 +270,9 @@ public sealed partial class SourceReferences
 		if (!_files.TryGetValue(path, out var document))
 			return null;
 		var token = document.TokenAt(offset);
-		return token is { } found ? _locations.GetValueOrDefault((path, found.Span.Start)) : null;
+		if (_origins?.ContainsKey(path) != true)
+			return token is { } found ? _locations.GetValueOrDefault((path, found.Span.Start)) : null;
+		return _locations.Values.FirstOrDefault(item => item.Path == path && item.Span.Start <= offset && offset < item.Span.End);
 	}
 
 	public object? Definition(string path, int offset, Func<string, string> uri)
@@ -271,7 +294,8 @@ public sealed partial class SourceReferences
 	public object? Prepare(string path, int offset)
 	{
 		var use = At(path, offset);
-		return use is not null && _locations.Values.Any(item => item.Declaration && Same(item.Symbol, use.Symbol))
+		return use is not null && !_generatedUses.Any(symbol => Same(symbol, use.Symbol)) &&
+			_locations.Values.Any(item => item.Declaration && Same(item.Symbol, use.Symbol))
 			? Range(use) : null;
 	}
 
@@ -297,11 +321,11 @@ public sealed partial class SourceReferences
 
 	private object Range(Occurrence item) => _files[item.Path].Map.Range(item.Span.Start, item.Span.Length);
 
-	private sealed class Document(ProjectSourceFile file)
+	private sealed class Document(ProjectSourceFile file, string? original)
 	{
 		public string Path => file.RelativePath;
 		public string Text => file.Text;
-		public TextMap Map { get; } = new(file.Text);
+		public TextMap Map { get; } = new(original ?? file.Text);
 		private readonly IReadOnlyList<Token> _tokens = Lexer.Lex(file.Text).Tokens;
 
 		private int First(int offset)

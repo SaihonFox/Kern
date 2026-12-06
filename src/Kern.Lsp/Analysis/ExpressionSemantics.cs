@@ -7,7 +7,7 @@ using Kern.Compiler.Syntax;
 namespace Kern.Lsp.Analysis;
 
 /// <summary>Типы выражений и выбранные перегрузки из привязки текущей версии файла.</summary>
-public sealed class ExpressionSemantics
+public sealed class ExpressionSemantics(IReadOnlyDictionary<string, SourceOrigins>? origins = null)
 {
 	private readonly Dictionary<(string Path, int End), (int Length, KernType Type)> _types = [];
 	private readonly Dictionary<(string Path, int End), string> _details = [];
@@ -23,7 +23,8 @@ public sealed class ExpressionSemantics
 
 	public void Add(string path, ExpressionNode syntax, BoundExpression bound)
 	{
-		var key = (path, syntax.Span.End);
+		var map = origins?.GetValueOrDefault(path);
+		var key = (path, map?.End(syntax.Span.End) ?? syntax.Span.End);
 		if (bound.Type is not ErrorType &&
 			(!_types.TryGetValue(key, out var previous) || syntax.Span.Length >= previous.Length))
 			_types[key] = (syntax.Span.Length, bound.Type);
@@ -37,8 +38,9 @@ public sealed class ExpressionSemantics
 		};
 		if (target is not (MemberAccessExpression or IdentifierExpression))
 			return;
+		int targetEnd = map?.End(target.Span.End) ?? target.Span.End;
 		if (bound is BoundCallExpression invocation)
-			_calls[(path, target.Span.End)] = invocation.Function;
+			_calls[(path, targetEnd)] = invocation.Function;
 		string? detail = bound switch
 		{
 			BoundCallExpression call when call.Function.IsAccessor && target is MemberAccessExpression member =>
@@ -51,7 +53,7 @@ public sealed class ExpressionSemantics
 			_ => null,
 		};
 		if (detail is not null)
-			_details[(path, target.Span.End)] = detail;
+			_details[(path, targetEnd)] = detail;
 	}
 
 	public KernType? TypeEndingAt(string path, int end) =>

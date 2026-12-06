@@ -45,10 +45,18 @@ public sealed class DocumentStore
 	public string RelativePath(string uri)
 	{
 		string full = UriToPath(uri);
-		if (RootPath is { Length: > 0 } root &&
-			full.StartsWith(root + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
-			return full[(root.Length + 1)..].Replace('\\', '/');
+		if (ContainsPath(full))
+			return Path.GetRelativePath(RootPath!, full).Replace('\\', '/');
 		return Path.GetFileName(full);
+	}
+
+	internal bool ContainsPath(string path)
+	{
+		if (RootPath is null || !Path.IsPathFullyQualified(path))
+			return false;
+		string relative = Path.GetRelativePath(RootPath, path);
+		return !Path.IsPathRooted(relative) && relative != ".." &&
+			!relative.StartsWith(".." + Path.DirectorySeparatorChar, StringComparison.Ordinal);
 	}
 
 	public string? UriForRelativePath(string relativePath)

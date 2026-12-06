@@ -98,10 +98,13 @@ internal sealed class BuildSession
 	/// </summary>
 	public static BuildSession Open(string directory) => Open(directory, new PackageFetcher());
 
+	internal static BuildSession OpenEditorSnapshot(string directory, string? script) =>
+		Open(directory, new PackageFetcher(), new HashSet<string>(StringComparer.OrdinalIgnoreCase), script);
+
 	internal static BuildSession Open(string directory, PackageFetcher fetcher) =>
 		Open(directory, fetcher, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
 
-	private static BuildSession Open(string directory, PackageFetcher fetcher, HashSet<string> visiting)
+	private static BuildSession Open(string directory, PackageFetcher fetcher, HashSet<string> visiting, string? script = null)
 	{
 		ArgumentNullException.ThrowIfNull(directory);
 		string root = ResolveRoot(directory);
@@ -109,7 +112,7 @@ internal sealed class BuildSession
 			throw new BuildException($"цикл include: проект уже открывается: {root}");
 		try
 		{
-			return OpenCore(root, fetcher, visiting);
+			return OpenCore(root, fetcher, visiting, script);
 		}
 		finally
 		{
@@ -117,13 +120,13 @@ internal sealed class BuildSession
 		}
 	}
 
-	private static BuildSession OpenCore(string root, PackageFetcher fetcher, HashSet<string> visiting)
+	private static BuildSession OpenCore(string root, PackageFetcher fetcher, HashSet<string> visiting, string? script)
 	{
 		string scriptPath = Path.Combine(root, ScriptName);
-		if (!File.Exists(scriptPath))
+		if (script is null && !File.Exists(scriptPath))
 			return OpenConvention(root);
 
-		string text = ReadScript(scriptPath);
+		string text = script ?? ReadScript(scriptPath);
 		// Импорт добавляется в конец файла: строки пользовательского сценария не сдвигаются,
 		// поэтому диагностики указывают на настоящие строки build.kern.
 		(string Path, string Text)[] files =

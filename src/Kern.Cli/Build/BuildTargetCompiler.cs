@@ -169,7 +169,7 @@ internal static class BuildTargetCompiler
 		return normalized.StartsWith("src.", StringComparison.Ordinal) ? normalized[4..] : normalized;
 	}
 
-	private static IReadOnlyList<BuildSourceFile> WithStubs(		IReadOnlyList<BuildSourceFile> files,
+	internal static IReadOnlyList<BuildSourceFile> WithStubs(IReadOnlyList<BuildSourceFile> files,
 		IReadOnlyList<KbcDependency> dependencies)
 	{
 		if (dependencies.Count == 0)

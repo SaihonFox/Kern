@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Kern.Cli.Commands;
 using Kern.Lsp;
 using Kern.Lsp.Protocol;
 using Xunit;
@@ -13,6 +14,75 @@ namespace Kern.Tests.Features;
 public sealed class LspTests
 {
 	private const string Uri = "file:///tmp/lsp_test.kern";
+
+	[Fact]
+	public void Workspace_folders_keep_same_named_modules_separate()
+	{
+		const string first = "file:///tmp/kern-one/main.kern";
+		const string second = "file:///tmp/kern-two/main.kern";
+		var server = Create(out var sent);
+		var initialized = Call(server, 1, "initialize", new { workspaceFolders = new[]
+		{
+			new { uri = "file:///tmp/kern-one", name = "one" },
+			new { uri = "file:///tmp/kern-two", name = "two" },
+		} });
+		Assert.True((bool)initialized!["capabilities"]!["workspace"]!["workspaceFolders"]!["supported"]!);
+		Notify(server, "textDocument/didOpen", new { textDocument = new { uri = first, text = "fun first_only() { }" } });
+		Notify(server, "textDocument/didOpen", new { textDocument = new { uri = second, text = "fun second_only() { }" } });
+		var result = Call(server, 2, "textDocument/completion", new { textDocument = new { uri = first } });
+		Assert.Contains(result!["items"]!.AsArray(), item => (string?)item!["label"] == "first_only");
+		Assert.DoesNotContain(result["items"]!.AsArray(), item => (string?)item!["label"] == "second_only");
+		Assert.All(sent.Select(line => JsonNode.Parse(line)!), item =>
+			Assert.Empty(item["params"]!["diagnostics"]!.AsArray()));
+	}
+
+	[Fact]
+	public void Project_analysis_resolves_target_dependencies_macros_and_source_positions()
+	{
+		string root = Directory.CreateTempSubdirectory("kern-lsp-target-").FullName;
+		try
+		{
+			Directory.CreateDirectory(Path.Combine(root, "app"));
+			Directory.CreateDirectory(Path.Combine(root, "library"));
+			File.WriteAllText(Path.Combine(root, "build.kern"), """
+				fun build(workspace w) {
+					w.target("library", fun(target t) { t.kind = "lib"; t.src = ["library"] })
+					w.target("app", fun(target t) { t.src = ["app"]; t.deps = ["library"] })
+				}
+				""");
+			string util = Path.Combine(root, "library", "util.kern");
+			File.WriteAllText(util, "pub fun answer() -> i32 { 42 }");
+			File.WriteAllText(Path.Combine(root, "app", "macros.kern"), """
+				use kern.macro[macro_ctx]
+				#[macro("expr")]
+				fun number(macro_ctx m) -> str { "1234" }
+				""");
+			string main = Path.Combine(root, "app", "main.kern");
+			const string source = """
+				use util[answer]
+				fun main {
+					var n = number!()
+					println(answer() + n)
+				}
+				""";
+			File.WriteAllText(main, source);
+			string uri = new Uri(main).AbsoluteUri;
+			var sent = new List<string>();
+			var server = new LspServer(sent.Add, analysisFactory: LspProjectAnalysis.Create);
+			Call(server, 1, "initialize", new { rootUri = new Uri(root).AbsoluteUri });
+			Notify(server, "textDocument/didOpen", new { textDocument = new { uri, text = source } });
+			var diagnostics = JsonNode.Parse(sent.Last())!["params"]!["diagnostics"]!.AsArray();
+			Assert.DoesNotContain(diagnostics, item => (int)item!["severity"]! == 1);
+			int offset = source.LastIndexOf("answer", StringComparison.Ordinal);
+			var location = Call(server, 2, "textDocument/definition",
+				new { textDocument = new { uri }, position = Position(new TextMap(source), offset) });
+			Assert.Equal(new Uri(util).AbsoluteUri, (string?)location?["uri"]);
+		}
+		finally
+		{
+			Directory.Delete(root, recursive: true);
+		}
+	}
 
 	[Fact]
 	public void Initialize_reports_capabilities()

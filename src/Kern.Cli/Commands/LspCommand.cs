@@ -13,9 +13,15 @@ internal static class LspCommand
 	public static int Run(string[] args, TextWriter stdout, TextWriter stderr)
 	{
 		_ = stdout;
+		bool executeProjectCode = false;
 		for (var index = 0; index < args.Length; index++)
 		{
 			string argument = args[index];
+			if (argument == "--execute-project-code")
+			{
+				executeProjectCode = true;
+				continue;
+			}
 			// vscode-languageclient добавляет эти флаги к любой stdio-команде.
 			if (argument is "--stdio" or "--pipe")
 				continue;
@@ -35,7 +41,8 @@ internal static class LspCommand
 		Console.OutputEncoding = new UTF8Encoding(false);
 		using Stream input = Console.OpenStandardInput();
 		using Stream output = Console.OpenStandardOutput();
-		var server = new LspServer(json => JsonRpc.WriteMessage(output, json));
+		var server = new LspServer(json => JsonRpc.WriteMessage(output, json),
+			analysisFactory: executeProjectCode ? LspProjectAnalysis.Create : null);
 		while (!server.ExitRequested)
 		{
 			string? message = JsonRpc.ReadMessage(input);

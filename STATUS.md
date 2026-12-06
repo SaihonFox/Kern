@@ -2,6 +2,10 @@
 
 ## Now
 
+### LSP workspace folders and project-aware analysis
+
+- Each workspace folder has its own document and compiler state. The CLI can opt in to build target analysis and macro expansion with `kernc lsp --execute-project-code`.
+
 ### Generic test cases and editor support
 
 - The test runner accepts repeated concrete type cases and applies the CLI capability policy in each VM.

@@ -26,13 +26,16 @@ public sealed partial class SourceReferences
 			files.Add(source with { Text = result.ToString() });
 		}
 
-		var snapshot = new SourceReferences(files, _catalog);
-		var compiled = ProjectCompiler.Compile(files, "lsp", _catalog, moduleBound: snapshot.AddModule);
-		if (!compiled.Success)
+		var expanded = _expandSources?.Invoke(files, _catalog);
+		var sources = expanded?.Files ?? files;
+		var snapshot = new SourceReferences(sources, _catalog, expanded?.Origins, files);
+		var compiled = ProjectCompiler.Compile(sources, "lsp", _catalog, moduleBound: snapshot.AddModule);
+		if (!compiled.Success || expanded?.Diagnostics.Any(item => item.Diagnostic.IsError) == true)
 			throw new LspException(-32602, "после переименования проект не проходит проверку компилятора");
 		var first = expected.First();
 		var target = snapshot.At(first.Path, first.Start);
-		if (target is null || !expected.SetEquals(snapshot._locations.Values
+		if (target is null || snapshot._generatedUses.Any(symbol => Same(symbol, target.Symbol)) ||
+			!expected.SetEquals(snapshot._locations.Values
 			.Where(item => Same(item.Symbol, target.Symbol)).Select(item => (item.Path, item.Span.Start))))
 			throw new LspException(-32602, "переименование меняет разрешение имён в проекте");
 	}

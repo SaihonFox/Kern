@@ -15,7 +15,7 @@ using Kern.Core.Text;
 namespace Kern.Compiler.Compilation;
 
 /// <summary>Исходник проекта: путь относительно корня и текст.</summary>
-public sealed record ProjectSourceFile(string RelativePath, string Text);
+public sealed record ProjectSourceFile(string RelativePath, string Text, string? ModulePath = null);
 
 /// <summary>Диагностика с путём файла (для CLI).</summary>
 public sealed record ProjectDiagnostic(string Path, Diagnostic Diagnostic);
@@ -76,7 +76,7 @@ public static class ProjectCompiler
 			AddDiagnostics(diagnostics, file.RelativePath, parsed.Diagnostics);
 			var (table, tableDiagnostics) = SymbolTable.Collect(parsed.Tree);
 			AddDiagnostics(diagnostics, file.RelativePath, tableDiagnostics);
-			var moduleName = parsed.Tree.Project ?? ModuleNameFromPath(file.RelativePath);
+			var moduleName = parsed.Tree.Project ?? ModuleNameFromPath(file.ModulePath ?? file.RelativePath);
 			var (primes, types) = CreateSymbols(parsed.Tree);
 			parsedSources.Add((file, parsed.Tree, table, moduleName, primes, types));
 		}

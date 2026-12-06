@@ -10,7 +10,8 @@ internal sealed record BuildSourceFile(string ModulePath, string FullPath, strin
 /// </summary>
 internal static class BuildTargetSources
 {
-	public static IReadOnlyList<BuildSourceFile> Collect(BuildSession session, TargetModel target)
+	public static IReadOnlyList<BuildSourceFile> Collect(BuildSession session, TargetModel target,
+		IReadOnlyDictionary<string, string>? buffers = null)
 	{
 		ArgumentNullException.ThrowIfNull(session);
 		ArgumentNullException.ThrowIfNull(target);
@@ -27,20 +28,23 @@ internal static class BuildTargetSources
 				if (string.IsNullOrWhiteSpace(source))
 					throw new BuildException($"цель '{current.Name}': пустой путь в src");
 
-				string path = Resolve(session.Root, current, source);
-				if (File.Exists(path))
+				string path = Resolve(session.Root, current, source, buffers);
+				if (File.Exists(path) || buffers?.ContainsKey(path) == true)
 				{
-					Add(current, path, Path.GetFileName(path), files, byFullPath, byModulePath);
+					Add(current, path, Path.GetFileName(path), files, byFullPath, byModulePath, buffers);
 					continue;
 				}
 
-				if (!Directory.Exists(path))
+				var buffered = BufferedIn(path, buffers).ToArray();
+				if (!Directory.Exists(path) && buffered.Length == 0)
 					throw new BuildException($"цель '{current.Name}': источник не найден: {source}");
 
 				string[] found;
 				try
 				{
-					found = [.. Directory.EnumerateFiles(path, "*.kern", SearchOption.AllDirectories)];
+					found = Directory.Exists(path)
+						? [.. Directory.EnumerateFiles(path, "*.kern", SearchOption.AllDirectories).Concat(buffered)]
+						: buffered;
 				}
 				catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 				{
@@ -51,7 +55,7 @@ internal static class BuildTargetSources
 				foreach (string file in found)
 				{
 					string modulePath = Path.GetRelativePath(path, file).Replace('\\', '/');
-					Add(current, file, modulePath, files, byFullPath, byModulePath);
+					Add(current, file, modulePath, files, byFullPath, byModulePath, buffers);
 				}
 			}
 
@@ -68,8 +72,8 @@ internal static class BuildTargetSources
 				TargetModel external = included.Workspace.FindTarget(targetName)
 					?? throw new BuildException(
 						$"цель '{current.Name}': в подпроекте '{project}' нет цели '{targetName}'");
-				foreach (BuildSourceFile file in Collect(included, external))
-					Add(current, file.FullPath, file.ModulePath, files, byFullPath, byModulePath);
+				foreach (BuildSourceFile file in Collect(included, external, buffers))
+					Add(current, file.FullPath, file.ModulePath, files, byFullPath, byModulePath, buffers);
 			}
 		}
 
@@ -86,7 +90,8 @@ internal static class BuildTargetSources
 		string modulePath,
 		List<BuildSourceFile> files,
 		HashSet<string> byFullPath,
-		Dictionary<string, BuildSourceFile> byModulePath)
+		Dictionary<string, BuildSourceFile> byModulePath,
+		IReadOnlyDictionary<string, string>? buffers)
 	{
 		if (!fullPath.EndsWith(".kern", StringComparison.OrdinalIgnoreCase))
 			throw new BuildException($"цель '{target.Name}': исходник не .kern: {fullPath}");
@@ -96,7 +101,7 @@ internal static class BuildTargetSources
 		string text;
 		try
 		{
-			text = File.ReadAllText(fullPath);
+			text = buffers?.GetValueOrDefault(fullPath) ?? File.ReadAllText(fullPath);
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{
@@ -117,7 +122,15 @@ internal static class BuildTargetSources
 	/// (<c>&lt;root&gt;/&lt;цель&gt;/src</c> — так устроен пример 11 и прежний builder),
 	/// затем от корня проекта (<c>&lt;root&gt;/src</c>, docs/BUILDER.md §3).
 	/// </summary>
-	private static string Resolve(string root, TargetModel target, string source)
+	private static IEnumerable<string> BufferedIn(string directory, IReadOnlyDictionary<string, string>? buffers)
+	{
+		string prefix = Path.TrimEndingDirectorySeparator(directory) + Path.DirectorySeparatorChar;
+		var comparison = OperatingSystem.IsWindows() ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
+		return buffers?.Keys.Where(path => path.StartsWith(prefix, comparison) &&
+			path.EndsWith(".kern", comparison)) ?? [];
+	}
+
+	private static string Resolve(string root, TargetModel target, string source, IReadOnlyDictionary<string, string>? buffers)
 	{
 		try
 		{
@@ -125,7 +138,8 @@ internal static class BuildTargetSources
 				return Path.GetFullPath(source);
 
 			string fromTarget = Path.GetFullPath(Path.Combine(root, target.Name, source));
-			if (File.Exists(fromTarget) || Directory.Exists(fromTarget))
+			if (File.Exists(fromTarget) || Directory.Exists(fromTarget) ||
+				buffers?.ContainsKey(fromTarget) == true || BufferedIn(fromTarget, buffers).Any())
 				return fromTarget;
 
 			return Path.GetFullPath(Path.Combine(root, source));

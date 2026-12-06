@@ -17,6 +17,12 @@ public sealed class AnalysisService
 {
 	private NativeCatalog _catalog;
 	private string? _root;
+	private string? _focus;
+	private IReadOnlyList<ProjectDiagnostic> _diagnostics = [];
+
+	public Func<string, string, IReadOnlyList<ProjectSourceFile>, AnalysisProject?>? LoadTarget { get; init; }
+	public Func<IReadOnlyList<ProjectSourceFile>, NativeCatalog, ExpandedSources>? ExpandSources { get; init; }
+	public bool HasExpandedSources { get; private set; }
 
 	public AnalysisService()
 		: this(NativeCatalog.Scan(typeof(Kern.Runtime.Core.CoreModule).Assembly))
@@ -41,41 +47,58 @@ public sealed class AnalysisService
 		_catalog = BuildCatalog(root);
 	}
 
-	public IReadOnlyList<ProjectDiagnostic> Analyze(DocumentStore documents)
+	public IReadOnlyList<ProjectDiagnostic> Snapshot(DocumentStore documents, string path) =>
+		LoadTarget is null || _focus == path ? _diagnostics : Analyze(documents, path);
+
+	public IReadOnlyList<ProjectDiagnostic> Analyze(DocumentStore documents, string? focus = null)
+	{
+		_focus = focus;
+		return _diagnostics = AnalyzeCore(documents, focus);
+	}
+
+	private IReadOnlyList<ProjectDiagnostic> AnalyzeCore(DocumentStore documents, string? focus)
 	{
 		ArgumentNullException.ThrowIfNull(documents);
 		var files = new List<ProjectSourceFile>(documents.ToProject());
-		AddProjectFiles(files, documents);
-		var catalog = PrepareSources(files);
-
 		Semantics = new ExpressionSemantics();
 		References = null;
-		if (files.Count == 0)
-		{
-			Last = null;
-			Index = null;
-			return [];
-		}
-
+		HasExpandedSources = false;
 		try
 		{
-			var references = new SourceReferences(files, catalog);
-			Last = ProjectCompiler.Compile(files, "lsp", catalog, Semantics.Add, references.AddModule, Semantics.AddScope);
+			var catalog = PrepareProject(files, documents, focus);
+			if (files.Count == 0)
+			{
+				Last = null;
+				Index = null;
+				return [];
+			}
+			ExpandedSources? expanded = ExpandSources?.Invoke(files, catalog);
+			var sourceFiles = expanded?.Files ?? files;
+			HasExpandedSources = expanded is { Origins.Count: > 0 };
+			Semantics = new ExpressionSemantics(expanded?.Origins);
+			var references = new SourceReferences(sourceFiles, catalog, expanded?.Origins,
+				HasExpandedSources ? files : null, ExpandSources);
+			Last = ProjectCompiler.Compile(sourceFiles, "lsp", catalog, Semantics.Add, references.AddModule, Semantics.AddScope);
 			References = references;
 			Index = Last.Module is { } module
 				? new LspIndex(module.Symbol, ModuleNames(files, catalog))
 				: null;
-			return Last.Diagnostics;
+			if (expanded is null)
+				return Last.Diagnostics;
+			return [.. expanded.Diagnostics, .. Last.Diagnostics.Select(item =>
+				expanded.Origins.GetValueOrDefault(item.Path) is { } map
+					? item with { Diagnostic = item.Diagnostic with { Span = map.Map(item.Diagnostic.Span) } }
+					: item)];
 		}
 		catch (Exception exception)
 		{
 			// LSP не должен падать из-за одного битого документа: отдаём ошибку как строку.
 			Last = null;
 			Index = null;
-			return
+			return files.Count == 0 ? [] :
 			[
 				new ProjectDiagnostic(
-					files[0].RelativePath,
+					focus ?? files[0].RelativePath,
 					new Kern.Core.Diagnostics.Diagnostic("KRN0000", "ошибка анализа: " + exception.Message, default))
 			];
 		}
@@ -93,22 +116,31 @@ public sealed class AnalysisService
 		if (current < 0)
 			return (Index, Semantics);
 		files[current] = new ProjectSourceFile(path, text.Insert(offset, "__lsp_member"));
-		AddProjectFiles(files, documents);
-		var catalog = PrepareSources(files);
-		var semantics = new ExpressionSemantics();
-		var result = ProjectCompiler.Compile(files, "lsp", catalog, semantics.Add, scopeResolved: semantics.AddScope);
+		var catalog = PrepareProject(files, documents, path);
+		var expanded = ExpandSources?.Invoke(files, catalog);
+		var semantics = new ExpressionSemantics(expanded?.Origins);
+		var result = ProjectCompiler.Compile(expanded?.Files ?? files, "lsp", catalog, semantics.Add, scopeResolved: semantics.AddScope);
 		return result.Module is { } module
 			? (new LspIndex(module.Symbol, ModuleNames(files, catalog)), semantics)
 			: (Index, Semantics);
 	}
 
-	private NativeCatalog PrepareSources(List<ProjectSourceFile> files)
+	private NativeCatalog PrepareProject(List<ProjectSourceFile> files, DocumentStore documents, string? focus)
 	{
+		var catalog = _catalog;
+		if (_root is not null && focus is not null && LoadTarget?.Invoke(_root, focus, files) is { } target)
+		{
+			files.Clear();
+			files.AddRange(target.Files);
+			catalog = target.Catalog;
+		}
+		else
+			AddProjectFiles(files, documents);
 		ConfigureBuildScripts(files);
 		var sources = files.Select(file => (file.RelativePath, file.Text)).ToArray();
 		files.AddRange(StdSources.Include(sources).Skip(sources.Length)
 			.Select(file => new ProjectSourceFile(file.Path, file.Text)));
-		return DotnetImport.Apply(_catalog, sources.Select(file => file.Text));
+		return DotnetImport.Apply(catalog, sources.Select(file => file.Text));
 	}
 
 	/// <summary>Добавить неоткрытые `.kern`-файлы проекта, чтобы `use` между файлами работал.</summary>
@@ -175,7 +207,7 @@ public sealed class AnalysisService
 		var names = new HashSet<string>(catalog.Modules.Select(module => module.Name), StringComparer.Ordinal);
 		foreach (ProjectSourceFile file in files)
 		{
-			string module = Path.ChangeExtension(file.RelativePath, null)?.Replace('\\', '/').Replace('/', '.')
+			string module = Path.ChangeExtension(file.ModulePath ?? file.RelativePath, null)?.Replace('\\', '/').Replace('/', '.')
 				?? file.RelativePath;
 			if (module.StartsWith("src.", StringComparison.Ordinal))
 				module = module[4..];

@@ -15,14 +15,15 @@ namespace Kern.Lsp;
 public sealed partial class LspServer
 {
 	private readonly Action<string> _send;
-	private readonly AnalysisService _analysis;
-	private readonly DocumentStore _documents = new();
+	private readonly WorkspaceSessions _workspaces;
+	private AnalysisService _analysis => _workspaces.Current.Analysis;
+	private DocumentStore _documents => _workspaces.Current.Documents;
 
-	public LspServer(Action<string> send, AnalysisService? analysis = null)
+	public LspServer(Action<string> send, AnalysisService? analysis = null, Func<AnalysisService>? analysisFactory = null)
 	{
 		ArgumentNullException.ThrowIfNull(send);
 		_send = send;
-		_analysis = analysis ?? new AnalysisService();
+		_workspaces = new WorkspaceSessions(analysis, analysisFactory);
 	}
 
 	public bool ExitRequested { get; private set; }
@@ -53,6 +54,9 @@ public sealed partial class LspServer
 		string method = methodNode.GetValue<string>();
 		JsonNode? id = request["id"];
 		JsonNode? parameters = request["params"];
+		_workspaces.Select(parameters is JsonObject { } arguments &&
+			arguments["textDocument"] is JsonObject document &&
+			document["uri"] is JsonValue value && value.TryGetValue<string>(out string? uri) ? uri : null);
 
 		if (id is null)
 		{
@@ -62,6 +66,8 @@ public sealed partial class LspServer
 
 		try
 		{
+			if (parameters?["textDocument"]?["uri"]?.GetValue<string>() is { } activeUri)
+				_analysis.Snapshot(_documents, _documents.RelativePath(activeUri));
 			object? result = Dispatch(method, parameters);
 			return JsonSerializer.Serialize(new { jsonrpc = "2.0", id, result });
 		}
@@ -99,7 +105,11 @@ public sealed partial class LspServer
 			case "$/cancelRequest":
 				break;
 			case "workspace/didChangeWatchedFiles":
-				PublishDiagnostics();
+				PublishAllDiagnostics();
+				break;
+			case "workspace/didChangeWorkspaceFolders":
+				_workspaces.ChangeFolders(parameters?["event"]?["added"], parameters?["event"]?["removed"]);
+				PublishAllDiagnostics();
 				break;
 			case "textDocument/didOpen":
 				{
@@ -153,12 +163,7 @@ public sealed partial class LspServer
 
 	private object Initialize(JsonNode? parameters)
 	{
-		string? root =
-			parameters?["workspaceFolders"] is JsonArray { Count: > 0 } folders
-				? folders[0]?["uri"]?.GetValue<string>()
-				: parameters?["rootUri"]?.GetValue<string>();
-		_documents.SetRoot(root);
-		_analysis.SetRoot(_documents.RootPath);
+		_workspaces.Initialize(parameters?["workspaceFolders"], parameters?["rootUri"]?.GetValue<string>());
 		return new
 		{
 			capabilities = new
@@ -178,6 +183,7 @@ public sealed partial class LspServer
 					full = true,
 				},
 				documentSymbolProvider = true,
+				workspace = new { workspaceFolders = new { supported = true, changeNotifications = true } },
 			},
 			serverInfo = new { name = "kern-lsp", version = "0.1.0" },
 		};
@@ -220,7 +226,7 @@ public sealed partial class LspServer
 			text,
 			Offset(parameters, text),
 			_analysis.Index,
-			_analysis.Last?.Bundle,
+			_analysis.HasExpandedSources ? null : _analysis.Last?.Bundle,
 			path => ResolvePath(path, uri));
 	}
 
@@ -280,7 +286,7 @@ public sealed partial class LspServer
 		int start = Offset(parameters["range"], text, "start");
 		int end = Offset(parameters["range"], text, "end");
 		string relative = _documents.RelativePath(uri);
-		return _analysis.Analyze(_documents)
+		return _analysis.Snapshot(_documents, relative)
 			.Where(item => string.Equals(item.Path.Replace('\\', '/'), relative, StringComparison.OrdinalIgnoreCase))
 			.Select(item => item.Diagnostic)
 			.Where(diagnostic => diagnostic.Code == "KRN2110" &&
@@ -295,13 +301,14 @@ public sealed partial class LspServer
 
 	private void PublishDiagnostics()
 	{
-		IReadOnlyList<ProjectDiagnostic> diagnostics = _analysis.Analyze(_documents);
+		_analysis.Analyze(_documents, _documents.Uris.FirstOrDefault() is { } first ? _documents.RelativePath(first) : null);
 		foreach (string uri in _documents.Uris)
 		{
 			string? text = _documents.Text(uri);
 			if (text is null)
 				continue;
 			string relative = _documents.RelativePath(uri);
+			var diagnostics = _analysis.Snapshot(_documents, relative);
 			var map = new TextMap(text);
 			var items = diagnostics
 				.Where(item => string.Equals(item.Path.Replace('\\', '/'), relative, StringComparison.OrdinalIgnoreCase))
@@ -313,6 +320,16 @@ public sealed partial class LspServer
 				diagnostics = items,
 			}));
 		}
+	}
+
+	private void PublishAllDiagnostics()
+	{
+		foreach (var workspace in _workspaces.All)
+		{
+			_workspaces.Current = workspace;
+			PublishDiagnostics();
+		}
+		_workspaces.Select(null);
 	}
 
 	private static object ToLsp(Diagnostic diagnostic, TextMap map) => new

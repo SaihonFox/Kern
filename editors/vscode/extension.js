@@ -41,7 +41,8 @@ function repositoryRoots(context) {
 function resolveServer(context) {
 	const configuration = workspace.getConfiguration('kern');
 	const configured = (configuration.get('lsp.command') || '').trim();
-	const args = configuration.get('lsp.args') || ['lsp'];
+	const args = (configuration.get('lsp.args') || ['lsp'])
+		.filter(argument => workspace.isTrusted || argument !== '--execute-project-code');
 	if (configured.length > 0)
 		return { command: configured, args };
 

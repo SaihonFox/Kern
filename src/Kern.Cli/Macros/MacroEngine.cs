@@ -31,7 +31,8 @@ internal static class MacroEngine
 	public static MacroExpansion Expand(
 		IReadOnlyList<(string Path, string Text)> files,
 		string moduleName,
-		Func<IReadOnlyList<(string Path, string Text)>, CompileResult> compileMacros)
+		Func<IReadOnlyList<(string Path, string Text)>, CompileResult> compileMacros,
+		Action<string, IReadOnlyList<(int Start, int Length, string Replacement)>>? sourceEdits = null)
 	{
 		var parsed = files
 			.Select(file => (file.Path, file.Text, Tree: Parser.Parse(file.Text)))
@@ -64,7 +65,7 @@ internal static class MacroEngine
 		{
 			string text = original;
 			if (expressionMacros.Count > 0)
-				text = ExpandExpressions(text, path, expressionMacros, interpreter, messages);
+				text = ExpandExpressions(text, path, expressionMacros, interpreter, messages, sourceEdits);
 
 			var treeAfter = Parser.Parse(text);
 			var members = new Dictionary<int, List<string>>();
@@ -96,6 +97,8 @@ internal static class MacroEngine
 				edits.Add((text.Length, 0, "\n\n" + string.Join("\n", tops) + "\n"));
 
 			string expanded = Apply(text, edits);
+			if (expanded != text)
+				sourceEdits?.Invoke(path, edits);
 			result.Add((path, expanded));
 		}
 
@@ -202,7 +205,8 @@ internal static class MacroEngine
 		string path,
 		IReadOnlyDictionary<string, MacroDefinition> macros,
 		Interpreter interpreter,
-		List<MacroMessage> messages)
+		List<MacroMessage> messages,
+		Action<string, IReadOnlyList<(int Start, int Length, string Replacement)>>? sourceEdits)
 	{
 		for (var pass = 0; pass < MaxPasses; pass++)
 		{
@@ -240,6 +244,7 @@ internal static class MacroEngine
 			string next = Apply(text, edits);
 			if (next == text)
 				return next;
+			sourceEdits?.Invoke(path, edits);
 			text = next;
 		}
 
