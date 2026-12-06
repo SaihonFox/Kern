@@ -386,8 +386,7 @@ public sealed class LspTests
 		});
 		Assert.NotNull(result);
 		string label = (string)result!["signatures"]![0]!["label"]!;
-		Assert.Contains("add", label);
-		Assert.Contains("i32", label);
+		Assert.Equal("add(i32 a, str b) -> i32", label);
 		Assert.Equal("i32 a", (string?)result["signatures"]![0]!["parameters"]![0]!["label"]);
 	}
 
@@ -404,6 +403,42 @@ public sealed class LspTests
 			position = Position(new TextMap(source), offset),
 		});
 		Assert.Equal("i32 left", (string?)result?["signatures"]?[0]?["parameters"]?[0]?["label"]);
+	}
+
+	[Theory]
+	[InlineData(")", 0)]
+	[InlineData("", 0)]
+	[InlineData("5", 0)]
+	[InlineData("suffix: \"!\", count: 5)", 0)]
+	[InlineData("count: 5, suffix: \"!\")", 1)]
+	public void Signature_help_for_method_filters_receiver_and_tracks_active_parameter(string arguments, int active)
+	{
+		string source = """
+			type printer {
+				fun write(i32 count, str suffix) { }
+				fun write(str text) { }
+			}
+			type console_sink {
+				fun write(bool flush) { }
+			}
+			fun main {
+				printer p()
+			""" + "\np.write(" + arguments + "\n}";
+		var server = Create(out _);
+		Notify(server, "textDocument/didOpen", Document(source));
+		int offset = source.LastIndexOf("\n}", StringComparison.Ordinal);
+		if (arguments.EndsWith(')'))
+			offset--;
+		var result = Call(server, 8, "textDocument/signatureHelp", new
+		{
+			textDocument = new { uri = Uri },
+			position = Position(new TextMap(source), offset),
+		});
+		var signatures = Assert.IsType<JsonArray>(result?["signatures"]);
+		Assert.Equal(2, signatures.Count);
+		Assert.Equal("write(i32 count, str suffix)", (string?)signatures[0]?["label"]);
+		Assert.Equal(active, (int)result!["activeParameter"]!);
+		Assert.DoesNotContain(signatures, signature => ((string?)signature?["label"])?.Contains("flush") == true);
 	}
 
 	[Fact]

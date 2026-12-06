@@ -2,7 +2,7 @@
 	"name": "kern-language",
 	"displayName": "Kern Language",
 	"description": "Kern language support through the bundled kernc LSP server.",
-	"version": "0.2.1",
+	"version": "0.2.2",
 	"publisher": "kern",
 	"license": "MIT",
 	"repository": {
@@ -40,9 +40,17 @@
 		],
 		"configurationDefaults": {
 			"[kern]": {
-				"editor.semanticHighlighting.enabled": true
+				"editor.semanticHighlighting.enabled": true,
+				"editor.parameterHints.enabled": true
 			}
 		},
+		"keybindings": [
+			{
+				"command": "editor.action.triggerParameterHints",
+				"key": "ctrl+shift+space",
+				"when": "editorTextFocus && editorLangId == kern && editorHasSignatureHelpProvider"
+			}
+		],
 		"languages": [
 			{
 				"id": "kern",

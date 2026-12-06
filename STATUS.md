@@ -2,6 +2,10 @@
 
 ## Now
 
+### VS Code signature help
+
+- Signature help shows named, typed overloads and highlights the current parameter, including named arguments. It opens on typing an opening parenthesis or by pressing Ctrl+Shift+Space inside a call.
+
 ### LSP parameter names
 
 - Inlay hints use the resolved callable's parameter names. Signature help shows names and types while the call is being entered.

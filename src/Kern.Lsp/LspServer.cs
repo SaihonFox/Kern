@@ -171,7 +171,7 @@ public sealed partial class LspServer
 			{
 				textDocumentSync = new { openClose = true, change = 1 },
 				completionProvider = new { triggerCharacters = new[] { ".", "[" } },
-				signatureHelpProvider = new { triggerCharacters = new[] { "(", "," } },
+				signatureHelpProvider = new { triggerCharacters = new[] { "(", "," }, retriggerCharacters = new[] { ",", ":" } },
 				inlayHintProvider = true,
 				hoverProvider = true,
 				codeActionProvider = true,
@@ -217,7 +217,7 @@ public sealed partial class LspServer
 		string path = _documents.RelativePath(RequireUri(parameters));
 		int offset = Offset(parameters, text);
 		var (index, semantics) = _analysis.ForSignature(_documents, path, text, offset);
-		return LspFeatures.SignatureHelp(text, offset, index, semantics, path);
+		return SignatureHints.At(text, offset, index, semantics, path);
 	}
 
 	private object InlayHints(JsonNode? parameters)

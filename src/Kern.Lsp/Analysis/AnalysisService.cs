@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using Kern.Binding.Catalog;
 using Kern.Compiler.Compilation;
+using Kern.Lsp.Features;
 using Kern.Lsp.Protocol;
 using Kern.Runtime.Build;
 using Kern.Std;
@@ -118,13 +119,8 @@ public sealed class AnalysisService
 	{
 		if (Index is not null)
 			return (Index, Semantics);
-		var before = text.AsSpan(0, offset).TrimEnd();
-		if (before.IsEmpty || before[^1] is not ('(' or ','))
-			return (Index, Semantics);
-		var after = text.AsSpan(offset).TrimStart();
-		bool closed = !after.IsEmpty && after[0] == ')';
-		string repair = before[^1] == ',' ? "nil" : "";
-		return AnalyzeProbe(documents, path, text.Insert(offset, closed ? repair : repair + ")"));
+		string repair = SignatureHints.Repair(text, offset);
+		return repair.Length == 0 ? (Index, Semantics) : AnalyzeProbe(documents, path, text.Insert(offset, repair));
 	}
 
 	private (LspIndex? Index, ExpressionSemantics Semantics) AnalyzeProbe(DocumentStore documents, string path, string text)
