@@ -6,5 +6,6 @@
 	<ItemGroup>
 		<ProjectReference Include="../Kern.Compiler/Kern.Compiler.csproj" />
 		<ProjectReference Include="../Kern.Runtime/Kern.Runtime.csproj" />
+		<ProjectReference Include="../Kern.Std/Kern.Std.csproj" />
 	</ItemGroup>
 </Project>

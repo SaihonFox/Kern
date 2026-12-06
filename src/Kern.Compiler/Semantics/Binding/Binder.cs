@@ -15,6 +15,21 @@ namespace Kern.Compiler.Semantics.Binding;
 /// </summary>
 public sealed partial class Binder
 {
+	private BoundExpression BindExpression(ExpressionNode expression) => BindExpression(expression, hint: null);
+
+	/// <summary>
+	/// Связывание с ожидаемым типом (spec §3): литералы и выражения, которые передают
+	/// наружу значение ветви или блока, используют подсказку из контекста.
+	/// </summary>
+	private BoundExpression BindExpression(ExpressionNode expression, KernType? hint)
+	{
+		var result = BindExpressionCore(expression, hint);
+		ExpressionBound?.Invoke(expression, result);
+		return result;
+	}
+
+	internal Action<ExpressionNode, BoundExpression>? ExpressionBound { get; init; }
+
 	private readonly ModuleSymbol _module;
 	private readonly ModuleScope _moduleScope;
 	private readonly TypeResolver _resolver;

@@ -23,7 +23,8 @@ public static class LspFeatures
 		"open", "in", "is", "var", "else", "ret", "stop", "next", "yield", "project",
 	];
 
-	public static IReadOnlyList<object> Completion(string text, int offset = 0, LspIndex? index = null)
+	public static IReadOnlyList<object> Completion(string text, int offset = 0, LspIndex? index = null,
+		ExpressionSemantics? semantics = null, string path = "")
 	{
 		string prefix = text[..System.Math.Clamp(offset, 0, text.Length)];
 		var items = new List<object>(Keywords.Length + 64);
@@ -52,17 +53,43 @@ public static class LspFeatures
 		}
 
 		// `obj.` — члены типа, если удалось вывести тип получателя.
-		Match member = Regex.Match(
-			prefix, @"(?m)(?<receiver>[A-Za-z_][A-Za-z0-9_]*)\s*\.\s*[A-Za-z0-9_]*$");
-		if (member.Success && index is not null)
+		int receiverEnd = ReceiverEnd(prefix);
+		if (index is not null && receiverEnd >= 0)
 		{
-			string receiver = member.Groups["receiver"].Value;
-			string? typeName = index.FindType(receiver)?.Name
-				?? ReceiverType(text, receiver, index)
-				?? (index.MembersForName(receiver).Any() ? receiver : null);
+			string receiver = Regex.Match(prefix[..receiverEnd], @"[\p{L}_][\p{L}\p{N}_]*\z").Value;
+			KernType? resolved = semantics?.TypeEndingAt(path, receiverEnd);
+			if (resolved is NullableType nullable)
+				resolved = nullable.Underlying;
+			var scope = semantics?.Scope(path);
+			if (resolved is null && receiver.Length > 0)
+			{
+				if (scope?.FindModule(receiver) is { } imported)
+				{
+					foreach (var group in imported.Module.Functions.Values)
+						foreach (var function in group.Where(function => imported.GetFunctions(function.Name).Contains(function)))
+							Add(function.Name, 3, function.Signature);
+				}
+				foreach (var native in index.ModuleFunctions(receiver))
+					Add(native.Name, native.IsAccessor ? 10 : 3, native.Signature);
+				if (items.Count > 0)
+					return items;
+			}
+			string? typeName = resolved is null
+				? scope?.FindType(receiver)?.Name ?? index.FindType(receiver)?.Name
+					?? ReceiverType(text, receiver, index)
+					?? (index.MembersForName(receiver).Any() ? receiver : null)
+				: BaseName(resolved.ToString());
 			if (typeName is not null)
 			{
-				foreach (MemberItem memberItem in index.MembersForName(typeName))
+				var members = resolved switch
+				{
+					ClassType cls => index.Members(cls.Symbol),
+					UnitType unit => index.Members(unit.Symbol),
+					TupleType tuple => tuple.Elements.Where(element => element.Name is not null)
+						.Select(element => new MemberItem(element.Name!, "field", element.ToString())),
+					_ => index.MembersForName(typeName),
+				};
+				foreach (MemberItem memberItem in members)
 					Add(memberItem.Name, memberItem.Kind switch
 					{
 						"property" => 10,
@@ -70,8 +97,15 @@ public static class LspFeatures
 						"constructor" => 4,
 						_ => 2,
 					}, memberItem.Detail);
-				if (items.Count > 0)
-					return items;
+				if (scope is not null && resolved is not null)
+					foreach (var group in scope.FindExtensionsFor(resolved))
+					{
+						foreach (var function in group.Functions)
+								Add(function.Name, 2, function.Signature);
+						foreach (var property in group.Properties)
+							Add(property.Name, 10, $"{property.Type} {property.Name}");
+					}
+				return items;
 			}
 		}
 
@@ -107,7 +141,8 @@ public static class LspFeatures
 	}
 
 	/// <summary>Signature help: сигнатуры перегрузок для вызова, внутри которого стоит курсор.</summary>
-	public static object? SignatureHelp(string text, int offset, LspIndex? index)
+	public static object? SignatureHelp(string text, int offset, LspIndex? index,
+		ExpressionSemantics? semantics = null, string path = "")
 	{
 		if (index is null)
 			return null;
@@ -134,10 +169,33 @@ public static class LspFeatures
 		if (open < 1)
 			return null;
 
-		Token nameToken = tokens[open - 1];
+		int nameIndex = open - 1;
+		if (tokens[nameIndex].Text is ">" or ">>")
+		{
+			int angles = 0;
+			for (; nameIndex >= 0; nameIndex--)
+			{
+				string part = tokens[nameIndex].Text;
+				if (part == ">") angles++;
+				else if (part == ">>") angles += 2;
+				else if (part == "<" && --angles == 0)
+				{
+					nameIndex--;
+					break;
+				}
+			}
+		}
+		if (nameIndex < 0)
+			return null;
+		Token nameToken = tokens[nameIndex];
 		if (nameToken.Kind != TokenKind.Identifier)
 			return null;
-		var candidates = index.FindCallables(nameToken.Text).ToList();
+		var selected = semantics?.CallEndingAt(path, nameToken.Span.End);
+		var candidates = index.FindCallables(nameToken.Text)
+			.Where(function => selected is null || (function.Owner == selected.Owner &&
+				Equals(function.NativeSelfType, selected.NativeSelfType) && function.NativeModuleName == selected.NativeModuleName))
+			.OrderByDescending(function => ReferenceEquals(function, selected))
+			.ToList();
 		if (candidates.Count == 0)
 			return null;
 
@@ -168,13 +226,20 @@ public static class LspFeatures
 		};
 	}
 
-	public static object? Hover(string text, int offset, LspIndex? index = null)
+	public static object? Hover(string text, int offset, LspIndex? index = null,
+		ExpressionSemantics? semantics = null, string path = "")
 	{
 		Token? token = TokenAt(text, offset);
 		if (token is not { } found)
 			return null;
 
 		var map = new TextMap(text);
+		if (semantics?.DetailEndingAt(path, found.Span.End) is { } detail)
+			return new
+			{
+				contents = new { kind = "markdown", value = $"```kern\n{detail}\n```" },
+				range = map.Range(found.Span.Start, found.Span.Length),
+			};
 		if (index is not null)
 		{
 			var functions = index.FindCallables(found.Text).Take(3).ToList();
@@ -393,6 +458,17 @@ public static class LspFeatures
 		}
 
 		return null;
+	}
+
+	internal static int ReceiverEnd(string prefix)
+	{
+		var match = Regex.Match(prefix, @"\??\.\s*[\p{L}\p{N}_]*\z");
+		if (!match.Success)
+			return -1;
+		int end = match.Index;
+		while (end > 0 && char.IsWhiteSpace(prefix[end - 1]))
+			end--;
+		return end;
 	}
 
 	private static string BaseName(string typeText)

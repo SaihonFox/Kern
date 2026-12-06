@@ -48,6 +48,11 @@ public sealed class LspIndex
 				yield return function;
 	}
 
+	public IEnumerable<FunctionSymbol> ModuleFunctions(string name) => _module.NativeFunctions
+		.Where(function => function.NativeModuleName is { } module &&
+			(module == name || module.EndsWith("." + name, StringComparison.Ordinal)) &&
+			function.NativeSelfType is null && function.NativeOwnerType is null);
+
 	public TypeSymbol? FindType(string name) => _module.FindType(name);
 
 	/// <summary>Члены по имени типа; для встроенных (<c>str</c>, <c>list</c>) — нативные.</summary>
@@ -87,7 +92,7 @@ public sealed class LspIndex
 		foreach (var group in type.Members.Functions.Values)
 			foreach (FunctionSymbol function in group)
 				yield return new MemberItem(function.Name, "method", function.Signature);
-		foreach (FieldSymbol field in type.Members.Fields)
+		foreach (FieldSymbol field in type.Members.Fields.Where(field => !field.IsBackingField))
 			yield return new MemberItem(field.Name, "field", $"{field.Type} {field.Name}");
 		foreach (PropertySymbol property in type.Members.Properties)
 			yield return new MemberItem(property.Name, "property", $"{property.Type} {property.Name}");

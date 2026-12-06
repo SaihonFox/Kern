@@ -274,6 +274,7 @@ public sealed partial class DeclarationCollector
 
 		return new FunctionSymbol(declaration.Name, FunctionKind.Method)
 		{
+			TestCases = ResolveTestCases(declaration),
 			GenericParameters = genericParameters,
 			Parameters = parameters,
 			ReturnType = ResolveReturnType(declaration.ReturnType, scope),
@@ -291,6 +292,10 @@ public sealed partial class DeclarationCollector
 		};
 	}
 
+	private IReadOnlyList<IReadOnlyList<KernType>> ResolveTestCases(FunctionDeclaration declaration) =>
+		[.. declaration.DeclaredAttributes.Where(attribute => attribute.Name == "test")
+			.Select(attribute => _resolver.ResolveAll(attribute.TestTypes))];
+
 	private void CollectTopLevelFunction(FunctionDeclaration declaration)
 	{
 		if (IsExtensionName(declaration.Name))
@@ -306,6 +311,7 @@ public sealed partial class DeclarationCollector
 		var parameters = ResolveParameters(declaration.Parameters, scope);
 		var function = new FunctionSymbol(declaration.Name, FunctionKind.Function)
 		{
+			TestCases = ResolveTestCases(declaration),
 			GenericParameters = genericParameters,
 			Parameters = parameters,
 			ReturnType = ResolveReturnType(declaration.ReturnType, scope),

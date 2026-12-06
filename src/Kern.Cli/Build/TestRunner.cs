@@ -19,7 +19,8 @@ internal static class TestRunner
 		BuildSession session,
 		TargetModel? target,
 		TextWriter stdout,
-		TextWriter stderr)
+		TextWriter stderr,
+		CapabilityPolicy? policy = null)
 	{
 		IReadOnlyList<TargetModel> targets = target is not null
 			? [target]
@@ -35,7 +36,7 @@ internal static class TestRunner
 				return 1;
 			}
 
-			var (targetTotal, targetFailures) = RunTests(built.Compile.Program!, stdout);
+			var (targetTotal, targetFailures) = RunTests(built.Compile.Program!, stdout, policy);
 			total += targetTotal;
 			failures += targetFailures;
 		}
@@ -44,16 +45,16 @@ internal static class TestRunner
 	}
 
 	/// <summary>Прогнать тесты уже скомпилированного модуля (одиночный <c>.kern</c>).</summary>
-	public static int Run(CompiledProgram program, TextWriter stdout)
+	public static int Run(CompiledProgram program, TextWriter stdout, CapabilityPolicy? policy = null)
 	{
 		ArgumentNullException.ThrowIfNull(program);
 		ArgumentNullException.ThrowIfNull(stdout);
 
-		var (total, failures) = RunTests(program, stdout);
+		var (total, failures) = RunTests(program, stdout, policy);
 		return Report(total, failures, stdout);
 	}
 
-	private static (int Total, int Failures) RunTests(CompiledProgram program, TextWriter stdout)
+	private static (int Total, int Failures) RunTests(CompiledProgram program, TextWriter stdout, CapabilityPolicy? policy)
 	{
 		var failures = 0;
 		var total = 0;
@@ -65,6 +66,8 @@ internal static class TestRunner
 			try
 			{
 				var interpreter = new Interpreter(module, new NativeResolver(program.Catalog));
+				if (policy is not null)
+					interpreter.Capabilities = policy;
 				_ = Kern.Cli.Commands.RunCommand.WaitForTask(interpreter, invoke(interpreter));
 				stdout.WriteLine($"тест {name}: ок");
 			}
@@ -75,37 +78,30 @@ internal static class TestRunner
 			}
 		}
 
-		for (var index = 0; index < module.FunctionPool.Count; index++)
+		for (int index = 0; index < module.FunctionPool.Count; index++)
 		{
-			FunctionDef function = module.FunctionPool[index];
-			if ((function.Flags & MemberFlags.Test) == 0 || function.OwnerType >= 0)
+			FunctionDef test = module.FunctionPool[index];
+			if ((test.Flags & MemberFlags.Test) == 0)
 				continue;
-			RunTest(function.Name, interpreter => interpreter.Run(index, []));
-		}
-
-		foreach (TypeDef definition in module.TypePool)
-		{
-			// Generic-тип нельзя инстанцировать без аргументов: методы такого типа пропускаем.
-			if (definition.GenericParams.Count > 0)
-				continue;
-
-			foreach (int methodIndex in definition.Methods)
+			TypeDef? owner = test.OwnerType >= 0 ? module.TypePool[test.OwnerType] : null;
+			string name = owner is null ? test.Name : $"{owner.Name}.{test.Name}";
+			var cases = test.Attributes.Where(attribute => attribute.Name == AttributeUse.TestTypeArguments)
+				.Select(attribute => module.TypeSigListPool[(int)attribute.Args[0].AsI64])
+				.DefaultIfEmpty([]);
+			foreach (int[] signatures in cases)
 			{
-				FunctionDef method = module.FunctionPool[methodIndex];
-				if ((method.Flags & MemberFlags.Test) == 0 || IsGenericMethod(method))
-					continue;
-
-				string name = $"{definition.Name}.{method.Name}";
-				if ((method.Flags & MemberFlags.Static) != 0)
+				string label = signatures.Length == 0 ? name
+					: $"{name}<{string.Join(", ", signatures.Select(item => module.TypeSigPool[item].Canonical))}>";
+				RunTest(label, interpreter =>
 				{
-					RunTest(name, interpreter => interpreter.Run(methodIndex, []));
-					continue;
-				}
-
-				RunTest(name, interpreter =>
-				{
-					KValue receiver = CreateReceiver(interpreter, definition);
-					return interpreter.RunValue(KValue.Obj(method), [receiver]);
+					KType[] types = [.. signatures.Select(item => interpreter.Types.FromSig(module.TypeSigPool[item]))];
+					int ownerCount = owner?.GenericParams.Count ?? 0;
+					if (types.Length < ownerCount)
+						throw new KernPanic($"для '{name}' требуется явный список аргументов типа");
+					KValue[] args = owner is not null && (test.Flags & MemberFlags.Static) == 0
+						? [CreateReceiver(interpreter, owner, types[..ownerCount])]
+						: [];
+					return interpreter.Run(index, args, types[ownerCount..]);
 				});
 			}
 		}
@@ -117,12 +113,12 @@ internal static class TestRunner
 	/// Создать приёмник так же, как <c>type.create</c> из рефлексии: поля заполняются
 	/// <see cref="KValue.None"/>, затем вызывается первый конструктор «только приёмник».
 	/// </summary>
-	private static KValue CreateReceiver(Interpreter interpreter, TypeDef definition)
+	private static KValue CreateReceiver(Interpreter interpreter, TypeDef definition, KType[] types)
 	{
 		KClassType type;
 		try
 		{
-			type = interpreter.Types.Named(definition);
+			type = interpreter.Types.Named(definition, types);
 		}
 		catch (Exception error)
 		{
@@ -157,23 +153,6 @@ internal static class TestRunner
 
 		return KValue.Obj(instance);
 	}
-
-	/// <summary>Метод с собственными generic-параметрами нельзя вызвать без их вывода.</summary>
-	private static bool IsGenericMethod(FunctionDef method) =>
-		method.ParamTypes.Any(ContainsFunctionTypeParameter)
-		|| ContainsFunctionTypeParameter(method.ReturnType);
-
-	private static bool ContainsFunctionTypeParameter(TypeSig signature) => signature switch
-	{
-		TypeSig.ParamSig { Scope: 1 } => true,
-		TypeSig.NamedSig named => named.Args.Any(ContainsFunctionTypeParameter),
-		TypeSig.FuncSig function => function.Params.Any(ContainsFunctionTypeParameter)
-			|| ContainsFunctionTypeParameter(function.Return),
-		TypeSig.TupleSig tuple => tuple.Items.Any(ContainsFunctionTypeParameter),
-		TypeSig.NullableSig nullable => ContainsFunctionTypeParameter(nullable.Inner),
-		TypeSig.UnionSig union => union.Members.Any(ContainsFunctionTypeParameter),
-		_ => false,
-	};
 
 	private static int Report(int total, int failures, TextWriter stdout)
 	{

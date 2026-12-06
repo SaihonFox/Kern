@@ -3,4 +3,7 @@ using Kern.Core.Diagnostics;
 
 namespace Kern.Compiler.Syntax;
 
-public sealed record AttributeNode(string Name, IReadOnlyList<string> Arguments, TextSpan Span) : SyntaxNode(Span);
+public sealed record AttributeNode(string Name, IReadOnlyList<string> Arguments, TextSpan Span) : SyntaxNode(Span)
+{
+	public IReadOnlyList<TypeSyntax> TestTypes { get; init; } = [];
+}

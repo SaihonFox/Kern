@@ -12,7 +12,7 @@ namespace Kern.Lsp;
 /// Обработчик LSP: JSON-RPC методы, открытые документы и публикация диагностики.
 /// Транспорт (stdio) снаружи; <see cref="Handle"/> чистый и тестируемый.
 /// </summary>
-public sealed class LspServer
+public sealed partial class LspServer
 {
 	private readonly Action<string> _send;
 	private readonly AnalysisService _analysis;
@@ -81,9 +81,11 @@ public sealed class LspServer
 		"shutdown" => null,
 		"textDocument/completion" => Completion(parameters),
 		"textDocument/codeAction" => CodeActions(parameters),
+		"textDocument/semanticTokens/full" => SemanticTokens.Full(RequireText(parameters), _analysis.Index),
 		"textDocument/hover" => Hover(parameters),
 		"textDocument/signatureHelp" => SignatureHelp(parameters),
 		"textDocument/definition" => Definition(parameters),
+		"textDocument/references" or "textDocument/prepareRename" or "textDocument/rename" => SymbolAction(method, parameters),
 		"textDocument/documentSymbol" => DocumentSymbols(parameters),
 		"textDocument/formatting" => Formatting(parameters),
 		_ => throw new LspException(-32601, "метод не поддержан: " + method),
@@ -95,6 +97,9 @@ public sealed class LspServer
 		{
 			case "initialized":
 			case "$/cancelRequest":
+				break;
+			case "workspace/didChangeWatchedFiles":
+				PublishDiagnostics();
 				break;
 			case "textDocument/didOpen":
 				{
@@ -130,6 +135,7 @@ public sealed class LspServer
 					if (uri is not null)
 					{
 						_documents.Close(uri);
+						PublishDiagnostics();
 						_send(SerializeNotification("textDocument/publishDiagnostics", new
 						{
 							uri,
@@ -163,7 +169,14 @@ public sealed class LspServer
 				hoverProvider = true,
 				codeActionProvider = true,
 				definitionProvider = true,
+				referencesProvider = true,
+				renameProvider = new { prepareProvider = true },
 				documentFormattingProvider = true,
+				semanticTokensProvider = new
+				{
+					legend = new { tokenTypes = SemanticTokens.Types, tokenModifiers = Array.Empty<string>() },
+					full = true,
+				},
 				documentSymbolProvider = true,
 			},
 			serverInfo = new { name = "kern-lsp", version = "0.1.0" },
@@ -173,30 +186,36 @@ public sealed class LspServer
 	private object? Completion(JsonNode? parameters)
 	{
 		string text = RequireText(parameters);
+		string path = _documents.RelativePath(RequireUri(parameters));
+		int offset = Offset(parameters, text);
+		var (index, semantics) = _analysis.ForCompletion(_documents, path, text, offset);
 		return new
 		{
 			isIncomplete = false,
-			items = LspFeatures.Completion(text, Offset(parameters, text), _analysis.Index),
+			items = LspFeatures.Completion(text, offset, index, semantics, path),
 		};
 	}
 
 	private object? Hover(JsonNode? parameters)
 	{
 		string text = RequireText(parameters);
-		return LspFeatures.Hover(text, Offset(parameters, text), _analysis.Index);
+		return LspFeatures.Hover(text, Offset(parameters, text), _analysis.Index,
+			_analysis.Semantics, _documents.RelativePath(RequireUri(parameters)));
 	}
 
 	private object? SignatureHelp(JsonNode? parameters)
 	{
 		string text = RequireText(parameters);
-		return LspFeatures.SignatureHelp(text, Offset(parameters, text), _analysis.Index);
+		return LspFeatures.SignatureHelp(text, Offset(parameters, text), _analysis.Index,
+			_analysis.Semantics, _documents.RelativePath(RequireUri(parameters)));
 	}
 
 	private object? Definition(JsonNode? parameters)
 	{
 		string uri = RequireUri(parameters);
 		string text = RequireText(parameters);
-		return LspFeatures.Definition(
+		return _analysis.References?.Definition(_documents.RelativePath(uri), Offset(parameters, text),
+			path => ResolvePath(path, uri)) ?? LspFeatures.Definition(
 			uri,
 			text,
 			Offset(parameters, text),

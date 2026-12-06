@@ -89,6 +89,42 @@ public sealed class TestCommandTests : IDisposable
 		Assert.Contains("тест ok: ок", stdout, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public void Test_command_runs_generic_cases_with_concrete_types()
+	{
+		string root = Create(("sample.kern", """
+			#[test(i32)]
+			#[test(list<str>)]
+			fun concrete<T>() { assert_ne(typeof<T>(), typeof<object>()) }
+
+			type suite<A> {
+				#[test(str, i32)]
+				#fun static_verify<B>() { assert_eq(typeof<B>(), typeof<i32>()) }
+
+				#[test(str, i32)]
+				fun verify<B>() {
+					assert_eq(typeof<A>(), typeof<str>())
+					assert_eq(typeof<B>(), typeof<i32>())
+				}
+			}
+			"""));
+		var (code, stdout, stderr) = Run("test", Path.Combine(root, "sample.kern"));
+		Assert.True(code == 0, stdout + stderr);
+		Assert.Contains("тестов: 4, успешно: 4", stdout, StringComparison.Ordinal);
+	}
+
+	[Theory]
+	[InlineData("#[test]")]
+	[InlineData("#[test(i32, str)]")]
+	[InlineData("#[test(unknown_type)]")]
+	public void Test_command_reports_invalid_type_arguments(string attribute)
+	{
+		string root = Create(("sample.kern", attribute + "\nfun check<T>() { }"));
+		var (code, _, stderr) = Run("test", Path.Combine(root, "sample.kern"));
+		Assert.Equal(1, code);
+		Assert.Contains("KRN", stderr, StringComparison.Ordinal);
+	}
+
 	private string Create(params (string Path, string Text)[] files)
 	{
 		string root = Path.Combine(Path.GetTempPath(), "kern-test-command", Guid.NewGuid().ToString("N"));

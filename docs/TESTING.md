@@ -15,7 +15,7 @@
 
 `kernc test` runs both free `#[test]` functions and `#[test]` methods: the receiver is
 created automatically (fields default to `none`, then the first constructor that takes only
-the receiver is called). Tests in generic types and generic methods are skipped.
+the receiver is called). Generic tests declare a concrete case with `#[test(i32, str)]`. Supply the owner's type arguments first, followed by the method's. Repeat the attribute for additional cases. Each case runs in a fresh VM.
 
 ## Rules for expected outputs (important)
 - The old examples were **never executed**. `expected.out` must be derived by the QA agent **from the spec and by reading the example**, not by pasting what the implementation printed.

@@ -2,6 +2,7 @@ using Kern.Bytecode;
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Semantics.Types;
+using Kern.Compiler.Semantics.Overloads;
 
 namespace Kern.Compiler.CodeGen;
 
@@ -217,6 +218,38 @@ public sealed partial class CodeGenerator
 		Flags = MemberFlags.Priv | MemberFlags.Padding
 	};
 
+	private void DefineTestCases(FunctionSymbol symbol, FunctionDef definition)
+	{
+		definition.Flags |= MemberFlags.Test;
+		var parameters = symbol.Owner is { } owner
+			? owner.GenericParameters.Concat(symbol.GenericParameters).ToArray()
+			: symbol.GenericParameters.ToArray();
+		if (symbol.Parameters.Count != 0 || symbol.IsExtension || symbol.IsAbstract)
+		{
+			Report("KRN2101", $"Тест '{symbol.Name}' должен иметь тело и вызываться без аргументов", symbol.Declaration?.Span ?? default);
+			return;
+		}
+
+		foreach (var types in symbol.TestCases)
+		{
+			if (types.Count != parameters.Length)
+			{
+				Report("KRN2101", $"Тест '{symbol.Name}' ожидает аргументов типа: {parameters.Length}, передано: {types.Count}", symbol.Declaration?.Span ?? default);
+				continue;
+			}
+			if (types.Count == 0)
+				continue;
+			if (!GenericInference.SatisfiesExplicitConstraints(parameters, types))
+			{
+				Report("KRN2101", $"Аргументы типа нарушают ограничения теста '{symbol.Name}'", symbol.Declaration?.Span ?? default);
+				continue;
+			}
+
+			int index = _module.InternTypeSigList(types.Select(type => TypeSigMap.From(type, _module.Name)));
+			definition.Attributes.Add(new AttributeUse(AttributeUse.TestTypeArguments, KConst.I64(index)));
+		}
+	}
+
 	/// <summary>
 	/// Функция в пуле: имя, подпись, флаги и владелец. Инициализатор типа получает
 	/// уникальное имя <c>Type.&lt;static-init&gt;</c> (Q15b), модульный
@@ -252,7 +285,7 @@ public sealed partial class CodeGenerator
 		if (function.Symbol.IsAbstract)
 			definition.Flags |= MemberFlags.Abstract;
 		if (function.Symbol.Attributes.Any(attribute => attribute.Name == "test"))
-			definition.Flags |= MemberFlags.Test;
+			DefineTestCases(function.Symbol, definition);
 		if (function.Symbol.Attributes.Any(attribute => attribute.Name == "memo"))
 		{
 			if (function.Symbol.Parameters.Any(parameter => parameter.Passing != ParameterPassing.Value))

@@ -9,7 +9,6 @@ using Kern.Compiler.Semantics.Binding;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Syntax;
 using Kern.Cli.Macros;
-using Kern.Cli.Interop;
 using Kern.Core.Diagnostics;
 using Kern.Core.Text;
 using Kern.Runtime.Core;

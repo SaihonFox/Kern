@@ -56,42 +56,48 @@ LSP даёт редактору то, чего не даёт обычный те
 
 | Method | Behaviour |
 |---|---|
-| `initialize` | `textDocumentSync` = full, completion, signature help, hover, definition, formatting, code actions, document symbols |
+| `initialize` | `textDocumentSync` = full, completion, signature help, hover, definition, formatting, code actions, document symbols, references, rename and semantic tokens |
 | `textDocument/didOpen`, `didChange`, `didClose` | keeps open documents in memory and publishes diagnostics |
 | `textDocument/publishDiagnostics` | `ProjectCompiler` over open documents **plus unopened `.kern` files of the project** (so `use` between files resolves); codes/messages/severity are compiler diagnostics |
-| `textDocument/completion` | keywords, functions/types/globals with signatures, members after `.` (simple local type inference), module names after `use`, symbols inside `use mod[…]` |
+| `textDocument/completion` | keywords, functions/types/globals with signatures, members after `.` from the receiver type, including member chains, module names after `use`, symbols inside `use mod[…]` |
 | `textDocument/signatureHelp` | overload signatures and parameter labels for the call under the cursor |
 | `textDocument/hover` | markdown signature for known functions/types, otherwise the source line |
 | `textDocument/definition` | declaration of `fun`/`type`/`unit`, functions from imported files and members after `obj.` (cross-file, semantic index) |
+| `textDocument/references` | locations of references to the bound source symbol, optionally including its declaration |
+| `textDocument/prepareRename`, `textDocument/rename` | rename bound source symbols after validating the edited project |
 | `textDocument/documentSymbol` | top-level functions, types, units and globals with ranges |
+| `textDocument/semanticTokens/full` | UTF-16 delta-encoded tokens for keywords, types, calls, properties, variables, literals and operators |
+| `workspace/didChangeWatchedFiles` | refreshes project diagnostics and the index when a project file changes on disk |
 | `textDocument/formatting` | full-document edit from `SourceFormatter` (tabs/CRLF/trailing spaces) |
 | `textDocument/codeAction` | Quick fix for `KRN2110`. Inserts missing `match` branches with a `panic` placeholder for each generated body. |
 | `shutdown` / `exit` | standard lifecycle |
 
 ## Syntax highlighting
 
-Подсветка не входит в LSP: её даёт TextMate-грамматика расширения
+Сервер отдаёт семантические токены. Синтаксическую подсветку также предоставляет TextMate-грамматика расширения
 `editors/vscode/syntaxes/kern.tmLanguage.json` (ключевые слова, типы, строки с префиксами
 `r/f/x/v` в любом порядке, `${…}`, `#[…]`, числа, операторы). После изменения грамматики
 перезапустите окно расширения.
 
-## Limits (MVP)
+## Project analysis
 
 - Проект загружается из `src/**/*.kern` (иначе `*.kern` в корне) плюс открытые документы;
   внешние `Kern.Lib.*.dll` ищутся в `libs/**` и `libs/_out/**`. Если DLL не загрузилась,
-  LSP продолжает работать с ядром.
-- Completion после точки выводит тип локальной переменной/параметра простым текстовым
-  разбором (`Type name = …`, `fun(Type name)`, `var name = Type(…)`); сложные выражения и
-  цепочки `a.b.c.` пока не выводятся. Для примитивов (`i32.`, `bool.`, `f64.`) показываются
+  LSP продолжает работать с ядром. Анализ также подключает встроенные исходники std
+  и члены CLR из `use dotnet` по правилам CLI.
+- Completion после точки использует тип связанного выражения, включая цепочки вызовов и свойств. Для примитивов (`i32.`, `bool.`, `f64.`) показываются
   универсальные `to_str`/`to_debug`, для `str`/`char`/коллекций — их нативные члены.
-- Signature help — все перегрузки функции/метода по имени перед `(`; показываются
-  параметры и активный аргумент (по запятой).
+- Signature help показывает выбранную компилятором перегрузку и активный аргумент.
+  Пока вызов набирается, редактор получает доступные сигнатуры по имени функции.
 - `build.kern` анализируется с встроенным `build_prelude` (заглушка `__build_env`),
   поэтому `workspace`, `target`, `profile` и их члены видны в редакторе.
 - Hover/definition: для известных функций/типов используется семантический индекс (включая
   импортированные файлы и члены после `.`); если имя не найдено в индексе, definition ищет
   объявление в текущем файле по токенам.
-- References, rename и semantic tokens пока отсутствуют.
+- Поиск ссылок и переименование работают с привязками исходного проекта. Для переименования
+  требуется доступное объявление, а после применения правок проект должен компилироваться.
+- Раскрытие макросов и отдельный анализ целей из `build.kern` остаются за пределами
+  анализа LSP. Сервер использует одну папку рабочей области за сессию.
 - Formatting is the conservative `kernc fmt` formatter, not a pretty-printer.
 
 ## Tests

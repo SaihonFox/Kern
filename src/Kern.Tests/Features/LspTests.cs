@@ -40,6 +40,23 @@ public sealed class LspTests
 	}
 
 	[Fact]
+	public void Diagnostics_resolve_embedded_std_and_dotnet_imports()
+	{
+		var server = Create(out List<string> sent);
+		Notify(server, "textDocument/didOpen", Document("""
+			use kern.csv[csv_parse]
+			use dotnet.System.Text[StringBuilder]
+			fun main {
+				var rows = csv_parse("x")
+				var builder = StringBuilder()
+				println(builder.Length)
+			}
+			"""));
+		var report = JsonNode.Parse(sent.Last())!;
+		Assert.DoesNotContain(report["params"]!["diagnostics"]!.AsArray(), item => (int)item!["severity"]! == 1);
+	}
+
+	[Fact]
 	public void DidOpen_publishes_diagnostics_for_a_broken_document()
 	{
 		var server = Create(out List<string> sent);
@@ -119,6 +136,31 @@ public sealed class LspTests
 		var labels = result!["items"]!.AsArray().Select(item => (string)item!["label"]!).ToList();
 		Assert.Contains("to_str", labels);
 		Assert.Contains("to_debug", labels);
+	}
+
+	[Theory]
+	[InlineData("label")]
+	[InlineData("")]
+	public void Completion_resolves_method_result_then_field_even_at_unfinished_dot(string suffix)
+	{
+		string source = "unit Settings(str label)\nunit Product(Settings settings)\n" +
+			"type Factory { fun create() -> Product { Product(Settings(\"ok\")) } }\n" +
+			"fun main { Factory factory()\nfactory.create().settings." + suffix + " }";
+		var server = Create(out _);
+		Notify(server, "textDocument/didOpen", Document(source));
+		int offset = source.LastIndexOf('.') + 1;
+		var parameters = new { textDocument = new { uri = Uri }, position = Position(new TextMap(source), offset) };
+		JsonNode? completion = Call(server, 11, "textDocument/completion", parameters);
+		var labels = completion!["items"]!.AsArray().Select(item => (string)item!["label"]!).ToList();
+		Assert.Contains("label", labels);
+		Assert.DoesNotContain("create", labels);
+		if (suffix.Length == 0)
+			return;
+
+		JsonNode? hover = Call(server, 12, "textDocument/hover", parameters);
+		Assert.Contains("str label", (string)hover!["contents"]!["value"]!);
+		JsonNode? definition = Call(server, 13, "textDocument/definition", parameters);
+		Assert.Equal(0, (int)definition!["range"]!["start"]!["line"]!);
 	}
 
 	[Fact]
@@ -335,6 +377,23 @@ public sealed class LspTests
 		JsonArray edits = Assert.IsType<JsonArray>(result);
 		Assert.Single(edits);
 		Assert.Contains("println", (string)edits[0]!["newText"]!);
+	}
+
+	[Fact]
+	public void Semantic_tokens_use_the_advertised_legend_and_utf16_deltas()
+	{
+		var server = Create(out _);
+		JsonNode? info = Call(server, 1, "initialize", new { });
+		var types = info!["capabilities"]!["semanticTokensProvider"]!["legend"]!["tokenTypes"]!.AsArray();
+		Notify(server, "textDocument/didOpen", Document("// 😀\r\nfun main { println(\"😀\") }"));
+		var data = Call(server, 2, "textDocument/semanticTokens/full", DocumentId())!["data"]!.AsArray();
+		int[] numbers = [.. data.Select(value => (int)value!)];
+		Assert.Equal(20, numbers.Length);
+		Assert.Equal(new[] { 1, 0, 3 }, numbers[..3]);
+		Assert.Equal("keyword", (string?)types[numbers[3]]);
+		Assert.Equal("function", (string?)types[numbers[8]]);
+		Assert.Equal(4, numbers[17]);
+		Assert.Equal("string", (string?)types[numbers[18]]);
 	}
 
 	private static LspServer Create(out List<string> sent)

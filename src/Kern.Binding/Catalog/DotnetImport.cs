@@ -1,14 +1,12 @@
 using System.Text.RegularExpressions;
-using Kern.Binding.Catalog;
-
-namespace Kern.Cli.Interop;
+namespace Kern.Binding.Catalog;
 
 /// <summary>
 /// Разбор <c>use dotnet.System.IO[File, Path]</c> (spec §12.10): находит .NET-типы и
 /// расширяет нативный каталог статическими членами. Сами <c>use dotnet.*</c> не
 /// участвуют в разрешении модулей (типы и функции уже глобальны).
 /// </summary>
-internal static class DotnetImport
+public static class DotnetImport
 {
 	private static readonly Regex Use = new(
 		@"(?:^|\n)\s*use\s+dotnet\.(?<ns>[A-Za-z_][A-Za-z0-9_.]*)\s*\[\s*(?<items>[^\]]*?)\s*\]",

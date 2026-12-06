@@ -4,6 +4,7 @@ using Kern.Binding.Catalog;
 using Kern.Compiler.Compilation;
 using Kern.Lsp.Protocol;
 using Kern.Runtime.Build;
+using Kern.Std;
 
 namespace Kern.Lsp.Analysis;
 
@@ -29,6 +30,10 @@ public sealed class AnalysisService
 	/// <summary>Семантический снимок последнего успешного/частичного анализа.</summary>
 	public LspIndex? Index { get; private set; }
 
+	public SourceReferences? References { get; private set; }
+
+	public ExpressionSemantics Semantics { get; private set; } = new();
+
 	/// <summary>Задать корень workspace и пересобрать каталог с внешними библиотеками.</summary>
 	public void SetRoot(string? root)
 	{
@@ -41,8 +46,10 @@ public sealed class AnalysisService
 		ArgumentNullException.ThrowIfNull(documents);
 		var files = new List<ProjectSourceFile>(documents.ToProject());
 		AddProjectFiles(files, documents);
-		ConfigureBuildScripts(files);
+		var catalog = PrepareSources(files);
 
+		Semantics = new ExpressionSemantics();
+		References = null;
 		if (files.Count == 0)
 		{
 			Last = null;
@@ -52,9 +59,11 @@ public sealed class AnalysisService
 
 		try
 		{
-			Last = ProjectCompiler.Compile(files, "lsp", _catalog);
+			var references = new SourceReferences(files, catalog);
+			Last = ProjectCompiler.Compile(files, "lsp", catalog, Semantics.Add, references.AddModule, Semantics.AddScope);
+			References = references;
 			Index = Last.Module is { } module
-				? new LspIndex(module.Symbol, ModuleNames(files, _catalog))
+				? new LspIndex(module.Symbol, ModuleNames(files, catalog))
 				: null;
 			return Last.Diagnostics;
 		}
@@ -70,6 +79,36 @@ public sealed class AnalysisService
 					new Kern.Core.Diagnostics.Diagnostic("KRN0000", "ошибка анализа: " + exception.Message, default))
 			];
 		}
+	}
+
+	/// <summary>После незавершённой точки связывает копию документа с именем-заглушкой.</summary>
+	public (LspIndex? Index, ExpressionSemantics Semantics) ForCompletion(
+		DocumentStore documents, string path, string text, int offset)
+	{
+		if (Index is not null || offset <= 0 || offset > text.Length || text[offset - 1] != '.')
+			return (Index, Semantics);
+
+		var files = new List<ProjectSourceFile>(documents.ToProject());
+		int current = files.FindIndex(file => file.RelativePath == path);
+		if (current < 0)
+			return (Index, Semantics);
+		files[current] = new ProjectSourceFile(path, text.Insert(offset, "__lsp_member"));
+		AddProjectFiles(files, documents);
+		var catalog = PrepareSources(files);
+		var semantics = new ExpressionSemantics();
+		var result = ProjectCompiler.Compile(files, "lsp", catalog, semantics.Add, scopeResolved: semantics.AddScope);
+		return result.Module is { } module
+			? (new LspIndex(module.Symbol, ModuleNames(files, catalog)), semantics)
+			: (Index, Semantics);
+	}
+
+	private NativeCatalog PrepareSources(List<ProjectSourceFile> files)
+	{
+		ConfigureBuildScripts(files);
+		var sources = files.Select(file => (file.RelativePath, file.Text)).ToArray();
+		files.AddRange(StdSources.Include(sources).Skip(sources.Length)
+			.Select(file => new ProjectSourceFile(file.Path, file.Text)));
+		return DotnetImport.Apply(_catalog, sources.Select(file => file.Text));
 	}
 
 	/// <summary>Добавить неоткрытые `.kern`-файлы проекта, чтобы `use` между файлами работал.</summary>
@@ -124,7 +163,7 @@ public sealed class AnalysisService
 			string text = Regex.Replace(
 				file.Text,
 				@"(?m)^\s*use\s+kern\.build[^\r\n]*(?:\r?\n)?",
-				string.Empty);
+				match => Regex.Replace(match.Value, @"[^\r\n]", " "));
 			files[index] = new ProjectSourceFile(file.RelativePath, text + BuildPrelude.Import);
 		}
 		files.Add(new ProjectSourceFile(BuildPrelude.Path, BuildPrelude.AnalysisSource));

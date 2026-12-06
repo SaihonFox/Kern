@@ -147,7 +147,6 @@ public static class AttributeValidation
 			case "inline":
 			case "no_inline":
 			case "memo":
-			case "test":
 			case "auth":
 			case "singleton":
 			case "transient":

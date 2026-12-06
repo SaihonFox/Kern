@@ -342,7 +342,21 @@ public sealed partial class Parser
 				first = false;
 				var name = Consume(TokenKind.Identifier, "Ожидалось имя атрибута");
 				var arguments = new List<string>();
-				if (Match(TokenKind.LeftParen))
+				var testTypes = new List<TypeSyntax>();
+				if (name.Text == "test" && Match(TokenKind.LeftParen))
+				{
+					if (Current.Kind != TokenKind.RightParen)
+					{
+						do
+						{
+							TypeSyntax type = ParseTypeSyntax();
+							testTypes.Add(type);
+							arguments.Add(type.ToString());
+						} while (Match(TokenKind.Comma));
+					}
+					Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка после типов теста");
+				}
+				else if (Match(TokenKind.LeftParen))
 				{
 					var depth = 1;
 					while (!AtEnd && depth > 0)
@@ -377,7 +391,7 @@ public sealed partial class Parser
 					}
 				}
 				var itemEnd = Previous.Span.End;
-				attributes.Add(new AttributeNode(name.Text, arguments, new TextSpan(itemStart, itemEnd - itemStart)));
+				attributes.Add(new AttributeNode(name.Text, arguments, new TextSpan(itemStart, itemEnd - itemStart)) { TestTypes = testTypes });
 				if (!Match(TokenKind.Comma))
 					break;
 			}

@@ -49,7 +49,10 @@ public static class ProjectCompiler
 	public static ProjectCompileResult Compile(
 		IReadOnlyList<ProjectSourceFile> files,
 		string projectName,
-		NativeCatalog catalog)
+		NativeCatalog catalog,
+		Action<string, ExpressionNode, BoundExpression>? expressionBound = null,
+		Action<string, BoundModule>? moduleBound = null,
+		Action<string, ModuleScope>? scopeResolved = null)
 	{
 		ArgumentNullException.ThrowIfNull(files);
 		ArgumentNullException.ThrowIfNull(projectName);
@@ -144,7 +147,13 @@ public static class ProjectCompiler
 		foreach (var file in ordered)
 		{
 			var scope = scopes[file.Module.Name];
-			var bound = new Binder(scope, file.Table).Bind();
+			scopeResolved?.Invoke(file.Path, scope);
+			var binder = new Binder(scope, file.Table)
+			{
+				ExpressionBound = expressionBound is null ? null : (syntax, value) => expressionBound(file.Path, syntax, value),
+			};
+			var bound = binder.Bind();
+			moduleBound?.Invoke(file.Path, bound);
 			AddDiagnostics(diagnostics, file.Path, bound.Diagnostics);
 			boundFunctions.AddRange(bound.Functions);
 		}

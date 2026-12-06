@@ -118,7 +118,9 @@ public sealed partial class Interpreter
 	}
 
 	/// <summary>Выполнить функцию по индексу в пуле модуля.</summary>
-	public KValue Run(int functionIndex, KValue[] args)
+	public KValue Run(int functionIndex, KValue[] args) => Run(functionIndex, args, null);
+
+	public KValue Run(int functionIndex, KValue[] args, KType[]? typeArguments)
 	{
 		ArgumentNullException.ThrowIfNull(args);
 		if ((uint)functionIndex >= (uint)_module.FunctionPool.Count)
@@ -129,7 +131,7 @@ public sealed partial class Interpreter
 			throw new KernPanic($"функция '{entry.Name}' ожидает {entry.ParamCount} аргументов, передано {args.Length}");
 
 		EnsureStaticInitialized();
-		ExecutionState state = CreateState(entry, args, null);
+		ExecutionState state = CreateState(entry, args, null, typeArguments);
 		return ExecuteToCompletion(state);
 	}
 

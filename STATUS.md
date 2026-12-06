@@ -2,6 +2,11 @@
 
 ## Now
 
+### Generic test cases and editor support
+
+- The test runner accepts repeated concrete type cases and applies the CLI capability policy in each VM.
+- The language server uses bound expressions for member chains and overload hover. It exposes project references, rename and full semantic tokens, and refreshes diagnostics when project files change on disk.
+
 ### Remaining work audit
 
 - Updated the stage 1 backlog and wishlist to record shipped regex callback replacement, TOML multiline strings, path helpers, and the LSP match quick fix and external library discovery. Documented the remaining limits of PID attach, editor analysis and NativeAOT.

@@ -321,7 +321,9 @@ internal static class KbcLinker
 				destination.LineTable = [.. source.LineTable];
 				destination.SourceFile = source.SourceFile;
 				destination.LocalNames = [.. source.LocalNames];
-				destination.Attributes = [.. source.Attributes];
+				destination.Attributes = [.. source.Attributes.Select(attribute => attribute.Name == AttributeUse.TestTypeArguments
+					? new AttributeUse(attribute.Name, KConst.I64(MapSigList((int)attribute.Args[0].AsI64)))
+					: attribute)];
 				destination.NativeKey = source.NativeKey;
 				destination.NativeTypeArgs = source.NativeTypeArgs >= 0
 					? MapSigList(source.NativeTypeArgs)

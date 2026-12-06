@@ -23,3 +23,10 @@ fun factorial_works {
 fun floats_are_close {
 	assert_near(0.3, 0.1 + 0.2)
 }
+
+#[test(i32)]
+#[test(str)]
+fun empty_list_has_zero_length<T>() {
+	list<T> values = []
+	assert_eq(0, values.len)
+}

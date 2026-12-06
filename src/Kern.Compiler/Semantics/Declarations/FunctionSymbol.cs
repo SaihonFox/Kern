@@ -108,6 +108,8 @@ public sealed class FunctionSymbol(string name, FunctionKind kind)
 	public SyntaxNode? Declaration { get; init; }
 
 	/// <summary>Атрибуты функции/метода/оператора/accessor'а в байткодовой форме (spec §7).</summary>
+	public IReadOnlyList<IReadOnlyList<KernType>> TestCases { get; init; } = [];
+
 	public IReadOnlyList<AttributeUse> Attributes { get; init; } = [];
 
 	/// <summary>Capabilities из <c>#[needs(...)]</c> (spec §7/§16).</summary>

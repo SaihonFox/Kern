@@ -1,5 +1,6 @@
 using Kern.Cli.Build;
 using Kern.Cli.Infrastructure;
+using Kern.Vm.Execution;
 
 namespace Kern.Cli.Commands;
 
@@ -18,22 +19,24 @@ internal static class TestCommand
 			out string path, out SourceKind kind, out _, out _, out CliOptions options))
 			return 2;
 
+		var policy = options.DenyCapabilities is { Count: > 0 } denied ? new CapabilityPolicy(denied) : null;
 		if (kind == SourceKind.Project)
-			return TestProject(path, options, stdout, stderr);
+			return TestProject(path, options, stdout, stderr, policy);
 
 		CompileResult result = SourceCompiler.Compile(path, kind, options.Apply(CompileOptions.Default));
 		SourceCompiler.Report(result, stderr);
-		return result.Success ? TestRunner.Run(result.Program!, stdout) : 1;
+		return result.Success ? TestRunner.Run(result.Program!, stdout, policy) : 1;
 	}
 
-	private static int TestProject(string path, CliOptions options, TextWriter stdout, TextWriter stderr)
+	private static int TestProject(string path, CliOptions options, TextWriter stdout, TextWriter stderr, CapabilityPolicy? policy)
 	{
 		try
 		{
 			BuildSession session = BuildSession.Open(path);
 			session.OptimizeOverride = options.Optimize;
 			session.ProfileName = options.Profile;
-			return TestRunner.Run(session, target: null, stdout, stderr);
+			session.WarningsAsErrorsOverride = options.DenyWarnings ? true : null;
+			return TestRunner.Run(session, target: null, stdout, stderr, policy);
 		}
 		catch (BuildException exception)
 		{

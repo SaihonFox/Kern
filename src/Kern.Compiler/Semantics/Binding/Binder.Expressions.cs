@@ -37,13 +37,7 @@ public sealed partial class Binder
 	private static ParameterSymbol Parameter(string name, KernType type) =>
 		new(name, type, null, false, false, default);
 
-	private BoundExpression BindExpression(ExpressionNode expression) => BindExpression(expression, hint: null);
-
-	/// <summary>
-	/// Связывание с ожидаемым типом (spec §3): литералы и выражения, которые передают
-	/// наружу значение ветви или блока, используют подсказку из контекста.
-	/// </summary>
-	private BoundExpression BindExpression(ExpressionNode expression, KernType? hint) => expression switch
+	private BoundExpression BindExpressionCore(ExpressionNode expression, KernType? hint) => expression switch
 	{
 		IntegerLiteralExpression literal => BindNumericLiteral(literal.Text, literal.Span),
 		NumberLiteralExpression literal => BindNumericLiteral(literal.Text, literal.Span),

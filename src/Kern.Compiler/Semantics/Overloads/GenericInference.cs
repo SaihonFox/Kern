@@ -94,6 +94,29 @@ internal static class GenericInference
 			}
 		}
 
+		if (!SatisfiesConstraints(parameters, substitution))
+			return false;
+
+		if (typeArguments.Count == 0)
+		{
+			var inferred = new List<KernType>(parameters.Count);
+			foreach (var parameter in parameters)
+				inferred.Add(substitution[parameter.Name]);
+			typeArguments = inferred;
+		}
+		return true;
+	}
+
+	internal static bool SatisfiesExplicitConstraints(IReadOnlyList<TypeParameterType> parameters, IReadOnlyList<KernType> types)
+	{
+		var substitution = new Dictionary<string, KernType>(StringComparer.Ordinal);
+		for (int index = 0; index < parameters.Count; index++)
+			substitution[parameters[index].Name] = types[index];
+		return SatisfiesConstraints(parameters, substitution);
+	}
+
+	private static bool SatisfiesConstraints(IReadOnlyList<TypeParameterType> parameters, Dictionary<string, KernType> substitution)
+	{
 		foreach (var parameter in parameters)
 		{
 			if (!substitution.TryGetValue(parameter.Name, out var actual))
@@ -109,14 +132,6 @@ internal static class GenericInference
 				if (!Satisfies(actual, substituted))
 					return false;
 			}
-		}
-
-		if (typeArguments.Count == 0)
-		{
-			var inferred = new List<KernType>(parameters.Count);
-			foreach (var parameter in parameters)
-				inferred.Add(substitution[parameter.Name]);
-			typeArguments = inferred;
 		}
 
 		return true;

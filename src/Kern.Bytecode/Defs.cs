@@ -36,6 +36,8 @@ public enum MemberFlags : uint
 /// <summary>Использование атрибута: пара «имя типа атрибута + аргументы-константы».</summary>
 public sealed class AttributeUse
 {
+	public const string TestTypeArguments = "kern.test_type_args";
+
 	public required string Name { get; set; }
 	public List<KConst> Args { get; set; } = [];
 

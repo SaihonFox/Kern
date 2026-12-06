@@ -8,6 +8,7 @@ public sealed class TextMap
 {
 	private readonly int _length;
 	private readonly List<int> _lineStarts = [0];
+	private readonly List<int> _lineEnds = [];
 
 	public TextMap(string text)
 	{
@@ -15,9 +16,14 @@ public sealed class TextMap
 		_length = text.Length;
 		for (var index = 0; index < text.Length; index++)
 		{
-			if (text[index] == '\n')
-				_lineStarts.Add(index + 1);
+			if (text[index] is not ('\r' or '\n'))
+				continue;
+			_lineEnds.Add(index);
+			if (text[index] == '\r' && index + 1 < text.Length && text[index + 1] == '\n')
+				index++;
+			_lineStarts.Add(index + 1);
 		}
+		_lineEnds.Add(_length);
 	}
 
 	public (int Line, int Character) Position(int offset)
@@ -26,7 +32,7 @@ public sealed class TextMap
 		int line = _lineStarts.BinarySearch(offset);
 		if (line < 0)
 			line = ~line - 1;
-		return (line, offset - _lineStarts[line]);
+		return (line, System.Math.Min(offset, _lineEnds[line]) - _lineStarts[line]);
 	}
 
 	public int Offset(int line, int character)
@@ -35,7 +41,8 @@ public sealed class TextMap
 			return 0;
 		if (line >= _lineStarts.Count)
 			return _length;
-		return System.Math.Min(_lineStarts[line] + System.Math.Max(0, character), _length);
+		int start = _lineStarts[line];
+		return start + System.Math.Clamp(character, 0, _lineEnds[line] - start);
 	}
 
 	/// <summary>LSP-диапазон по началу и длине (для <c>TextSpan</c>).</summary>
