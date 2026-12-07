@@ -17,7 +17,7 @@ async fun main {
 		Ok(p) => println(f"A: ${p.title}")
 		Err(e) => println(f"A: ошибка ${e}")
 	}
-
+	
 	// Вариант B: прокси по атрибутам
 	var posts = http_client.proxy<PostsApi>("https://jsonplaceholder.typicode.com")
 	match await posts.one(2) {
