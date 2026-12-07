@@ -62,7 +62,7 @@ public sealed class NativeCompilerTests
 		string directory = Path.Combine(Path.GetTempPath(), "kern-aot-test-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(directory);
 		string source = Path.Combine(directory, "main.kern");
-		File.WriteAllText(source, "fun main { println(\"aot\") }");
+		File.WriteAllText(source, "fun main { println(\"aot\"); println(mean([1.0, 2.0, 3.0])) }");
 		try
 		{
 			var stderr = new StringWriter();
@@ -80,6 +80,8 @@ public sealed class NativeCompilerTests
 			process.WaitForExit();
 			Assert.Equal(0, process.ExitCode);
 			Assert.Contains("aot", output);
+			// Нативный вызов в AOT идёт через интерпретируемый делегат без MethodInfo.Invoke.
+			Assert.Contains("2", output);
 		}
 		finally
 		{

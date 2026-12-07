@@ -2,6 +2,14 @@
 
 ## Now
 
+### Interpreted native delegates in NativeAOT (2026-12-07)
+
+- In a NativeAOT host the resolver no longer calls `MethodInfo.Invoke` for ordinary natives: it builds the same expression tree with the non-generic `KMarshal.To(KValue, Type)`/`KMarshal.FromReturn` and compiles it as an interpreted delegate (`Compile(preferInterpretation: true)`).
+- Members that need `ref`/`out`, CLR delegates, open generic types, async results (`KTask`, `Task`, `KResult`) or `use dotnet` keep the reflection path. Generic natives still exclude a program from AOT.
+- `NativeResolver(catalog, interpretOnly: true)` lets tests exercise the AOT path on the normal host; `InterpretedNativeTests` (2) covers void, primitive, string, handle-return and panic cases.
+- The env-gated end-to-end AOT test now also calls a native (`mean`) and passed with a real `dotnet publish` NativeAOT build.
+- Verified: solution build 0 warnings / 0 errors, style clean, NativeAOT end-to-end green.
+
 ### Sparse matrices and general eigen (2026-12-07)
 
 - `kern.num` has `sparse(rows, cols, [[строка, столбец, значение], …])` (COO storage, repeated coordinates add up, zeros are not stored) with `rows`/`cols`/`nonzeros`, `get`, `to_dense`, `transpose`, `add`, `matmul` and `matvec`. Wrong coordinates, shapes or vector lengths raise a panic.

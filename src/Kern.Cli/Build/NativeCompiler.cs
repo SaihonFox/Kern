@@ -187,6 +187,7 @@ internal static class NativeCompiler
 	/// <summary>
 	/// Можно ли использовать NativeAOT: только текущий RID, без внешних DLL, без
 	/// `use dotnet` и generic-нативов (NativeAOT не умеет MakeGenericMethod).
+	/// Обычные нативные вызовы в AOT идут через интерпретируемые expression-делегаты.
 	/// </summary>
 	internal static bool AotCompatible(CompiledProgram program, TargetModel? target, CliOptions options, out string? reason)
 	{
