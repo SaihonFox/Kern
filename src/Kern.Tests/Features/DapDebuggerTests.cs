@@ -147,6 +147,71 @@ public sealed class DapDebuggerTests
 		}
 	}
 
+	[Fact]
+	public void Dap_pause_request_stops_a_running_program()
+	{
+		const string source = """
+			fun main {
+				var total = 0
+				loop total < 50000000 {
+					total += 1
+				}
+				println(total)
+			}
+			""";
+
+		int port = FreePort();
+		string file = Path.Combine(Path.GetTempPath(), "kern-dap-" + Guid.NewGuid().ToString("N") + ".kern");
+		File.WriteAllText(file, source);
+		var stdout = new StringWriter();
+		var stderr = new StringWriter();
+		var exitCode = -1;
+		var server = new Thread(() =>
+		{
+			exitCode = KernCli.Run(["debug", "--dap", port.ToString(), file], stdout, stderr);
+		})
+		{
+			IsBackground = true,
+		};
+		server.Start();
+
+		try
+		{
+			using var client = Connect(port);
+			using var stream = client.GetStream();
+			stream.ReadTimeout = 15_000;
+
+			int initialize = Send(stream, "initialize", new JsonObject());
+			ReadUntil(stream, "response", initialize);
+
+			Send(stream, "launch", new JsonObject { ["stopOnEntry"] = false });
+			ReadUntil(stream, "event", 0, "initialized");
+
+			int configuration = Send(stream, "configurationDone", new JsonObject());
+			ReadUntil(stream, "response", configuration);
+
+			int pause = Send(stream, "pause", new JsonObject { ["threadId"] = 1 });
+			Assert.True((bool?)ReadUntil(stream, "response", pause)["success"]);
+
+			JsonObject stopped = ReadUntil(stream, "event", 0, "stopped");
+			Assert.Equal("pause", (string?)stopped["body"]?["reason"]);
+
+			int stack = Send(stream, "stackTrace", new JsonObject { ["threadId"] = 1 });
+			Assert.Equal("main", (string?)ReadUntil(stream, "response", stack)["body"]?["stackFrames"]?[0]?["name"]);
+
+			int continueRequest = Send(stream, "continue", new JsonObject { ["threadId"] = 1 });
+			Assert.True((bool?)ReadUntil(stream, "response", continueRequest)["success"]);
+
+			Assert.True(server.Join(TimeSpan.FromSeconds(60)), "программа должна завершиться");
+			Assert.Equal(string.Empty, stderr.ToString());
+			Assert.Equal(0, exitCode);
+		}
+		finally
+		{
+			File.Delete(file);
+		}
+	}
+
 	private static int FreePort()
 	{
 		var listener = new TcpListener(IPAddress.Loopback, 0);

@@ -33,6 +33,8 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 	private int _depth;
 	private bool _stopOnEntry;
 	private bool _entryStop;
+	private bool _pauseStop;
+	private int _pauseRequested;
 	private bool _noDebug;
 	private bool _entry = true;
 	private (string Function, int Line)? _resumed;
@@ -90,6 +92,11 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 
 		if (_functionBreakpoints.Contains(function.Name))
 			return true;
+		if (Interlocked.Exchange(ref _pauseRequested, 0) == 1)
+		{
+			_pauseStop = true;
+			return true;
+		}
 		if (_mode == Mode.Step)
 			return true;
 		if (_mode == Mode.Next && frameCount <= _depth)
@@ -125,7 +132,9 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 	public bool Pause(DebugPauseInfo pause)
 	{
 		bool entry = _entryStop;
+		bool requested = _pauseStop;
 		_entryStop = false;
+		_pauseStop = false;
 		_entry = false;
 		_mode = Mode.None;
 		_resumed = null;
@@ -137,7 +146,7 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		_resume.Reset();
 		SendEvent("stopped", new JsonObject
 		{
-			["reason"] = entry ? "entry" : "breakpoint",
+			["reason"] = entry ? "entry" : requested ? "pause" : "breakpoint",
 			["threadId"] = 1,
 			["allThreadsStopped"] = true,
 		});
@@ -298,6 +307,12 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 				break;
 			case "pause":
 				Respond(sequence, command);
+				lock (_stateLock)
+				{
+					// Если программа уже стоит, следующий «шаг» после continue не нужен.
+					if (_current is null)
+						Interlocked.Exchange(ref _pauseRequested, 1);
+				}
 				break;
 			case "disconnect":
 			case "terminate":
