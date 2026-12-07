@@ -13,6 +13,8 @@ namespace Kern.Compiler.Semantics.Binding;
 /// локальную переменную функционального типа со значением-лямбдой. Сигнатуры объявляются
 /// до связывания тел (hoisting и взаимная рекурсия), поэтому <c>rec</c> может ссылаться сам
 /// на себя: переменная живёт в ячейке, которую замыкание захватывает по ссылке.
+/// Без <c>-&gt; T</c> результат — <c>void</c>, тип из тела не выводится (spec §3), поэтому
+/// такие функции тоже предобъявляются и могут быть рекурсивными.
 /// </summary>
 public sealed partial class Binder
 {
@@ -37,9 +39,11 @@ public sealed partial class Binder
 				continue;
 			}
 
-			if (declaration.ReturnType is null || declaration.Parameters.Any(parameter => parameter.Type is null))
+			// Параметры должны быть аннотированы, иначе сигнатура неизвестна. Результат
+			// без `-> T` — void (spec §3): тип из тела не выводится, поэтому
+			// предобъявление не циклично и рекурсия без аннотации разрешена, как в C#.
+			if (declaration.Parameters.Any(parameter => parameter.Type is null))
 				continue;
-
 			var parameters = new List<KernType>(declaration.Parameters.Count);
 			var ok = true;
 			foreach (var parameter in declaration.Parameters)
@@ -54,7 +58,9 @@ public sealed partial class Binder
 				parameters.Add(type);
 			}
 
-			var returnType = _resolver.Resolve(declaration.ReturnType, _typeScope);
+			KernType returnType = declaration.ReturnType is null
+				? PrimitiveType.Void
+				: _resolver.Resolve(declaration.ReturnType, _typeScope);
 			if (!ok || IsError(returnType))
 				continue;
 

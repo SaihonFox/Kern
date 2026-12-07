@@ -1,3 +1,9 @@
+## 2026-12-07 — implicit-void local functions
+
+Local functions without `-> T` are `void` (spec §3), and the return type is never inferred from the body. Such functions are now predeclared like annotated ones, so recursion and calls before the declaration work without an annotation. Recursion that returns a value still needs an explicit `-> T`.
+
+- 2026-12-07 Локальные функции без `-> T` теперь предобъявляются: результат `void`, тип из тела не выводится, поэтому рекурсия и вызов до объявления работают без аннотации; возвращающая значение рекурсия по-прежнему требует явный `-> T` (§3). Тесты `LocalFunctionTests` (4).
+
 - 2026-12-05 `datetime.of` принимает 3–6 аргументов: недостающие часы/минуты/секунды равны 0 (раньше требовались все шесть) (§16).
 
 ## 2026-12-05 — concrete arguments for generic tests

@@ -11,7 +11,7 @@ fun main {
 	println(d + duration.from_ms(500))                 // 1m 30.5s
 	println(d > duration.from_minutes(1))              // true
 	println(duration.parse("1h30m").total_minutes)     // 90
-	println(duration.parse("1d 2h 30m"))   // 26.5
+	println(duration.parse("1d 2h 30m"))               // 1d 2h 30m
 	// datetime — момент со смещением от UTC
 	var launch = datetime.of(2026, 10, 14, 12, 30, 0)
 	println(launch)                                    // 2026-10-14T12:30:00.000Z
