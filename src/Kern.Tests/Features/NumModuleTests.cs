@@ -1,4 +1,5 @@
 using Kern.Tests.Features.Support;
+using Kern.Vm.Execution;
 using Kern.Vm.Values;
 using Xunit;
 
@@ -102,5 +103,92 @@ public sealed class NumModuleTests
 
 		Assert.Equal(5.0, (double)StdPipeline.Run(source, "modulus").AsF64);
 		Assert.Equal(KValue.Str("5+0i"), StdPipeline.Run(source, "product"));
+	}
+
+	[Fact]
+	public void Sparse_matrices_expose_shape_and_operations()
+	{
+		const string source = """
+			fun rows() -> i32 sparse(2, 3, [[0.0, 1.0, 4.0]]).rows
+			fun cols() -> i32 sparse(2, 3, [[0.0, 1.0, 4.0]]).cols
+			fun nonzeros() -> i32 sparse(2, 3, [[0.0, 1.0, 4.0], [0.0, 1.0, 1.0], [1.0, 2.0, 0.0]]).nonzeros
+			fun dense() -> f64 sparse(2, 2, [[0.0, 1.0, 5.0]]).to_dense()[0][1]
+			fun missing() -> f64 sparse(2, 2, [[0.0, 1.0, 5.0]]).get(1, 0)
+			fun transposed() -> f64 sparse(2, 3, [[0.0, 1.0, 5.0]]).transpose().get(1, 0)
+			fun sum() -> f64 sparse(2, 2, [[0.0, 0.0, 1.0]]).add(sparse(2, 2, [[0.0, 0.0, 2.0], [1.0, 1.0, 3.0]])).get(1, 1)
+			fun product() -> f64 sparse(2, 2, [[0.0, 0.0, 1.0], [0.0, 1.0, 2.0], [1.0, 0.0, 3.0], [1.0, 1.0, 4.0]]).matmul(sparse(2, 2, [[0.0, 0.0, 5.0], [1.0, 1.0, 6.0]])).get(1, 0)
+			fun vector_product() -> f64 sparse(2, 2, [[0.0, 0.0, 1.0], [0.0, 1.0, 2.0], [1.0, 1.0, 3.0]]).matvec([1.0, 10.0])[0]
+			""";
+
+		Assert.Equal(2, StdPipeline.Run(source, "rows").AsI32);
+		Assert.Equal(3, StdPipeline.Run(source, "cols").AsI32);
+		Assert.Equal(1, StdPipeline.Run(source, "nonzeros").AsI32);
+		Assert.Equal(5.0, (double)StdPipeline.Run(source, "dense").AsF64);
+		Assert.Equal(0.0, (double)StdPipeline.Run(source, "missing").AsF64);
+		Assert.Equal(5.0, (double)StdPipeline.Run(source, "transposed").AsF64);
+		Assert.Equal(3.0, (double)StdPipeline.Run(source, "sum").AsF64);
+		Assert.Equal(15.0, (double)StdPipeline.Run(source, "product").AsF64);
+		Assert.Equal(21.0, (double)StdPipeline.Run(source, "vector_product").AsF64);
+	}
+
+	[Fact]
+	public void Sparse_rejects_out_of_range_entries()
+	{
+		const string source = """
+			fun run() {
+				var matrix = sparse(2, 2, [[2.0, 0.0, 1.0]])
+			}
+			""";
+
+		KernPanic panic = StdPipeline.RunPanics(source, "run");
+		Assert.Contains("вне диапазона", panic.Message, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void General_eigen_returns_complex_values_and_vectors()
+	{
+		const string source = """
+			fun rotation_values() -> list<complex> eigen([[0.0, -1.0], [1.0, 0.0]]).values
+			fun rotation_vectors() -> list<list<complex>> eigen([[0.0, -1.0], [1.0, 0.0]]).vectors
+			fun triangular_values() -> list<complex> eigen([[2.0, 1.0], [0.0, 3.0]]).values
+			""";
+
+		var values = (KList)StdPipeline.Run(source, "rotation_values").Ref!;
+		Assert.Equal(2, values.Count);
+		Assert.Equal(0.0, AsComplex(values[0]).Real, 6);
+		Assert.Equal(-1.0, AsComplex(values[0]).Imaginary, 6);
+		Assert.Equal(0.0, AsComplex(values[1]).Real, 6);
+		Assert.Equal(1.0, AsComplex(values[1]).Imaginary, 6);
+
+		var vectors = (KList)StdPipeline.Run(source, "rotation_vectors").Ref!;
+		Assert.Equal(2, vectors.Count);
+		AssertEigenResidual([[0.0, -1.0], [1.0, 0.0]], values, vectors);
+
+		var triangular = (KList)StdPipeline.Run(source, "triangular_values").Ref!;
+		Assert.Equal(2.0, AsComplex(triangular[0]).Real, 6);
+		Assert.Equal(0.0, AsComplex(triangular[0]).Imaginary, 6);
+		Assert.Equal(3.0, AsComplex(triangular[1]).Real, 6);
+		Assert.Equal(0.0, AsComplex(triangular[1]).Imaginary, 6);
+	}
+
+	private static System.Numerics.Complex AsComplex(KValue value) =>
+		value.Ref is KNativeBox { Value: Kern.Runtime.Num.KernComplex complex }
+			? new System.Numerics.Complex(complex.Re, complex.Im)
+			: throw new InvalidOperationException($"не complex: {value.TypeName}");
+
+	private static void AssertEigenResidual(double[][] matrix, KList values, KList vectors)
+	{
+		for (int index = 0; index < values.Count; index++)
+		{
+			System.Numerics.Complex value = AsComplex(values[index]);
+			var vector = (KList)vectors[index].Ref!;
+			for (int row = 0; row < matrix.Length; row++)
+			{
+				System.Numerics.Complex sum = System.Numerics.Complex.Zero;
+				for (int column = 0; column < matrix.Length; column++)
+					sum += matrix[row][column] * AsComplex(vector[column]);
+				Assert.Equal(0.0, (sum - value * AsComplex(vector[row])).Magnitude, 6);
+			}
+		}
 	}
 }

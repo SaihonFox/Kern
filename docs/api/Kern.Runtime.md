@@ -56,6 +56,7 @@
 - [`deque`](#deque)
 - [`dict`](#dict)
 - [`duration`](#duration)
+- [`eigen_result`](#eigen_result)
 - [`event`](#event)
 - [`field_info`](#field_info)
 - [`file`](#file)
@@ -104,6 +105,7 @@
 - [`sorted_dict`](#sorted_dict)
 - [`sorted_set`](#sorted_set)
 - [`span`](#span)
+- [`sparse_matrix`](#sparse_matrix)
 - [`stack`](#stack)
 - [`stopwatch`](#stopwatch)
 - [`str`](#str)
@@ -1136,7 +1138,11 @@
 
 ## kern.num
 
+Общие собственные значения `kern.num` (продолжение ).
+
 `kern.num`: числа, векторы, матрицы, статистика, интерполяция, интегрирование, поиск корней и FFT. Комплексное число — нативный тип `complex` (re/im, операторы, `abs`, `conjugate`); матрица — `list<list<f64>>`, вектор — `list<f64>`. FFT возвращает перемежающиеся re/im пары.
+
+Разреженные матрицы `kern.num` (продолжение ).
 
 ### `kern.num.correlation(object xs, object ys) -> f64`
 
@@ -1161,6 +1167,22 @@
 `dot_product(a, b)`: скалярное произведение.
 
 [Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L103)
+
+### `kern.num.eigen(object matrix) -> eigen_result`
+
+Функция.
+
+`eigen(a[, iterations])`: собственные значения и векторы действительной матрицы (не обязательно симметричной). Результат `eigen_result` с полями `values` и `vectors`; для симметричных матриц по-прежнему есть `eigen_symmetric`.
+
+[Реализация](../../src/Kern.Runtime/Num/GeneralEigen.cs#L51)
+
+### `kern.num.eigen(object matrix, i32 iterations) -> eigen_result`
+
+Функция.
+
+`eigen(a, iterations)`: QR-алгоритм с ограничением числа шагов.
+
+[Реализация](../../src/Kern.Runtime/Num/GeneralEigen.cs#L56)
 
 ### `kern.num.eigen_symmetric(object matrix) -> list<list<f64>>`
 
@@ -1305,6 +1327,14 @@
 `solve(a, b)`: решение системы A·x = b методом Гаусса.
 
 [Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L170)
+
+### `kern.num.sparse(i32 rows, i32 columns, object entries) -> sparse_matrix`
+
+Функция.
+
+`sparse(rows, cols, entries)`: разреженная матрица `rows×cols` из COO-троек `[строка, столбец, значение]`. Повторяющиеся координаты складываются, нули не хранятся; координаты и размеры проверяются.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Sparse.cs#L16)
 
 ### `kern.num.stdev(object values) -> f64`
 
@@ -4194,6 +4224,31 @@
 Свойство.
 
 [Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L135)
+
+
+## eigen_result
+
+Тип `eigen_result`.
+
+Результат `num.eigen`: собственные значения и соответствующие им векторы. Значения — `list<complex>` по возрастанию (сначала действительная часть, затем мнимая), строки `vectors` — единичные комплексные собственные векторы.
+
+Члены нативного типа `eigen_result`.
+
+### `values -> list<complex> (get)`
+
+Свойство.
+
+`result.values`: собственные значения.
+
+[Реализация](../../src/Kern.Runtime/Num/GeneralEigen.cs#L28)
+
+### `vectors -> list<list<complex>> (get)`
+
+Свойство.
+
+`result.vectors`: собственные векторы (по строкам).
+
+[Реализация](../../src/Kern.Runtime/Num/GeneralEigen.cs#L33)
 
 
 ## event
@@ -7231,6 +7286,87 @@
 `to_list() -> list<T>`: копия видимых элементов.
 
 [Реализация](../../src/Kern.Runtime/Collections/SpanApi.cs#L105)
+
+
+## sparse_matrix
+
+Тип `sparse_matrix`.
+
+Разреженная матрица `sparse_matrix`: COO-хранилище «(строка, столбец) → значение»; нулевые элементы не хранятся, повторяющиеся координаты складываются.
+
+Члены нативного типа `sparse_matrix`.
+
+### `add(sparse_matrix other) -> sparse_matrix`
+
+Метод.
+
+`a.add(b)`: сумма разреженных матриц одинакового размера.
+
+[Реализация](../../src/Kern.Runtime/Num/SparseMatrix.cs#L61)
+
+### `cols -> i32 (get)`
+
+Свойство.
+
+`a.cols`: число столбцов.
+
+[Реализация](../../src/Kern.Runtime/Num/SparseMatrix.cs#L34)
+
+### `get(i32 row, i32 column) -> f64`
+
+Метод.
+
+`a.get(row, col)`: элемент матрицы; вне матрицы — паника.
+
+[Реализация](../../src/Kern.Runtime/Num/SparseMatrix.cs#L43)
+
+### `matmul(sparse_matrix other) -> sparse_matrix`
+
+Метод.
+
+`a.matmul(b)`: произведение разреженных матриц.
+
+[Реализация](../../src/Kern.Runtime/Num/SparseMatrix.cs#L67)
+
+### `matvec(object vector) -> list<f64>`
+
+Метод.
+
+`a.matvec(x)`: произведение разреженной матрицы на плотный вектор.
+
+[Реализация](../../src/Kern.Runtime/Num/SparseMatrix.cs#L73)
+
+### `nonzeros -> i32 (get)`
+
+Свойство.
+
+`a.nonzeros`: число сохранённых ненулевых элементов.
+
+[Реализация](../../src/Kern.Runtime/Num/SparseMatrix.cs#L38)
+
+### `rows -> i32 (get)`
+
+Свойство.
+
+`a.rows`: число строк.
+
+[Реализация](../../src/Kern.Runtime/Num/SparseMatrix.cs#L29)
+
+### `to_dense() -> list<list<f64>>`
+
+Метод.
+
+`a.to_dense()`: обычная матрица `list<list<f64>>`.
+
+[Реализация](../../src/Kern.Runtime/Num/SparseMatrix.cs#L52)
+
+### `transpose() -> sparse_matrix`
+
+Метод.
+
+`a.transpose()`: транспонированная разреженная матрица.
+
+[Реализация](../../src/Kern.Runtime/Num/SparseMatrix.cs#L56)
 
 
 ## stack

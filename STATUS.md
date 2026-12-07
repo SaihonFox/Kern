@@ -2,6 +2,13 @@
 
 ## Now
 
+### Sparse matrices and general eigen (2026-12-07)
+
+- `kern.num` has `sparse(rows, cols, [[строка, столбец, значение], …])` (COO storage, repeated coordinates add up, zeros are not stored) with `rows`/`cols`/`nonzeros`, `get`, `to_dense`, `transpose`, `add`, `matmul` and `matvec`. Wrong coordinates, shapes or vector lengths raise a panic.
+- `eigen(a[, iterations])` returns `eigen_result` with complex `values` (sorted) and `vectors` for real non-symmetric matrices: Hessenberg reduction, shifted QR with Wilkinson deflation and Gaussian-elimination eigenvectors. `eigen_symmetric` and `qr` are unchanged.
+- Tests `NumModuleTests` (+3): shape/get/dense/transpose/add/matmul/matvec, out-of-range panic, rotation-matrix eigenvalues `±i` with residual check and a triangular 2×2 case.
+- Verified: solution build 0 warnings / 0 errors, **904/904** tests, style clean.
+
 ### Example dependencies in VS Code
 
 - The installed CLI searches for libraries in the project's ancestors. LSP isolates nested projects and reads literal build targets and dependencies without executing the build script.

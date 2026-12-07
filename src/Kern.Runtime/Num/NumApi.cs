@@ -12,7 +12,7 @@ namespace Kern.Runtime.Num;
 /// <c>list&lt;f64&gt;</c>. FFT возвращает перемежающиеся re/im пары.
 /// </summary>
 [KernModule("kern.num")]
-public static class NumApi
+public static partial class NumApi
 {
 	/// <summary><c>mean(xs)</c>: среднее арифметическое.</summary>
 	[KernMember]
@@ -555,7 +555,7 @@ public static class NumApi
 	private static double Call(Interpreter interpreter, KValue function, double x) =>
 		interpreter.RunValue(function, KValue.F64(x)).AsF64;
 
-	private static double[] Doubles(KValue value, string name)
+	internal static double[] Doubles(KValue value, string name)
 	{
 		if (value.Ref is not KList list)
 			throw new KernPanic($"num.{name}: ожидался list<f64>, получено {value.TypeName}");
@@ -593,10 +593,10 @@ public static class NumApi
 		return matrix;
 	}
 
-	private static KValue Floats(IEnumerable<double> values) =>
+	internal static KValue Floats(IEnumerable<double> values) =>
 		KValue.Obj(new KList(null, values.Select(KValue.F64)));
 
-	private static KValue MatrixValue(double[][] values) =>
+	internal static KValue MatrixValue(double[][] values) =>
 		KValue.Obj(new KList(null, values.Select(row => Floats(row))));
 }
 

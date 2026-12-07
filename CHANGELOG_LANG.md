@@ -1,3 +1,9 @@
+## 2026-12-07 — sparse matrices and general eigen
+
+`kern.num` gains a sparse matrix type and general eigenvalues for non-symmetric matrices.
+
+- 2026-12-07 `kern.num`: разреженные матрицы `sparse_matrix` — `sparse(rows, cols, [[строка, столбец, значение], …])` (COO; повторы складываются, нули не хранятся), поля `rows`/`cols`/`nonzeros`, методы `get/to_dense/transpose/add/matmul/matvec`; неверные индексы и размеры — паника. Общий `eigen(a[, iterations])` для несимметричных матриц: QR со сдвигом Уилкинсона, результат `eigen_result` с `values` (`list<complex>`, по возрастанию) и `vectors` (`list<list<complex>>`, по строкам). `eigen_symmetric` и `qr` не изменились (§16). Тесты `NumModuleTests` (+3).
+
 ## 2026-12-07 — implicit-void local functions
 
 Local functions without `-> T` are `void` (spec §3), and the return type is never inferred from the body. Such functions are now predeclared like annotated ones, so recursion and calls before the declaration work without an annotation. Recursion that returns a value still needs an explicit `-> T`.
