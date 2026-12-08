@@ -2,6 +2,11 @@
 
 ## Now
 
+### DAP pause request (2026-12-08)
+
+- The DAP server now honours the `pause` request: the next instruction stops with reason `pause` (a request while already stopped is ignored, so it cannot cause a second stop after `continue`).
+- `DapDebuggerTests` (+1) runs a long loop, sends `pause`, checks the stopped reason and stack, then continues and waits for the program to exit.
+
 ### Interpreted native delegates in NativeAOT (2026-12-07)
 
 - In a NativeAOT host the resolver no longer calls `MethodInfo.Invoke` for ordinary natives: it builds the same expression tree with the non-generic `KMarshal.To(KValue, Type)`/`KMarshal.FromReturn` and compiles it as an interpreted delegate (`Compile(preferInterpretation: true)`).

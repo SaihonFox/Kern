@@ -48,7 +48,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 
 ### Compiler / language
 
-- **Recursive local functions require an explicit signature.** Local declarations without a return annotation are not predeclared for recursive calls (inference would be cyclic); recursive calls need `-> T` on the local function.
+- **Recursive local functions require a return type when they return a value.** A local function without `-> T` is `void`, is predeclared, and can recurse or be called before its declaration; a value-returning recursive call still needs `-> T` because the return type is not inferred.
 - **`with`:** `unit!` is rejected by design; inside `[...]` a `:` starts a dictionary entry, so a with-expression used as a list element needs parentheses: `[(p:{ x = 1 })]`.
 - **`array<T>[...]` prefix syntax is intentionally not supported.** The approved form is `<T>[...]` with an expected `array<T>`.
 
@@ -85,7 +85,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 
 ### Tools / runtime
 - **Capabilities:** Path scopes cover `file.*` operations. Package `permissions` are metadata only.
-- **Debugger:** synchronous only. `--dap <port>` provides a DAP server for remote/IDE debugging and waits for a client before compiling/running, so a bad source path is reported only after an IDE connects; an invalid `--dap` port is rejected up front. `kernc run --debug` + `kernc debug --attach <pid>` attaches to a running `kernc` process on the same machine (loopback + per-run token, discovery file in `<temp>/kern-debug`). Attach is not available for `kernc exe`/native hosts or arbitrary processes. `.kbc` v4 stores local slot names, so `locals`/`print <name>` work; `print` evaluates literals (including lists), locals, arithmetic/comparison/logic, fields, indexes, calls and construction of `type`/`unit` by short name (no `match`/lambdas). Step pauses on the next bytecode instruction.
+- **Debugger:** synchronous only. `--dap <port>` provides a DAP server for remote/IDE debugging and waits for a client before compiling/running, so a bad source path is reported only after an IDE connects; an invalid `--dap` port is rejected up front. `kernc run --debug` + `kernc debug --attach <pid>` attaches to a running `kernc` process on the same machine (loopback + per-run token, discovery file in `<temp>/kern-debug`). Attach is not available for `kernc exe`/native hosts or arbitrary processes. `.kbc` v4 stores local slot names, so `locals`/`print <name>` work; `print` evaluates literals (including lists), locals, arithmetic/comparison/logic, fields, indexes, calls and construction of `type`/`unit` by short name (no `match`/lambdas). Step and the DAP `pause` request stop on the next bytecode instruction.
 - **Optimizer:** `-O2` inlines `#[inline]` functions with branches/loops/multiple `ret`; async/generator/ctor/memo/native/ref stay calls; dead-function elimination keeps type methods and `Pub`/`#[test]` functions.
 - **`build --native`:** some programs fall back to a self-contained single-file host (generic natives, external DLLs, `use dotnet`, reflection, foreign RID); needs the source tree and C++ toolchain.
 - **`kernc test`:** async tests are pumped; `#[test]` instance methods run on a fresh receiver (fields `none`, then the receiver-only constructor). Generic tests require concrete type arguments in each test attribute.

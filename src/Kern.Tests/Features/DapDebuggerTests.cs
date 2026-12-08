@@ -153,7 +153,7 @@ public sealed class DapDebuggerTests
 		const string source = """
 			fun main {
 				var total = 0
-				loop total < 50000000 {
+				loop total < 5000000 {
 					total += 1
 				}
 				println(total)
