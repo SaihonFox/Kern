@@ -71,7 +71,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 
 - **`kern.text` / `kern.num` stay in C#.** The owner allowed a C# fallback; a full Kern port needs BCL primitives that Kern does not expose (`StringInfo` grapheme segmentation, Unicode normalization, UTF-8 codec, complex/linear-algebra kernels). The public Kern API is unchanged (`use kern.text[...]`/`use kern.num[...]`), so a later port is source-compatible.
 - **`kern.security`:** no BLAKE3, Ed25519 or argon2/bcrypt (not in BCL; own implementation is XL and needs crypto review).
-- **`kern.num`:** `eigen_symmetric` handles real symmetric matrices only (Jacobi) while `eigen` covers general matrices (complex QR); `qr` requires rows >= columns. Sparse matrices (`sparse_matrix`, COO) exist; there are still no dedicated rational/vector types.
+- **`kern.num`:** `eigen_symmetric` handles real symmetric matrices (Jacobi), `eigen` covers general matrices (complex QR), and `qr` requires at least as many rows as columns. The reduced numerator and denominator of `rational` must fit in `i64`. Fixed-size vectors store `f64` coordinates.
 - **`kern.toml`:** no full date/time type model (dates stay strings).
 - **`kern.parse`:** only the basic builders/diagnostics listed in spec; no parser-combinator/PEG API.
 - **`kern.regex`:** no named-group/backreference-specific API beyond `groups`/`group`; replacement strings use `$1`.

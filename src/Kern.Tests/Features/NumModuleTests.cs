@@ -10,6 +10,42 @@ namespace Kern.Tests.Features;
 public sealed class NumModuleTests
 {
 	[Fact]
+	public void Rational_operators_reduce_before_checking_i64_bounds()
+	{
+		const string source = """
+			fun sum() -> str (rational(1, 2) + rational(-1, -3)).to_str()
+			fun product() -> str (rational(9223372036854775807i64, 2) * rational(2, 9223372036854775807i64)).to_str()
+			fun equal() -> bool rational(2, -4) == rational(-1, 2)
+			fun overflow() -> rational rational(9223372036854775807i64, 1) + 1
+			fun zero_divisor() -> rational rational(1, 2) / rational(0, 1)
+			""";
+
+		Assert.Equal("5/6", StdPipeline.Run(source, "sum").AsStr);
+		Assert.Equal("1", StdPipeline.Run(source, "product").AsStr);
+		Assert.True(StdPipeline.Run(source, "equal").AsBool);
+		Assert.Contains("переполнение i64", StdPipeline.RunPanics(source, "overflow").Message);
+		Assert.Contains("деление на ноль", StdPipeline.RunPanics(source, "zero_divisor").Message);
+	}
+
+	[Fact]
+	public void Fixed_vectors_normalize_small_and_large_coordinates()
+	{
+		const string source = """
+			fun small() -> f64 vec2(3e-200, 4e-200).normalized().x
+			fun large() -> f64 (vec3(3e200, 4e200, 0.0).length) / 1e200
+			fun wide() -> f64 vec4(1e308, 1e308, 1e308, 1e308).normalized().w
+			fun dot_value() -> f64 (vec4(1.0, 2.0, 3.0, 4.0) * 2.0).dot(vec4(1.0, 1.0, 1.0, 1.0))
+			fun zero() -> vec2 vec2(0.0, 0.0).normalized()
+			""";
+
+		Assert.Equal(0.6, StdPipeline.Run(source, "small").AsF64, 12);
+		Assert.Equal(5.0, StdPipeline.Run(source, "large").AsF64, 12);
+		Assert.Equal(0.5, StdPipeline.Run(source, "wide").AsF64, 12);
+		Assert.Equal(20.0, StdPipeline.Run(source, "dot_value").AsF64);
+		Assert.Contains("нулевой вектор", StdPipeline.RunPanics(source, "zero").Message);
+	}
+
+	[Fact]
 	public void Statistics_and_regression()
 	{
 		const string source = """

@@ -1,3 +1,7 @@
+## 2026-12-08 — rational numbers and fixed-size vectors
+
+`kern.num` adds `rational` and `vec2`/`vec3`/`vec4`. Fractions reduce to two `i64` fields with a positive denominator. Vector types have read-only `f64` coordinates, scalar arithmetic, a dot product and normalization. See spec §16.
+
 ## 2026-12-08 — parenthesized calls
 
 Every call uses a parenthesized argument list, including calls with no arguments. The parser reports `PAR022` for an expression or literal placed immediately after a bare reference in a block.

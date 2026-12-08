@@ -2,6 +2,10 @@
 
 ## Now
 
+### Rational numbers and fixed-size vectors
+
+- Documented `rational` and `vec2`/`vec3`/`vec4`. Tests exercise the Kern operators and cover coordinates whose squares would overflow or underflow without scaling.
+
 ### Parenthesized calls (2026-12-08)
 
 - Added parser diagnostics and regression coverage for call-like juxtaposition. Native calls, methods, function values and input functions all use a parenthesized argument list.

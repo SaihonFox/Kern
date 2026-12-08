@@ -90,6 +90,7 @@
 - [`process_output`](#process_output)
 - [`property_info`](#property_info)
 - [`queue`](#queue)
+- [`rational`](#rational)
 - [`reflect`](#reflect)
 - [`regex`](#regex)
 - [`regex_match`](#regex_match)
@@ -119,6 +120,9 @@
 - [`time_zone`](#time_zone)
 - [`type`](#type)
 - [`type_builder`](#type_builder)
+- [`vec2`](#vec2)
+- [`vec3`](#vec3)
+- [`vec4`](#vec4)
 - [`worker`](#worker)
 - [`xml_node`](#xml_node)
 
@@ -6248,6 +6252,167 @@
 [Реализация](../../src/Kern.Runtime/Collections/ContainersApi.cs#L199)
 
 
+## rational
+
+Тип `rational`.
+
+Рациональное число `rational` с компонентами `i64`. Значение всегда нормализовано: знаменатель положителен, общие делители сокращены.
+
+Конструктор, члены и операторы `rational`.
+
+### `add(rational other) -> rational`
+
+Оператор `+`.
+
+`a + b`.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L99)
+
+### `add_scalar(i64 scalar) -> rational`
+
+Оператор `+`.
+
+`a + k`: прибавить целое.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L137)
+
+### `den -> i64 (get)`
+
+Свойство.
+
+`r.den`: знаменатель.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L80)
+
+### `divide(rational other) -> rational`
+
+Оператор `/`.
+
+`a / b`: деление (паника при нуле).
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L127)
+
+### `divide_scalar(i64 scalar) -> rational`
+
+Оператор `/`.
+
+`a / k`: разделить на целое (паника при нуле).
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L161)
+
+### `equal(rational other) -> bool`
+
+Оператор `==`.
+
+`a == b`.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L191)
+
+### `greater(rational other) -> bool`
+
+Оператор `>`.
+
+`a > b`.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L181)
+
+### `greater_or_equal(rational other) -> bool`
+
+Оператор `>=`.
+
+`a >= b`.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L186)
+
+### `less(rational other) -> bool`
+
+Оператор `<`.
+
+`a < b`.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L171)
+
+### `less_or_equal(rational other) -> bool`
+
+Оператор `<=`.
+
+`a <= b`.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L176)
+
+### `multiply(rational other) -> rational`
+
+Оператор `*`.
+
+`a * b`.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L119)
+
+### `multiply_scalar(i64 scalar) -> rational`
+
+Оператор `*`.
+
+`a * k`: умножить на целое.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L153)
+
+### `not_equal(rational other) -> bool`
+
+Оператор `!=`.
+
+`a != b`.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L195)
+
+### `num -> i64 (get)`
+
+Свойство.
+
+`r.num`: числитель.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L76)
+
+### `rational(i64 num, i64 den) -> rational`
+
+Конструктор.
+
+`rational(num, den)`; значение сокращается.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L72)
+
+### `subtract(rational other) -> rational`
+
+Оператор `-`.
+
+`a - b`.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L109)
+
+### `subtract_scalar(i64 scalar) -> rational`
+
+Оператор `-`.
+
+`a - k`: вычесть целое.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L145)
+
+### `to_f64() -> f64`
+
+Метод.
+
+`r.to_f64()`: приближение числом `f64`.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L86)
+
+### `to_str() -> str`
+
+Метод.
+
+`r.to_str()`: `3/4` или `2` для целого.
+
+[Реализация](../../src/Kern.Runtime/Num/RationalApi.cs#L94)
+
+
 ## reflect
 
 Тип `reflect`.
@@ -8346,6 +8511,369 @@
 `static_method(name, params, return_type, function)`.
 
 [Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L231)
+
+
+## vec2
+
+Тип `vec2`.
+
+Вектор из двух `f64` (`vec2`).
+
+Конструктор, члены и операторы `vec2`.
+
+### `add(vec2 other) -> vec2`
+
+Оператор `+`.
+
+`a + b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L50)
+
+### `divide(f64 scalar) -> vec2`
+
+Оператор `/`.
+
+`v / k`: деление на скаляр (паника при нуле).
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L65)
+
+### `dot(vec2 other) -> f64`
+
+Метод.
+
+`a.dot(b)`: скалярное произведение.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L40)
+
+### `equal(vec2 other) -> bool`
+
+Оператор `==`.
+
+`a == b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L70)
+
+### `length -> f64 (get)`
+
+Свойство.
+
+`v.length`: евклидова норма.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L35)
+
+### `multiply(f64 scalar) -> vec2`
+
+Оператор `*`.
+
+`v * k`: умножение на скаляр.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L60)
+
+### `normalized() -> vec2`
+
+Метод.
+
+`v.normalized()`: единичный вектор (паника для нулевого).
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L45)
+
+### `not_equal(vec2 other) -> bool`
+
+Оператор `!=`.
+
+`a != b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L74)
+
+### `subtract(vec2 other) -> vec2`
+
+Оператор `-`.
+
+`a - b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L55)
+
+### `to_str() -> str`
+
+Метод.
+
+`v.to_str()`: `vec2(1.5, -2)`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L80)
+
+### `vec2(f64 x, f64 y) -> vec2`
+
+Конструктор.
+
+`vec2(x, y)`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L23)
+
+### `x -> f64 (get)`
+
+Свойство.
+
+`v.x`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L27)
+
+### `y -> f64 (get)`
+
+Свойство.
+
+`v.y`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L31)
+
+
+## vec3
+
+Тип `vec3`.
+
+Вектор из трёх `f64` (`vec3`).
+
+Конструктор, члены и операторы `vec3`.
+
+### `add(vec3 other) -> vec3`
+
+Оператор `+`.
+
+`a + b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L139)
+
+### `divide(f64 scalar) -> vec3`
+
+Оператор `/`.
+
+`v / k`: деление на скаляр (паника при нуле).
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L154)
+
+### `dot(vec3 other) -> f64`
+
+Метод.
+
+`a.dot(b)`: скалярное произведение.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L129)
+
+### `equal(vec3 other) -> bool`
+
+Оператор `==`.
+
+`a == b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L163)
+
+### `length -> f64 (get)`
+
+Свойство.
+
+`v.length`: евклидова норма.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L124)
+
+### `multiply(f64 scalar) -> vec3`
+
+Оператор `*`.
+
+`v * k`: умножение на скаляр.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L149)
+
+### `normalized() -> vec3`
+
+Метод.
+
+`v.normalized()`: единичный вектор (паника для нулевого).
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L134)
+
+### `not_equal(vec3 other) -> bool`
+
+Оператор `!=`.
+
+`a != b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L167)
+
+### `subtract(vec3 other) -> vec3`
+
+Оператор `-`.
+
+`a - b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L144)
+
+### `to_str() -> str`
+
+Метод.
+
+`v.to_str()`: `vec3(1, 2, 3)`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L173)
+
+### `vec3(f64 x, f64 y, f64 z) -> vec3`
+
+Конструктор.
+
+`vec3(x, y, z)`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L108)
+
+### `x -> f64 (get)`
+
+Свойство.
+
+`v.x`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L112)
+
+### `y -> f64 (get)`
+
+Свойство.
+
+`v.y`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L116)
+
+### `z -> f64 (get)`
+
+Свойство.
+
+`v.z`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L120)
+
+
+## vec4
+
+Тип `vec4`.
+
+Вектор из четырёх `f64` (`vec4`).
+
+Конструктор, члены и операторы `vec4`.
+
+### `add(vec4 other) -> vec4`
+
+Оператор `+`.
+
+`a + b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L240)
+
+### `divide(f64 scalar) -> vec4`
+
+Оператор `/`.
+
+`v / k`: деление на скаляр (паника при нуле).
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L260)
+
+### `dot(vec4 other) -> f64`
+
+Метод.
+
+`a.dot(b)`: скалярное произведение.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L228)
+
+### `equal(vec4 other) -> bool`
+
+Оператор `==`.
+
+`a == b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L269)
+
+### `length -> f64 (get)`
+
+Свойство.
+
+`v.length`: евклидова норма.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L223)
+
+### `multiply(f64 scalar) -> vec4`
+
+Оператор `*`.
+
+`v * k`: умножение на скаляр.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L252)
+
+### `normalized() -> vec4`
+
+Метод.
+
+`v.normalized()`: единичный вектор (паника для нулевого).
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L235)
+
+### `not_equal(vec4 other) -> bool`
+
+Оператор `!=`.
+
+`a != b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L274)
+
+### `subtract(vec4 other) -> vec4`
+
+Оператор `-`.
+
+`a - b`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L246)
+
+### `to_str() -> str`
+
+Метод.
+
+`v.to_str()`: `vec4(1, 2, 3, 4)`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L280)
+
+### `vec4(f64 x, f64 y, f64 z, f64 w) -> vec4`
+
+Конструктор.
+
+`vec4(x, y, z, w)`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L202)
+
+### `w -> f64 (get)`
+
+Свойство.
+
+`v.w`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L218)
+
+### `x -> f64 (get)`
+
+Свойство.
+
+`v.x`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L206)
+
+### `y -> f64 (get)`
+
+Свойство.
+
+`v.y`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L210)
+
+### `z -> f64 (get)`
+
+Свойство.
+
+`v.z`.
+
+[Реализация](../../src/Kern.Runtime/Num/VectorApi.cs#L214)
 
 
 ## worker
