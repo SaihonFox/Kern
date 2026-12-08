@@ -14,7 +14,7 @@ namespace Kern.Runtime.Test;
 /// прочие ссылки — по идентичности).
 /// </summary>
 [KernModule("kern.test")]
-public static class TestModule
+public static partial class TestModule
 {
 	private const string DefaultAssertMessage = "утверждение не выполнено";
 

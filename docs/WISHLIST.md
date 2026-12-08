@@ -72,5 +72,5 @@ Implemented as proposed; an unresolved name reports `KRN2103` with the span of `
 ## Extensions to existing standard modules
 
 - **`kern.config`.** The module already loads flat key-value configuration and offers typed scalar getters and manual merging. Add binding to a declared Kern type, layered defaults, file values and environment overrides, and diagnostics that name the invalid field. Possible API: `config.load<app_settings>("app.json", env_prefix: "APP_")`. Apply values in that order so the environment has highest priority.
-- **`kern.test`.** Assertions and the test runner already exist. Add property-based testing with generators, a reproducible seed and shrinking of failing inputs. A first property could verify that `decode(encode(value))` returns the original value.
+- **`kern.test` (implemented).** `for_all` runs properties with built-in generators, a reproducible seed and shrinking of failing inputs. [Property-based testing](TESTING.md#проверки-свойств)
 - **`kern.path` (implemented).** `relative(base, target)` computes the relative path and returns the resolved target when the paths have different roots. `with_extension(path, extension)` changes the extension or removes it when given an empty string. `ext(path)` reads the extension. [API reference](api/Kern.Runtime.md)

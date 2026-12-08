@@ -17,6 +17,32 @@
 created automatically (fields default to `none`, then the first constructor that takes only
 the receiver is called). Generic tests declare a concrete case with `#[test(i32, str)]`. Supply the owner's type arguments first, followed by the method's. Repeat the attribute for additional cases. Each case runs in a fresh VM.
 
+## Проверки свойств
+
+`test.for_all` проверяет одно правило на множестве входов. Например, декодирование
+Base64 должно возвращать исходную строку.
+
+```kern
+use kern.test.*
+use kern.crypto.*
+
+#[test]
+fun base64_round_trip() {
+	test.for_all(test.gen_str(32), fun(str input) -> bool {
+		match crypto.base64_decode(crypto.base64_encode(input)) {
+			Ok(decoded) => decoded == input
+			Err(_) => false
+		}
+	}, cases: 200, seed: 319)
+}
+```
+
+При ошибке `kernc test` показывает seed, номер прогона и уменьшенный
+контрпример. Повтори вызов с напечатанным seed, тем же генератором и числом
+прогонов. Без `cases` выполняются 100 прогонов, без `seed` выбирается случайный
+seed. Генераторы `gen_i32`, `gen_bool`, `gen_str` и `gen_list` описаны в
+[каталоге API](api/Kern.Runtime.md#kerntest).
+
 ## Rules for expected outputs (important)
 - The old examples were **never executed**. `expected.out` must be derived by the QA agent **from the spec and by reading the example**, not by pasting what the implementation printed.
   If the example's behaviour is unclear or looks like a spec gap → `.pending` + question in `DECISIONS_NEEDED.md`.

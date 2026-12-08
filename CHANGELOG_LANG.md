@@ -1,3 +1,7 @@
+## 2026-12-08 — property-based testing
+
+`kern.test` adds `for_all<T>` and composable generators for integers, booleans, strings and lists. Failure output records the seed and a reduced counterexample. See spec §16.
+
 ## 2026-12-08 — cryptography
 
 `kern.security` adds keyed and unkeyed BLAKE3 with variable output length, Ed25519 signatures, and Argon2id and bcrypt password hashes with verification of standard encoded records. All four use Bouncy Castle. PBKDF2 retains its existing format. See spec §16.

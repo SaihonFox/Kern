@@ -116,6 +116,7 @@
 - [`string_builder`](#string_builder)
 - [`task`](#task)
 - [`tasks`](#tasks)
+- [`test_generator`](#test_generator)
 - [`thread`](#thread)
 - [`time_zone`](#time_zone)
 - [`type`](#type)
@@ -2083,6 +2084,62 @@
 `fail(message)`: безусловная паника (по смыслу — `never`).
 
 [Реализация](../../src/Kern.Runtime/Test/TestModule.cs#L118)
+
+### `kern.test.for_all<T>(test_generator<T> generator, fun(T)->bool property) -> void`
+
+Функция.
+
+Проверяет свойство на 100 входах со случайным seed.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Properties.cs#L42)
+
+### `kern.test.for_all<T>(test_generator<T> generator, fun(T)->bool property, i32 cases) -> void`
+
+Функция.
+
+Проверяет свойство на заданном числе входов со случайным seed.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Properties.cs#L48)
+
+### `kern.test.for_all<T>(test_generator<T> generator, fun(T)->bool property, i32 cases, i32 seed) -> void`
+
+Функция.
+
+Проверяет свойство с явным seed и уменьшает первый контрпример.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Properties.cs#L54)
+
+### `kern.test.gen_bool() -> test_generator<bool>`
+
+Функция.
+
+Генератор значений true и false.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Properties.cs#L24)
+
+### `kern.test.gen_i32(i32 min, i32 max) -> test_generator<i32>`
+
+Функция.
+
+Генератор целых чисел из включительного диапазона.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Properties.cs#L19)
+
+### `kern.test.gen_list<T>(test_generator<T> element, i32 max_length) -> test_generator<list<T>>`
+
+Функция.
+
+Генератор списков с элементами из переданного генератора.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Properties.cs#L36)
+
+### `kern.test.gen_str(i32 max_length) -> test_generator<str>`
+
+Функция.
+
+Генератор строк из печатных ASCII-символов длиной до max_length.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Properties.cs#L29)
 
 
 ## kern.text
@@ -8245,6 +8302,13 @@
 `tasks.yield_now()`: отдать управление другим задачам.
 
 [Реализация](../../src/Kern.Runtime/Tasks/TasksApi.cs#L220)
+
+
+## test_generator
+
+Тип `test_generator<T>`.
+
+Генератор значений и кандидатов для уменьшения контрпримера.
 
 
 ## thread
