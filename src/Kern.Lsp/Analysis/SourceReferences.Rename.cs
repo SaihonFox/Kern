@@ -9,6 +9,14 @@ public sealed partial class SourceReferences
 	private void ValidateRename(Occurrence[] occurrences, string replacement)
 	{
 		var byFile = occurrences.ToLookup(item => item.Path);
+		var symbol = occurrences[0].Symbol;
+		var expectedGenerated = _generatedUses.Where(item => Same(item.Symbol, symbol))
+			.Select(item => item.Site with
+			{
+				Anchor = item.Site.Anchor + byFile[item.Site.Path]
+					.Where(edit => edit.Span.End <= item.Site.Anchor)
+					.Sum(edit => replacement.Length - edit.Span.Length),
+			}).ToHashSet();
 		var files = new List<ProjectSourceFile>();
 		var expected = new HashSet<(string Path, int Start)>();
 		foreach (var source in _sources)
@@ -34,9 +42,12 @@ public sealed partial class SourceReferences
 			throw new LspException(-32602, "после переименования проект не проходит проверку компилятора");
 		var first = expected.First();
 		var target = snapshot.At(first.Path, first.Start);
-		if (target is null || snapshot._generatedUses.Any(symbol => Same(symbol, target.Symbol)) ||
+		if (target is null || !snapshot.CanRename(target.Symbol) ||
 			!expected.SetEquals(snapshot._locations.Values
 			.Where(item => Same(item.Symbol, target.Symbol)).Select(item => (item.Path, item.Span.Start))))
 			throw new LspException(-32602, "переименование меняет разрешение имён в проекте");
+		if (!expectedGenerated.SetEquals(snapshot._generatedUses
+			.Where(item => Same(item.Symbol, target.Symbol)).Select(item => item.Site)))
+			throw new LspException(-32602, "после раскрытия макросов меняются ссылки на переименованный символ");
 	}
 }

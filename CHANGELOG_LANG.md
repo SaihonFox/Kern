@@ -1,3 +1,7 @@
+## 2026-12-09 — LSP rename through macro expansion
+
+The language server maps copies of macro arguments to source positions. Rename re-expands the edited sources and checks that generated references retain their bindings.
+
 ## 2026-12-09 — formatter and REPL
 
 `kernc fmt` reindents blocks and multiline continuations while preserving comments, literals and raw macro arguments. `kernc repl` accepts multiline input, expands expression and attribute macros and recovers from runtime errors.

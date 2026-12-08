@@ -2,6 +2,10 @@
 
 ## Now
 
+### LSP rename with macro expansion
+
+- Reference lookup maps verbatim macro arguments to original tokens. Rename validates generated references after re-expansion and rejects ambiguous origins or changed bindings.
+
 ### Formatter and REPL
 
 - `kernc fmt` uses parser-provided continuations, reindents delimiters and preserves literal, comment and macro argument bytes. The REPL uses the shared compiler and macro pipeline, buffers incomplete input and reports runtime failures.

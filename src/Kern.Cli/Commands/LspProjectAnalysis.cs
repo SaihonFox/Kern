@@ -81,7 +81,8 @@ internal static class LspProjectAnalysis
 			{
 				if (!origins.TryGetValue(path, out var map))
 					origins.Add(path, map = new SourceOrigins(originals[path].Text.Length));
-				map.Apply(edits);
+				map.Apply([.. edits.Select(edit => new SourceOrigins.Edit(
+					edit.Start, edit.Length, edit.Replacement.Length, edit.Copies))]);
 			}));
 		var diagnostics = expansion.Messages.Select(message =>
 		{

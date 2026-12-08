@@ -18,12 +18,15 @@ public sealed partial class SourceReferences
 {
 	private sealed record Occurrence(string Path, TextSpan Span, object Symbol, bool Declaration);
 	private sealed record Local(FunctionSymbol Function, int Slot);
+	private readonly record struct GeneratedSite(string Path, int Anchor, int Token, bool Declaration);
 	private readonly Dictionary<string, Document> _files;
 	private readonly IReadOnlyList<ProjectSourceFile> _sources;
 	private readonly NativeCatalog _catalog;
 	private readonly IReadOnlyDictionary<string, SourceOrigins>? _origins;
 	private readonly Func<IReadOnlyList<ProjectSourceFile>, NativeCatalog, ExpandedSources>? _expandSources;
-	private readonly HashSet<object> _generatedUses = new(ReferenceEqualityComparer.Instance);
+	private readonly List<(GeneratedSite Site, object Symbol)> _generatedUses = [];
+	private readonly HashSet<object> _ambiguousSymbols = new(ReferenceEqualityComparer.Instance);
+	private readonly HashSet<(string Path, int Start)> _ambiguousLocations = [];
 	private readonly Dictionary<string, Document> _moduleDocuments = [];
 	private readonly Dictionary<(string Path, int Start), Occurrence> _locations = [];
 	private readonly Dictionary<string, ModuleSymbol> _modules = [];
@@ -42,7 +45,8 @@ public sealed partial class SourceReferences
 		var originalTexts = originals?.ToDictionary(file => file.RelativePath, file => file.Text);
 		_files = files.Where(file => Path.GetFileName(file.RelativePath) != "build_prelude.kern" &&
 			!file.RelativePath.StartsWith(".kern-lsp-kbc/", StringComparison.Ordinal))
-			.ToDictionary(file => file.RelativePath, file => new Document(file, originalTexts?.GetValueOrDefault(file.RelativePath)));
+			.ToDictionary(file => file.RelativePath, file => new Document(file,
+				originalTexts?.GetValueOrDefault(file.RelativePath), origins?.GetValueOrDefault(file.RelativePath)));
 	}
 
 	public void AddModule(string path, BoundModule module)
@@ -218,16 +222,26 @@ public sealed partial class SourceReferences
 		if (selected is { } found)
 		{
 			var spanInSource = found.Span;
+			var generated = file.GeneratedAt(found.Span.Start);
+			if (generated is { } site)
+				_generatedUses.Add((new GeneratedSite(file.Path, site.Anchor, site.Token, declaration), symbol));
+
 			if (_origins?.GetValueOrDefault(file.Path) is { } map)
 			{
 				if (!map.IsOriginal(found.Span))
-				{
-					_generatedUses.Add(symbol);
 					return;
-				}
 				spanInSource = map.Map(found.Span);
 			}
-			_locations.TryAdd((file.Path, spanInSource.Start), new Occurrence(file.Path, spanInSource, symbol, declaration));
+
+			var key = (file.Path, spanInSource.Start);
+			var location = new Occurrence(file.Path, spanInSource, symbol, declaration);
+			if (!_locations.TryAdd(key, location) && generated is not null &&
+				_locations.TryGetValue(key, out Occurrence? previous) && !Same(previous.Symbol, symbol))
+			{
+				_ambiguousSymbols.Add(previous.Symbol);
+				_ambiguousSymbols.Add(symbol);
+				_ambiguousLocations.Add(key);
+			}
 		}
 	}
 
@@ -272,7 +286,8 @@ public sealed partial class SourceReferences
 		var token = document.TokenAt(offset);
 		if (_origins?.ContainsKey(path) != true)
 			return token is { } found ? _locations.GetValueOrDefault((path, found.Span.Start)) : null;
-		return _locations.Values.FirstOrDefault(item => item.Path == path && item.Span.Start <= offset && offset < item.Span.End);
+		var occurrence = _locations.Values.FirstOrDefault(item => item.Path == path && item.Span.Start <= offset && offset < item.Span.End);
+		return occurrence is not null && !_ambiguousLocations.Contains((path, occurrence.Span.Start)) ? occurrence : null;
 	}
 
 	public object? Definition(string path, int offset, Func<string, string> uri)
@@ -288,14 +303,14 @@ public sealed partial class SourceReferences
 		var use = At(path, offset);
 		return use is null ? [] : _locations.Values
 			.Where(item => Same(item.Symbol, use.Symbol) && (includeDeclaration || !item.Declaration))
+			.Where(item => !_ambiguousLocations.Contains((item.Path, item.Span.Start)))
 			.Select(item => Location(item, uri)).ToArray();
 	}
 
 	public object? Prepare(string path, int offset)
 	{
 		var use = At(path, offset);
-		return use is not null && !_generatedUses.Any(symbol => Same(symbol, use.Symbol)) &&
-			_locations.Values.Any(item => item.Declaration && Same(item.Symbol, use.Symbol))
+		return use is not null && CanRename(use.Symbol)
 			? Range(use) : null;
 	}
 
@@ -305,7 +320,7 @@ public sealed partial class SourceReferences
 		if (tokens.Count != 2 || tokens[0].Kind != TokenKind.Identifier || tokens[0].Text != replacement)
 			throw new LspException(-32602, "новое имя должно быть идентификатором Kern");
 		var use = At(path, offset);
-		if (use is null || Prepare(path, offset) is null)
+		if (use is null || !CanRename(use.Symbol))
 			throw new LspException(-32602, "объявление символа недоступно для переименования");
 		var occurrences = _locations.Values.Where(item => Same(item.Symbol, use.Symbol)).ToArray();
 		ValidateRename(occurrences, replacement);
@@ -315,18 +330,47 @@ public sealed partial class SourceReferences
 		return new { changes };
 	}
 
+	private bool HasAmbiguousOrigin(object symbol) => _ambiguousSymbols.Any(candidate => Same(candidate, symbol));
+
+	private bool CanRename(object symbol) => !HasAmbiguousOrigin(symbol) &&
+		_locations.Values.Any(item => item.Declaration && Same(item.Symbol, symbol));
+
 	private static bool Same(object left, object right) => ReferenceEquals(left, right) || left is Local local && local.Equals(right);
 
 	private object Location(Occurrence item, Func<string, string> uri) => new { uri = uri(item.Path), range = Range(item) };
 
 	private object Range(Occurrence item) => _files[item.Path].Map.Range(item.Span.Start, item.Span.Length);
 
-	private sealed class Document(ProjectSourceFile file, string? original)
+	private sealed class Document
 	{
-		public string Path => file.RelativePath;
-		public string Text => file.Text;
-		public TextMap Map { get; } = new(original ?? file.Text);
-		private readonly IReadOnlyList<Token> _tokens = Lexer.Lex(file.Text).Tokens;
+		public string Path { get; }
+		public string Text { get; }
+		public TextMap Map { get; }
+		private readonly IReadOnlyList<Token> _tokens;
+		private readonly Dictionary<int, (int Anchor, int Token)> _generated = [];
+
+		public Document(ProjectSourceFile file, string? original, SourceOrigins? origins)
+		{
+			Path = file.RelativePath;
+			Text = file.Text;
+			Map = new TextMap(original ?? file.Text);
+			_tokens = Lexer.Lex(file.Text).Tokens;
+			if (origins is null)
+				return;
+
+			var ordinals = new Dictionary<int, int>();
+			foreach (Token token in _tokens)
+			{
+				if (origins.GeneratedAnchor(token.Span.Start) is not int anchor)
+					continue;
+				int ordinal = ordinals.GetValueOrDefault(anchor);
+				_generated.Add(token.Span.Start, (anchor, ordinal));
+				ordinals[anchor] = ordinal + 1;
+			}
+		}
+
+		public (int Anchor, int Token)? GeneratedAt(int offset) =>
+			_generated.TryGetValue(offset, out var item) ? item : null;
 
 		private int First(int offset)
 		{

@@ -22,7 +22,7 @@ internal sealed record MacroExpansion(
 /// макросы добавляют члены/верхнеуровневый код, макросы-выражения <c>имя!(…)</c>
 /// раскрываются проходами (до 16). Сгенерированный атрибутами код повторно не раскрывается.
 /// </summary>
-internal static class MacroEngine
+internal static partial class MacroEngine
 {
 	private const int MaxPasses = 16;
 
@@ -32,7 +32,7 @@ internal static class MacroEngine
 		IReadOnlyList<(string Path, string Text)> files,
 		string moduleName,
 		Func<IReadOnlyList<(string Path, string Text)>, CompileResult> compileMacros,
-		Action<string, IReadOnlyList<(int Start, int Length, string Replacement)>>? sourceEdits = null)
+		Action<string, IReadOnlyList<MacroSourceEdit>>? sourceEdits = null)
 	{
 		var parsed = files
 			.Select(file => (file.Path, file.Text, Tree: Parser.Parse(file.Text)))
@@ -98,7 +98,7 @@ internal static class MacroEngine
 
 			string expanded = Apply(text, edits);
 			if (expanded != text)
-				sourceEdits?.Invoke(path, edits);
+				sourceEdits?.Invoke(path, [.. edits.Select(edit => new MacroSourceEdit(edit.Start, edit.Length, edit.Replacement, []))]);
 			result.Add((path, expanded));
 		}
 
@@ -206,7 +206,7 @@ internal static class MacroEngine
 		IReadOnlyDictionary<string, MacroDefinition> macros,
 		Interpreter interpreter,
 		List<MacroMessage> messages,
-		Action<string, IReadOnlyList<(int Start, int Length, string Replacement)>>? sourceEdits)
+		Action<string, IReadOnlyList<MacroSourceEdit>>? sourceEdits)
 	{
 		for (var pass = 0; pass < MaxPasses; pass++)
 		{
@@ -244,7 +244,10 @@ internal static class MacroEngine
 			string next = Apply(text, edits);
 			if (next == text)
 				return next;
-			sourceEdits?.Invoke(path, edits);
+			if (sourceEdits is not null)
+				sourceEdits(path, [.. edits.Zip(calls).Where(pair => pair.First.Replacement != pair.Second.Text)
+					.Select(pair => new MacroSourceEdit(pair.First.Start, pair.First.Length,
+						pair.First.Replacement, FindArgumentCopies(pair.Second, pair.First.Replacement)))]);
 			text = next;
 		}
 
@@ -252,7 +255,7 @@ internal static class MacroEngine
 		return text;
 	}
 
-	private sealed record MacroCall(string Name, int Start, int Length, string Arguments, string Text);
+	private sealed record MacroCall(string Name, int Start, int Length, int ArgumentsStart, string Arguments, string Text);
 
 	private static List<MacroCall> FindMacroCalls(string text, IReadOnlyCollection<string> names)
 	{
@@ -281,7 +284,7 @@ internal static class MacroEngine
 			if (close < 0)
 				continue;
 			string arguments = text[(open + 1)..close];
-			calls.Add(new MacroCall(name, start, close - start + 1, arguments, text[start..(close + 1)]));
+			calls.Add(new MacroCall(name, start, close - start + 1, open + 1, arguments, text[start..(close + 1)]));
 			index = close + 1;
 		}
 
