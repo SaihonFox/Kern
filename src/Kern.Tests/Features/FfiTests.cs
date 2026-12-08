@@ -1,5 +1,7 @@
 using System.Runtime.InteropServices;
 using Kern.Lib.Ffi.Native;
+using Kern.Runtime.Threading;
+using Kern.Tests.Features.Support;
 using Kern.Vm.Execution;
 using Kern.Vm.Values;
 using Xunit;
@@ -15,6 +17,47 @@ public sealed class FfiTests
 			: RuntimeInformation.IsOSPlatform(OSPlatform.OSX)
 				? "/usr/lib/libSystem.B.dylib"
 				: "libc.so.6";
+
+	private static string MathLibrary() => OperatingSystem.IsLinux() ? "libm.so.6" : PlatformLibrary();
+
+	[Fact]
+	public void Kern_ffi_copies_primitive_out_parameters_back_into_shared_values()
+	{
+		const string source = """
+			use kern.ffi[native_lib]
+
+			fun probe(str library) -> bool {
+				var lib = native_lib(library)
+				var exponent = shared<i32>(-1)
+				var integer = shared<f64>(-1.0)
+				var fraction = lib.fn("frexp", "f64(f64, *i32)").call(<object>[8.0, exponent])
+				var decimal = lib.fn("modf", "f64(f64, *f64)").call(<object>[3.5, integer])
+				lib.close()
+				exponent.value == 4 && integer.value == 3.0 &&
+					fraction is f64 f && f == 0.5 && decimal is f64 d && d == 0.5
+			}
+			""";
+
+		Assert.Equal(KValue.Bool(true), StdPipeline.RunWithLibraries(source, "probe", [typeof(NativeLibApi).Assembly],
+			KValue.Str(MathLibrary())));
+	}
+
+	[Fact]
+	public void Ffi_reference_parameters_reject_plain_values_wrong_types_and_unsupported_signatures()
+	{
+		using KernNativeLib library = NativeLibApi.Open(MathLibrary());
+		var lib = new KNativeBox(library);
+		var function = new KNativeBox(NativeLibApi.Fn(lib, "frexp", "f64(f64, *i32)"));
+		var wrong = new KernShared(KValue.I64(9));
+		Assert.Throws<KernPanic>(() => NativeFnApi.Call(function,
+			KValue.Obj(new KList(null, [KValue.F64(8), KValue.I32(0)]))));
+		Assert.Throws<KernPanic>(() => NativeFnApi.Call(function,
+			KValue.Obj(new KList(null, [KValue.F64(8), KValue.Obj(new KNativeBox(wrong))]))));
+		Assert.Equal(KValue.I64(9), wrong.Value);
+		Assert.Throws<KernPanic>(() => NativeLibApi.Fn(lib, "frexp", "f64(f64, *str)"));
+		Assert.Throws<KernPanic>(() => NativeLibApi.Fn(lib, "frexp", "*i32(f64)"));
+		Assert.Equal("f64(f64, *i32)", NativeFnApi.Signature(function));
+	}
 
 	[Fact]
 	public void Strlen_returns_utf8_byte_length()

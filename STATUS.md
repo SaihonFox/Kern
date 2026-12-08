@@ -2,6 +2,10 @@
 
 ## Now
 
+### DAP attach and primitive FFI references
+
+- VS Code attaches to a local `kernc run --debug` process by PID. Primitive FFI pointer arguments use `shared<T>` cells, with writeback after the native call.
+
 ### LSP rename with macro expansion
 
 - Reference lookup maps verbatim macro arguments to original tokens. Rename validates generated references after re-expansion and rejects ambiguous origins or changed bindings.

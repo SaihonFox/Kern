@@ -14,7 +14,18 @@ internal static class DebugCommand
 	public static int Run(string[] args, TextWriter stdout, TextWriter stderr)
 	{
 		if (args is ["--dap-stdio", .. var launch])
+		{
+			if (TryAttach(launch, out int attachPid, out string? dapError))
+			{
+				if (dapError is not null)
+				{
+					stderr.WriteLine(dapError);
+					return 2;
+				}
+				return DapAttachClient.Run(attachPid, Console.OpenStandardInput(), Console.OpenStandardOutput(), stderr);
+			}
 			return RunStdio(launch);
+		}
 
 		if (TryAttach(args, out int processId, out string? attachError))
 		{

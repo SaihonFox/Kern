@@ -29,6 +29,8 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 	private Thread? _reader;
 	private DebugPauseInfo? _current;
 	private volatile bool _abort;
+	private readonly bool _attached;
+	private volatile bool _terminateTarget;
 	private Mode _mode = Mode.None;
 	private int _depth;
 	private bool _stopOnEntry;
@@ -58,12 +60,20 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		_configured.Wait(TimeSpan.FromSeconds(30));
 	}
 
-	public DapDebugger(Stream input, Stream output)
+	public DapDebugger(Stream input, Stream output, bool attached = false,
+		IReadOnlyDictionary<string, string>? sourcePaths = null)
 	{
+		_attached = attached;
+		if (sourcePaths is not null)
+			SourcePaths = sourcePaths;
 		StartReader(input, output);
 	}
 
 	public bool WaitForLaunch() => _configured.Wait(TimeSpan.FromSeconds(30)) && !_abort;
+
+	public bool TerminateTarget => _terminateTarget;
+
+	public void WaitForDisconnect() => _reader?.Join();
 
 	public IReadOnlyDictionary<string, string> SourcePaths { get; set; } = new Dictionary<string, string>();
 
@@ -78,7 +88,9 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 
 	public bool ShouldPause(FunctionDef function, int offset, int? line, int frameCount)
 	{
-		if (_abort || _noDebug)
+		if (_attached && _terminateTarget)
+			return true;
+		if (_abort || _noDebug || _attached && !_configured.IsSet)
 			return false;
 		if (_entry && string.Equals(function.Name, "main", StringComparison.Ordinal))
 		{
@@ -90,8 +102,6 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 			}
 		}
 
-		if (_functionBreakpoints.Contains(function.Name))
-			return true;
 		if (Interlocked.Exchange(ref _pauseRequested, 0) == 1)
 		{
 			_pauseStop = true;
@@ -113,6 +123,8 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 
 		lock (_stateLock)
 		{
+			if (_functionBreakpoints.Contains(function.Name))
+				return true;
 			if (_breakpoints.Count == 0 || line is null)
 				return false;
 			foreach (var (file, lines) in _breakpoints)
@@ -131,6 +143,8 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 
 	public bool Pause(DebugPauseInfo pause)
 	{
+		if (_abort)
+			return _attached && !_terminateTarget;
 		bool entry = _entryStop;
 		bool requested = _pauseStop;
 		_entryStop = false;
@@ -141,9 +155,9 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		if (!_clientReady.Wait(TimeSpan.FromSeconds(30)) || _output is null)
 			return !_abort;
 
+		_resume.Reset();
 		lock (_stateLock)
 			_current = pause;
-		_resume.Reset();
 		SendEvent("stopped", new JsonObject
 		{
 			["reason"] = entry ? "entry" : requested ? "pause" : "breakpoint",
@@ -153,13 +167,13 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		while (!_resume.IsSet)
 		{
 			if (_abort)
-				return false;
+				break;
 			_resume.Wait(100);
 		}
 		_resume.Reset();
 		lock (_stateLock)
 			_current = null;
-		return !_abort;
+		return !_abort || _attached && !_terminateTarget;
 	}
 
 	private void AcceptClient()
@@ -236,10 +250,17 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 					["supportsEvaluateForHovers"] = true,
 					["supportsSetVariable"] = false,
 					["supportsFunctionBreakpoints"] = true,
+					["supportTerminateDebuggee"] = _attached,
+					["supportsTerminateRequest"] = _attached,
 				});
 				break;
 			case "launch":
 			case "attach":
+				if (_attached && command != "attach")
+				{
+					Respond(sequence, command, success: false, message: "ожидался запрос attach");
+					break;
+				}
 				_stopOnEntry = (bool?)arguments?["stopOnEntry"] ?? false;
 				_noDebug = (bool?)arguments?["noDebug"] ?? false;
 				Respond(sequence, command);
@@ -247,6 +268,8 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 				break;
 			case "configurationDone":
 				Respond(sequence, command);
+				if (_attached && !_configured.IsSet)
+					Interlocked.Exchange(ref _pauseRequested, 1);
 				_configured.Set();
 				break;
 			case "setBreakpoints":
@@ -316,6 +339,7 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 				break;
 			case "disconnect":
 			case "terminate":
+				_terminateTarget = command == "terminate" || (bool?)arguments?["terminateDebuggee"] == true;
 				Respond(sequence, command);
 				_abort = true;
 				_resume.Set();
@@ -570,7 +594,7 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		if (!ReferenceEquals(_input, _output))
 			_output?.Dispose();
 		_listener?.Stop();
-		if (_reader?.Join(150) == false)
+		if (_reader?.Join(150) == false || _attached)
 			return;
 		_clientReady.Dispose();
 		_configured.Dispose();

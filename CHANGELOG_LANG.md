@@ -1,3 +1,7 @@
+## 2026-12-09 — DAP attach and primitive FFI references
+
+VS Code can attach by PID to `kernc run --debug`. FFI signatures accept primitive pointer parameters such as `*i32` using `shared<T>` cells for copy-in and copy-out.
+
 ## 2026-12-09 — LSP rename through macro expansion
 
 The language server maps copies of macro arguments to source positions. Rename re-expands the edited sources and checks that generated references retain their bindings.

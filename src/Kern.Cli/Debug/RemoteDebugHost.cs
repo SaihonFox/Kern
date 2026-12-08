@@ -29,12 +29,15 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 	private readonly string _program;
 	private readonly int _port;
 	private volatile NetworkStream? _stream;
+	private volatile DapDebugger? _dap;
+	private volatile bool _terminateDap;
+	private IReadOnlyDictionary<string, string> _sourcePaths = new Dictionary<string, string>();
 	private StreamWriter? _writer;
 	private volatile bool _abort;
 	private volatile bool _interrupt;
 	private volatile bool _clientDetached;
 	private volatile bool _endedSent;
-	private bool _disposed;
+	private volatile bool _disposed;
 
 	public RemoteDebugHost(int? port, string program)
 	{
@@ -55,10 +58,26 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 	public int Port => _port;
 
 	/// <summary>Клиент подключён и приветствие отправлено (attach состоялся).</summary>
-	public bool IsAttached => _interrupt && _stream is not null;
+	public bool IsAttached => (_interrupt || _dap is not null) && _stream is not null;
+
+	public void SetSourcePaths(IReadOnlyDictionary<string, string> paths)
+	{
+		lock (_stateLock)
+		{
+			_sourcePaths = paths;
+			if (_dap is { } dap)
+				dap.SourcePaths = paths;
+		}
+	}
+
+	public void Complete(int exitCode) => _dap?.Complete(exitCode);
 
 	public bool ShouldPause(FunctionDef function, int offset, int? line, int frameCount)
 	{
+		if (_terminateDap)
+			return true;
+		if (_dap is { } dap)
+			return dap.ShouldPause(function, offset, line, frameCount);
 		if (_abort)
 			return false;
 		if (_interrupt)
@@ -70,6 +89,10 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 
 	public bool Pause(DebugPauseInfo pause)
 	{
+		if (_terminateDap)
+			return false;
+		if (_dap is { } dap)
+			return dap.Pause(pause);
 		_interrupt = false;
 		bool attached = false;
 		lock (_stateLock)
@@ -161,9 +184,14 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 						AutoFlush = true,
 						NewLine = "\n",
 					};
-					if (!Handshake(reader, writer))
+					if (!Handshake(reader, writer, out bool dapMode))
 						continue;
 					stream.ReadTimeout = Timeout.Infinite;
+					if (dapMode)
+					{
+						RunDap(stream, writer);
+						continue;
+					}
 					lock (_stateLock)
 					{
 						_stream = stream;
@@ -206,8 +234,30 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 		}
 	}
 
-	private bool Handshake(StreamReader reader, StreamWriter writer)
+	private void RunDap(NetworkStream stream, StreamWriter writer)
 	{
+		DapDebugger dap;
+		lock (_stateLock)
+		{
+			if (_disposed)
+				return;
+			_stream = stream;
+			writer.WriteLine(new JsonObject { ["type"] = "welcome", ["protocol"] = "dap" }.ToJsonString());
+			dap = new DapDebugger(stream, stream, attached: true, sourcePaths: _sourcePaths);
+			_dap = dap;
+		}
+		using (dap)
+		{
+			dap.WaitForDisconnect();
+			if (dap.TerminateTarget)
+				_terminateDap = true;
+			_dap = null;
+		}
+	}
+
+	private bool Handshake(StreamReader reader, StreamWriter writer, out bool dapMode)
+	{
+		dapMode = false;
 		string? line = reader.ReadLine();
 		if (line is null)
 			return false;
@@ -227,6 +277,7 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 				Reject(writer, "неверный токен отладки");
 				return false;
 			}
+			dapMode = (string?)message["protocol"] == "dap";
 			return true;
 		}
 		catch (Exception exception) when (exception is System.Text.Json.JsonException or InvalidOperationException)

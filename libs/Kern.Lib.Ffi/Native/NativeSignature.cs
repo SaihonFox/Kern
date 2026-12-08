@@ -24,7 +24,7 @@ internal enum NativeKind
 /// FFI-сигнатура <c>"i32(i32, str)"</c>: возвращаемый тип и типы аргументов.
 /// Поддерживаются void, bool, i8/i16/i32/i64, u8/u16/u32/u64, f32/f64, ptr, str.
 /// </summary>
-internal sealed record NativeSignature(NativeKind Return, NativeKind[] Params)
+internal sealed record NativeSignature(NativeKind Return, NativeParameter[] Params)
 {
 	public static NativeSignature Parse(string text)
 	{
@@ -39,12 +39,21 @@ internal sealed record NativeSignature(NativeKind Return, NativeKind[] Params)
 				$"ffi: неверная сигнатура \"{text}\"; ожидается вид \"i32(i32, str)\"");
 		NativeKind result = Kind(value[..open].Trim());
 		string inner = value[(open + 1)..close].Trim();
-		NativeKind[] parameters = inner.Length == 0
+		NativeParameter[] parameters = inner.Length == 0
 			? []
-			: [.. inner.Split(',', StringSplitOptions.TrimEntries).Select(Kind)];
-		if (parameters.Any(parameter => parameter == NativeKind.Void))
-			throw new KernPanic("ffi: void не может быть типом аргумента");
+			: [.. inner.Split(',', StringSplitOptions.TrimEntries).Select(ParseParameter)];
 		return new NativeSignature(result, parameters);
+	}
+
+	private static NativeParameter ParseParameter(string text)
+	{
+		bool reference = text.StartsWith('*');
+		NativeKind kind = Kind(reference ? text[1..].TrimStart() : text);
+		if (kind == NativeKind.Void)
+			throw new KernPanic("ffi: void не может быть типом аргумента");
+		if (reference && kind is NativeKind.Str or NativeKind.Ptr)
+			throw new KernPanic("ffi: по ссылке можно передавать только bool и числа");
+		return new NativeParameter(kind, reference);
 	}
 
 	private static NativeKind Kind(string name) => name switch
@@ -68,7 +77,8 @@ internal sealed record NativeSignature(NativeKind Return, NativeKind[] Params)
 	};
 
 	public override string ToString() =>
-		$"{Name(Return)}({string.Join(", ", Params.Select(Name))})";
+		$"{Name(Return)}({string.Join(", ", Params.Select(parameter =>
+			(parameter.ByReference ? "*" : "") + Name(parameter.Kind)))})";
 
 	public static Type Clr(NativeKind kind) => kind switch
 	{
@@ -104,4 +114,9 @@ internal sealed record NativeSignature(NativeKind Return, NativeKind[] Params)
 		NativeKind.Ptr => "ptr",
 		_ => "str",
 	};
+}
+
+internal readonly record struct NativeParameter(NativeKind Kind, bool ByReference)
+{
+	public Type Clr => ByReference ? typeof(nint) : NativeSignature.Clr(Kind);
 }

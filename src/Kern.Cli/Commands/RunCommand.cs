@@ -45,6 +45,7 @@ internal static class RunCommand
 			return 2;
 
 		RemoteDebugHost? remote = null;
+		int exitCode = 1;
 		try
 		{
 			if (options.Debug)
@@ -63,9 +64,9 @@ internal static class RunCommand
 			}
 
 			if (kind == SourceKind.Project && File.Exists(Path.Combine(path, BuildSession.ScriptName)))
-				return RunProject(path, programArguments, options, stdout, stderr, debugger, Policy(options));
+				return exitCode = RunProject(path, programArguments, options, stdout, stderr, debugger, Policy(options));
 
-			if (kind == SourceKind.File && debugger is DapDebugger)
+			if (kind == SourceKind.File && debugger is DapDebugger or RemoteDebugHost)
 				path = Path.GetFullPath(path);
 			CompileResult result = SourceCompiler.Compile(path, kind, options.Apply(CompileOptions.Default));
 			SourceCompiler.Report(result, stderr);
@@ -75,10 +76,11 @@ internal static class RunCommand
 			string workingDirectory = kind == SourceKind.Project
 				? Path.GetFullPath(path)
 				: Path.GetDirectoryName(Path.GetFullPath(path)) ?? Environment.CurrentDirectory;
-			return Execute(result.Program!, kind, programArguments, stdout, stderr, workingDirectory: workingDirectory, profile: options.RunProfile, debugger: debugger, capabilities: Policy(options));
+			return exitCode = Execute(result.Program!, kind, programArguments, stdout, stderr, workingDirectory: workingDirectory, profile: options.RunProfile, debugger: debugger, capabilities: Policy(options));
 		}
 		finally
 		{
+			remote?.Complete(exitCode);
 			remote?.Dispose();
 		}
 	}
@@ -125,6 +127,8 @@ internal static class RunCommand
 			return 1;
 		if (debugger is DapDebugger dap && built.DebugSourcePaths is { } sources)
 			dap.SourcePaths = sources;
+		if (debugger is RemoteDebugHost remote && built.DebugSourcePaths is { } remoteSources)
+			remote.SetSourcePaths(remoteSources);
 
 		IReadOnlyList<string> arguments = programArguments.Count > 0 ? programArguments : built.Target.Args;
 		return Execute(

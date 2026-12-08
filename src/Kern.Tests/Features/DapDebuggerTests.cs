@@ -15,6 +15,106 @@ namespace Kern.Tests.Features;
 [Collection("timing")]
 public sealed class DapDebuggerTests
 {
+	[Theory]
+	[InlineData(false)]
+	[InlineData(true)]
+	public async Task Dap_stdio_attaches_by_pid_and_disconnects_as_requested(bool terminate)
+	{
+		string file = Path.Combine(Path.GetTempPath(), "kern-dap-attach-" + Guid.NewGuid().ToString("N") + ".kern");
+		string finish = file + ".finish";
+		File.WriteAllText(file, """
+			async fun main(list<str> args) {
+				var counter = 7
+				println("ready")
+				loop !file.exists(args[0]) {
+					counter += 1
+					await tasks.delay(15)
+				}
+			}
+			""");
+		var cancellation = TestContext.Current.CancellationToken;
+		try
+		{
+			using var target = StartCli("run", "--debug", file, finish);
+			try
+			{
+				string? ready = await target.StandardOutput.ReadLineAsync(cancellation).AsTask()
+					.WaitAsync(TimeSpan.FromSeconds(15), cancellation);
+				Assert.Equal("ready", ready);
+				using var adapter = StartCli("debug", "--dap-stdio", "--attach", target.Id.ToString());
+				try
+				{
+					await Task.Run(() =>
+					{
+						Stream input = adapter.StandardInput.BaseStream;
+						Stream output = adapter.StandardOutput.BaseStream;
+						ReadUntil(output, "response", Send(input, "initialize", new JsonObject()));
+						ReadUntil(output, "response", Send(input, "attach", new JsonObject()));
+						ReadUntil(output, "event", eventName: "initialized");
+						ReadUntil(output, "response", Send(input, "setBreakpoints", new JsonObject
+						{
+							["source"] = new JsonObject { ["path"] = file },
+							["breakpoints"] = new JsonArray(new JsonObject { ["line"] = 5 }),
+						}));
+						ReadUntil(output, "response", Send(input, "configurationDone", new JsonObject()));
+						Assert.Equal("pause", (string?)ReadUntil(output, "event", eventName: "stopped")["body"]?["reason"]);
+						ReadUntil(output, "response", Send(input, "continue", new JsonObject { ["threadId"] = 1 }));
+						Assert.Equal("breakpoint", (string?)ReadUntil(output, "event", eventName: "stopped")["body"]?["reason"]);
+						var stack = ReadUntil(output, "response", Send(input, "stackTrace", new JsonObject { ["threadId"] = 1 }));
+						Assert.Equal(file, (string?)stack["body"]?["stackFrames"]?[0]?["source"]?["path"]);
+						var values = ReadUntil(output, "response", Send(input, "variables", new JsonObject { ["variablesReference"] = 1 }));
+						Assert.Contains(values["body"]!["variables"]!.AsArray(), value => (string?)value?["name"] == "counter");
+						var disconnected = ReadUntil(output, "response", Send(input, "disconnect", new JsonObject
+						{
+							["terminateDebuggee"] = terminate,
+						}));
+						Assert.True((bool?)disconnected["success"]);
+					}, cancellation).WaitAsync(TimeSpan.FromSeconds(18), cancellation);
+
+					await adapter.WaitForExitAsync(cancellation).WaitAsync(TimeSpan.FromSeconds(8), cancellation);
+					Assert.Equal(0, adapter.ExitCode);
+					if (!terminate)
+					{
+						Assert.False(target.HasExited);
+						File.WriteAllText(finish, "");
+					}
+					await target.WaitForExitAsync(cancellation).WaitAsync(TimeSpan.FromSeconds(8), cancellation);
+					Assert.Equal(terminate ? 130 : 0, target.ExitCode);
+				}
+				finally
+				{
+					if (!adapter.HasExited)
+						adapter.Kill();
+				}
+			}
+			finally
+			{
+				if (!target.HasExited)
+					target.Kill();
+			}
+		}
+		finally
+		{
+			File.Delete(file);
+			File.Delete(finish);
+		}
+	}
+
+	private static Process StartCli(params string[] arguments)
+	{
+		var start = new ProcessStartInfo(Path.Combine(AppContext.BaseDirectory,
+			OperatingSystem.IsWindows() ? "kernc.exe" : "kernc"))
+		{
+			UseShellExecute = false,
+			RedirectStandardInput = true,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+		};
+		foreach (string argument in arguments)
+			start.ArgumentList.Add(argument);
+		return Process.Start(start)!;
+	}
+
 	[Fact]
 	public async Task Dap_stdio_launch_routes_program_output_and_preserves_arguments()
 	{

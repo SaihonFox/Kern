@@ -3,6 +3,7 @@ using System.Reflection.Emit;
 using System.Runtime.InteropServices;
 using Kern.Binding.Attributes;
 using Kern.Binding.Marshalling;
+using Kern.Runtime.Threading;
 using Kern.Vm.Execution;
 using Kern.Vm.Values;
 
@@ -44,11 +45,37 @@ public sealed class KernNativeFn
 
 		var native = new object?[list.Count];
 		var allocated = new List<nint>();
+		Dictionary<KernShared, NativeReference>? references = null;
 		try
 		{
 			for (var index = 0; index < list.Count; index++)
-				native[index] = ToNative(list[index], _signature.Params[index], allocated);
-			return FromNative(_caller(_address, native), _signature.Return);
+			{
+				NativeParameter parameter = _signature.Params[index];
+				if (!parameter.ByReference)
+				{
+					native[index] = ToNative(list[index], parameter.Kind, allocated);
+					continue;
+				}
+
+				if (list[index].Ref is not KNativeBox { Value: KernShared cell })
+					throw new KernPanic($"ffi: аргумент {index + 1} по ссылке требует shared<T>");
+
+				references ??= new Dictionary<KernShared, NativeReference>(ReferenceEqualityComparer.Instance);
+				if (!references.TryGetValue(cell, out var reference))
+				{
+					reference = NativeReference.Create(cell.Value, parameter.Kind, allocated);
+					references.Add(cell, reference);
+				}
+				else if (reference.Kind != parameter.Kind)
+					throw new KernPanic($"ffi: одна ячейка передана с разными типами по ссылке, аргумент {index + 1}");
+				native[index] = reference.Address;
+			}
+
+			object? returned = _caller(_address, native);
+			if (references is not null)
+				foreach (var (cell, reference) in references)
+					cell.Value = reference.Read();
+			return FromNative(returned, _signature.Return);
 		}
 		finally
 		{
@@ -121,7 +148,7 @@ public sealed class KernNativeFn
 
 	private static Caller Build(NativeSignature signature)
 	{
-		Type[] parameters = [.. signature.Params.Select(NativeSignature.Clr)];
+		Type[] parameters = [.. signature.Params.Select(parameter => parameter.Clr)];
 		Type result = NativeSignature.Clr(signature.Return);
 		var method = new DynamicMethod(
 			"ffi_call",
@@ -165,7 +192,10 @@ public static class NativeFnApi
 	[KernProperty]
 	public static string Signature(KNativeBox self) => KernNativeFn.Require(self).Signature;
 
-	/// <summary><c>f.call([args])</c>: аргументы — <c>list</c>; результат — значение Kern.</summary>
+	/// <summary>
+	/// <c>f.call([args])</c>: аргументы передаются списком. Для примитивного параметра
+	/// <c>*T</c> используется <c>shared&lt;T&gt;</c>, в который записывается результат.
+	/// </summary>
 	[KernMember]
 	public static KValue Call(KNativeBox self, KValue arguments) =>
 		KernNativeFn.Require(self).Call(arguments);

@@ -33,21 +33,21 @@
 
 Метод.
 
-`f.call([args])`: аргументы — `list`; результат — значение Kern.
+`f.call([args])`: аргументы передаются списком. Для примитивного параметра `*T` используется `shared<T>`, в который записывается результат.
 
-[Реализация](../../libs/Kern.Lib.Ffi/Native/NativeFunction.cs#L171)
+[Реализация](../../libs/Kern.Lib.Ffi/Native/NativeFunction.cs#L201)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Ffi/Native/NativeFunction.cs#L163)
+[Реализация](../../libs/Kern.Lib.Ffi/Native/NativeFunction.cs#L190)
 
 ### `signature -> str (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Ffi/Native/NativeFunction.cs#L166)
+[Реализация](../../libs/Kern.Lib.Ffi/Native/NativeFunction.cs#L193)
 
 
 ## native_lib

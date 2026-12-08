@@ -69,6 +69,7 @@ internal static class HelpText
 			kernc debug <файл.kern> [аргумент ...]
 			kernc debug <папка> [аргумент ...]
 			kernc debug --dap-stdio <файл.kern | папка> [-- аргумент ...]
+			kernc debug --dap-stdio --attach <pid>
 			kernc debug --attach <pid>
 
 			Запускает программу под интерактивным отладчиком. Остановка происходит на входе

@@ -28,10 +28,23 @@ function launchSource(folder) {
 function registerDebugger(context, resolveCommand) {
 	context.subscriptions.push(
 		debug.registerDebugConfigurationProvider('kern', {
-			resolveDebugConfiguration(folder, configuration) {
+			async resolveDebugConfiguration(folder, configuration) {
 				if (!workspace.isTrusted) {
 					window.showErrorMessage('Kern: запуск доступен в доверенной рабочей области.');
 					return undefined;
+				}
+				if (configuration.request === 'attach') {
+					const entered = configuration.processId ?? await window.showInputBox({
+						prompt: 'PID процесса, запущенного с kernc run --debug',
+						validateInput: value => validPid(value) ? undefined : 'Введите положительный PID.'
+					});
+					if (entered === undefined)
+						return undefined;
+					if (!validPid(entered)) {
+						window.showErrorMessage('Kern: processId должен быть положительным PID.');
+						return undefined;
+					}
+					return { ...configuration, type: 'kern', processId: Number(entered) };
 				}
 				const program = configuration.program || launchSource(folder);
 				if (!program) {
@@ -46,12 +59,19 @@ function registerDebugger(context, resolveCommand) {
 				const { program, args = [] } = session.configuration;
 				const command = resolveCommand();
 				const base = session.workspaceFolder?.uri.fsPath ?? process.cwd();
+				if (session.configuration.request === 'attach')
+					return new DebugAdapterExecutable(command,
+						['debug', '--dap-stdio', '--attach', String(session.configuration.processId)], { cwd: base });
 				const source = path.resolve(base, program);
 				const cwd = fs.statSync(source, { throwIfNoEntry: false })?.isDirectory() ? source : path.dirname(source);
 				return new DebugAdapterExecutable(command, ['debug', '--dap-stdio', source, '--', ...args], { cwd });
 			}
 		})
 	);
+}
+
+function validPid(value) {
+	return /^\d+$/.test(String(value)) && Number(value) > 0 && Number(value) <= 2147483647;
 }
 
 module.exports = { registerDebugger };

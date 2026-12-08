@@ -39,6 +39,15 @@
 				"label": "Kern",
 				"languages": ["kern"],
 				"configurationAttributes": {
+					"attach": {
+						"properties": {
+							"processId": {
+								"type": "integer",
+								"minimum": 1,
+								"description": "PID процесса kernc run --debug. Без PID редактор спросит его при запуске."
+							}
+						}
+					},
 					"launch": {
 						"properties": {
 							"program": {
@@ -64,6 +73,11 @@
 						"type": "kern",
 						"request": "launch",
 						"name": "Kern: Run"
+					},
+					{
+						"type": "kern",
+						"request": "attach",
+						"name": "Kern: Attach to PID"
 					}
 				]
 			}
