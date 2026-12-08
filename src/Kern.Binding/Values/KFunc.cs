@@ -8,7 +8,7 @@ public readonly struct KFunc
 {
 	public KFunc(KValue value)
 	{
-		if (value.Ref is not (KClosure or Kern.Bytecode.FunctionDef))
+		if (value.Ref is not (KClosure or Kern.Bytecode.FunctionDef or KClrDelegate))
 			throw new KernPanic($"KFunc: ожидалась функция, получено {value.TypeName}");
 		Value = value;
 	}

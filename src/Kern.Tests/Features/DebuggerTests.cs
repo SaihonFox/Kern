@@ -322,6 +322,132 @@ public sealed class DebuggerTests
 		}
 	}
 
+	[Fact]
+	public void Console_debugger_evaluates_match_patterns()
+	{
+		var output = new StringWriter();
+		var debugger = new ConsoleDebugger(
+			new StringReader(
+				"print match value { 1 => \"one\"; 2 => \"two\"; _ => \"other\" }\n" +
+				"print match value { i32 n => n + 1; _ => 0 }\n" +
+				"print match value { v if v > 5 => \"big\"; _ => \"small\" }\n" +
+				"print match { value > 3 => \"pos\"; _ => \"neg\" }\n" +
+				"print match 3 { 1..=5 => \"in\"; _ => \"out\" }\n" +
+				"print match 7 { 1 | 2 => \"small\"; 7 | 8 => \"seven\"; _ => \"other\" }\n" +
+				"print match 'c' { 'a'..='z' => \"letter\"; _ => \"symbol\" }\n" +
+				"print match [1, 2, 3] { [first, ..rest] => rest.len; _ => 0 }\n" +
+				"continue\n"),
+			output);
+		var pause = new DebugPauseInfo
+		{
+			Function = "main",
+			SourceFile = "main.kern",
+			Line = 3,
+			Offset = 0,
+			FrameCount = 0,
+			Stack = [],
+			Locals = [KValue.I32(7)],
+			LocalNames = ["value"],
+			ParamCount = 0,
+		};
+
+		Assert.True(debugger.Pause(pause));
+		string text = output.ToString();
+		Assert.Contains("match value { 1 => \"one\"; 2 => \"two\"; _ => \"other\" } = other", text);
+		Assert.Contains("match value { i32 n => n + 1; _ => 0 } = 8", text);
+		Assert.Contains("match value { v if v > 5 => \"big\"; _ => \"small\" } = big", text);
+		Assert.Contains("match { value > 3 => \"pos\"; _ => \"neg\" } = pos", text);
+		Assert.Contains("match 3 { 1..=5 => \"in\"; _ => \"out\" } = in", text);
+		Assert.Contains("1 | 2 => \"small\"; 7 | 8 => \"seven\"; _ => \"other\" } = seven", text);
+		Assert.Contains("'a'..='z' => \"letter\"; _ => \"symbol\" } = letter", text);
+		Assert.Contains("[first, ..rest] => rest.len; _ => 0 } = 2", text);
+		Assert.DoesNotContain("не удалось вычислить", text);
+	}
+
+	[Fact]
+	public void Console_debugger_evaluates_lambdas()
+	{
+		const string source = """
+			fun apply(i32 n, fun(i32) -> i32 f) -> i32 f(n)
+
+			fun main() -> i32 {
+				var value = 10
+				apply(value, fun(i32 n) -> i32 n * 2)
+			}
+			""";
+
+		string file = Path.Combine(Path.GetTempPath(), "kern-debug-" + Guid.NewGuid().ToString("N") + ".kern");
+		TextReader previous = Console.In;
+		try
+		{
+			File.WriteAllText(file, source);
+			Console.SetIn(new StringReader(
+				"break 5\ncontinue\n" +
+				"print apply(21, fun(i32 n) -> i32 n * 2)\n" +
+				"print [1, 2, 3].map(fun(i32 n) -> i32 n * n)[2]\n" +
+				"print [1, 2, 3, 4].filter(fun(i32 n) -> bool n % 2 == 0).len\n" +
+				"print [1, 2, 3].map(fun(i32 n) { n * 10 })[1]\n" +
+				"continue\n"));
+			var stdout = new StringWriter();
+			var stderr = new StringWriter();
+
+			_ = KernCli.Run(["debug", file], stdout, stderr);
+
+			string text = stdout.ToString();
+			Assert.Contains("apply(21, fun(i32 n) -> i32 n * 2) = 42", text);
+			Assert.Contains("[1, 2, 3].map(fun(i32 n) -> i32 n * n)[2] = 9", text);
+			Assert.Contains("[1, 2, 3, 4].filter(fun(i32 n) -> bool n % 2 == 0).len = 2", text);
+			Assert.Contains("[1, 2, 3].map(fun(i32 n) { n * 10 })[1] = 20", text);
+			Assert.DoesNotContain("не удалось вычислить", text);
+		}
+		finally
+		{
+			Console.SetIn(previous);
+			File.Delete(file);
+		}
+	}
+
+	[Fact]
+	public void Console_debugger_matches_union_units()
+	{
+		const string source = """
+			unit Circle(i32 radius)
+			unit Square(i32 side)
+			type Shape = [Circle, Square]
+
+			fun main() -> i32 {
+				Shape shape = Circle(3)
+				match shape { Circle c => c.radius; Square s => s.side }
+			}
+			""";
+
+		string file = Path.Combine(Path.GetTempPath(), "kern-debug-" + Guid.NewGuid().ToString("N") + ".kern");
+		TextReader previous = Console.In;
+		try
+		{
+			File.WriteAllText(file, source);
+			Console.SetIn(new StringReader(
+				"break 7\ncontinue\n" +
+				"print match shape { Circle(var r) => r * 2; Square(var s) => s; _ => 0 }\n" +
+				"print match shape { Circle(radius: var r) => r + 1; _ => 0 }\n" +
+				"continue\n"));
+			var stdout = new StringWriter();
+			var stderr = new StringWriter();
+
+			_ = KernCli.Run(["debug", file], stdout, stderr);
+
+			string text = stdout.ToString();
+			Assert.Contains("match shape { Circle(var r) => r * 2; Square(var s) => s; _ => 0 } = 6", text);
+			Assert.Contains("match shape { Circle(radius: var r) => r + 1; _ => 0 } = 4", text);
+			Assert.DoesNotContain("не удалось вычислить", text);
+		}
+		finally
+		{
+			Console.SetIn(previous);
+			File.Delete(file);
+		}
+	}
+
 	private sealed class TestHook(string pauseOn) : IDebugHook
 	{
 		public bool Stop { get; init; }

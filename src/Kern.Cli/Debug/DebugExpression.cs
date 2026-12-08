@@ -8,12 +8,42 @@ namespace Kern.Cli.Debug;
 
 /// <summary>
 /// Вычислитель отладочных выражений (docs/DEBUGGER.md): литералы (включая списки),
-/// локальные имена, арифметика/сравнения/логика, поля, индексы, вызовы функций/методов
-/// и создание <c>type</c>/<c>unit</c> по короткому имени. Полноценный Kern-компилятор
-/// в контексте кадра недоступен, поэтому <c>match</c> и лямбды не поддерживаются.
+/// локальные имена, арифметика/сравнения/логика, поля, индексы, вызовы функций/методов,
+/// создание <c>type</c>/<c>unit</c> по короткому имени, <c>match</c> и лямбды.
+/// Полноценный Kern-компилятор в контексте кадра недоступен, поэтому выражения разбирает
+/// этот упрощённый вычислитель: тела лямбд и ветвей <c>match</c> — выражения (или блок из
+/// выражений), без инструкций, циклов и возврата.
 /// </summary>
-internal static class DebugExpression
+internal static partial class DebugExpression
 {
+	/// <summary>Имена, связанные лямбдой или ветвью <c>match</c>; поиск идёт по цепочке.</summary>
+	private sealed class Scope
+	{
+		private readonly IReadOnlyDictionary<string, KValue> _values;
+		private readonly Scope? _parent;
+
+		public Scope(IReadOnlyDictionary<string, KValue> values, Scope? parent)
+		{
+			_values = values;
+			_parent = parent;
+		}
+
+		public bool TryGet(string name, out KValue value)
+		{
+			for (Scope? scope = this; scope is not null; scope = scope._parent)
+			{
+				if (scope._values.TryGetValue(name, out KValue found))
+				{
+					value = found;
+					return true;
+				}
+			}
+
+			value = KValue.Nil;
+			return false;
+		}
+	}
+
 	public static bool TryEvaluate(
 		string text,
 		DebugPauseInfo pause,
@@ -47,8 +77,10 @@ internal static class DebugExpression
 		}
 	}
 
-	private sealed class Evaluator(string text, DebugPauseInfo pause)
+	private sealed partial class Evaluator(string text, DebugPauseInfo pause, Scope? scope = null)
 	{
+		private readonly Scope? _scope = scope;
+
 		private int _position;
 
 		public bool AtEnd => _position >= text.Length;
@@ -201,6 +233,8 @@ internal static class DebugExpression
 				return ParseList();
 			if (!AtEnd && text[_position] == '"')
 				return KValue.Str(ParseString());
+			if (!AtEnd && text[_position] == '\'')
+				return ParseChar();
 			if (!AtEnd && char.IsDigit(text[_position]))
 				return ParseNumber();
 
@@ -211,6 +245,10 @@ internal static class DebugExpression
 				return KValue.Bool(name == "true");
 			if (name == "nil")
 				return KValue.Nil;
+			if (name == "fun")
+				return ParseLambda();
+			if (name == "match")
+				return ParseMatch();
 			if (TryTake("("))
 				return CallOrConstruct(name, ParseArguments());
 			return Lookup(name);
@@ -246,6 +284,8 @@ internal static class DebugExpression
 
 		private KValue Lookup(string name)
 		{
+			if (_scope is not null && _scope.TryGet(name, out KValue bound))
+				return bound;
 			for (var slot = 0; slot < pause.LocalNames.Count; slot++)
 				if (string.Equals(pause.LocalNames[slot], name, StringComparison.Ordinal) &&
 					slot < pause.Locals.Count)
@@ -340,6 +380,13 @@ internal static class DebugExpression
 			{
 				if (name == "to_str" && arguments.Count == 0)
 					return KValue.Str(receiver.ToString() ?? "");
+				if (arguments.Count == 1 && name is "map" or "filter")
+				{
+					if (receiver.Ref is KList list)
+						return MapItems(list.Items, arguments[0], name == "filter");
+					if (receiver.Ref is KArray array)
+						return MapItems(array.Items.ToArray(), arguments[0], name == "filter");
+				}
 				throw new FormatException($"у значения '{receiver.TypeName}' нет метода '{name}'");
 			}
 
@@ -367,6 +414,27 @@ internal static class DebugExpression
 			}
 
 			throw new FormatException($"у типа '{instance.Type.Canonical}' нет метода '{name}'");
+		}
+
+		/// <summary><c>list.map</c>/<c>filter</c> в отладочном выражении (обычно с лямбдой).</summary>
+		private KValue MapItems(IEnumerable<KValue> items, KValue function, bool filter)
+		{
+			Interpreter interpreter = Interpreter();
+			var result = new List<KValue>();
+			foreach (KValue item in items)
+			{
+				KValue mapped = interpreter.RunValue(function, item);
+				if (!filter)
+				{
+					result.Add(mapped);
+					continue;
+				}
+				if (mapped.Kind != ValueKind.Bool)
+					throw new FormatException($"filter: предикат вернул {mapped.TypeName}, ожидался bool");
+				if (mapped.AsBool)
+					result.Add(item);
+			}
+			return KValue.Obj(new KList(null, result));
 		}
 
 		private KValue ReadMember(KValue value, string name)
@@ -446,7 +514,8 @@ internal static class DebugExpression
 			int start = _position;
 			while (!AtEnd && (
 				char.IsDigit(text[_position]) ||
-				text[_position] is '.' or '_' or 'e' or 'E' ||
+				text[_position] is '_' or 'e' or 'E' ||
+				(text[_position] == '.' && (_position + 1 >= text.Length || text[_position + 1] != '.')) ||
 				((text[_position] is '+' or '-') && _position > start && text[_position - 1] is 'e' or 'E')))
 			{
 				_position++;
@@ -492,6 +561,33 @@ internal static class DebugExpression
 			throw new FormatException("не закрыта строка");
 		}
 
+		private KValue ParseChar()
+		{
+			_position++;
+			if (AtEnd)
+				throw new FormatException("не закрыт char-литерал");
+			char symbol = text[_position++];
+			if (symbol == '\\' && !AtEnd)
+			{
+				char escaped = text[_position++];
+				symbol = escaped switch
+				{
+					'n' => '\n',
+					't' => '\t',
+					'r' => '\r',
+					'0' => '\0',
+					'\\' => '\\',
+					'\'' => '\'',
+					_ => escaped,
+				};
+			}
+
+			if (AtEnd || text[_position] != '\'')
+				throw new FormatException("не закрыт char-литерал");
+			_position++;
+			return KValue.Char(symbol);
+		}
+
 		private string ParseIdentifier()
 		{
 			SkipSpaces();
@@ -520,6 +616,11 @@ internal static class DebugExpression
 			if (token is "<" or ">" && _position + 1 < text.Length && text[_position + 1] == '=')
 				return false;
 			if (token == "!" && _position + 1 < text.Length && text[_position + 1] == '=')
+				return false;
+			// `|` не должен съесть начало `||`, `..` — `..=`.
+			if (token == "|" && _position + 1 < text.Length && text[_position + 1] == '|')
+				return false;
+			if (token == ".." && _position + 2 < text.Length && text[_position + 2] == '=')
 				return false;
 			_position += token.Length;
 			return true;
