@@ -1,3 +1,7 @@
+## 2026-12-09 — task scopes and typed configuration
+
+`tasks.scope` owns child tasks, requests cooperative cancellation on failure and waits for cleanup. `config.load<T>` binds declared fields after applying defaults, file values and environment overrides. See spec §16, rounds 23 and 27.
+
 ## 2026-12-08 — property-based testing
 
 `kern.test` adds `for_all<T>` and composable generators for integers, booleans, strings and lists. Failure output records the seed and a reduced counterexample. See spec §16.

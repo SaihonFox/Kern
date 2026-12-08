@@ -67,6 +67,8 @@ public sealed class KernCancelToken : IDisposable
 	public void RegisterCancellation(Action action) =>
 		_registrations.Add(_source.Token.Register(action));
 
+	internal CancellationTokenRegistration SubscribeCancellation(Action action) => _source.Token.Register(action);
+
 	public void Dispose()
 	{
 		foreach (CancellationTokenRegistration registration in _registrations)

@@ -1358,6 +1358,27 @@ s.dispose()                                                             // dispo
 - **Комбинаторы** (`tasks`): `all` (список результатов), `any` (первая успешная), `race` (первая завершившаяся), `settled` (список `result`), `select` (индекс первой готовой — для опроса нескольких источников, в т.ч. `ch.recv_async()`), `timeout(task, ms[, token])` → `result` (`Err("таймаут")`), `delay(ms[, token])`, `run(fun)`, `from_result`, `from_error`, `with_cancel(task, token)`, `retry(fun → task, попытки, пауза_мс)`, `yield_now`.
 - **Члены `task<T>`**: `done`, `failed`, `cancelled`, `error`, `cancel()`, `result` (блокирующий).
 - **Отмена**: `cancel_token` (источник и токен в одном): `cancel()`, `cancel_after(ms)`, `cancelled`, `check()` (паника «операция отменена»), `delay(ms)`, `wait()`, `on_cancel(fun)`, `child()` (каскад: дочерний отменяется вместе с родителем). Отмена кооперативная: async-функция принимает токен и проверяет его.
+- **Области задач.** `tasks.scope(fun(task_group) -> task<void> body[, cancel_token parent]) -> task<void>`.
+  `group.start(fun(cancel_token) -> task<T> factory)` запускает фабрику с токеном группы и
+  допускает задачи с результатом и без него. `group.token` доступен телу области.
+  Область завершается после тела и всех запущенных детей. После первой замеченной
+  паники область закрывает приём задач, сигнализирует отмену и ждёт участников,
+  затем пробрасывает эту панику. Отмена родительского токена, дочерней задачи
+  или вызов `cancel()` для результата области сигнализирует отмену группы и
+  также ждёт участников. Если отмена была замечена первой, результат помечается
+  отменённым. При заранее отменённом родительском токене тело пропускается.
+  Отмена кооперативная. Вызов `group.start` после закрытия области вызывает панику.
+
+  ```kern
+  async fun refresh(cancel_token token) { await token.delay(10) }
+
+  async fun refresh_all() {
+      await tasks.scope(async fun(task_group group) {
+          group.start(refresh)
+          group.start(refresh)
+      })
+  }
+  ```
 - **Параллелизм**: `parallel.map(list, f[, workers])`, `parallel.each(list, f[, workers])` и `pool(n)` с `submit(f[, a[, b]])` / `close()`. С раунда 24 рабочие делят память с программой (замыкания разрешены).
 - **Каналы**: `pipe<T>(capacity)` — асинхронный канал внутри одной VM: `send` → `task<bool>` (ждёт места — обратное давление), `recv` → `task<T?>`, `try_recv`, `close`. Для `async loop` — `pipe_stream(p)` из `kern.pipes`. Между потоками по-прежнему `channel<T>`.
 - **Механика**: в `Kern.Binding` добавлены обёртки `KTaskRef<T>`/`KTaskNullable<T>` (нативные методы принимают и возвращают `task` без обхода через .NET Task); `TypeMapper` отображает их в `task<T>`/`task<T?>`.
@@ -1490,6 +1511,28 @@ s.dispose()                                                             // dispo
 - **`kern.log`** (глобальный логгер процесса, не на VM): свойство `log.level -> str` (`"trace"|"debug"|"info"|"warn"|"error"|"off"`, по умолчанию `"info"`), `log.set_level(s)`, `log.to_stderr()`, `log.to_stdout()`, `log.to_file(path) -> result<bool, str>` (дозапись, создаёт файл), `log.close()`, `log.log(level, msg)`, `log.trace/debug/info/warn/error(msg)`. Строка: `2026-11-02T12:34:56.789Z INFO  текст`; сообщения ниже уровня отбрасываются; неизвестный уровень — panic.
 - **`kern.cli`**: `cli.args() -> list<str>` (без имени программы), `cli.parser(name, description) -> cli_parser`, `p.flag(long, short, help)` (`short` — `""`, если нет), `p.option(long, short, default, help)`, `p.usage() -> str`, `p.parse(list<str>) -> result<cli_values, str>`; `v.flag(name) -> bool`, `v.option(name) -> str`, `v.positional() -> list<str>`, `v.has(name) -> bool`, `v.help_requested -> bool`. Поддержка `--name value`, `--name=value`, `-n value`, `-nvalue`, `--` (конец опций); неизвестная опция, нехватка значения и повтор флага без значения — `Err`.
 - **`kern.config`**: `config.load(path) -> result<config, str>` (формат по расширению: `.json`, `.yaml`/`.yml`, `.env`, иначе `key=value`), `config.from_str(text, format) -> result<config, str>`, `config.empty() -> config`; `c.get(key) -> str?`, `c.get_or(key, fallback) -> str`, `c.get_i64/get_f64/get_bool(key) -> T?`, `c.get_list(key) -> list<str>`, `c.has(key)`, `c.keys() -> list<str>`, `c.set(key, value)`, `c.merge(other)`, `c.to_str() -> str`. Вложенные ключи — через `.` (`db.host`); отсутствующий или неразбираемый ключ даёт `nil`.
+- **Типизированная конфигурация.** `config.load<T>(path[, defaults: T][, env_prefix: str]) -> result<T, str>`.
+  `T` — конкретный объявленный `type`, `unit` или `unit!`. Приоритет по возрастанию:
+  явный объект `defaults`, файл, окружение. Загрузчик заполняет поля напрямую.
+  Поддерживаются строки, символы, логические и числовые поля, nullable, вложенные
+  объекты, списки и массивы. Ключи файла соответствуют именам полей, лишние ключи
+  игнорируются. При передаче непустого префикса `APP_` переменная `APP_DB__HOST`
+  задаёт `db.host`. Префикс сопоставляется с учётом регистра, остаток имени
+  приводится к нижнему регистру, `__` разделяет уровни. Списки и массивы в
+  окружении и текстовом `key=value` задаются JSON-массивами.
+  Пропущенное nullable-поле получает `nil`, если отсутствует значение по
+  умолчанию. Недопустимый тип и отсутствующее обязательное поле дают `Err`
+  с путём поля, включая индекс элемента.
+
+  ```kern
+  use kern.config.*
+
+  unit app_settings(str host, i32 port)
+
+  fun load_settings(str path) -> result<app_settings, str> {
+      config.load<app_settings>(path, defaults: app_settings("localhost", 8080), env_prefix: "APP_")
+  }
+  ```
 - **`kern.process`**: `unit process_output(i32 code, str stdout, str stderr)`; `process.run(cmd, args) -> result<process_output, str>`, `process.run_in(dir, cmd, args)`, `process.shell(line) -> result<process_output, str>`, `process.spawn(cmd, args) -> process_handle`; `h.pid`, `h.wait() -> i32`, `h.kill()`, `h.try_wait() -> i32?`, `h.stdout_read_line() -> str?`, `h.stderr_read_line() -> str?`, `h.write_stdin(s)`, `h.close_stdin()`, `process.which(name) -> str?`. Ненулевой код возврата — не ошибка (`code` в `process_output`); `Err` — только если процесс не удалось запустить.
 - **`kern.random`** (внутренний std-модуль): криптостойкие значения по умолчанию и явный детерминированный генератор.
   `random.i32()`, `random.i32(max)` (`[0, max)`), `random.i32(min, max)` (`[min, max)`); то же для `random.i64(...)`; `random.f64() -> f64` (`[0, 1)`), `random.bool()`, `random.bytes(n) -> list<u8>` (n байт), `random.hex(n) -> str` (2n hex-символов), `random.choice<T>(list<T>) -> T`, `random.shuffle<T>(list<T>) -> list<T>` (копия), `random.sample<T>(list<T>, n) -> list<T>` (n различных элементов, порядок случайный).

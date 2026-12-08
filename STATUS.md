@@ -2,6 +2,10 @@
 
 ## Now
 
+### Task scopes and typed configuration
+
+- `tasks.scope` owns child tasks, requests cooperative cancellation on failure and waits for cleanup. `config.load<T>` binds defaults, file values and environment overrides to declared fields.
+
 ### Property-based testing
 
 - `kern.test.for_all` runs generated cases with seed replay and reduces the first counterexample. Built-in generators cover integers, booleans, printable ASCII strings and lists. Failed properties surface through the existing test runner.

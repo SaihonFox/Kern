@@ -160,7 +160,7 @@ public static class ConfigMembers
 
 /// <summary>Модуль <c>kern.config</c>: загрузка и разбор (spec §16).</summary>
 [KernModule("kern.config")]
-public static class ConfigApi
+public static partial class ConfigApi
 {
 	private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
 
@@ -170,19 +170,22 @@ public static class ConfigApi
 
 	/// <summary><c>config.load(path) -&gt; result&lt;config, str&gt;</c>: формат по расширению.</summary>
 	[KernMember]
-	public static KResult<KernConfig, string> Load(string path, Interpreter interpreter)
+	public static KResult<KernConfig, string> Load(string path, Interpreter interpreter) =>
+		Read(path, (text, format) => ParseText(text, format, interpreter));
+
+	private static KResult<T, string> Read<T>(string path, Func<string, string, KResult<T, string>> parse)
 	{
 		try
 		{
 			string text = System.IO.File.ReadAllText(path, Utf8);
-			return ParseText(text, FormatOf(path), interpreter);
+			return parse(text, FormatOf(path));
 		}
 		catch (Exception error) when (error is IOException
 			or UnauthorizedAccessException
 			or ArgumentException
 			or NotSupportedException)
 		{
-			return KResult<KernConfig, string>.Failure(
+			return KResult<T, string>.Failure(
 				$"config: не удалось прочитать '{path}': {error.Message}");
 		}
 	}

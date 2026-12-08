@@ -41,12 +41,13 @@ Infer member names directly from a literal such as `var bounds = (lo = 1, hi = 1
 
 Implemented as proposed: names come from the literal (they must match a named expected type, `KRN2102`; duplicates are `KRN2101`), and a single member requires the trailing comma (`(x = 1)` is `PAR021`). See `NamedArgumentsAndTuplesTests`.
 
-### Structured concurrency
+### Structured concurrency — implemented
 
-Start with an API in `kern.tasks`. A scope owns the tasks started inside it and waits for them to finish before it exits. Parent cancellation propagates to its children. The exact API and how child failures propagate remain design questions.
+A scope owns its child tasks and waits for them to finish. The first failure
+signals cooperative cancellation and is propagated after the group completes.
 
 ```kern
-await tasks.scope(fun(task_group group) {
+await tasks.scope(async fun(task_group group) {
 	group.start(load_profile)
 	group.start(load_settings)
 })
@@ -71,6 +72,6 @@ Implemented as proposed; an unresolved name reports `KRN2103` with the span of `
 
 ## Extensions to existing standard modules
 
-- **`kern.config`.** The module already loads flat key-value configuration and offers typed scalar getters and manual merging. Add binding to a declared Kern type, layered defaults, file values and environment overrides, and diagnostics that name the invalid field. Possible API: `config.load<app_settings>("app.json", env_prefix: "APP_")`. Apply values in that order so the environment has highest priority.
+- **`kern.config` (implemented).** `config.load<app_settings>("app.json", env_prefix: "APP_")` binds to fields of a declared type. The layers are explicit defaults, file values and environment overrides. Errors identify the invalid field.
 - **`kern.test` (implemented).** `for_all` runs properties with built-in generators, a reproducible seed and shrinking of failing inputs. [Property-based testing](TESTING.md#проверки-свойств)
 - **`kern.path` (implemented).** `relative(base, target)` computes the relative path and returns the resolved target when the paths have different roots. `with_extension(path, extension)` changes the extension or removes it when given an empty string. `ext(path)` reads the extension. [API reference](api/Kern.Runtime.md)

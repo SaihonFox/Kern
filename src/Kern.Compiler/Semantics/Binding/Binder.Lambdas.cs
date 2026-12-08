@@ -11,8 +11,8 @@ namespace Kern.Compiler.Semantics.Binding;
 /// Лямбды как значения (spec §6): <c>fun(i32 n) -&gt; i32 n * n</c> синтезирует отдельную
 /// функцию, а выражение даёт <c>fun(...) -&gt; R</c>. Захваты считаются по кадрам:
 /// слоты уникальны только внутри функции, поэтому чтение переменной другого кадра —
-/// захват. VM хранит захваты по значению (<c>KClosure.Captures</c>), поэтому запись в
-/// захваченную переменную запрещена (KRN2109), а не «изобретается» ячейка.
+/// захват. VM передаёт ячейки захваченных переменных, чтобы вложенные функции
+/// могли читать и изменять одно значение.
 /// </summary>
 public sealed partial class Binder
 {
@@ -74,7 +74,7 @@ public sealed partial class Binder
 
 	/// <summary>
 	/// Захват переменной из объемлющего кадра. Для вложенных лямбд захват идёт транзитивно:
-	/// промежуточная лямбда тоже получает копию значения (иначе её кадр её не видит).
+	/// промежуточная лямбда передаёт ячейку дальше.
 	/// </summary>
 	private BoundExpression BindCapturedVariable(BoundVariable variable, TextSpan span)
 	{
@@ -126,7 +126,8 @@ public sealed partial class Binder
 		{
 			var parentIndex = CaptureIn(parent, variable, span, out var parentType);
 			sourceType = parentType;
-			source = new BoundCaptureExpression(parentIndex, parentType, span, IsCell: true);
+			// В новое замыкание передаём ячейку, а чтение значения выполнит его тело.
+			source = new BoundCaptureExpression(parentIndex, parentType, span);
 		}
 		else
 		{

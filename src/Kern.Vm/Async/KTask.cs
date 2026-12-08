@@ -22,6 +22,15 @@ public sealed class KTask
 {
 	private readonly Lock _gate = new();
 	private readonly List<Action<KTask>> _continuations = [];
+	private readonly Action? _requestCancellation;
+
+	public KTask()
+	{
+	}
+
+	/// <summary>Передать запрос владельцу задачи, который сам завершит её после очистки.</summary>
+	public KTask(Action requestCancellation) =>
+		_requestCancellation = requestCancellation ?? throw new ArgumentNullException(nameof(requestCancellation));
 
 	/// <summary>Reified-тип результата (null — неизвестен/void).</summary>
 	public KType? ResultType { get; init; }
@@ -51,7 +60,13 @@ public sealed class KTask
 	public void Fail(KernPanic error) => TrySetError(error);
 
 	/// <summary>Отменить задачу.</summary>
-	public void Cancel() => TrySetCanceled();
+	public void Cancel()
+	{
+		if (_requestCancellation is null)
+			TrySetCanceled();
+		else if (!IsCompleted)
+			_requestCancellation();
+	}
 
 	/// <summary>
 	/// Значение успешной задачи; паника или отмена пробрасываются. Для незавершённой

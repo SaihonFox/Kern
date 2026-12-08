@@ -278,7 +278,10 @@ public sealed class NativeCatalog
 		List<string> diagnostics)
 	{
 		var functions = new List<NativeFunctionDescriptor>();
-		foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
+		var nonGenericKeys = new HashSet<string>(StringComparer.Ordinal);
+		var methods = type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly)
+			.OrderBy(method => method.IsGenericMethodDefinition);
+		foreach (MethodInfo method in methods)
 		{
 			if (method.GetCustomAttribute<KernIgnoreAttribute>() is not null)
 				continue;
@@ -308,7 +311,13 @@ public sealed class NativeCatalog
 			}
 
 			string name = KernName(method);
-			string key = NativeKey.Create(moduleName, name, kind, isStatic: true, [.. parameters.Select(parameter => parameter.Type)]);
+			string[] keyTypes = [.. parameters.Select(parameter => parameter.Type)];
+			string key = NativeKey.Create(moduleName, name, kind, isStatic: true, keyTypes);
+			// Старый ключ уже используется байткодом необобщённой перегрузки.
+			if (typeParameters.Count == 0)
+				nonGenericKeys.Add(key);
+			else if (nonGenericKeys.Contains(key))
+				key = NativeKey.Create(moduleName, $"{name}<{typeParameters.Count}>", kind, isStatic: true, keyTypes);
 			functions.Add(new NativeFunctionDescriptor
 			{
 				Name = name,

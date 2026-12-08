@@ -115,6 +115,7 @@
 - [`streamwriter`](#streamwriter)
 - [`string_builder`](#string_builder)
 - [`task`](#task)
+- [`task_group`](#task_group)
 - [`tasks`](#tasks)
 - [`test_generator`](#test_generator)
 - [`thread`](#thread)
@@ -416,7 +417,15 @@
 
 `config.from_str(text, format) -> result<config, str>`.
 
-[Реализация](../../src/Kern.Runtime/Config/ConfigApi.cs#L194)
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.cs#L197)
+
+### `kern.config.load<T>(str path) -> result<T, str>`
+
+Функция.
+
+Загружает файл и привязывает поля к объявленному типу.
+
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L19)
 
 ### `kern.config.load(str path) -> result<config,str>`
 
@@ -425,6 +434,30 @@
 `config.load(path) -> result<config, str>`: формат по расширению.
 
 [Реализация](../../src/Kern.Runtime/Config/ConfigApi.cs#L174)
+
+### `kern.config.load<T>(str path, T defaults) -> result<T, str>`
+
+Функция.
+
+Загружает файл поверх значений по умолчанию.
+
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L32)
+
+### `kern.config.load<T>(str path, T defaults, str env_prefix) -> result<T, str>`
+
+Функция.
+
+Применяет значения по умолчанию, затем файл, затем окружение.
+
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L39)
+
+### `kern.config.load<T>(str path, str env_prefix) -> result<T, str>`
+
+Функция.
+
+Загружает файл с переопределениями из окружения.
+
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L25)
 
 
 ## kern.core
@@ -2972,19 +3005,19 @@
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L98)
+[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L100)
 
 ### `cancel_after(i32 milliseconds) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L102)
+[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L104)
 
 ### `cancel_token() -> cancel_token`
 
 Конструктор.
 
-[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L86)
+[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L88)
 
 ### `cancel_token(object parent) -> cancel_token`
 
@@ -2992,19 +3025,19 @@
 
 `child()`: дочерний токен отменяется вместе с этим.
 
-[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L92)
+[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L94)
 
 ### `cancelled -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L95)
+[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L97)
 
 ### `check() -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L105)
+[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L107)
 
 ### `child() -> cancel_token`
 
@@ -3012,7 +3045,7 @@
 
 `child()`: отдельный токен, отменяемый вместе с родителем.
 
-[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L110)
+[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L112)
 
 ### `delay(i32 milliseconds) -> task<void>`
 
@@ -3020,19 +3053,19 @@
 
 `await tok.delay(ms)`: пауза, прерываемая отменой.
 
-[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L115)
+[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L117)
 
 ### `dispose() -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L128)
+[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L130)
 
 ### `on_cancel(object callback) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L125)
+[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L127)
 
 ### `wait() -> task<void>`
 
@@ -3040,7 +3073,7 @@
 
 `await tok.wait()`: ждать отмены.
 
-[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L120)
+[Реализация](../../src/Kern.Runtime/Tasks/CancelTokenApi.cs#L122)
 
 
 ## channel
@@ -8209,6 +8242,37 @@
 [Реализация](../../src/Kern.Runtime/Tasks/TasksApi.cs#L389)
 
 
+## task_group
+
+Тип `task_group`.
+
+Группа, владеющая задачами до их завершения.
+
+### `start<T>(fun(cancel_token)->task<T> factory) -> void`
+
+Метод.
+
+Запускает дочернюю задачу с результатом и передаёт ей токен группы.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TaskGroup.cs#L136)
+
+### `start(fun(cancel_token)->task<void> factory) -> void`
+
+Метод.
+
+Запускает дочернюю задачу и передаёт ей токен группы.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TaskGroup.cs#L131)
+
+### `token -> cancel_token (get)`
+
+Свойство.
+
+Токен отмены области, доступный телу группы.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TaskGroup.cs#L126)
+
+
 ## tasks
 
 Тип `tasks`.
@@ -8268,6 +8332,22 @@
 `tasks.run(f)`: запустить функцию корутиной в этом цикле событий.
 
 [Реализация](../../src/Kern.Runtime/Tasks/TasksApi.cs#L226)
+
+### `tasks.scope(fun(task_group)->task<void> body) -> task<void>`
+
+Статический метод.
+
+Выполняет тело области и дожидается всех её задач.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Scope.cs#L13)
+
+### `tasks.scope(fun(task_group)->task<void> body, cancel_token parent) -> task<void>`
+
+Статический метод.
+
+Выполняет область с кооперативной отменой от родительского токена.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Scope.cs#L20)
 
 ### `tasks.select<T>(list<task<T>> tasks) -> task<i32>`
 

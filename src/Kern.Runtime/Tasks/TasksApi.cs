@@ -17,7 +17,7 @@ namespace Kern.Runtime.Tasks;
 /// ядрах дают <c>parallel</c> и <c>pool</c>.
 /// </summary>
 [KernType("tasks")]
-public static class TasksApi
+public static partial class TasksApi
 {
 	[KernStatic]
 	[KernReturn("task<list<T>>")]
