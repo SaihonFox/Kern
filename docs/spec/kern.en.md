@@ -15,7 +15,7 @@
 -   **Комментарии:**
     -   Однострочные: `// comment`
     -   Многострочные: `/* comment */`
--   **Вызов методов:** ВСЕГДА требует круглых скобок `()`, даже если аргументов нет. Запись `obj.method` без скобок означает передачу ссылки на метод (method reference), а не вызов.
+-   **Вызов:** функции, методы, конструкторы и значения функционального типа вызываются с круглыми скобками, включая вызовы без аргументов. Примеры: `print(value)`, `println()`, `readln()`, `obj.method(value)`, `callback()`. Имя функции или метода в позиции значения может обозначать ссылку. Форма `f value` вызовом не является.
 - **Grammar:** A lambda is an ordinary expression argument and must appear inside the call's parentheses, e.g. `f(value, fun(i32 n) -> i32 n)`. The trailing form `f(value) fun(i32 n) -> i32 n` is not valid Kern syntax.
 - **Single-expression bodies:** Function, `if`, and `loop` bodies consisting of one expression may omit braces; multi-statement bodies require `{}`.
 -   **Объявление методов:**
@@ -347,7 +347,7 @@ print(x)
 -   Тип аргумента перед именем: `fun name(i32 arg)`.
 -   Возвращаемый тип через `-> Type` (опционально).
 -   Если функция/метод не принимает аргументов, `()` в объявлении не пишутся.
--   Если есть хотя бы один аргумент, скобки обязательны.
+-   В объявлении с параметрами скобки обязательны. Каждый вызов, включая вызов без аргументов, записывается со скобками. Если после ссылки сразу идёт аргумент без скобок, компилятор может выдать `PAR022`. Последовательные операторы в этой позиции отделяются переводом строки или `;`.
 -   **Function Expression:** `fun` может использоваться как выражение для создания значения функции (first-class citizen).
 -   Function expression без аргументов имеет вид `fun -> RetType body`.
 -   Function expression с аргументами имеет вид `fun(params) -> RetType body`.

@@ -1,3 +1,7 @@
+## 2026-12-08 — parenthesized calls
+
+Every call uses a parenthesized argument list, including calls with no arguments. The parser reports `PAR022` for an expression or literal placed immediately after a bare reference in a block.
+
 ## 2026-12-07 — sparse matrices and general eigen
 
 `kern.num` gains a sparse matrix type and general eigenvalues for non-symmetric matrices.

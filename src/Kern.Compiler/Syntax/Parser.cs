@@ -603,13 +603,38 @@ public sealed partial class Parser
 		while (!AtEnd && Current.Kind != TokenKind.RightBrace)
 		{
 			var before = _position;
-			statements.Add(ParseStatement());
-			Match(TokenKind.Semicolon);
+			var statement = ParseStatement();
+			statements.Add(statement);
+			if (!Match(TokenKind.Semicolon))
+				CheckCallArgumentList(statement);
 			if (_position == before)
 				Advance();
 		}
 		var close = Consume(TokenKind.RightBrace, "Ожидалась закрывающая фигурная скобка");
 		return new BlockStatement(statements, new TextSpan(open.Span.Start, close.Span.End - open.Span.Start));
+	}
+
+	private void CheckCallArgumentList(StatementNode statement)
+	{
+		ExpressionNode? value = statement switch
+		{
+			ExpressionStatement expression => expression.Expression,
+			ReturnStatement result => result.Expression,
+			YieldStatement yielded => yielded.Value,
+			LocalDeclarationStatement { DeclaredBindings.Count: > 0 } local => local.DeclaredBindings[^1].Initializer,
+			LocalDeclarationStatement local => local.Initializer,
+			AssignmentStatement assignment => assignment.Value,
+			_ => null,
+		};
+		while (value is ParenthesizedExpression parenthesized)
+			value = parenthesized.Expression;
+		if (value is not (IdentifierExpression or MemberAccessExpression) ||
+			HasNewlineBetween(statement.Span.End, Current.Span.Start))
+			return;
+		if (Current.Kind is TokenKind.Identifier or TokenKind.IntegerLiteral or TokenKind.NumberLiteral or
+			TokenKind.StringLiteral or TokenKind.CharLiteral or TokenKind.Dollar or TokenKind.Fun or
+			TokenKind.Async or TokenKind.Await or TokenKind.Match or TokenKind.LeftBrace)
+			Report("PAR022", "Аргументы вызова должны быть в круглых скобках. Отдельные операторы разделяйте переводом строки или «;».", Current.Span);
 	}
 
 	private IfExpression ParseIfExpression(bool requireElse = true)

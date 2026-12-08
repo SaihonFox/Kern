@@ -2,6 +2,10 @@
 
 ## Now
 
+### Parenthesized calls (2026-12-08)
+
+- Added parser diagnostics and regression coverage for call-like juxtaposition. Native calls, methods, function values and input functions all use a parenthesized argument list.
+
 ### Debugger print: match and lambdas (2026-12-08)
 
 - `print`/DAP `evaluate` now accept `match` with literals (numbers, strings, chars, bool, `nil`), ranges (`1..=5`, `'a'..='z'`), `_`, bindings (`v`, `i32 n`, `var n`), type and constructor/structural patterns, list patterns with `..`/`..rest`, guards (`if` or `:`) and or-patterns; the targetless `match { cond => … }` form also works.
