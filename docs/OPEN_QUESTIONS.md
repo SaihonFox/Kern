@@ -19,13 +19,13 @@
 | 14 | ~~Generics for unions (`type Option<T> = [Some<T>, None]`)~~ **ANSWERED** (round 27, DECISIONS §J): variants are separate units; the alias lists them | — |
 | 15 | `unit` identity (spec §9 "not defined yet") | **ANSWERED** (2026-11-03): `===`/`!==` compare the backing object; assignment still copies |
 | 16 | `in/ref/out` parameters | **ANSWERED + IMPLEMENTED** (2026-11-03, DECISIONS §C): `&T` = `in`, `*T` = `ref`, no separate `out` (use `*T`) |
-| 17 | Exact members of round-27 data structures (`span<T>`, `frozen_*`, `deque`, `priority_queue`, `sorted_dict`, `sorted_set`, `bitset`, `ring_buffer`, `lazy<T>`) and the remaining `kern.*` libraries | names per `DECISIONS.md` §J; design each API in its M14 slice before implementing. `seq<T>` is done (2026-11-02) |
+| 17 | Round-27 data structures (`span<T>`, `frozen_*`, `deque`, `priority_queue`, `sorted_dict`, `sorted_set`, `bitset`, `ring_buffer`, `lazy<T>`) | Implemented. Member signatures are in the [standard library reference](api/Kern.Runtime.md). |
 
 ## Std / API gaps
-- `use dotnet.X[...]` interop (способ C in ARCHITECTURE §6) is **not implemented**; no M6.5 slice was taken.
+- `use dotnet.X[...]` interop is implemented. Unsupported CLR signatures and NativeAOT limits are documented in [Known issues](KNOWN_ISSUES.md).
 - Names of std modules not listed in the spec: follow the reference (`kern.core, kern.text, kern.collections, kern.numerics, kern.math, kern.io, kern.json, kern.time, kern.regex, kern.csv, kern.yaml, kern.xml, kern.crypto, kern.uuid, kern.compress, kern.http, kern.events, kern.tasks, kern.pipes, kern.threading, kern.reflection, kern.test, kern.build, kern.macro`) plus round-27 `kern.process, kern.path, kern.net, kern.log, kern.cli, kern.config, kern.ansi, kern.toml, kern.ini, kern.auth, kern.random`.
 - `kern.server` / `kern.web` names do not exist; the HTTP server is the external `libs/Kern.Lib.Backend` (`kern.backend` + `kern.backend.server.*`). The client is `kern.http`.
 
 ## Process gaps
 - CI: GitHub Actions runs on Windows/Ubuntu/macOS (`.github/workflows/ci.yml`); fixes for the first runs are in `66fcc80` (canceled-task completion, `check-style` path separators, `.gitattributes` CRLF).
-- UI and architecture examples are still deferred; LSP MVP is implemented (`docs/LSP.md`).
+- The architecture examples are available under `examples/arch_*`. UI is deferred until after WebAssembly. Editor features and their limits are documented in the [LSP guide](LSP.md).

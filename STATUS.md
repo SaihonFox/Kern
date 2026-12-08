@@ -2,6 +2,10 @@
 
 ## Now
 
+### Remaining work and working cryptography APIs
+
+- Documented working BLAKE3 and Ed25519 signatures and their review status. Updated tooling, debugger and reflection status to match the implementation.
+
 ### Rational numbers and fixed-size vectors
 
 - Documented `rational` and `vec2`/`vec3`/`vec4`. Tests exercise the Kern operators and cover coordinates whose squares would overflow or underflow without scaling.

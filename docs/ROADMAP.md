@@ -99,7 +99,8 @@ mini-project, attribute macros run on top-level `type`/`unit` (including `#[deri
 expression macros `name!(...)` expand in up to 16 passes, and `macro_ctx` reports KRN1502/KRN1503.
 Examples 24 and 28 check, run and have `expected.out`; suite **328/328**. `kernc dll` now builds
 stubs from macro-expanded sources, so generated members are visible to consumers. Limits:
-`kernc fmt`/`kernc repl` do not expand macros; `define_type` has no methods/property metadata;
+`kernc fmt` and the REPL do not expand macros. `define_type` registers methods, static methods
+and properties in the current process. The runtime exposes them through reflection.
 `attribute_info.instantiate()` is implemented.
 
 ## M10 — `.kbc` via `use`

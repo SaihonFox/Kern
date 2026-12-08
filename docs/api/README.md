@@ -5,6 +5,7 @@
 - [Встроенные типы и синтаксис](types.md) содержит примитивы, числовые преобразования, контейнеры, `result`, функции, кортежи, nullable и примеры рефлексии.
 - [Модули на Kern и API сборки](kern-modules.md) содержит `kern.parse`, `kern.ansi`, `kern.csv`, поля и методы `workspace`, `target` и остальных типов сборки.
 - [Стандартная библиотека](Kern.Runtime.md) содержит встроенные и нативные типы, модули, перегрузки, свойства, конструкторы и разрешения.
+- [Рабочий API BLAKE3 и Ed25519](security-preview.md) описывает сигнатуры и состояние криптоаудита.
 - Поставляемые отдельно библиотеки: [Backend](Kern.Lib.Backend.md), [DB](Kern.Lib.Db.md), [DI](Kern.Lib.Di.md), [FFI](Kern.Lib.Ffi.md), [Transpile](Kern.Lib.Transpile.md). Подключение и примеры описаны в [LIBRARIES.md](../LIBRARIES.md).
 - [Синтаксис и семантика языка](../spec/kern.en.md), [сборка](../BUILDER.md) и [разрешения](../CAPABILITIES.md) дополняют справочник API.
 
