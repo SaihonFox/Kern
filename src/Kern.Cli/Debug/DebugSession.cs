@@ -100,9 +100,13 @@ internal sealed class DebugSession
 		text = text.Trim();
 		if (text.Length == 0)
 			text = "continue";
-		int space = text.IndexOf(' ');
-		string command = (space < 0 ? text : text[..space]).ToLowerInvariant();
-		string argument = space < 0 ? string.Empty : text[(space + 1)..].Trim();
+		bool call = TryParseCall(text, out string command, out string argument);
+		if (!call)
+		{
+			int space = text.IndexOf(' ');
+			command = (space < 0 ? text : text[..space]).ToLowerInvariant();
+			argument = space < 0 ? string.Empty : text[(space + 1)..].Trim();
+		}
 		switch (command)
 		{
 			case "c" or "cont" or "continue":
@@ -136,6 +140,11 @@ internal sealed class DebugSession
 				PrintStack(pause, output);
 				return DebugCommandResult.Stay;
 			case "p" or "print":
+				if (!call)
+				{
+					output.WriteLine("print — функция: нужны скобки, print(<выражение>)");
+					return DebugCommandResult.Stay;
+				}
 				PrintValue(argument, pause, output);
 				return DebugCommandResult.Stay;
 			case "h" or "help" or "?":
@@ -154,6 +163,79 @@ internal sealed class DebugSession
 				output.WriteLine($"неизвестная команда '{command}'; help — список");
 				return DebugCommandResult.Stay;
 		}
+	}
+
+	/// <summary>
+	/// Разобрать командную строку как вызов: имя и аргумент в скобках. Пробелы между
+	/// именем и <c>(</c> допустимы. Если после закрывающей скобки есть текст, строка
+	/// разбирается обычным способом, чтобы команда показала подсказку.
+	/// </summary>
+	private static bool TryParseCall(string text, out string command, out string argument)
+	{
+		command = string.Empty;
+		argument = string.Empty;
+		int index = 0;
+		while (index < text.Length && (char.IsLetter(text[index]) || text[index] == '_'))
+			index++;
+		if (index == 0)
+			return false;
+		command = text[..index].ToLowerInvariant();
+		while (index < text.Length && char.IsWhiteSpace(text[index]))
+			index++;
+		if (index >= text.Length || text[index] != '(')
+			return false;
+
+		int depth = 0;
+		int start = index + 1;
+		while (index < text.Length)
+		{
+			char symbol = text[index];
+			if (symbol is '"' or '\'')
+			{
+				if (!SkipQuoted(text, ref index))
+					return false;
+				continue;
+			}
+			if (symbol == '(')
+			{
+				depth++;
+				index++;
+				continue;
+			}
+			if (symbol == ')')
+			{
+				depth--;
+				index++;
+				if (depth == 0)
+				{
+					argument = text[start..(index - 1)].Trim();
+					return text[index..].Trim().Length == 0;
+				}
+				continue;
+			}
+			index++;
+		}
+
+		return false;
+	}
+
+	/// <summary>Пропустить строковый или char-литерал вместе с кавычками.</summary>
+	private static bool SkipQuoted(string text, ref int index)
+	{
+		char quote = text[index++];
+		while (index < text.Length)
+		{
+			char symbol = text[index++];
+			if (symbol == '\\' && index < text.Length)
+			{
+				index++;
+				continue;
+			}
+			if (symbol == quote)
+				return true;
+		}
+
+		return false;
 	}
 
 	private void AddBreakpoint(string argument, DebugPauseInfo pause, TextWriter output)
@@ -235,10 +317,7 @@ internal sealed class DebugSession
 	private static void PrintValue(string argument, DebugPauseInfo pause, TextWriter output)
 	{
 		if (argument.Length == 0)
-		{
-			output.WriteLine("использование: print <имя|слот|выражение>");
 			return;
-		}
 
 		if (int.TryParse(argument, out int slot))
 		{
@@ -286,7 +365,7 @@ internal sealed class DebugSession
 		output.WriteLine("  info|i            список точек останова");
 		output.WriteLine("  locals|l          локальные слоты текущего кадра");
 		output.WriteLine("  stack|bt          стек кадров");
-		output.WriteLine("  print|p <имя>     значение локальной переменной, слота или простого выражения");
+		output.WriteLine("  print(<выражение>) значение локальной переменной, слота или выражения");
 		if (_attached)
 		{
 			output.WriteLine("  detach|quit       отключиться, программа продолжит работу");

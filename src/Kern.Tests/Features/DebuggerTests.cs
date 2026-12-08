@@ -87,7 +87,7 @@ public sealed class DebuggerTests
 	{
 		var output = new StringWriter();
 		var debugger = new ConsoleDebugger(
-			new StringReader("locals\nprint value\ncontinue\n"),
+			new StringReader("locals\nprint(value)\ncontinue\n"),
 			output);
 		var pause = new DebugPauseInfo
 		{
@@ -113,7 +113,7 @@ public sealed class DebuggerTests
 	{
 		var output = new StringWriter();
 		var debugger = new ConsoleDebugger(
-			new StringReader("print value + 1\nprint value * 2 - 1\nprint \"x\" + \"y\"\ncontinue\n"),
+			new StringReader("print(value + 1)\nprint(value * 2 - 1)\nprint(\"x\" + \"y\")\ncontinue\n"),
 			output);
 		var pause = new DebugPauseInfo
 		{
@@ -136,6 +136,48 @@ public sealed class DebuggerTests
 	}
 
 	[Fact]
+	public void Console_debugger_print_requires_call_parentheses()
+	{
+		var output = new StringWriter();
+		var debugger = new ConsoleDebugger(
+			new StringReader(
+				"print value\n" +
+				"print\n" +
+				"print()\n" +
+				"print (value)\n" +
+				"p(value)\n" +
+				"continue\n"),
+			output);
+		var pause = new DebugPauseInfo
+		{
+			Function = "main",
+			SourceFile = "main.kern",
+			Line = 3,
+			Offset = 0,
+			FrameCount = 0,
+			Stack = [],
+			Locals = [KValue.I32(7)],
+			LocalNames = ["value"],
+			ParamCount = 0,
+		};
+
+		Assert.True(debugger.Pause(pause));
+		string text = output.ToString();
+		Assert.Equal(2, Count(text, "нужны скобки"));
+		Assert.Equal(2, Count(text, "value = 7"));
+		Assert.DoesNotContain("не удалось вычислить", text);
+	}
+
+	private static int Count(string text, string value)
+	{
+		var count = 0;
+		for (int index = text.IndexOf(value, StringComparison.Ordinal); index >= 0;
+			index = text.IndexOf(value, index + value.Length, StringComparison.Ordinal))
+			count++;
+		return count;
+	}
+
+	[Fact]
 	public void Console_debugger_evaluates_fields_and_method_calls()
 	{
 		const string source = """
@@ -154,7 +196,7 @@ public sealed class DebuggerTests
 		try
 		{
 			File.WriteAllText(file, source);
-			Console.SetIn(new StringReader("break 7\ncontinue\nprint point.x\nprint point.double()\ncontinue\n"));
+			Console.SetIn(new StringReader("break 7\ncontinue\nprint(point.x)\nprint(point.double())\ncontinue\n"));
 			var stdout = new StringWriter();
 			var stderr = new StringWriter();
 
@@ -176,7 +218,7 @@ public sealed class DebuggerTests
 	{
 		var output = new StringWriter();
 		var debugger = new ConsoleDebugger(
-			new StringReader("print [1, 2].len\nprint [10, 20][1]\nprint [].len\ncontinue\n"),
+			new StringReader("print([1, 2].len)\nprint([10, 20][1])\nprint([].len)\ncontinue\n"),
 			output);
 		var pause = new DebugPauseInfo
 		{
@@ -218,7 +260,7 @@ public sealed class DebuggerTests
 		{
 			File.WriteAllText(file, source);
 			Console.SetIn(new StringReader(
-				"break 7\ncontinue\nprint Point(5).x\nprint Point(6).double()\ncontinue\n"));
+				"break 7\ncontinue\nprint(Point(5).x)\nprint(Point(6).double())\ncontinue\n"));
 			var stdout = new StringWriter();
 			var stderr = new StringWriter();
 
@@ -328,14 +370,14 @@ public sealed class DebuggerTests
 		var output = new StringWriter();
 		var debugger = new ConsoleDebugger(
 			new StringReader(
-				"print match value { 1 => \"one\"; 2 => \"two\"; _ => \"other\" }\n" +
-				"print match value { i32 n => n + 1; _ => 0 }\n" +
-				"print match value { v if v > 5 => \"big\"; _ => \"small\" }\n" +
-				"print match { value > 3 => \"pos\"; _ => \"neg\" }\n" +
-				"print match 3 { 1..=5 => \"in\"; _ => \"out\" }\n" +
-				"print match 7 { 1 | 2 => \"small\"; 7 | 8 => \"seven\"; _ => \"other\" }\n" +
-				"print match 'c' { 'a'..='z' => \"letter\"; _ => \"symbol\" }\n" +
-				"print match [1, 2, 3] { [first, ..rest] => rest.len; _ => 0 }\n" +
+				"print(match value { 1 => \"one\"; 2 => \"two\"; _ => \"other\" })\n" +
+				"print(match value { i32 n => n + 1; _ => 0 })\n" +
+				"print(match value { v if v > 5 => \"big\"; _ => \"small\" })\n" +
+				"print(match { value > 3 => \"pos\"; _ => \"neg\" })\n" +
+				"print(match 3 { 1..=5 => \"in\"; _ => \"out\" })\n" +
+				"print(match 7 { 1 | 2 => \"small\"; 7 | 8 => \"seven\"; _ => \"other\" })\n" +
+				"print(match 'c' { 'a'..='z' => \"letter\"; _ => \"symbol\" })\n" +
+				"print(match [1, 2, 3] { [first, ..rest] => rest.len; _ => 0 })\n" +
 				"continue\n"),
 			output);
 		var pause = new DebugPauseInfo
@@ -383,10 +425,10 @@ public sealed class DebuggerTests
 			File.WriteAllText(file, source);
 			Console.SetIn(new StringReader(
 				"break 5\ncontinue\n" +
-				"print apply(21, fun(i32 n) -> i32 n * 2)\n" +
-				"print [1, 2, 3].map(fun(i32 n) -> i32 n * n)[2]\n" +
-				"print [1, 2, 3, 4].filter(fun(i32 n) -> bool n % 2 == 0).len\n" +
-				"print [1, 2, 3].map(fun(i32 n) { n * 10 })[1]\n" +
+				"print(apply(21, fun(i32 n) -> i32 n * 2))\n" +
+				"print([1, 2, 3].map(fun(i32 n) -> i32 n * n)[2])\n" +
+				"print([1, 2, 3, 4].filter(fun(i32 n) -> bool n % 2 == 0).len)\n" +
+				"print([1, 2, 3].map(fun(i32 n) { n * 10 })[1])\n" +
 				"continue\n"));
 			var stdout = new StringWriter();
 			var stderr = new StringWriter();
@@ -428,8 +470,8 @@ public sealed class DebuggerTests
 			File.WriteAllText(file, source);
 			Console.SetIn(new StringReader(
 				"break 7\ncontinue\n" +
-				"print match shape { Circle(var r) => r * 2; Square(var s) => s; _ => 0 }\n" +
-				"print match shape { Circle(radius: var r) => r + 1; _ => 0 }\n" +
+				"print(match shape { Circle(var r) => r * 2; Square(var s) => s; _ => 0 })\n" +
+				"print(match shape { Circle(radius: var r) => r + 1; _ => 0 })\n" +
 				"continue\n"));
 			var stdout = new StringWriter();
 			var stderr = new StringWriter();

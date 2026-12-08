@@ -6,7 +6,7 @@
 
 - `print`/DAP `evaluate` now accept `match` with literals (numbers, strings, chars, bool, `nil`), ranges (`1..=5`, `'a'..='z'`), `_`, bindings (`v`, `i32 n`, `var n`), type and constructor/structural patterns, list patterns with `..`/`..rest`, guards (`if` or `:`) and or-patterns; the targetless `match { cond => … }` form also works.
 - Lambdas (`fun(i32 n) -> i32 n * n`, `fun(str s) { … }`) are callable Kern values (`KClrDelegate`), so they can be passed to user functions/methods and to `list.map`/`filter`; `KFunc` now accepts CLR delegates as callables.
-- Debug expressions stay expression-only: no `var`/`loop`/`ret`, tuple patterns or native calls inside the expression. Docs (`DEBUGGER.md`, `KNOWN_ISSUES.md`, `REMAINING.md`) updated.
+- `print` is parsed as a normal call: `print(value)`, `print (value)` and `print()` are accepted; `print value` and bare `print` are rejected with a hint. Debug expressions stay expression-only: no `var`/`loop`/`ret`, tuple patterns or native calls inside the expression. Docs (`DEBUGGER.md`, `KNOWN_ISSUES.md`, `REMAINING.md`) updated.
 
 ### DAP pause request (2026-12-08)
 

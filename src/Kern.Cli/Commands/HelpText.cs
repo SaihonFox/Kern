@@ -77,7 +77,7 @@ internal static class HelpText
 			останавливается на следующей инструкции, точки останова ставятся на ходу.
 			Команды: help, continue|c, step|s (следующая инструкция), next|n (в текущем
 			кадре), finish|f (до возврата), break|b <строка|файл:строка|функция>,
-			delete|d <id|all>, info|i, locals|l, stack|bt, print|p <слот|имя|выражение>,
+			delete|d <id|all>, info|i, locals|l, stack|bt, print(<слот|имя|выражение>),
 			quit|q. При attach: detach|quit — отключиться, оставив программу работать,
 			terminate — завершить программу.
 			Аргументы после исходника передаются main(list<str>), как у run.

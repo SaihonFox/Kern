@@ -48,7 +48,7 @@ public sealed class AttachDebuggerTests
 		{
 			exitCode = RemoteDebugClient.Run(
 				Environment.ProcessId,
-				new StringReader("break 5\ncontinue\nprint y\nlocals\nstack\nquit\n"),
+				new StringReader("break 5\ncontinue\nprint(y)\nlocals\nstack\nquit\n"),
 				output,
 				error);
 		})
