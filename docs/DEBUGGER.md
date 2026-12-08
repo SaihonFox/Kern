@@ -117,8 +117,9 @@ loopback-порту: IDE/редактор или собственный клие
 `<temp>/kern-debug/<pid>.json`; `kernc debug --attach <pid>` читает этот файл, проверяет PID и
 время старта процесса (защита от переиспользования PID) и подключается.
 
-В VS Code выбери **Kern: Attach to PID** в разделе **Run and Debug** и введи
-PID, напечатанный `kernc run --debug`. PID также можно задать числом в поле
+В VS Code открой палитру команд (**Ctrl+Shift+P**), запусти **Kern: Attach to PID**
+и введи PID, напечатанный `kernc run --debug`. Для постоянной конфигурации
+выбери этот же шаблон через **Add Configuration...**. PID можно задать числом в поле
 `processId` конфигурации `launch.json` с `"type": "kern"` и `"request": "attach"`.
 Адаптер запускается через `kernc debug --dap-stdio --attach <pid>`.
 После настройки точек останова VM остановится на следующей инструкции.

@@ -2,7 +2,7 @@
 	"name": "kern-language",
 	"displayName": "Kern Language",
 	"description": "Kern language support, run and debug through the bundled kernc.",
-	"version": "0.2.5",
+	"version": "0.2.6",
 	"publisher": "kern",
 	"license": "MIT",
 	"repository": {
@@ -18,7 +18,8 @@
 	],
 	"activationEvents": [
 		"onLanguage:kern",
-		"onDebugResolve:kern"
+		"onDebugResolve:kern",
+		"onCommand:kern.debug.attachToPid"
 	],
 	"capabilities": {
 		"untrustedWorkspaces": {
@@ -68,6 +69,17 @@
 						}
 					}
 				},
+				"configurationSnippets": [
+					{
+						"label": "Kern: Attach to PID",
+						"description": "Подключиться к процессу kernc run --debug.",
+						"body": {
+							"type": "kern",
+							"request": "attach",
+							"name": "Kern: Attach to PID"
+						}
+					}
+				],
 				"initialConfigurations": [
 					{
 						"type": "kern",
@@ -83,6 +95,10 @@
 			}
 		],
 		"commands": [
+			{
+				"command": "kern.debug.attachToPid",
+				"title": "Kern: Attach to PID"
+			},
 			{
 				"command": "kern.lsp.restart",
 				"title": "Kern: Restart Language Server"

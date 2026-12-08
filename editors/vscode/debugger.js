@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
-const { DebugAdapterExecutable, debug, window, workspace } = require('vscode');
+const { DebugAdapterExecutable, commands, debug, window, workspace } = require('vscode');
+
+const attachConfiguration = { type: 'kern', request: 'attach', name: 'Kern: Attach to PID' };
 
 function isProject(directory) {
 	return fs.existsSync(path.join(directory, 'build.kern')) ||
@@ -27,6 +29,11 @@ function launchSource(folder) {
 
 function registerDebugger(context, resolveCommand) {
 	context.subscriptions.push(
+		commands.registerCommand('kern.debug.attachToPid', () => {
+			const active = window.activeTextEditor?.document;
+			const folder = (active && workspace.getWorkspaceFolder(active.uri)) ?? workspace.workspaceFolders?.[0];
+			return debug.startDebugging(folder, { ...attachConfiguration });
+		}),
 		debug.registerDebugConfigurationProvider('kern', {
 			async resolveDebugConfiguration(folder, configuration) {
 				if (!workspace.isTrusted) {

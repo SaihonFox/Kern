@@ -13,8 +13,9 @@
 файл, папку проекта и аргументы.
 
 Чтобы подключиться к работающему процессу, запусти `kernc run --debug main.kern`.
-В разделе **Run and Debug** выбери **Kern: Attach to PID** и введи напечатанный PID.
-В `launch.json` его можно задать числом в `processId` конфигурации с
+Открой палитру команд (**Ctrl+Shift+P**), запусти **Kern: Attach to PID** и введи
+напечатанный PID. Для постоянной конфигурации выбери **Kern: Attach to PID** через
+**Add Configuration...**. В `launch.json` PID можно задать числом в `processId` с
 `"type": "kern"` и `"request": "attach"`. Вывод остаётся в терминале запуска.
 
 ## 1. Соберите kernc
