@@ -35,7 +35,7 @@ public sealed partial class Parser
 				body = new BlockExpression(block, block.Span);
 			}
 			else
-				body = ParseExpression();
+				body = ParseContinuedExpression();
 			var armStart = pattern.Span.Start;
 			arms.Add(new MatchArm(pattern, body, new TextSpan(armStart, body.Span.End - armStart), guard));
 			Match(TokenKind.Semicolon);

@@ -11,10 +11,13 @@ public sealed partial class Parser
 	private ExpressionNode ParseExpression(int minimumPrecedence = 0)
 	{
 		var left = ParsePrimary();
+		int? chain = null;
 		while (true)
 		{
 			if (HasNewlineBeforeCurrent() && !IsMemberAccess)
 				break;
+			if (_formatContinuations is not null && chain is null && IsMemberAccess && HasNewlineBeforeCurrent())
+				chain = Current.Span.Start;
 			if (TryParsePostfix(ref left))
 				continue;
 			if (Current.Kind == TokenKind.Operator && (Current.Text == ".." || Current.Text == "..="))
@@ -58,13 +61,15 @@ public sealed partial class Parser
 			}
 			var right = operatorToken.Text == "?:" && Current.Kind == TokenKind.Ret
 				? ParseReturnExpression()
-				: ParseExpression(precedence + (operatorToken.Text == "**" ? 0 : 1));
+				: ParseContinuedExpression(precedence + (operatorToken.Text == "**" ? 0 : 1));
 			if (IsComparisonOperator(operatorToken.Text))
 				left = MakeComparison(operatorToken.Text, left, right);
 			else
 				left = new BinaryExpression(left, operatorToken.Text, right,
 					new TextSpan(left.Span.Start, right.Span.End - left.Span.Start));
 		}
+		if (chain is int position && left.Span.End > position)
+			_formatContinuations!.Add(new TextSpan(position, left.Span.End - position));
 		return left;
 	}
 
@@ -87,8 +92,12 @@ public sealed partial class Parser
 		{
 			if (_position + 1 < _tokens.Count && _tokens[_position + 1].Kind == TokenKind.LeftParen)
 			{
-				Advance();
+				Token macroBang = Advance();
+				int argumentsStart = Current.Span.Start;
+				bool adjacent = left.Span.End == macroBang.Span.Start && macroBang.Span.End == argumentsStart;
 				var macroCall = ParseCall(left);
+				if (adjacent && _formatMacroArguments is not null && macroCall.Span.End > argumentsStart)
+					_formatMacroArguments.Add(new TextSpan(argumentsStart, macroCall.Span.End - argumentsStart));
 				left = macroCall is CallExpression call ? call with { IsMacroInvocation = true } : macroCall;
 				return true;
 			}

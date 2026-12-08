@@ -99,7 +99,8 @@ mini-project, attribute macros run on top-level `type`/`unit` (including `#[deri
 expression macros `name!(...)` expand in up to 16 passes, and `macro_ctx` reports KRN1502/KRN1503.
 Examples 24 and 28 check, run and have `expected.out`; suite **328/328**. `kernc dll` now builds
 stubs from macro-expanded sources, so generated members are visible to consumers. Limits:
-`kernc fmt` and the REPL do not expand macros. `define_type` registers methods, static methods
+`kernc fmt` formats original macro syntax and preserves raw argument text. The REPL expands
+macros with the standard compiler pipeline. `define_type` registers methods, static methods
 and properties in the current process. The runtime exposes them through reflection.
 `attribute_info.instantiate()` is implemented.
 
@@ -110,7 +111,7 @@ Accept: example 31 (build `mathx` as dll, then run `app`).
 **Status 2026-11-01 — M10 closed:** `kernc dll <project> [-o file.kbc]` compiles a library, clears the entry point, and embeds interface sources as `kern.stub(path, module, text)` module attributes; `StubGenerator` replaces bodies of functions/operators/constructors/accessors with `panic("kbc")`, keeps bodies only where the return type is inferred, and removes `main`. Consumers with `t.kbc(path)` load the library, add its stubs as project modules (so `use mathx.vec[...]` binds normally), then `KbcLinker` maps types/fields/functions/globals, verifies field layouts, rewrites pool operands (consts, types, signatures, signature lists, functions, static fields, field slots), replaces stubs with real code, appends private helpers/lambdas, and chains library static initialization before the program. Hash skip includes `.kbc` contents. Example 31 (`kernc dll mathx` then `kernc run app`) works end-to-end; tests `KbcLinkTests` cover dll/link/run, a missing dependency and repeat-build caching. Limits: types match by full name first and simple name second (same-name conflict), and stub field initializers can run before the linked static init (constant initializers are idempotent; no side-effect test yet).
 
 ## M11 — fmt, repl, optimizer
-`kernc fmt [--check] [--stdout]` (tabs + CRLF, trailing whitespace, token-sequence verified, idempotent — conservative: no brace re-indent yet); `kernc repl` (declarations/state replay); `-O2` peephole (`Not;JmpIf`→`JmpIfNot`, jump threading, jump-to-next, load+pop, unreachable code, target/line remap) — done 2026-11-01, output equal at -O0/-O1/-O2 on examples 01–12, 21.
+`kernc fmt [--check] [--stdout]` reindents blocks, delimiter groups and parser-identified continuations. It verifies tokens and preserves comments, literal contents and raw macro arguments. `kernc repl` supports multiline input and macros, with declaration and assignment replay. `-O2` peephole (`Not;JmpIf`→`JmpIfNot`, jump threading, jump-to-next, load+pop, unreachable code, target/line remap) is complete, with equivalent output at -O0/-O1/-O2 on examples 01–12, 21.
 Accept: formatter idempotence tests over all examples; optimizer equivalence tests.
 
 ## M12 - Hardening

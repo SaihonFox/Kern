@@ -1,3 +1,7 @@
+## 2026-12-09 — formatter and REPL
+
+`kernc fmt` reindents blocks and multiline continuations while preserving comments, literals and raw macro arguments. `kernc repl` accepts multiline input, expands expression and attribute macros and recovers from runtime errors.
+
 ## 2026-12-09 — task scopes and typed configuration
 
 `tasks.scope` owns child tasks, requests cooperative cancellation on failure and waits for cleanup. `config.load<T>` binds declared fields after applying defaults, file values and environment overrides. See spec §16, rounds 23 and 27.

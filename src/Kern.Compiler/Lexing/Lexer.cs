@@ -62,7 +62,11 @@ public sealed class Lexer
 		return !(raw && verbatim);
 	}
 
-	public static (IReadOnlyList<Token> Tokens, IReadOnlyList<Diagnostic> Diagnostics) Lex(string source)
+	public static (IReadOnlyList<Token> Tokens, IReadOnlyList<Diagnostic> Diagnostics) Lex(string source) =>
+		Lex(source, comments: null);
+
+	internal static (IReadOnlyList<Token> Tokens, IReadOnlyList<Diagnostic> Diagnostics) Lex(
+		string source, List<TextSpan>? comments)
 	{
 		ArgumentNullException.ThrowIfNull(source);
 		var tokens = new List<Token>();
@@ -71,8 +75,11 @@ public sealed class Lexer
 
 		// Шебанг допустим только в самой первой строке файла и не попадает в токены.
 		if (source.StartsWith("#!", StringComparison.Ordinal))
+		{
 			while (position < source.Length && source[position] is not '\r' and not '\n')
 				position++;
+			comments?.Add(new TextSpan(0, position));
+		}
 
 		while (position < source.Length)
 		{
@@ -84,8 +91,10 @@ public sealed class Lexer
 			}
 			if (character == '/' && position + 1 < source.Length && source[position + 1] == '/')
 			{
+				int commentStart = position;
 				position += 2;
 				while (position < source.Length && source[position] is not '\r' and not '\n') position++;
+				comments?.Add(new TextSpan(commentStart, position - commentStart));
 				continue;
 			}
 			if (character == '/' && position + 1 < source.Length && source[position + 1] == '*')
@@ -113,6 +122,7 @@ public sealed class Lexer
 					diagnostics.Add(new("LEX002", "Незакрытый многострочный комментарий", new(commentStart, source.Length - commentStart)));
 					break;
 				}
+				comments?.Add(new TextSpan(commentStart, position - commentStart));
 				continue;
 			}
 

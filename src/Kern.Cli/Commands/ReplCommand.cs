@@ -1,3 +1,6 @@
+using System.Text;
+using Kern.Cli.Repl;
+
 namespace Kern.Cli.Commands;
 
 /// <summary>
@@ -14,24 +17,43 @@ internal static class ReplCommand
 			return 2;
 		}
 
-		var session = new Repl.ReplSession();
-		stdout.WriteLine("Kern REPL: вводите выражения, :quit — выход");
+		return RunSession(Console.In, stdout, stderr);
+	}
+
+	internal static int RunSession(TextReader input, TextWriter stdout, TextWriter stderr)
+	{
+		var session = new ReplSession();
+		var pending = new StringBuilder();
+		stdout.WriteLine("Kern REPL: вводите выражения или объявления. :help — справка");
 		while (true)
 		{
-			stdout.Write("kern> ");
+			stdout.Write(pending.Length == 0 ? "kern> " : "...> ");
 			stdout.Flush();
-			string? line = Console.ReadLine();
+			string? line = input.ReadLine();
 			if (line is null)
-				return 0;
+				return pending.Length == 0 || session.Evaluate(pending.ToString(), stdout, stderr) ? 0 : 1;
 			if (line.Trim() is ":quit" or ":q" or ":exit")
 				return 0;
+			if (line.Trim() is ":cancel")
+			{
+				pending.Clear();
+				continue;
+			}
 			if (line.Trim() is ":help")
 			{
-				stdout.WriteLine("объявления и выражения выполняются построчно; :quit — выход");
+				stdout.WriteLine("незавершённый ввод продолжается на следующей строке. :cancel — сбросить ввод, :quit — выход");
 				continue;
 			}
 
-			_ = session.Evaluate(line, stdout, stderr);
+			if (pending.Length > 0)
+				pending.Append('\n');
+			pending.Append(line);
+			string source = pending.ToString();
+			if (ReplInput.NeedsMore(source))
+				continue;
+
+			_ = session.Evaluate(source, stdout, stderr);
+			pending.Clear();
 		}
 	}
 }

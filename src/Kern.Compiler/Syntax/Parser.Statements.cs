@@ -23,7 +23,7 @@ public sealed partial class Parser
 				new TextSpan(awaitToken.Span.Start, operand.Span.End - awaitToken.Span.Start));
 		}
 		else
-			initializer = ParseExpression();
+			initializer = ParseContinuedExpression();
 		return new UseStatement(type, name.Text, initializer, isInferred,
 			new TextSpan(start, initializer.Span.End - start));
 	}
@@ -161,7 +161,7 @@ public sealed partial class Parser
 		if (IsAssignmentOperator(Current))
 		{
 			var assignmentOperator = Advance();
-			var value = ParseExpression();
+			var value = ParseContinuedExpression();
 			return new AssignmentStatement(statementExpression, assignmentOperator.Text, value,
 				new TextSpan(statementExpression.Span.Start, value.Span.End - statementExpression.Span.Start));
 		}
@@ -449,7 +449,7 @@ public sealed partial class Parser
 			var varStart = Advance().Span.Start;
 			var varSingleAssignment = MatchOperator("!");
 			var varName = Consume(TokenKind.Identifier, "Ожидалось имя локальной переменной");
-			var varInitializer = Match(TokenKind.Equals) ? ParseExpression() : null;
+			var varInitializer = Match(TokenKind.Equals) ? ParseContinuedExpression() : null;
 			return new LocalDeclarationStatement(null, varName.Text, varInitializer, true,
 				new TextSpan(varStart, (varInitializer?.Span.End ?? varName.Span.End) - varStart))
 			{
@@ -463,7 +463,7 @@ public sealed partial class Parser
 		ExpressionNode? initializer;
 		if (Match(TokenKind.Equals))
 		{
-			initializer = ParseExpression();
+			initializer = ParseContinuedExpression();
 		}
 		else if (Current.Kind == TokenKind.LeftParen)
 		{
@@ -485,7 +485,7 @@ public sealed partial class Parser
 		while (Match(TokenKind.Comma))
 		{
 			var nextName = Consume(TokenKind.Identifier, "Ожидалось имя локальной переменной");
-			ExpressionNode? nextInitializer = Match(TokenKind.Equals) ? ParseExpression() : null;
+			ExpressionNode? nextInitializer = Match(TokenKind.Equals) ? ParseContinuedExpression() : null;
 			end = nextInitializer?.Span.End ?? nextName.Span.End;
 			additionalBindings.Add(new LocalBindingNode(nextName.Text, nextInitializer,
 				new TextSpan(nextName.Span.Start, end - nextName.Span.Start)));

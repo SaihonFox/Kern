@@ -9,6 +9,8 @@ public sealed partial class Parser
 	private readonly string _source;
 	private readonly List<Diagnostic> _diagnostics = [];
 	private int _position;
+	private List<TextSpan>? _formatContinuations;
+	private List<TextSpan>? _formatMacroArguments;
 
 	// В литерале коллекции `:` отделяет ключ словаря, поэтому `x:{...}` там не with.
 	private bool _suppressWith;
@@ -59,6 +61,25 @@ public sealed partial class Parser
 		if (!parser.AtEnd)
 			parser.Report("PAR004", "После выражения ожидался конец файла");
 		return (expression, [.. lexed.Diagnostics, .. parser._diagnostics]);
+	}
+
+	internal static (bool Valid, IReadOnlyList<TextSpan> Continuations, IReadOnlyList<TextSpan> MacroArguments) ParseForFormatting(
+		string source, IReadOnlyList<Token> tokens)
+	{
+		var continuations = new List<TextSpan>();
+		var macroArguments = new List<TextSpan>();
+		var parser = new Parser(tokens, source) { _formatContinuations = continuations, _formatMacroArguments = macroArguments };
+		parser.ParseCompilationUnit();
+		return (!parser._diagnostics.Any(diagnostic => diagnostic.IsError), continuations, macroArguments);
+	}
+
+	private ExpressionNode ParseContinuedExpression(int minimumPrecedence = 0)
+	{
+		int? start = _formatContinuations is not null && HasNewlineBeforeCurrent() ? Current.Span.Start : null;
+		ExpressionNode expression = ParseExpression(minimumPrecedence);
+		if (start is int position && expression.Span.End > position)
+			_formatContinuations!.Add(new TextSpan(position, expression.Span.End - position));
+		return expression;
 	}
 
 	public static (CompilationUnit Tree, IReadOnlyList<Diagnostic> Diagnostics) Parse(
@@ -530,7 +551,7 @@ public sealed partial class Parser
 	{
 		if (Current.Kind == TokenKind.LeftBrace)
 			return ParseBlock();
-		var expression = ParseExpression();
+		var expression = ParseContinuedExpression();
 		return new BlockStatement([new ExpressionStatement(expression, expression.Span)], expression.Span);
 	}
 
@@ -641,13 +662,13 @@ public sealed partial class Parser
 	{
 		var start = Consume(TokenKind.Identifier, "Ожидалось ключевое слово if").Span.Start;
 		var condition = ParseExpression();
-		SyntaxNode then = Current.Kind == TokenKind.LeftBrace ? ParseBlock() : ParseExpression();
+		SyntaxNode then = Current.Kind == TokenKind.LeftBrace ? ParseBlock() : ParseContinuedExpression();
 		SyntaxNode? otherwise = null;
 		if (Match(TokenKind.Else))
 		{
 			otherwise = Current.Kind == TokenKind.Identifier && Current.Text == "if"
 				? ParseIfExpression(requireElse)
-				: Current.Kind == TokenKind.LeftBrace ? ParseBlock() : ParseExpression();
+				: Current.Kind == TokenKind.LeftBrace ? ParseBlock() : ParseContinuedExpression();
 		}
 		else if (requireElse)
 			Report("PAR007", "Ожидалась ветка else у if-выражения");

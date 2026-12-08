@@ -65,6 +65,11 @@ internal static class FmtCommand
 			}
 
 			string formatted = SourceFormatter.Format(text);
+			if (toStdout && !check)
+			{
+				stdout.Write(formatted);
+				continue;
+			}
 			if (string.Equals(formatted, text, StringComparison.Ordinal))
 				continue;
 
@@ -72,12 +77,6 @@ internal static class FmtCommand
 			if (check)
 			{
 				stderr.WriteLine($"требует форматирования: {file}");
-				continue;
-			}
-
-			if (toStdout)
-			{
-				stdout.Write(formatted);
 				continue;
 			}
 
@@ -93,7 +92,7 @@ internal static class FmtCommand
 		}
 
 		if (check)
-			return changed > 0 ? 1 : 0;
+			return failed || changed > 0 ? 1 : 0;
 		if (!toStdout)
 			stdout.WriteLine($"отформатировано файлов: {changed}");
 		return failed ? 1 : 0;

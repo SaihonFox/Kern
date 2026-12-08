@@ -1,5 +1,6 @@
 using Kern.Compiler.Formatting;
 using Kern.Compiler.Syntax;
+using Kern.Cli.Commands;
 using Xunit;
 
 namespace Kern.Tests.Features;
@@ -32,11 +33,43 @@ public sealed class FormatterTests
 	}
 
 	[Fact]
-	public void Format_does_not_touch_a_multiline_string_whose_content_changes()
+	public void Format_preserves_multiline_strings_comments_and_raw_macro_arguments()
 	{
-		const string source = "fun text() -> str \"\"\"\nстрока   \n\"\"\"\n";
+		const string source = "fun text() -> str {\n/* комментарий  \n  строка   \n*/\nvar text = \"\"\"\nстрока   \n\"\"\"\nidentity!(\n  text  \n)\n}\n";
 		string formatted = SourceFormatter.Format(source);
-		Assert.Equal(source, formatted);
+		Assert.StartsWith("fun text() -> str {\r\n\t/* комментарий  \n  строка   \n*/\r\n", formatted);
+		Assert.Contains("\tvar text = \"\"\"\nстрока   \n\"\"\"\r\n", formatted);
+		Assert.Contains("\tidentity!(\n  text  \n)\r\n", formatted);
+		Assert.Equal(formatted, SourceFormatter.Format(formatted));
+	}
+
+	[Fact]
+	public void Format_recalculates_nested_blocks_continuations_and_lists()
+	{
+		const string source = "   fun f() -> i32 {\nvar xs = [\n1,\n  2\n    ]\n   if true {\nxs\n.first()! +\n1\n}\nelse {\n 0\n   }\n     }";
+		const string expected = "fun f() -> i32 {\r\n\tvar xs = [\r\n\t\t1,\r\n\t\t2\r\n\t]\r\n\tif true {\r\n\t\txs\r\n\t\t\t.first()! +\r\n\t\t\t\t1\r\n\t}\r\n\telse {\r\n\t\t0\r\n\t}\r\n}\r\n";
+		Assert.Equal(expected, SourceFormatter.Format(source));
+		Assert.Empty(Parser.Parse(expected).Diagnostics);
+	}
+
+	[Fact]
+	public void Stdout_prints_an_already_formatted_file()
+	{
+		string path = Path.Combine(Path.GetTempPath(), $"kern-fmt-{Guid.NewGuid():N}.kern");
+		const string source = "fun f() -> i32 1\r\n";
+		File.WriteAllText(path, source);
+		try
+		{
+			using var output = new StringWriter();
+			using var error = new StringWriter();
+			Assert.Equal(0, FmtCommand.Run([path, "--stdout"], output, error));
+			Assert.Equal(source, output.ToString());
+			Assert.Empty(error.ToString());
+		}
+		finally
+		{
+			File.Delete(path);
+		}
 	}
 
 	[Fact]

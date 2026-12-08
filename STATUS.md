@@ -2,6 +2,10 @@
 
 ## Now
 
+### Formatter and REPL
+
+- `kernc fmt` uses parser-provided continuations, reindents delimiters and preserves literal, comment and macro argument bytes. The REPL uses the shared compiler and macro pipeline, buffers incomplete input and reports runtime failures.
+
 ### Task scopes and typed configuration
 
 - `tasks.scope` owns child tasks, requests cooperative cancellation on failure and waits for cleanup. `config.load<T>` binds defaults, file values and environment overrides to declared fields.

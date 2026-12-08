@@ -1,77 +1,148 @@
 using System.Text;
 using Kern.Compiler.Lexing;
+using Kern.Compiler.Syntax;
+using Kern.Core.Diagnostics;
+using Kern.Core.Text;
 
 namespace Kern.Compiler.Formatting;
 
-/// <summary>
-/// <c>kernc fmt</c> (spec §16, раунд 6/11): приводит файл к табам и CRLF, убирает хвостовые
-/// пробелы и лишние пустые строки. Форматирование консервативное: отступы не пересчитываются
-/// по скобкам, поэтому многострочные выражения и строки не ломаются. Перед записью
-/// сравнивается последовательность токенов до/после — при любом расхождении файл не трогается.
-/// </summary>
+/// <summary>Структурные отступы с проверкой токенов, разрывов строк и смежности токенов.</summary>
 public static class SourceFormatter
 {
-	/// <summary>Отформатировать текст; при расхождении токенов возвращается исходный текст.</summary>
+	private const string NewLine = "\r\n";
+
 	public static string Format(string source)
 	{
 		ArgumentNullException.ThrowIfNull(source);
-		string formatted = Normalize(source);
-		return TokensEqual(source, formatted) ? formatted : source;
+		var comments = new List<TextSpan>();
+		var (tokens, diagnostics) = Lexer.Lex(source, comments);
+		if (diagnostics.Any(diagnostic => diagnostic.IsError))
+			return source;
+
+		var (valid, continuations, macroArguments) = Parser.ParseForFormatting(source, tokens);
+		if (!valid)
+			return source;
+
+		comments.AddRange(macroArguments);
+		string formatted = FormatLines(new SourceText(source), tokens, comments, continuations);
+		return TokensEqual(source, tokens, formatted) ? formatted : source;
 	}
 
-	/// <summary>Изменился ли текст после <see cref="Format"/>.</summary>
 	public static bool Differs(string source) => !string.Equals(Format(source), source, StringComparison.Ordinal);
 
-	private static string Normalize(string source)
+	private static string FormatLines(SourceText source, IReadOnlyList<Token> tokens,
+		IReadOnlyList<TextSpan> comments, IReadOnlyList<TextSpan> continuations)
 	{
-		string[] lines = source.Replace("\r\n", "\n").Replace('\r', '\n').Split('\n');
-		var builder = new StringBuilder(source.Length);
-		var blank = false;
-		for (var index = 0; index < lines.Length; index++)
+		int[] offsets = new int[source.LineCount + 2];
+		foreach (TextSpan span in continuations)
 		{
-			string line = lines[index].TrimEnd();
-			if (line.Length == 0)
+			offsets[source.GetLine(span.Start)]++;
+			offsets[source.GetLine(span.End - 1) + 1]--;
+		}
+
+		var protectedLines = new ProtectedLine[source.LineCount + 1];
+		foreach (TextSpan comment in comments)
+			Protect(source, protectedLines, comment);
+		foreach (Token token in tokens)
+			if (token.Kind is TokenKind.StringLiteral or TokenKind.CharLiteral)
+				Protect(source, protectedLines, token.Span);
+
+		var builder = new StringBuilder(source.Length);
+		int depth = 0;
+		int continuation = 0;
+		int tokenIndex = 0;
+		bool blank = false;
+		for (int line = 1; line <= source.LineCount; line++)
+		{
+			TextSpan span = source.LineSpan(line);
+			continuation += offsets[line];
+			int initialDepth = depth;
+			bool leading = true;
+			while (tokenIndex < tokens.Count - 1 && tokens[tokenIndex].Span.Start < span.End)
 			{
-				if (blank || builder.Length == 0)
-					continue;
-				blank = true;
-				builder.Append("\r\n");
+				int delta = DelimiterDepth(tokens[tokenIndex++].Kind);
+				depth += delta;
+				if (leading && delta == -1)
+					initialDepth--;
+				else
+					leading = false;
+			}
+
+			ProtectedLine protection = protectedLines[line];
+			ReadOnlySpan<char> text = source.Text.AsSpan(span.Start, span.Length);
+			if (protection.End < span.End)
+				text = text[..System.Math.Max(text.TrimEnd().Length, protection.End - span.Start)];
+			if (!protection.KeepIndent)
+				text = text.TrimStart();
+			if (text.IsEmpty && !protection.KeepIndent && !protection.KeepNewLine)
+			{
+				blank = builder.Length > 0;
 				continue;
 			}
 
+			if (blank)
+				builder.Append(NewLine);
 			blank = false;
-			builder.Append(Reindent(line)).Append("\r\n");
+			if (!protection.KeepIndent)
+				builder.Append('\t', System.Math.Max(0, initialDepth + continuation));
+			builder.Append(text);
+			if (protection.KeepNewLine)
+			{
+				int nextLine = source.LineSpan(line + 1).Start;
+				builder.Append(source.Text.AsSpan(span.End, nextLine - span.End));
+			}
+			else
+				builder.Append(NewLine);
 		}
-
-		if (builder.Length == 0)
-			return string.Empty;
-		// Ровно один перевод строки в конце, без хвостовых пустых строк.
-		return builder.ToString().TrimEnd('\r', '\n') + "\r\n";
+		return builder.ToString();
 	}
 
-	/// <summary>Ведущие группы из четырёх пробелов заменяются табами; остальное не трогаем.</summary>
-	private static string Reindent(string line)
+	private static void Protect(SourceText source, ProtectedLine[] lines, TextSpan span)
 	{
-		int spaces = 0;
-		while (spaces < line.Length && line[spaces] == ' ')
-			spaces++;
-		if (spaces == 0)
-			return line;
-		int tabs = spaces / 4;
-		int rest = spaces % 4;
-		return new string('\t', tabs) + new string(' ', rest) + line[spaces..];
+		int first = source.GetLine(span.Start);
+		int last = source.GetLine(span.End - 1);
+		for (int line = first; line <= last; line++)
+		{
+			ref ProtectedLine protectedLine = ref lines[line];
+			protectedLine.End = System.Math.Max(protectedLine.End, span.End);
+			protectedLine.KeepIndent |= line > first;
+			protectedLine.KeepNewLine |= line < last;
+		}
 	}
 
-	private static bool TokensEqual(string before, string after)
+	private static int DelimiterDepth(TokenKind kind) => kind switch
 	{
-		(IReadOnlyList<Token> Tokens, IReadOnlyList<Kern.Core.Diagnostics.Diagnostic> Diagnostics) left = Lexer.Lex(before);
-		(IReadOnlyList<Token> Tokens, IReadOnlyList<Kern.Core.Diagnostics.Diagnostic> Diagnostics) right = Lexer.Lex(after);
-		if (left.Tokens.Count != right.Tokens.Count)
+		TokenKind.LeftBrace or TokenKind.LeftBracket or TokenKind.LeftParen => 1,
+		TokenKind.RightBrace or TokenKind.RightBracket or TokenKind.RightParen => -1,
+		_ => 0,
+	};
+
+	private static bool TokensEqual(string before, IReadOnlyList<Token> left, string after)
+	{
+		var (right, diagnostics) = Lexer.Lex(after);
+		if (diagnostics.Any(diagnostic => diagnostic.IsError) || left.Count != right.Count)
 			return false;
-		for (var index = 0; index < left.Tokens.Count; index++)
-			if (left.Tokens[index].Kind != right.Tokens[index].Kind ||
-				!string.Equals(left.Tokens[index].Text, right.Tokens[index].Text, StringComparison.Ordinal))
+
+		for (int index = 0; index < left.Count - 1; index++)
+		{
+			if (left[index].Kind != right[index].Kind || left[index].Text != right[index].Text)
 				return false;
+			if (index == 0)
+				continue;
+
+			ReadOnlySpan<char> beforeGap = before.AsSpan(left[index - 1].Span.End, left[index].Span.Start - left[index - 1].Span.End);
+			ReadOnlySpan<char> afterGap = after.AsSpan(right[index - 1].Span.End, right[index].Span.Start - right[index - 1].Span.End);
+			if (beforeGap.IsEmpty != afterGap.IsEmpty ||
+				beforeGap.ContainsAny('\r', '\n') != afterGap.ContainsAny('\r', '\n'))
+				return false;
+		}
 		return true;
+	}
+
+	private struct ProtectedLine
+	{
+		public int End;
+		public bool KeepIndent;
+		public bool KeepNewLine;
 	}
 }

@@ -1,4 +1,5 @@
 using Kern.Cli.Repl;
+using Kern.Cli.Commands;
 using Xunit;
 
 namespace Kern.Tests.Features;
@@ -36,5 +37,57 @@ public sealed class ReplTests
 		Assert.False(string.IsNullOrWhiteSpace(stderr.ToString()));
 		Assert.True(session.Evaluate("x", stdout, stderr), stderr.ToString());
 		Assert.Equal("1", stdout.ToString().Trim());
+	}
+
+	[Fact]
+	public void Session_uses_expression_and_attribute_macros_and_source_std()
+	{
+		var session = new ReplSession();
+		using var output = new StringWriter();
+		using var error = new StringWriter();
+		Assert.True(session.Evaluate("use kern.macro[macro_ctx]", output, error), error.ToString());
+		Assert.True(session.Evaluate(
+			"#[macro(\"expr\")] fun twice(macro_ctx m) -> str \"(\" + m.args[0] + \") * 2\"", output, error), error.ToString());
+		Assert.True(session.Evaluate("twice!(1 + 2)", output, error), error.ToString());
+		Assert.True(session.Evaluate(
+			"#[macro] fun value_member(macro_ctx m) { m.member(\"fun value() -> i32 42\") }", output, error), error.ToString());
+		Assert.True(session.Evaluate("#[value_member] type sample {}", output, error), error.ToString());
+		Assert.True(session.Evaluate("sample().value()", output, error), error.ToString());
+		Assert.True(session.Evaluate("use kern.parse[is_ident]", output, error), error.ToString());
+		Assert.True(session.Evaluate("is_ident(\"hello\")", output, error), error.ToString());
+		Assert.Equal(["6", "42", "true"], output.ToString().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries));
+	}
+
+	[Fact]
+	public void Command_buffers_multiline_input_and_recovers_from_a_runtime_failure()
+	{
+		using var input = new StringReader("""
+			fun twice(i32 x) -> i32 {
+				x * 2
+			}
+			twice(
+				9
+			)
+			2 <=
+			3
+			i32 value = 2; value += 5
+			value
+			fun fail_now() -> i32 panic("сбой")
+			var invalid = fail_now()
+			var pending = [
+			:cancel
+			twice(3)
+			:quit
+			""");
+		using var output = new StringWriter();
+		using var error = new StringWriter();
+
+		Assert.Equal(0, ReplCommand.RunSession(input, output, error));
+		Assert.Contains("...> ", output.ToString());
+		Assert.Contains("18", output.ToString());
+		Assert.Contains("...> true", output.ToString());
+		Assert.Contains("kern> 7", output.ToString());
+		Assert.Contains("kern> 6", output.ToString());
+		Assert.Contains("сбой", error.ToString());
 	}
 }
