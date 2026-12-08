@@ -2,9 +2,10 @@
 
 ## Now
 
-### Remaining work and working cryptography APIs
+### Cryptography
 
-- Documented working BLAKE3 and Ed25519 signatures and their review status. Updated tooling, debugger and reflection status to match the implementation.
+- `kern.security` exposes BLAKE3, Ed25519, Argon2id and bcrypt through Bouncy Castle. Added reference-vector, invalid-input and Kern invocation tests. Independent review of the integration remains open.
+- Native result marshalling preserves `Ok` and `Err` when `ed25519_sign` runs through the NativeAOT call path.
 
 ### Rational numbers and fixed-size vectors
 
@@ -617,8 +618,7 @@ attach/eval в отладчике, квалифицированный досту
   `docs/IN_REF_OUT.md`. `docs/TOKEN_BUDGET.md` удалён.
 
 Не сделано/ограничения: манифест пакета/подпись — отдельное решение;
-`kern.security` без BLAKE/Ed25519/argon2/bcrypt (в .NET нет
-из коробки); шаблонизатор `kern.text` не вычисляет выражения в тегах (только имена,
+шаблонизатор `kern.text` не вычисляет выражения в тегах (только имена,
 `this`, `@index`); `kern.parse` без комбинаторов/PEG (только базовые разборщики и диагностика);
 `kern.num` без собственных чисел/матричных разложений; «настоящие» C#-генерики не
 переписаны — вопрос в `DECISIONS_NEEDED.md`; `kernc build --native` откатывается на

@@ -343,19 +343,28 @@ public static class KMarshal
 	/// <c>value</c>/<c>error</c>. Reified-тип берётся из пула модуля интерпретатора,
 	/// поэтому <c>match Ok/Err</c> в Kern видит тот же тип, что выдал компилятор.
 	/// </summary>
-	public static KValue FromKResult<T, E>(KResult<T, E> result, Interpreter interpreter)
+	public static KValue FromKResult<T, E>(KResult<T, E> result, Interpreter interpreter) =>
+		FromNativeResult(
+			result.IsOk,
+			result.IsOk ? typeof(T) : typeof(E),
+			result.IsOk ? result.Ok : result.Err,
+			interpreter);
+
+	internal static KValue FromNativeResult(INativeResult result, Interpreter interpreter) =>
+		FromNativeResult(result.IsOk, result.PayloadType, result.Payload, interpreter);
+
+	private static KValue FromNativeResult(bool isOk, Type payloadType, object? payload, Interpreter interpreter)
 	{
 		ArgumentNullException.ThrowIfNull(interpreter);
-		string variant = result.IsOk ? "Ok" : "Err";
+		string variant = isOk ? "Ok" : "Err";
 		TypeDef definition = FindResultVariant(interpreter.Module, variant);
-		KType argument = KernTypeOf(interpreter, result.IsOk ? typeof(T) : typeof(E));
+		KType argument = KernTypeOf(interpreter, payloadType);
 		KClassType objectType = interpreter.Types.Named(definition, argument);
-		KValue payload = result.IsOk ? FromObject(result.Ok) : FromObject(result.Err);
 
 		KValue[] fields = new KValue[definition.Fields.Count];
 		Array.Fill(fields, KValue.None);
 		if (fields.Length > 0)
-			fields[0] = payload;
+			fields[0] = FromObject(payload);
 		return KValue.Obj(new KObject(objectType, fields));
 	}
 

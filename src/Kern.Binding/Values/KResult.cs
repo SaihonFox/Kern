@@ -4,7 +4,7 @@ namespace Kern.Binding.Values;
 /// Типизированный `result&lt;T,E&gt;` для нативных привязок. В VM результат — это
 /// union-значение `Ok`/`Err`; обёртка нужна C#-коду, который ещё не работает с VM-объектами.
 /// </summary>
-public readonly struct KResult<T, E>
+public readonly struct KResult<T, E> : INativeResult
 {
 	private readonly T? _ok;
 	private readonly E? _error;
@@ -19,6 +19,10 @@ public readonly struct KResult<T, E>
 	public bool IsOk { get; }
 
 	public bool IsErr => !IsOk;
+
+	Type INativeResult.PayloadType => IsOk ? typeof(T) : typeof(E);
+
+	object? INativeResult.Payload => IsOk ? _ok : _error;
 
 	public T Ok => IsOk
 		? _ok!
@@ -40,4 +44,11 @@ public readonly struct KResult<T, E>
 	}
 
 	public override string ToString() => IsOk ? $"Ok({_ok})" : $"Err({_error})";
+}
+
+internal interface INativeResult
+{
+	bool IsOk { get; }
+	Type PayloadType { get; }
+	object? Payload { get; }
 }

@@ -70,7 +70,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 ### Std / libraries
 
 - **`kern.text` / `kern.num` stay in C#.** The owner allowed a C# fallback; a full Kern port needs BCL primitives that Kern does not expose (`StringInfo` grapheme segmentation, Unicode normalization, UTF-8 codec, complex/linear-algebra kernels). The public Kern API is unchanged (`use kern.text[...]`/`use kern.num[...]`), so a later port is source-compatible.
-- **`kern.security`:** the working BLAKE3 and Ed25519 implementations await cryptographic review. Argon2 and bcrypt are deferred. [Working API](api/security-preview.md)
+- **`kern.security`:** BLAKE3, Ed25519, Argon2id and bcrypt use Bouncy Castle. The Kern integration has reference-vector coverage and awaits independent review. [Cryptography API](api/security.md)
 - **`kern.num`:** `eigen_symmetric` handles real symmetric matrices (Jacobi), `eigen` covers general matrices (complex QR), and `qr` requires at least as many rows as columns. The reduced numerator and denominator of `rational` must fit in `i64`. Fixed-size vectors store `f64` coordinates.
 - **`kern.toml`:** no full date/time type model (dates stay strings).
 - **`kern.parse`:** only the basic builders/diagnostics listed in spec; no parser-combinator/PEG API.

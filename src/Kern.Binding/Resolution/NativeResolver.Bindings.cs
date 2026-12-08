@@ -140,6 +140,8 @@ public sealed partial class NativeResolver
 						return WrapDelegate(interpreter, resultDelegate);
 					if (result is KTask task)
 						return KMarshal.FromKTask(task);
+					if (result is INativeResult nativeResult)
+						return KMarshal.FromNativeResult(nativeResult, interpreter);
 					if (IsDotnetHandle(descriptor, returnType) ||
 						(result is not null && DotnetCatalog.IsImportedClr(result.GetType())))
 						return KMarshal.FromHandle(result);

@@ -10,13 +10,13 @@ using Kern.Vm.Values;
 namespace Kern.Runtime.Security;
 
 /// <summary>
-/// <c>kern.security</c>: прикладная безопасность поверх .NET — хеши SHA-2/SHA-3/BLAKE2b,
-/// HMAC, AES-GCM и ChaCha20-Poly1305, RSA-подписи, JWT HS256, TOTP, PBKDF2, сравнение за
+/// <c>kern.security</c>: хеши SHA-2/SHA-3/BLAKE2b/BLAKE3, HMAC, AES-GCM и ChaCha20-Poly1305,
+/// подписи RSA и Ed25519, JWT HS256, TOTP, PBKDF2, Argon2id и bcrypt, сравнение за
 /// постоянное время и криптостойкие случайные байты. Ключи и данные — UTF-8 строки;
 /// бинарные значения упаковываются в Base64 (хеши — в hex).
 /// </summary>
 [KernModule("kern.security")]
-public static class SecurityApi
+public static partial class SecurityApi
 {
 	private const int MaxRandomBytes = 1 << 20;
 	private static readonly UTF8Encoding Utf8 = new(encoderShouldEmitUTF8Identifier: false);
@@ -48,6 +48,118 @@ public static class SecurityApi
 	[KernMember]
 	public static string Blake2bKeyed(string key, string text, int size) =>
 		Hex(Blake2bDigest(text, size, key));
+
+	/// <summary><c>blake3(text)</c>: hex BLAKE3-256 (32 байта).</summary>
+	[KernMember]
+	public static string Blake3(string text) => Blake3(text, 32);
+
+	/// <summary><c>blake3(text, size)</c>: hex BLAKE3 с выходом 1..1024 байт (XOF).</summary>
+	[KernMember]
+	public static string Blake3(string text, int size) => Blake3Digest(text, size, key: null);
+
+	/// <summary><c>blake3_keyed(key, text)</c>: keyed BLAKE3-256, ключ — ровно 32 байта UTF-8.</summary>
+	[KernMember]
+	public static string Blake3Keyed(string key, string text) => Blake3Keyed(key, text, 32);
+
+	/// <summary><c>blake3_keyed(key, text, size)</c>: keyed BLAKE3 с явным размером выхода.</summary>
+	[KernMember]
+	public static string Blake3Keyed(string key, string text, int size)
+	{
+		byte[] keyBytes = Utf8.GetBytes(key);
+		try
+		{
+			if (keyBytes.Length != 32)
+				throw new KernPanic("security.blake3_keyed: ключ должен быть ровно 32 байта UTF-8");
+			return Blake3Digest(text, size, keyBytes);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(keyBytes);
+		}
+	}
+
+	private static string Blake3Digest(string text, int size, byte[]? key)
+	{
+		if (size is < 1 or > 1024)
+			throw new KernPanic("security.blake3: размер выхода должен быть 1..1024 байта");
+		return Convert.ToHexStringLower(Blake3Hash.Hash(Utf8.GetBytes(text), size, key));
+	}
+
+	/// <summary><c>ed25519_generate()</c>: Base64 32-байтового seed (private key).</summary>
+	[KernMember]
+	public static string Ed25519Generate()
+	{
+		byte[] seed = Ed25519.GenerateSeed();
+		try
+		{
+			return Convert.ToBase64String(seed);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(seed);
+		}
+	}
+
+	/// <summary><c>ed25519_public(private)</c>: Base64 32-байтового публичного ключа.</summary>
+	[KernMember]
+	public static string Ed25519Public(string privateKey)
+	{
+		byte[] seed = Seed(privateKey, "security.ed25519_public");
+		try
+		{
+			return Convert.ToBase64String(Ed25519.PublicKey(seed));
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(seed);
+		}
+	}
+
+	/// <summary><c>ed25519_sign(private, text)</c>: Base64 64-байтовой подписи.</summary>
+	[KernMember]
+	public static KResult<string, string> Ed25519Sign(string privateKey, string text)
+	{
+		if (!TrySeed(privateKey, out byte[] seed))
+			return KResult<string, string>.Failure("security.ed25519_sign: неверный private-ключ");
+		try
+		{
+			return KResult<string, string>.Success(
+				Convert.ToBase64String(Ed25519.Sign(seed, Utf8.GetBytes(text))));
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(seed);
+		}
+	}
+
+	/// <summary><c>ed25519_verify(public, text, signature)</c>: проверить Base64-подпись.</summary>
+	[KernMember]
+	public static bool Ed25519Verify(string publicKey, string text, string signature)
+	{
+		var keyBytes = new byte[32];
+		var signatureBytes = new byte[64];
+		if (!Convert.TryFromBase64String(publicKey, keyBytes, out int keyLength) || keyLength != keyBytes.Length ||
+			!Convert.TryFromBase64String(signature, signatureBytes, out int signatureLength) || signatureLength != signatureBytes.Length)
+			return false;
+
+		return Ed25519.Verify(keyBytes, Utf8.GetBytes(text), signatureBytes);
+	}
+
+	private static byte[] Seed(string privateKey, string name) =>
+		TrySeed(privateKey, out byte[] seed)
+			? seed
+			: throw new KernPanic($"{name}: private-ключ должен быть Base64 ровно 32 байт");
+
+	private static bool TrySeed(string privateKey, out byte[] seed)
+	{
+		seed = new byte[32];
+		if (!Convert.TryFromBase64String(privateKey, seed, out int length) || length != seed.Length)
+		{
+			CryptographicOperations.ZeroMemory(seed);
+			return false;
+		}
+		return true;
+	}
 
 	private static byte[] Blake2bDigest(string text, int size, string? key)
 	{

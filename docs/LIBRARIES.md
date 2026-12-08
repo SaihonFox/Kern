@@ -29,12 +29,14 @@
   `aes_gcm_encrypt/decrypt`
   (ключ 16/24/32 байта, nonce+tag в Base64), `chacha20_encrypt/decrypt` (32-байтовый ключ),
   `rsa_generate(2048..4096)`, `rsa_public`, `rsa_sign`, `rsa_verify`, `jwt_sign`/`jwt_verify`
-  (HS256), `hash_password(pwd, iterations)`/`verify_password` (PBKDF2-SHA256),
+  (HS256),
   `random_bytes`, `hex_encode/decode`, `constant_time_eq`, тип `secret<str>`
   (`secret<str>("…")`, `reveal()`, маскирующий `to_str()`, `len`). Базовые SHA-2/HMAC-SHA-256
-  остаются в `kern.crypto`, TOTP — в `kern.auth` (имена там уже заняты).
-  *Ограничения:* нет BLAKE3, Ed25519, argon2/bcrypt (нет в BCL без внешних пакетов);
-  `secret` не сериализуется автоматически — раскрытие только через `reveal()`.
+  доступны в `kern.crypto` вместе с `hash_password(password)` и
+  `verify_password(password, hash)` (PBKDF2-SHA256), TOTP — в `kern.auth`.
+  BLAKE3 с ключевым режимом и XOF, подписи Ed25519, пароли Argon2id и bcrypt.
+  Форматы и сигнатуры описаны в [справочнике криптографии](api/security.md).
+  Для раскрытия `secret` перед сериализацией нужен явный `reveal()`.
 - **`kern.text`** (расширения): `levenshtein`, `fuzzy_contains`, `transliterate`, `slug`,
   `normalize(text, "NFC"|"NFD"|"NFKC"|"NFKD")`, `graphemes`, `escape_html`, `markdown_to_html`,
   `template_render(template, dict)` с `{{key}}`, `{{#if key}}…{{else}}…{{/if}}`,

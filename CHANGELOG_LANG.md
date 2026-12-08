@@ -1,3 +1,7 @@
+## 2026-12-08 — cryptography
+
+`kern.security` adds keyed and unkeyed BLAKE3 with variable output length, Ed25519 signatures, and Argon2id and bcrypt password hashes with verification of standard encoded records. All four use Bouncy Castle. PBKDF2 retains its existing format. See spec §16.
+
 ## 2026-12-08 — rational numbers and fixed-size vectors
 
 `kern.num` adds `rational` and `vec2`/`vec3`/`vec4`. Fractions reduce to two `i64` fields with a positive denominator. Vector types have read-only `f64` coordinates, scalar arithmetic, a dot product and normalization. See spec §16.
