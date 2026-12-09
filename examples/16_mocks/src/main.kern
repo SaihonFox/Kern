@@ -9,9 +9,8 @@ use kern.test[assert_eq, mock]
 // Код, который мы тестируем: зависит от абстрактного Mailer
 fun notify_all(Mailer m, list<str> users) -> i32 {
 	i32 sent = 0
-	loop var u in users {
-		if m.send(u, "Привет, " + u) { sent += 1 }
-	}
+	loop var u in users
+		if m.send(u, f"Привет, ${u}") {sent += 1}
 	sent
 }
 

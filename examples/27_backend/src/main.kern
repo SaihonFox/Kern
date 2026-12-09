@@ -26,9 +26,8 @@ type todo_repo {
 	fun all() -> list<todo> items
 
 	fun find(i64 id) -> todo? {
-		loop var t in items {
+		loop var t in items
 			if t.id == id { ret t }
-		}
 		nil
 	}
 
@@ -42,9 +41,10 @@ type todo_repo {
 	fun remove(i64 id) -> bool {
 		list<todo> rest = <todo>[]
 		bool found = false
-		loop var t in items {
-			if t.id == id { found = true } else { rest = rest + [t] }
-		}
+		loop var t in items
+			if t.id == id { found = true }
+			else { rest = rest + [t] }
+
 		items = rest
 		found
 	}
@@ -66,7 +66,8 @@ type todo_controller(todo_repo repo) {
 	#[delete("/{id}")]
 	#[roles("admin")]
 	fun remove(i64 id) -> res {
-		if repo.remove(id) { res.no_content() } else { res.not_found() }
+		if repo.remove(id) res.no_content()
+		else res.not_found()
 	}
 }
 

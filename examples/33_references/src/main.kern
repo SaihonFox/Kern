@@ -28,7 +28,7 @@ fun set(*i32 value, i32 replacement) {
 // &list<T> читает коллекцию без изменения самой переменной.
 fun total(&list<i32> values) -> i32 {
 	var sum = 0
-	loop var value in values { sum += value }
+	loop var value in values sum += value
 	sum
 }
 
