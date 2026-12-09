@@ -34,8 +34,11 @@ internal sealed record CliOptions
 	/// <summary><c>debug --dap &lt;порт&gt;</c>: отладочный сервер DAP вместо консоли.</summary>
 	public int? DapPort { get; init; }
 
-	/// <summary><c>run --debug</c>: поднять отладочный сервер и ждать attach по PID.</summary>
+	/// <summary><c>run --debug</c>: поднять отладочный сервер для attach по PID.</summary>
 	public bool Debug { get; init; }
+
+	/// <summary><c>run --debug-wait</c>: дождаться отладчика перед запуском VM.</summary>
+	public bool DebugWait { get; init; }
 
 	/// <summary><c>--debug-port &lt;порт&gt;</c>: фиксированный порт отладочного сервера.</summary>
 	public int? DebugPort { get; init; }
@@ -143,6 +146,12 @@ internal static class SourceArguments
 			if (argument == "--debug")
 			{
 				options = options with { Debug = true };
+				continue;
+			}
+
+			if (argument == "--debug-wait" && command == "run")
+			{
+				options = options with { Debug = true, DebugWait = true };
 				continue;
 			}
 

@@ -2,7 +2,7 @@
 	"name": "kern-language",
 	"displayName": "Kern Language",
 	"description": "Kern language support, run and debug through the bundled kernc.",
-	"version": "0.2.6",
+	"version": "0.2.7",
 	"publisher": "kern",
 	"license": "MIT",
 	"repository": {
@@ -45,7 +45,7 @@
 							"processId": {
 								"type": "integer",
 								"minimum": 1,
-								"description": "PID процесса kernc run --debug. Без PID редактор спросит его при запуске."
+								"description": "PID процесса kernc run --debug-wait или kernc run --debug. Без PID редактор спросит его при запуске."
 							}
 						}
 					},

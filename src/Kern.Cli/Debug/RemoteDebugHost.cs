@@ -23,6 +23,7 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 	private readonly DebugSession _session = new(attached: true);
 	private readonly BlockingCollection<string> _commands = new();
 	private readonly ManualResetEventSlim _pauseFinished = new(true);
+	private readonly ManualResetEventSlim _readyToRun = new(false);
 	private readonly object _stateLock = new();
 	private readonly int _processId = Environment.ProcessId;
 	private readonly string _token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
@@ -39,9 +40,10 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 	private volatile bool _endedSent;
 	private volatile bool _disposed;
 
-	public RemoteDebugHost(int? port, string program)
+	public RemoteDebugHost(int? port, string program, bool waitOnStart = false)
 	{
 		_program = program;
+		WaitOnStart = waitOnStart;
 		_listener = new TcpListener(IPAddress.Loopback, port ?? 0);
 		_listener.Start();
 		int boundPort = ((IPEndPoint)_listener.LocalEndpoint).Port;
@@ -56,6 +58,14 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 	}
 
 	public int Port => _port;
+
+	public bool WaitOnStart { get; }
+
+	public bool WaitForDebugger(CancellationToken cancellation)
+	{
+		_readyToRun.Wait(cancellation);
+		return !_disposed && !_terminateDap;
+	}
 
 	/// <summary>Клиент подключён и приветствие отправлено (attach состоялся).</summary>
 	public bool IsAttached => (_interrupt || _dap is not null) && _stream is not null;
@@ -210,6 +220,8 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 							["program"] = _program,
 						});
 						_interrupt = true;
+						if (!_clientDetached)
+							_readyToRun.Set();
 					}
 					ReadCommands(reader);
 				}
@@ -243,14 +255,18 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 				return;
 			_stream = stream;
 			writer.WriteLine(new JsonObject { ["type"] = "welcome", ["protocol"] = "dap" }.ToJsonString());
-			dap = new DapDebugger(stream, stream, attached: true, sourcePaths: _sourcePaths);
+			dap = new DapDebugger(stream, stream, attached: true, sourcePaths: _sourcePaths,
+				onConfigured: _readyToRun.Set);
 			_dap = dap;
 		}
 		using (dap)
 		{
 			dap.WaitForDisconnect();
 			if (dap.TerminateTarget)
+			{
 				_terminateDap = true;
+				_readyToRun.Set();
+			}
 			_dap = null;
 		}
 	}
@@ -379,6 +395,7 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 		if (_disposed)
 			return;
 		_disposed = true;
+		_readyToRun.Set();
 		SendEnded();
 		_abort = true;
 		_pauseFinished.Set();

@@ -15,6 +15,69 @@ namespace Kern.Tests.Features;
 [Collection("timing")]
 public sealed class DapDebuggerTests
 {
+	[Fact]
+	public async Task Dap_stdio_can_attach_to_a_short_program_before_main_runs()
+	{
+		string file = Path.Combine(Path.GetTempPath(), "kern-dap-wait-" + Guid.NewGuid().ToString("N") + ".kern");
+		File.WriteAllText(file, "fun main() { println(\"ran\") }");
+		var cancellation = TestContext.Current.CancellationToken;
+		try
+		{
+			using var target = StartCli("run", "--debug-wait", file);
+			try
+			{
+				string? announcement;
+				do
+				{
+					announcement = await target.StandardError.ReadLineAsync(cancellation).AsTask()
+						.WaitAsync(TimeSpan.FromSeconds(15), cancellation);
+					Assert.NotNull(announcement);
+				}
+				while (!announcement.Contains("перед запуском программы", StringComparison.Ordinal));
+
+				Task<string?> printed = target.StandardOutput.ReadLineAsync(cancellation).AsTask();
+				Assert.False(target.HasExited);
+				using var adapter = StartCli("debug", "--dap-stdio", "--attach", target.Id.ToString());
+				try
+				{
+					await Task.Run(() =>
+					{
+						Stream input = adapter.StandardInput.BaseStream;
+						Stream output = adapter.StandardOutput.BaseStream;
+						ReadUntil(output, "response", Send(input, "initialize", new JsonObject()));
+						ReadUntil(output, "response", Send(input, "attach", new JsonObject()));
+						ReadUntil(output, "event", eventName: "initialized");
+						Assert.False(printed.IsCompleted);
+
+						ReadUntil(output, "response", Send(input, "configurationDone", new JsonObject()));
+						ReadUntil(output, "event", eventName: "stopped");
+						Assert.False(printed.IsCompleted);
+						ReadUntil(output, "response", Send(input, "continue", new JsonObject { ["threadId"] = 1 }));
+						ReadUntil(output, "event", eventName: "terminated");
+					}, cancellation).WaitAsync(TimeSpan.FromSeconds(18), cancellation);
+
+					Assert.Equal("ran", await printed.WaitAsync(TimeSpan.FromSeconds(5), cancellation));
+					await target.WaitForExitAsync(cancellation).WaitAsync(TimeSpan.FromSeconds(5), cancellation);
+					Assert.Equal(0, target.ExitCode);
+				}
+				finally
+				{
+					if (!adapter.HasExited)
+						adapter.Kill();
+				}
+			}
+			finally
+			{
+				if (!target.HasExited)
+					target.Kill();
+			}
+		}
+		finally
+		{
+			File.Delete(file);
+		}
+	}
+
 	[Theory]
 	[InlineData(false)]
 	[InlineData(true)]

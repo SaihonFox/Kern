@@ -2,6 +2,10 @@
 
 ## Now
 
+### Debugger startup wait
+
+- `kernc run --debug-wait` prints a PID and waits before starting the VM. DAP attach releases startup after `configurationDone` and stops before the first instruction.
+
 ### DAP attach and primitive FFI references
 
 - VS Code attaches to a local `kernc run --debug` process by PID. Primitive FFI pointer arguments use `shared<T>` cells, with writeback after the native call.

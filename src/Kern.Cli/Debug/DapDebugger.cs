@@ -30,6 +30,7 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 	private DebugPauseInfo? _current;
 	private volatile bool _abort;
 	private readonly bool _attached;
+	private readonly Action? _onConfigured;
 	private volatile bool _terminateTarget;
 	private Mode _mode = Mode.None;
 	private int _depth;
@@ -61,9 +62,10 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 	}
 
 	public DapDebugger(Stream input, Stream output, bool attached = false,
-		IReadOnlyDictionary<string, string>? sourcePaths = null)
+		IReadOnlyDictionary<string, string>? sourcePaths = null, Action? onConfigured = null)
 	{
 		_attached = attached;
+		_onConfigured = onConfigured;
 		if (sourcePaths is not null)
 			SourcePaths = sourcePaths;
 		StartReader(input, output);
@@ -271,6 +273,8 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 				if (_attached && !_configured.IsSet)
 					Interlocked.Exchange(ref _pauseRequested, 1);
 				_configured.Set();
+				if (!_abort)
+					_onConfigured?.Invoke();
 				break;
 			case "setBreakpoints":
 				Respond(sequence, command, new JsonObject { ["breakpoints"] = SetBreakpoints(arguments) });

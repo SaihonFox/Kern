@@ -29,7 +29,7 @@ internal static class RunCommand
 	{
 		if (commandName == "run" && args.Contains("--watch"))
 		{
-			if (args.Contains("--debug") || args.Contains("--debug-port"))
+			if (args.Contains("--debug") || args.Contains("--debug-port") || args.Contains("--debug-wait"))
 			{
 				stderr.WriteLine("ошибка: --debug несовместим с --watch");
 				return 2;
@@ -56,7 +56,7 @@ internal static class RunCommand
 					return 2;
 				}
 
-				remote = new RemoteDebugHost(options.DebugPort, Path.GetFullPath(path));
+				remote = new RemoteDebugHost(options.DebugPort, Path.GetFullPath(path), options.DebugWait);
 				debugger = remote;
 				stderr.WriteLine(
 					$"отладка: процесс {Environment.ProcessId}, порт {remote.Port}; " +
@@ -174,6 +174,9 @@ internal static class RunCommand
 			return 1;
 		}
 
+		if (debugger is RemoteDebugHost { WaitOnStart: true } remote && !WaitForDebugger(remote, stderr))
+			return 130;
+
 		FunctionDef entryPoint = program.Module.FunctionPool[entry];
 		var applied = new List<(string Name, string? Old)>();
 		string? previousDirectory = null;
@@ -224,6 +227,30 @@ internal static class RunCommand
 				Directory.SetCurrentDirectory(previousDirectory);
 			for (var index = applied.Count - 1; index >= 0; index--)
 				Environment.SetEnvironmentVariable(applied[index].Name, applied[index].Old);
+		}
+	}
+
+	private static bool WaitForDebugger(RemoteDebugHost remote, TextWriter stderr)
+	{
+		using var cancellation = new CancellationTokenSource();
+		ConsoleCancelEventHandler handler = (_, args) =>
+		{
+			args.Cancel = true;
+			cancellation.Cancel();
+		};
+		Console.CancelKeyPress += handler;
+		try
+		{
+			stderr.WriteLine("отладка: ожидание подключения перед запуском программы; Ctrl+C — отмена");
+			return remote.WaitForDebugger(cancellation.Token);
+		}
+		catch (OperationCanceledException)
+		{
+			return false;
+		}
+		finally
+		{
+			Console.CancelKeyPress -= handler;
 		}
 	}
 

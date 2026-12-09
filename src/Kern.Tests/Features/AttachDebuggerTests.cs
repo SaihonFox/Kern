@@ -152,6 +152,7 @@ public sealed class AttachDebuggerTests
 		var stderr = new StringWriter();
 
 		Assert.Equal(2, KernCli.Run(["run", "--debug", "--watch", "missing.kern"], stdout, stderr));
+		Assert.Equal(2, KernCli.Run(["run", "--debug-wait", "--watch", "missing.kern"], stdout, stderr));
 		Assert.Equal(2, KernCli.Run(["debug", "--debug", "missing.kern"], stdout, stderr));
 	}
 

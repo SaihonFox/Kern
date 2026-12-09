@@ -42,7 +42,7 @@ function registerDebugger(context, resolveCommand) {
 				}
 				if (configuration.request === 'attach') {
 					const entered = configuration.processId ?? await window.showInputBox({
-						prompt: 'PID процесса, запущенного с kernc run --debug',
+						prompt: 'PID процесса, запущенного с kernc run --debug-wait',
 						validateInput: value => validPid(value) ? undefined : 'Введите положительный PID.'
 					});
 					if (entered === undefined)
