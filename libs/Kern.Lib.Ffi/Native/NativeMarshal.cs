@@ -137,7 +137,7 @@ internal static class NativeMarshal
 					BitConverter.DoubleToInt64Bits((double)ConvertNumber(value, typeof(double), "f64")));
 				break;
 			case NativeKind.Ptr:
-				Marshal.WriteInt64(pointer, unchecked((long)ToPointer(value)));
+				Marshal.WriteIntPtr(pointer, ToPointer(value));
 				break;
 			case NativeKind.Struct:
 				type.Structure!.WriteTo(pointer, value);
@@ -160,7 +160,7 @@ internal static class NativeMarshal
 		NativeKind.U64 => KValue.U64(unchecked((ulong)Marshal.ReadInt64(pointer))),
 		NativeKind.F32 => KValue.F32(BitConverter.Int32BitsToSingle(Marshal.ReadInt32(pointer))),
 		NativeKind.F64 => KValue.F64(BitConverter.Int64BitsToDouble(Marshal.ReadInt64(pointer))),
-		NativeKind.Ptr => KValue.I64(Marshal.ReadInt64(pointer)),
+		NativeKind.Ptr => KValue.I64(Marshal.ReadIntPtr(pointer)),
 		NativeKind.Struct => type.Structure!.ReadFrom(pointer),
 		_ => throw new KernPanic($"ffi: элемент массива типа '{type.Describe()}' не поддержан"),
 	};

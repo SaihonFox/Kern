@@ -2,6 +2,13 @@
 
 ## Now
 
+### FFI 0.2 follow-up
+
+- Emit concrete cdecl callback delegates, preserve the VM types of native structure dictionaries, and bind names in generic and nullable type patterns.
+- Refresh the FFI reference and run example 20 through the project CLI on Windows x64. It exercises a by-value C structure, qsort with a Kern callback and UTF-8 memory helpers.
+- Verified: solution build 0 warnings / 0 errors, 998/998 tests, 18/18 targeted FFI tests, style clean.
+
+
 ### Cryptography review and debugger pause (2026-12-09)
 
 - Internal security review of `kern.security`/`kern.crypto` (`docs/CRYPTO_REVIEW.md`): fixed a PBKDF2 `verify_password` bypass (empty/oversized records), malformed PEM escaping as raw .NET exceptions, JWT `alg` confusion, RSA size validation, unbounded PBKDF2 iterations and sensitive-buffer zeroing. External independent audit is still recommended.

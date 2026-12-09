@@ -1,3 +1,7 @@
+## 2026-12-09 — typed pattern bindings
+
+The type patterns `T<...> name` and `T? name` bind the matched value using the same rules as `T name` in `is` and `match`.
+
 ## 2026-12-09 — cryptography hardening
 
 `kern.crypto.verify_password` now rejects PBKDF2 records with empty or oversized salt/hash fields and iterations outside 1..1,000,000; previously an empty hash accepted any password. `jwt_verify` requires a JSON header with `"alg":"HS256"` and rejects `none`, `HS512` and other algorithms. `rsa_generate` accepts only 2048..4096-bit keys that are a multiple of 8, and malformed PEM input no longer escapes as a raw .NET exception. An internal security review is documented in `docs/CRYPTO_REVIEW.md`; an external independent audit is still recommended. See spec §16.

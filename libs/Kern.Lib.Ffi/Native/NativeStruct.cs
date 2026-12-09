@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using Kern.Binding.Attributes;
 using Kern.Bytecode;
 using Kern.Vm.Execution;
+using Kern.Vm.Types;
 using Kern.Vm.Values;
 
 namespace Kern.Lib.Ffi.Native;
@@ -77,10 +78,17 @@ public sealed class KernNativeStruct
 				?? throw new KernPanic($"ffi: не создано поле '{field.Name}'");
 		}
 
-		var structure = new KernNativeStruct(name, [.. fields], size, align, pack, clrType);
+		var structure = new KernNativeStruct(name, [.. fields], size, align, pack, clrType)
+		{
+			Types = library.Types,
+		};
 		library.RegisterStruct(structure);
 		return structure;
 	}
+
+	internal TypeFactory? Types { get; private init; }
+
+	private KDict NewDictionary() => new(Types?.Prim(PrimKind.Str), Types?.Prim(PrimKind.Object));
 
 	/// <summary>Привести значение к словарю структуры: проверить поля и заполнить пропуски.</summary>
 	public KValue Normalize(KValue value)
@@ -88,7 +96,7 @@ public sealed class KernNativeStruct
 		KValue source = value.Ref is KObject instance ? KValue.Obj(FromKObject(instance)) : value;
 		if (source.Ref is KDict dictionary)
 		{
-			var result = new KDict(null, null);
+			var result = NewDictionary();
 			foreach (NativeStructField field in _fields)
 				result.Set(
 					KValue.Str(field.Name),
@@ -104,7 +112,7 @@ public sealed class KernNativeStruct
 			if (count != _fields.Length)
 				throw new KernPanic(
 					$"ffi: структура '{Name}' ожидает {_fields.Length} значений, передано {count}");
-			var result = new KDict(null, null);
+			var result = NewDictionary();
 			for (var index = 0; index < _fields.Length; index++)
 				result.Set(
 					KValue.Str(_fields[index].Name),
@@ -118,7 +126,7 @@ public sealed class KernNativeStruct
 
 	internal KValue Default()
 	{
-		var result = new KDict(null, null);
+		var result = NewDictionary();
 		foreach (NativeStructField field in _fields)
 			result.Set(KValue.Str(field.Name), NativeMarshal.Default(field.Type));
 		return KValue.Obj(result);
@@ -158,7 +166,7 @@ public sealed class KernNativeStruct
 
 	internal KValue FromClr(object value)
 	{
-		var result = new KDict(null, null);
+		var result = NewDictionary();
 		foreach (NativeStructField field in _fields)
 		{
 			if (field.Type.Kind == NativeKind.Array)
@@ -254,7 +262,7 @@ public sealed class KernNativeStruct
 
 	private KValue FromKObject(KObject instance)
 	{
-		var result = new KDict(null, null);
+		var result = NewDictionary();
 		foreach (FieldDef field in instance.Type.Definition.Fields)
 			if (_byName.ContainsKey(field.Name))
 				result.Set(KValue.Str(field.Name), instance.GetField(field.Slot));
@@ -395,8 +403,13 @@ public static class NativeStructApi
 
 	[KernProperty]
 	[KernReturn("list<str>")]
-	public static KValue Fields(KNativeBox self) =>
-		KValue.Obj(new KList(null, [.. Require(self).Fields.Select(field => KValue.Str(field.Name))]));
+	public static KValue Fields(KNativeBox self)
+	{
+		KernNativeStruct structure = Require(self);
+		return KValue.Obj(new KList(
+			structure.Types?.Prim(PrimKind.Str),
+			[.. structure.Fields.Select(field => KValue.Str(field.Name))]));
+	}
 
 	/// <summary>Смещение поля в байтах; неизвестное поле — panic.</summary>
 	[KernMember]

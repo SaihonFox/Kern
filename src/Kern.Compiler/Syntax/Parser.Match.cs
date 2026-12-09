@@ -166,22 +166,19 @@ public sealed partial class Parser
 			}
 			if (Current.Kind == TokenKind.LeftBrace && IsStructuralBracePatternAhead())
 				return ParseNamedStructuralPattern(token);
-			// Generic/Nullable-тип в позиции паттерна: `is list<i32>`, `is str?`.
+			// Generic/Nullable-тип в позиции паттерна: `is list<i32> xs`, `is str?`.
 			if (Current.Kind == TokenKind.Operator && Current.Text is "<" or "?")
 			{
 				var start = _position;
 				var diagnosticCount = _diagnostics.Count;
 				var type = ParseTypeSyntaxFrom(token);
 				if (type is NamedTypeSyntax)
-					return new TypePattern(type, "", new TextSpan(token.Span.Start, type.Span.End - token.Span.Start));
+					return ParseTypePattern(type);
 				_position = start;
 				DiscardDiagnosticsSince(diagnosticCount);
 			}
-			if (Current.Kind == TokenKind.Identifier && Current.Text != "if")
-			{
-				var name = Advance();
-				return new TypePattern(NamedTypeSyntax.Plain(token.Text, token.Span), name.Text, new TextSpan(token.Span.Start, name.Span.End - token.Span.Start));
-			}
+			if (IsPatternBindingAhead())
+				return ParseTypePattern(NamedTypeSyntax.Plain(token.Text, token.Span));
 			return token.Text == "_" ? new WildcardPattern(token.Span) : new IdentifierPattern(token.Text, token.Span);
 		}
 		if (ParseMatchLiteral() is { } startPattern)
@@ -194,6 +191,19 @@ public sealed partial class Parser
 		if (!AtEnd && Current.Kind is not (TokenKind.RightBrace or TokenKind.RightParen or TokenKind.Comma or TokenKind.Semicolon or TokenKind.Operator))
 			Advance();
 		return new WildcardPattern(token.Span);
+	}
+
+	private bool IsPatternBindingAhead() =>
+		Current is { Kind: TokenKind.Identifier, Text: not "if" } && !HasNewlineBeforeCurrent();
+
+	private TypePattern ParseTypePattern(TypeSyntax type)
+	{
+		if (!IsPatternBindingAhead())
+			return new TypePattern(type, "", type.Span);
+
+		var name = Advance();
+		return new TypePattern(
+			type, name.Text, new TextSpan(type.Span.Start, name.Span.End - type.Span.Start));
 	}
 
 	private LiteralPattern? ParseMatchLiteral()

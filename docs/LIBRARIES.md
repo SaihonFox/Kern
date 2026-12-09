@@ -153,17 +153,13 @@ Kern-коллекциями или типами из того же `use dotnet`.
 - **Версионные миграции:** `use kern.db[migrator, migration]`; `migration m("202601011200", "create_users", fun (database d) { d.exec("…") })`, `migrator mg(db)`, `mg.add(m)`, `mg.up() -> result<list<str>, str>` (неприменённые версии по возрастанию, каждая в транзакции), `mg.pending()`, `mg.applied()`, свойство `mg.table` (по умолчанию `kern_migrations`). История — `kern_migrations(version, name, applied_at)`; `table<T>.migrate()` остаётся синхронизацией схемы без истории.
 - **Проверка:** `examples/15_databases` проходит `check` и `run` на SQLite, а с `KERN_PG_URL`/`KERN_MYSQL_URL` — на PostgreSQL/MySQL (exec/query/ORM/async/транзакции). `DbLiveTests` проверяет живые CRUD/boolean/rollback/`last_id` при заданных URL и молча пропускается без них. `e_sqlite3` ищется загрузчиком CLI в `runtimes/<rid>/native` рядом с DLL библиотеки.
 
-## Kern.Lib.Ffi (kern.ffi)
+Внешний модуль `kern.ffi` загружает C-библиотеки и вызывает их функции по соглашению `cdecl`. API версии 0.2 включает `native_lib`, `native_fn`, `native_struct` и операции с нативной памятью.
 
-Реализована (2026-11-02). Внешняя библиотека `libs/Kern.Lib.Ffi`, типы `native_lib` и `native_fn`.
+- `native_lib("msvcrt.dll")` загружает системную C-библиотеку на Windows. Для примеров на Linux используется `libc.so.6`, на macOS — `/usr/lib/libSystem.B.dylib`. Также можно передать путь к своей библиотеке.
+- `lib.struct("Point", "f64 x, f64 y")` задаёт раскладку структуры. Поддерживаются передача по значению, указатель на временную копию с обратной записью и чтение или запись по адресу.
+- `[T]` передаёт содержимое списка или массива в непрерывном буфере, `*T` для примитивов принимает `shared<T>`, а `fn(...)->T` принимает функцию Kern как обратный вызов. Временные адреса действуют до конца вызова.
+- Полный список функций, правила сигнатур и ограничения приведены в [справочнике FFI](api/Kern.Lib.Ffi.md). В [примере 20](../examples/20_ffi/src/main.kern) показаны вызов `abs`, результат `div` по значению, сортировка через `qsort` и работа с буфером UTF-8.
 
-- **Загрузка:** `native_lib c("msvcrt")` (Windows), `c("libc.so.6")` (Linux), `c("/usr/lib/libSystem.B.dylib")` (macOS), либо путь к файлу; ищутся имя как есть, `.dll`, `lib*.so`, `lib*.so.6`, `lib*.dylib`.
-- **Функции:** `c.fn("strlen", "i64(str)")` → `native_fn`, `c.has("name")`, `c.close()`. `f.call(["abc"])` принимает `list`, возвращает значение; `f.name`, `f.signature`.
-- **Типы:** `void bool i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 ptr str`; `str` — UTF-8 (память аргумента освобождается после вызова), `ptr` — целое/nil; вызов cdecl через `calli`.
-- **По ссылке.** `*T` в сигнатуре принимает ячейку `shared<T>` со значением нужного примитивного типа. Например, `lib.fn("frexp", "f64(f64, *i32)").call(<object>[8.0, exponent])` записывает `4` в `exponent.value`, если `exponent = shared<i32>(0)`. Сигнатура использует однобайтовый `bool`. C-функция получает временный адрес, действительный до возврата из вызова.
-- **Ошибки:** библиотека/символ не найдены, неверная сигнатура, неверное число/тип аргументов — `KernPanic`.
-- **Проверка:** `examples/20_ffi` (`check` + `run` на Windows: `strlen`, `abs`, `has`); `FfiTests` проверяют `strlen`, `abs`, `atof`, ошибки символа/сигнатуры/арности на текущей ОС.
-- **Ограничения:** только cdecl; нет callbacks, struct, массивов и автоматического освобождения возвращённых строк/указателей (владелец — вызывающий C-код).
 
 ## Kern.Lib.Di (kern.di)
 

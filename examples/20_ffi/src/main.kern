@@ -1,15 +1,39 @@
-// FFI на Windows: вызов функций из msvcrt (внешняя библиотека Kern.Lib.Ffi, модуль kern.ffi).
-// Сигнатура задаётся строкой "возврат(аргументы)": void bool i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 ptr str.
+use kern.env[os]
 use kern.ffi[native_lib]
 
-fun main {
-	native_lib c("msvcrt")
+fun compare(i64 left, i64 right) -> i32 {
+	var a = ffi.read_i32(left)
+	var b = ffi.read_i32(right)
+	if a < b { -1 } else if a > b { 1 } else { 0 }
+}
 
-	var strlen = c.fn("strlen", "i64(str)")
-	println(strlen.call(["привет"]))        // 12: длина в байтах UTF-8
+fun main {
+	var library = match env.os {
+		"windows" => "msvcrt.dll"
+		"macos" => "/usr/lib/libSystem.B.dylib"
+		_ => "libc.so.6"
+	}
+	var c = native_lib(library)
 
 	var abs = c.fn("abs", "i32(i32)")
-	println(abs.call([-42]))                // 42
+	println(abs.call([-42])) // 42
 
-	println(c.has("no_such_function"))      // false
+	c.struct("div_t", "i32 quot, i32 rem")
+	var result = c.fn("div", "div_t(i32, i32)").call([17, 5])
+	if result is dict<str, object> fields {
+		println(f"Частное: ${fields["quot"]}, остаток: ${fields["rem"]}")
+	}
+
+	// u64 соответствует size_t на 64-разрядных платформах.
+	var numbers = [3, 1, 4, 2]
+	var qsort = c.fn("qsort", "void([i32], u64, u64, fn(ptr, ptr)->i32)")
+	qsort.call(<object>[numbers, numbers.len, 4, compare])
+	println(numbers) // [1, 2, 3, 4]
+
+	var buffer = ffi.alloc(16)
+	ffi.write_str(buffer, "Kern", 16)
+	println(ffi.read_str(buffer)) // Kern
+	ffi.free(buffer)
+
+	c.close()
 }

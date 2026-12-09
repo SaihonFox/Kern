@@ -107,12 +107,12 @@ internal sealed class NativeCallContext(Interpreter? interpreter)
 	{
 		int count = NativeSequence.RequireCount(value, "аргумент массива");
 		if (count == 0)
-			return 0;
+			return (nint)0;
 		NativeType element = type.Element!;
 		int size = element.SizeOf();
 		if (size <= 0)
 			throw new KernPanic($"ffi: массив типа '{type.Describe()}' имеет нулевой размер элемента");
-		nint pointer = Allocate(size * count);
+		nint pointer = Allocate(checked(size * count));
 		for (var index = 0; index < count; index++)
 			NativeMarshal.WriteElement(
 				Offset(pointer, index * size),

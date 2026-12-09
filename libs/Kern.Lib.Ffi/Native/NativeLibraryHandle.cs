@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using Kern.Binding.Attributes;
 using Kern.Vm.Execution;
+using Kern.Vm.Types;
 using Kern.Vm.Values;
 
 namespace Kern.Lib.Ffi.Native;
@@ -15,15 +16,18 @@ public sealed class KernNativeLib : IDisposable
 	private readonly Dictionary<string, KernNativeStruct> _structs = new(StringComparer.Ordinal);
 	private bool _closed;
 
-	internal KernNativeLib(string name, nint handle)
+	internal KernNativeLib(string name, nint handle, TypeFactory? types)
 	{
 		Name = name;
 		_handle = handle;
+		Types = types;
 	}
 
 	public string Name { get; }
 
 	internal nint Handle => _handle;
+
+	internal TypeFactory? Types { get; }
 
 	internal bool IsClosed => _closed;
 
@@ -69,14 +73,14 @@ public sealed class KernNativeLib : IDisposable
 		NativeLibrary.Free(_handle);
 	}
 
-	internal static KernNativeLib Open(string name)
+	internal static KernNativeLib Open(string name, TypeFactory? types = null)
 	{
 		if (string.IsNullOrWhiteSpace(name))
 			throw new KernPanic("ffi: имя библиотеки не может быть пустым");
 		foreach (string candidate in Candidates(name))
 		{
 			if (NativeLibrary.TryLoad(candidate, out nint handle))
-				return new KernNativeLib(name, handle);
+				return new KernNativeLib(name, handle, types);
 		}
 
 		throw new KernPanic(
@@ -122,6 +126,10 @@ public static class NativeLibApi
 {
 	[KernCtor]
 	[KernName("native_lib")]
+	public static KernNativeLib Open(Interpreter interpreter, string name) =>
+		KernNativeLib.Open(name, interpreter.Types);
+
+	[KernIgnore]
 	public static KernNativeLib Open(string name) => KernNativeLib.Open(name);
 
 	[KernProperty]

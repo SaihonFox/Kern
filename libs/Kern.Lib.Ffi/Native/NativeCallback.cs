@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Kern.Vm.Execution;
@@ -103,101 +104,55 @@ internal static class NativeCallbackFactory
 
 internal static class CallbackDelegateType
 {
-	private static readonly Type[] Functions =
-	[
-		typeof(NativeFunc0<>),
-		typeof(NativeFunc1<,>),
-		typeof(NativeFunc2<,,>),
-		typeof(NativeFunc3<,,,>),
-		typeof(NativeFunc4<,,,,>),
-		typeof(NativeFunc5<,,,,,>),
-		typeof(NativeFunc6<,,,,,,>),
-		typeof(NativeFunc7<,,,,,,,>),
-		typeof(NativeFunc8<,,,,,,,,>),
-	];
-
-	private static readonly Type[] Actions =
-	[
-		typeof(NativeAction0),
-		typeof(NativeAction1<>),
-		typeof(NativeAction2<,>),
-		typeof(NativeAction3<,,>),
-		typeof(NativeAction4<,,,>),
-		typeof(NativeAction5<,,,,>),
-		typeof(NativeAction6<,,,,,>),
-		typeof(NativeAction7<,,,,,,>),
-		typeof(NativeAction8<,,,,,,,>),
-	];
+	private static readonly ModuleBuilder Module = AssemblyBuilder.DefineDynamicAssembly(
+		new AssemblyName("Kern.Lib.Ffi.Callbacks"), AssemblyBuilderAccess.Run)
+		.DefineDynamicModule("Kern.Lib.Ffi.Callbacks");
+	private static readonly ConstructorInfo ConventionConstructor =
+		typeof(UnmanagedFunctionPointerAttribute).GetConstructor([typeof(CallingConvention)])!;
+	private static readonly Lock Gate = new();
+	private static readonly Dictionary<string, Type> Types = new(StringComparer.Ordinal);
 
 	public static Type For(NativeSignature signature)
 	{
 		int count = signature.Params.Length;
-		if (count >= Functions.Length)
+		if (count > 8)
 			throw new KernPanic($"ffi: обратный вызов поддерживает не более 8 аргументов, получено {count}");
-		Type[] parameters = [.. signature.Params.Select(parameter => parameter.Clr)];
-		if (signature.Return.Kind == NativeKind.Void)
-			return count == 0 ? Actions[0] : Actions[count].MakeGenericType(parameters);
-		return Functions[count].MakeGenericType([.. parameters, signature.Return.Clr]);
+
+		string key = signature.ToString();
+		lock (Gate)
+		{
+			if (!Types.TryGetValue(key, out Type? type))
+			{
+				type = Build(signature);
+				Types.Add(key, type);
+			}
+
+			return type;
+		}
+	}
+
+	private static Type Build(NativeSignature signature)
+	{
+		// Marshal.GetFunctionPointerForDelegate требует делегат без generic-параметров.
+		TypeBuilder builder = Module.DefineType(
+			$"KernFfiCallback_{Types.Count}",
+			TypeAttributes.Public | TypeAttributes.Sealed,
+			typeof(MulticastDelegate));
+		builder.SetCustomAttribute(new CustomAttributeBuilder(
+			ConventionConstructor, [CallingConvention.Cdecl]));
+
+		ConstructorBuilder constructor = builder.DefineConstructor(
+			MethodAttributes.Public | MethodAttributes.SpecialName | MethodAttributes.RTSpecialName,
+			CallingConventions.Standard,
+			[typeof(object), typeof(nint)]);
+		constructor.SetImplementationFlags(MethodImplAttributes.Runtime);
+
+		MethodBuilder invoke = builder.DefineMethod(
+			"Invoke",
+			MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.NewSlot,
+			signature.Return.Clr,
+			[.. signature.Params.Select(parameter => parameter.Clr)]);
+		invoke.SetImplementationFlags(MethodImplAttributes.Runtime);
+		return builder.CreateType()!;
 	}
 }
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate TResult NativeFunc0<TResult>();
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate TResult NativeFunc1<T0, TResult>(T0 a0);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate TResult NativeFunc2<T0, T1, TResult>(T0 a0, T1 a1);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate TResult NativeFunc3<T0, T1, T2, TResult>(T0 a0, T1 a1, T2 a2);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate TResult NativeFunc4<T0, T1, T2, T3, TResult>(T0 a0, T1 a1, T2 a2, T3 a3);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate TResult NativeFunc5<T0, T1, T2, T3, T4, TResult>(
-	T0 a0, T1 a1, T2 a2, T3 a3, T4 a4);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate TResult NativeFunc6<T0, T1, T2, T3, T4, T5, TResult>(
-	T0 a0, T1 a1, T2 a2, T3 a3, T4 a4, T5 a5);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate TResult NativeFunc7<T0, T1, T2, T3, T4, T5, T6, TResult>(
-	T0 a0, T1 a1, T2 a2, T3 a3, T4 a4, T5 a5, T6 a6);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate TResult NativeFunc8<T0, T1, T2, T3, T4, T5, T6, T7, TResult>(
-	T0 a0, T1 a1, T2 a2, T3 a3, T4 a4, T5 a5, T6 a6, T7 a7);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate void NativeAction0();
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate void NativeAction1<T0>(T0 a0);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate void NativeAction2<T0, T1>(T0 a0, T1 a1);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate void NativeAction3<T0, T1, T2>(T0 a0, T1 a1, T2 a2);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate void NativeAction4<T0, T1, T2, T3>(T0 a0, T1 a1, T2 a2, T3 a3);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate void NativeAction5<T0, T1, T2, T3, T4>(T0 a0, T1 a1, T2 a2, T3 a3, T4 a4);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate void NativeAction6<T0, T1, T2, T3, T4, T5>(
-	T0 a0, T1 a1, T2 a2, T3 a3, T4 a4, T5 a5);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate void NativeAction7<T0, T1, T2, T3, T4, T5, T6>(
-	T0 a0, T1 a1, T2 a2, T3 a3, T4 a4, T5 a5, T6 a6);
-
-[UnmanagedFunctionPointer(CallingConvention.Cdecl)]
-internal delegate void NativeAction8<T0, T1, T2, T3, T4, T5, T6, T7>(
-	T0 a0, T1 a1, T2 a2, T3 a3, T4 a4, T5 a5, T6 a6, T7 a7);

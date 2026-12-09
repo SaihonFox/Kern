@@ -100,24 +100,20 @@ public sealed class FfiAdvancedTests
 				var div_t = lib.struct("div_t", "i32 quot, i32 rem")
 				var divided = lib.fn("div", "div_t(i32, i32)").call([7, 2])
 
-				var tm = lib.struct("tm", "i32 sec, i32 min, i32 hour, i32 mday, i32 mon, i32 year, i32 wday, i32 yday, i32 isdst")
-				var epoch = shared<i64>(0)
-				var pointer = lib.fn("gmtime", "ptr(*i64)").call([epoch])
-				i64 address = 0
-				if pointer is i64 value { address = value }
-				var time = tm.read(address)
+				var address = ffi.alloc(div_t.size)
+				var value = div_t.new([9, 2])
+				lib.fn("memcpy", "ptr(ptr, *div_t, u64)").call(<object>[address, value, div_t.size])
+				var copied = div_t.read(address)
+				ffi.free(address)
 
 				lib.close()
 
 				divided is dict<str, object> d &&
 					d["quot"] is i32 quot && quot == 3 &&
 					d["rem"] is i32 rem && rem == 1 &&
-					time is dict<str, object> t &&
-					t["sec"] is i32 sec && sec == 0 &&
-					t["hour"] is i32 hour && hour == 0 &&
-					t["mday"] is i32 mday && mday == 1 &&
-					t["mon"] is i32 mon && mon == 0 &&
-					t["year"] is i32 year && year == 70
+					copied is dict<str, object> c &&
+					c["quot"] is i32 copied_quot && copied_quot == 9 &&
+					c["rem"] is i32 copied_rem && copied_rem == 2
 			}
 			""";
 
@@ -152,6 +148,22 @@ public sealed class FfiAdvancedTests
 		Assert.Equal(
 			KValue.Bool(true),
 			RunWithLibraries(source, "probe", KValue.Str(PlatformLibrary())));
+	}
+
+	[Fact]
+	public void Empty_array_is_passed_as_a_null_pointer()
+	{
+		const string source = """
+			use kern.ffi[native_lib]
+
+			fun probe(str library) {
+				var lib = native_lib(library)
+				lib.fn("free", "void([i32])").call(<object>[<i32>[]])
+				lib.close()
+			}
+			""";
+
+		RunWithLibraries(source, "probe", KValue.Str(PlatformLibrary()));
 	}
 
 	[Fact]
