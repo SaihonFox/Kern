@@ -63,6 +63,14 @@ public interface IDebugHook
 	/// <c>false</c> — прервать программу (<see cref="DebugAbortedException"/>).
 	/// </summary>
 	bool Pause(DebugPauseInfo pause);
+
+	/// <summary>
+	/// Программа простаивает: инструкции не выполняются и работы планировщика нет
+	/// (например, корутина ждёт внешнего события в <c>await</c>). <c>true</c> — VM
+	/// останавливается в текущей позиции и вызывает <see cref="Pause"/>. Реализация
+	/// обязана сбрасывать причину остановки, иначе VM будет останавливаться повторно.
+	/// </summary>
+	bool ShouldPauseWhileIdle() => false;
 }
 
 /// <summary>Отладчик попросил завершить программу (команда <c>quit</c>).</summary>

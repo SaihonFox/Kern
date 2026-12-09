@@ -97,6 +97,21 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 		return _session.ShouldPause(function, offset, line, frameCount);
 	}
 
+	/// <summary>
+	/// Программа простаивает (обычно ждёт в <c>await</c>). В DAP-режиме решение принимает
+	/// <see cref="DapDebugger"/> (останавливает только явный <c>pause</c>); у консольного
+	/// attach команды паузы нет, поэтому просто&nbsp;— <c>false</c>. Запрошенное завершение
+	/// процесса останавливает VM и в простое.
+	/// </summary>
+	public bool ShouldPauseWhileIdle()
+	{
+		if (_terminateDap)
+			return true;
+		if (_dap is { } dap)
+			return dap.ShouldPauseWhileIdle();
+		return false;
+	}
+
 	public bool Pause(DebugPauseInfo pause)
 	{
 		if (_terminateDap)

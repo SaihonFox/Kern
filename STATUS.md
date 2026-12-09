@@ -2,6 +2,12 @@
 
 ## Now
 
+### Cryptography review and debugger pause (2026-12-09)
+
+- Internal security review of `kern.security`/`kern.crypto` (`docs/CRYPTO_REVIEW.md`): fixed a PBKDF2 `verify_password` bypass (empty/oversized records), malformed PEM escaping as raw .NET exceptions, JWT `alg` confusion, RSA size validation, unbounded PBKDF2 iterations and sensitive-buffer zeroing. External independent audit is still recommended.
+- Debugger `pause` now stops a program that is idle/waiting in `await`; native functions/methods and tuple patterns work in `print`; a second DAP client can attach after a clean disconnect. `DEBUGGER.md`/`KNOWN_ISSUES.md` updated.
+- Verified: solution build 0 warnings / 0 errors, **988/988** tests, style clean.
+
 ### Typed TOML dates
 
 - `kern.toml` now returns `datetime`, `local_date` and `local_time` values for TOML dates instead of strings. `toml.to_str` writes them as TOML literals and `json.to_str` as ISO-8601 strings. Tests cover offset and local date-times, dates, times, fractional seconds and invalid dates.

@@ -143,6 +143,21 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		return false;
 	}
 
+	/// <summary>
+	/// Программа простаивает (ждёт внешнего события в <c>await</c>): остановиться может только
+	/// явный запрос <c>pause</c>. Точки останова и шаг в простое не срабатывают — инструкций
+	/// нет, и повторная остановка без прогресса зациклила бы VM.
+	/// </summary>
+	public bool ShouldPauseWhileIdle()
+	{
+		if (_abort || _noDebug || _attached && !_configured.IsSet)
+			return false;
+		if (Interlocked.Exchange(ref _pauseRequested, 0) != 1)
+			return false;
+		_pauseStop = true;
+		return true;
+	}
+
 	public bool Pause(DebugPauseInfo pause)
 	{
 		if (_abort)
@@ -334,12 +349,9 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 				break;
 			case "pause":
 				Respond(sequence, command);
-				lock (_stateLock)
-				{
-					// Если программа уже стоит, следующий «шаг» после continue не нужен.
-					if (_current is null)
-						Interlocked.Exchange(ref _pauseRequested, 1);
-				}
+				// Запрос паузы не теряется, даже если VM ещё не успела снять текущую
+				// остановку после continue: следующий шаг цикла или простой его увидит.
+				Interlocked.Exchange(ref _pauseRequested, 1);
 				break;
 			case "disconnect":
 			case "terminate":
@@ -387,6 +399,9 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 
 	private void Resume(Mode mode, int sequence, string command)
 	{
+		// Снять возможный устаревший запрос паузы: он относится к текущей остановке,
+		// а не к следующей (иначе continue сразу же останавливался бы снова).
+		Interlocked.Exchange(ref _pauseRequested, 0);
 		lock (_stateLock)
 		{
 			_mode = mode;

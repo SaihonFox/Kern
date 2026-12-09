@@ -490,6 +490,94 @@ public sealed class DebuggerTests
 		}
 	}
 
+	[Fact]
+	public void Console_debugger_evaluates_native_function_calls()
+	{
+		const string source = """
+			use kern.security.*
+
+			fun digest() -> str security.blake3("abc")
+
+			fun main() {
+				digest()
+			}
+			""";
+
+		var catalog = StdPipeline.Catalog();
+		var interpreter = new Interpreter(StdPipeline.Compile(source, catalog).Module, new NativeResolver(catalog));
+		string expected = interpreter.Run("digest").AsStr;
+		var output = new StringWriter();
+		var debugger = new ConsoleDebugger(
+			new StringReader(
+				"print(blake3(\"abc\"))\n" +
+				"print(blake3(\"abc\", 8))\n" +
+				"print(blake3(\"abc\", 0))\n" +
+				"continue\n"),
+			output);
+		var pause = new DebugPauseInfo
+		{
+			Function = "main",
+			SourceFile = "main.kern",
+			Line = 3,
+			Offset = 0,
+			FrameCount = 0,
+			Stack = [],
+			Locals = [],
+			LocalNames = [],
+			ParamCount = 0,
+			Interpreter = interpreter,
+		};
+
+		Assert.True(debugger.Pause(pause));
+		string text = output.ToString();
+		Assert.Contains($"blake3(\"abc\") = {expected}", text);
+		Assert.Contains($"blake3(\"abc\", 8) = {expected[..16]}", text);
+		// Сбой нативной функции — сообщение отладчика, а не исключение.
+		Assert.Contains("не удалось вычислить", text);
+		Assert.Contains("размер выхода", text);
+	}
+
+	[Fact]
+	public void Console_debugger_matches_tuple_patterns()
+	{
+		const string source = """
+			fun main() {
+				var pair = (1, "x")
+				println(match pair { (1, var s) => s; _ => "no" })
+			}
+			""";
+
+		string file = Path.Combine(Path.GetTempPath(), "kern-debug-" + Guid.NewGuid().ToString("N") + ".kern");
+		TextReader previous = Console.In;
+		try
+		{
+			File.WriteAllText(file, source);
+			Console.SetIn(new StringReader(
+				"break 3\ncontinue\n" +
+				"print(match pair { (1, var s) => s; _ => \"no\" })\n" +
+				"print(match pair { (2, var q) => q; _ => \"no\" })\n" +
+				"print(match pair { (1, var s) => s + \"!\"; _ => \"no\" })\n" +
+				"print(match 1 { (1) => \"grouped\"; _ => \"no\" })\n" +
+				"continue\n"));
+			var stdout = new StringWriter();
+			var stderr = new StringWriter();
+
+			_ = KernCli.Run(["debug", file], stdout, stderr);
+
+			string text = stdout.ToString();
+			Assert.Contains("(1, var s) => s; _ => \"no\" } = x", text);
+			Assert.Contains("(2, var q) => q; _ => \"no\" } = no", text);
+			Assert.Contains("(1, var s) => s + \"!\"; _ => \"no\" } = x!", text);
+			Assert.Contains("(1) => \"grouped\"; _ => \"no\" } = grouped", text);
+			Assert.DoesNotContain("не удалось вычислить", text);
+		}
+		finally
+		{
+			Console.SetIn(previous);
+			File.Delete(file);
+		}
+	}
+
 	private sealed class TestHook(string pauseOn) : IDebugHook
 	{
 		public bool Stop { get; init; }

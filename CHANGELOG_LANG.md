@@ -1,3 +1,7 @@
+## 2026-12-09 — cryptography hardening
+
+`kern.crypto.verify_password` now rejects PBKDF2 records with empty or oversized salt/hash fields and iterations outside 1..1,000,000; previously an empty hash accepted any password. `jwt_verify` requires a JSON header with `"alg":"HS256"` and rejects `none`, `HS512` and other algorithms. `rsa_generate` accepts only 2048..4096-bit keys that are a multiple of 8, and malformed PEM input no longer escapes as a raw .NET exception. An internal security review is documented in `docs/CRYPTO_REVIEW.md`; an external independent audit is still recommended. See spec §16.
+
 ## 2026-12-09 — typed TOML dates
 
 `kern.toml` parses TOML 1.0 dates and times as values instead of strings: offset date-times and local date-times become `datetime` (a local date-time keeps its fields in UTC because `datetime` has no zone-less form), local dates become `local_date`, and local times become `local_time`. Fractional seconds keep 100 ns precision. `toml.to_str` writes them back as unquoted TOML literals and `json.to_str` serializes them as ISO-8601 strings. The new `local_date`/`local_time` types expose `of`, their date/time fields, `weekday`/`nanosecond`, `to_str` and comparisons. See spec §16.

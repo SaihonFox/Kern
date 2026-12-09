@@ -356,6 +356,20 @@ public sealed partial class Interpreter
 				_scheduler.RunUntilIdle();
 				continue;
 			}
+
+			// Программа ничего не исполняет и ждёт внешнего события (обычно await):
+			// запрос паузы из IDE должен остановить её здесь, а не после события.
+			if (Debugger is { } debugger && debugger.ShouldPauseWhileIdle())
+			{
+				if (!debugger.Pause(CreateDebugPause(
+						state.Function, state.Pc, state.Locals, state.Frames, state.FrameCount)))
+				{
+					CloseConstructionWindows(state.Frames, state.FrameCount);
+					throw new DebugAbortedException();
+				}
+				continue;
+			}
+
 			if (Environment.TickCount64 - startTicks > (long)AsyncWaitTimeout.TotalMilliseconds)
 				throw new KernPanic("асинхронная операция не завершилась: нет внешних событий");
 			_scheduler.WaitForWork(TimeSpan.FromMilliseconds(50));

@@ -301,7 +301,7 @@ internal static partial class DebugExpression
 				if (function.OwnerType >= 0 || function.Name != name || function.ParamCount != arguments.Count)
 					continue;
 				if (function.IsNative)
-					throw new FormatException($"вызов нативной функции '{name}' в отладочном выражении не поддержан");
+					return CallNative(interpreter, function, receiver: null, arguments);
 				return interpreter.RunValue(KValue.Obj(function), [.. arguments]);
 			}
 
@@ -374,6 +374,51 @@ internal static partial class DebugExpression
 			return target == value.Kind ? value : KValueMath.Convert(value, target);
 		}
 
+		/// <summary>
+		/// Вызвать нативную функцию или метод из отладчика. Числовые аргументы приводятся к
+		/// объявленным типам параметров (у метода получатель занимает слот 0 и не адаптируется),
+		/// затем вызов идёт через VM. Ошибку натива отдаём как <see cref="FormatException"/>,
+		/// чтобы отладочный сеанс не падал.
+		/// </summary>
+		private static KValue CallNative(
+			Interpreter interpreter,
+			FunctionDef function,
+			KValue? receiver,
+			List<KValue> arguments)
+		{
+			int offset = receiver is null ? 0 : 1;
+			var call = new KValue[function.ParamCount];
+			if (receiver is { } target)
+				call[0] = target;
+			for (var index = 0; index < arguments.Count; index++)
+			{
+				int parameter = index + offset;
+				if (parameter >= call.Length)
+					throw new FormatException(
+						$"нативная функция '{function.Name}' ожидает {function.ParamCount} аргументов, " +
+						$"передано {arguments.Count + offset}");
+				call[parameter] = Adapt(arguments[index], function.ParamTypes[parameter]);
+			}
+
+			try
+			{
+				return interpreter.RunValue(KValue.Obj(function), call);
+			}
+			catch (FormatException)
+			{
+				throw;
+			}
+			catch (DebugAbortedException)
+			{
+				throw;
+			}
+			catch (Exception exception)
+			{
+				throw new FormatException(
+					$"вызов нативной функции '{function.Name}' не удался: {exception.Message}");
+			}
+		}
+
 		private KValue CallMethod(KValue receiver, string name, List<KValue> arguments)
 		{
 			if (receiver.Ref is not KObject instance)
@@ -399,7 +444,7 @@ internal static partial class DebugExpression
 					if (method.Name != name || method.ParamCount != arguments.Count + 1)
 						continue;
 					if (method.IsNative)
-						throw new FormatException($"вызов нативного метода '{name}' не поддержан");
+						return CallNative(interpreter, method, receiver, arguments);
 					return interpreter.RunValue(KValue.Obj(method), [receiver, .. arguments]);
 				}
 

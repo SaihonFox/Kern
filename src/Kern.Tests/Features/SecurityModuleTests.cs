@@ -1,5 +1,6 @@
 using Kern.Runtime.Security;
 using Kern.Tests.Features.Support;
+using Kern.Vm.Execution;
 using Kern.Vm.Values;
 using Xunit;
 
@@ -27,6 +28,11 @@ public sealed class SecurityModuleTests
 			"10e116e9192af3c91a7ec57647e3934057340b4cf408d5a56592f8274eec53f0",
 			SecurityApi.Sha3_512("abc"));
 		Assert.Equal(128, SecurityApi.HmacSha512("key", "abc").Length);
+		// RFC 4231, тест 2: HMAC-SHA-512.
+		Assert.Equal(
+			"164b7a7bfcf819e2e395fbe73b56e0a387bd64222e831fd610270cd7ea250554" +
+			"9758bf75c05a994a6d034f65f8f0e6fdcaeab1a34d4a6b4b636e070a38bce737",
+			SecurityApi.HmacSha512("Jefe", "what do ya want for nothing?"));
 	}
 
 	[Fact]
@@ -46,6 +52,7 @@ public sealed class SecurityModuleTests
 		string keyed = SecurityApi.Blake2bKeyed("key", "abc");
 		Assert.Equal(128, keyed.Length);
 		Assert.NotEqual(SecurityApi.Blake2b("abc"), keyed);
+		Assert.Throws<KernPanic>(() => SecurityApi.Blake2bKeyed(new string('k', 65), "abc"));
 	}
 
 	[Fact]

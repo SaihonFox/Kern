@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Cryptography;
 using System.Text;
 using Kern.Binding.Attributes;
@@ -34,8 +35,18 @@ public static class CryptoApi
 
 	/// <summary><c>crypto.hmac_sha256(key, text)</c>: hex HMAC-SHA-256.</summary>
 	[KernMember]
-	public static string HmacSha256(string key, string text) =>
-		Hex(HMACSHA256.HashData(Utf8.GetBytes(key), Utf8.GetBytes(text)));
+	public static string HmacSha256(string key, string text)
+	{
+		byte[] keyBytes = Utf8.GetBytes(key);
+		try
+		{
+			return Hex(HMACSHA256.HashData(keyBytes, Utf8.GetBytes(text)));
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(keyBytes);
+		}
+	}
 
 	/// <summary><c>crypto.base64_encode(text)</c>: Base64 UTF-8.</summary>
 	[KernMember]
@@ -72,9 +83,24 @@ public static class CryptoApi
 	public static string HashPassword(string password)
 	{
 		byte[] salt = RandomNumberGenerator.GetBytes(16);
-		byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
-			Utf8.GetBytes(password), salt, PasswordIterations, HashAlgorithmName.SHA256, 32);
-		return $"pbkdf2${PasswordIterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+		byte[] passwordBytes = Utf8.GetBytes(password);
+		try
+		{
+			byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
+				passwordBytes, salt, PasswordIterations, HashAlgorithmName.SHA256, 32);
+			try
+			{
+				return $"pbkdf2${PasswordIterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(hash);
+			}
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(passwordBytes);
+		}
 	}
 
 	/// <summary><c>crypto.verify_password(password, hash)</c>: проверка формата <c>hash_password</c>.</summary>
@@ -82,16 +108,38 @@ public static class CryptoApi
 	public static bool VerifyPassword(string password, string hash)
 	{
 		string[] parts = hash.Split('$');
-		if (parts.Length != 4 || parts[0] != "pbkdf2" || !int.TryParse(parts[1], out int iterations))
+		if (parts.Length != 4 || parts[0] != "pbkdf2" ||
+			!int.TryParse(parts[1], NumberStyles.None, CultureInfo.InvariantCulture, out int iterations) ||
+			iterations is < 1 or > 1_000_000)
 			return false;
 
 		try
 		{
 			byte[] salt = Convert.FromBase64String(parts[2]);
 			byte[] expected = Convert.FromBase64String(parts[3]);
-			byte[] actual = Rfc2898DeriveBytes.Pbkdf2(
-				Utf8.GetBytes(password), salt, iterations, HashAlgorithmName.SHA256, expected.Length);
-			return CryptographicOperations.FixedTimeEquals(actual, expected);
+			// Пустой или чрезмерно длинный хеш не может быть записью hash_password;
+			// без проверки длины пустой хеш принимал бы любой пароль.
+			if (salt.Length is < 8 or > 64 || expected.Length is < 16 or > 64)
+				return false;
+
+			byte[] passwordBytes = Utf8.GetBytes(password);
+			try
+			{
+				byte[] actual = Rfc2898DeriveBytes.Pbkdf2(
+					passwordBytes, salt, iterations, HashAlgorithmName.SHA256, expected.Length);
+				try
+				{
+					return CryptographicOperations.FixedTimeEquals(actual, expected);
+				}
+				finally
+				{
+					CryptographicOperations.ZeroMemory(actual);
+				}
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(passwordBytes);
+			}
 		}
 		catch (FormatException)
 		{

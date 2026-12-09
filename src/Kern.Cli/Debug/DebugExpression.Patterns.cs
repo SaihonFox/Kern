@@ -114,7 +114,7 @@ internal static partial class DebugExpression
 			if (symbol == '[')
 				return ParseListPattern();
 			if (symbol == '(')
-				throw new FormatException("кортежные паттерны в отладочном match не поддержаны");
+				return ParseTuplePattern();
 			if (symbol == '"')
 				return Literal(KValue.Str(ParseString()));
 			if (symbol == '\'')
@@ -166,6 +166,41 @@ internal static partial class DebugExpression
 					return false;
 				if (binding is not null)
 					bindings[binding] = value;
+				return true;
+			};
+		}
+
+		/// <summary>
+		/// Паттерн кортежа <c>(p1, p2, …)</c>: та же арность, элементы проверяются по порядку.
+		/// Одиночный паттерн в скобках — это обычная группировка, а не кортеж из одного элемента.
+		/// </summary>
+		private PatternMatch ParseTuplePattern()
+		{
+			Expect("(");
+			SkipSpaces();
+			if (TryTake(")"))
+				throw new FormatException("кортежный паттерн не может быть пустым");
+			var elements = new List<PatternMatch> { ParsePattern() };
+			if (TryTake(")"))
+				return elements[0];
+			Expect(",");
+			while (true)
+			{
+				if (TryTake(")"))
+					break;
+				elements.Add(ParsePattern());
+				if (TryTake(")"))
+					break;
+				Expect(",");
+			}
+
+			return (value, bindings) =>
+			{
+				if (value.Ref is not KTuple tuple || tuple.Count != elements.Count)
+					return false;
+				for (var index = 0; index < elements.Count; index++)
+					if (!elements[index](tuple[index], bindings))
+						return false;
 				return true;
 			};
 		}

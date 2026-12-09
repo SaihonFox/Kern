@@ -132,7 +132,8 @@ public sealed class SecurityBlake3Ed25519Tests
 				var key = security.ed25519_public(seed)
 				match security.ed25519_sign(seed, "данные") {
 					Ok(signature) => security.ed25519_verify(key, "данные", signature) &&
-						security.blake3("") == "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262"
+						security.blake3("") == "af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262" &&
+						security.random_bytes(16).len == 16
 					Err(_) => false
 				}
 			}

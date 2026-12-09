@@ -375,6 +375,166 @@ public sealed class DapDebuggerTests
 		}
 	}
 
+	[Fact]
+	public async Task Dap_pause_request_stops_a_program_waiting_in_await()
+	{
+		string file = Path.Combine(Path.GetTempPath(), "kern-dap-idle-" + Guid.NewGuid().ToString("N") + ".kern");
+		File.WriteAllText(file, """
+			async fun main {
+				println("ready")
+				await tasks.delay(30000)
+				println("done")
+			}
+			""");
+		var cancellation = TestContext.Current.CancellationToken;
+		try
+		{
+			using var target = StartCli("run", "--debug", file);
+			try
+			{
+				string? ready = await target.StandardOutput.ReadLineAsync(cancellation).AsTask()
+					.WaitAsync(TimeSpan.FromSeconds(15), cancellation);
+				Assert.Equal("ready", ready);
+
+				using var adapter = StartCli("debug", "--dap-stdio", "--attach", target.Id.ToString());
+				try
+				{
+					await Task.Run(() =>
+					{
+						Stream input = adapter.StandardInput.BaseStream;
+						Stream output = adapter.StandardOutput.BaseStream;
+						ReadUntil(output, "response", Send(input, "initialize", new JsonObject()));
+						ReadUntil(output, "response", Send(input, "attach", new JsonObject()));
+						ReadUntil(output, "event", eventName: "initialized");
+						ReadUntil(output, "response", Send(input, "configurationDone", new JsonObject()));
+						// Программа уже припаркована на await: остановка приходит из простоя.
+						var stopped = ReadUntil(output, "event", eventName: "stopped");
+						Assert.Equal("pause", (string?)stopped["body"]?["reason"]);
+						var stack = ReadUntil(output, "response", Send(input, "stackTrace", new JsonObject
+						{
+							["threadId"] = 1,
+						}));
+						Assert.Equal("main", (string?)stack["body"]?["stackFrames"]?[0]?["name"]);
+
+						ReadUntil(output, "response", Send(input, "continue", new JsonObject { ["threadId"] = 1 }));
+						// Явный pause тоже должен сработать в простое, а не ждать 30 секунд.
+						ReadUntil(output, "response", Send(input, "pause", new JsonObject { ["threadId"] = 1 }));
+						var paused = ReadUntil(output, "event", 0, "stopped");
+						Assert.Equal("pause", (string?)paused["body"]?["reason"]);
+						var again = ReadUntil(output, "response", Send(input, "stackTrace", new JsonObject
+						{
+							["threadId"] = 1,
+						}));
+						Assert.Equal("main", (string?)again["body"]?["stackFrames"]?[0]?["name"]);
+
+						var disconnected = ReadUntil(output, "response", Send(input, "disconnect", new JsonObject
+						{
+							["terminateDebuggee"] = true,
+						}));
+						Assert.True((bool?)disconnected["success"]);
+					}, cancellation).WaitAsync(TimeSpan.FromSeconds(18), cancellation);
+
+					await adapter.WaitForExitAsync(cancellation).WaitAsync(TimeSpan.FromSeconds(8), cancellation);
+					Assert.Equal(0, adapter.ExitCode);
+					await target.WaitForExitAsync(cancellation).WaitAsync(TimeSpan.FromSeconds(8), cancellation);
+					Assert.Equal(130, target.ExitCode);
+				}
+				finally
+				{
+					if (!adapter.HasExited)
+						adapter.Kill();
+				}
+			}
+			finally
+			{
+				if (!target.HasExited)
+					target.Kill();
+			}
+		}
+		finally
+		{
+			File.Delete(file);
+		}
+	}
+
+	[Fact]
+	public async Task Dap_allows_a_second_client_after_a_clean_disconnect()
+	{
+		string file = Path.Combine(Path.GetTempPath(), "kern-dap-reattach-" + Guid.NewGuid().ToString("N") + ".kern");
+		string finish = file + ".finish";
+		File.WriteAllText(file, """
+			async fun main(list<str> args) {
+				var counter = 7
+				println("ready")
+				loop !file.exists(args[0]) {
+					counter += 1
+					await tasks.delay(15)
+				}
+			}
+			""");
+		var cancellation = TestContext.Current.CancellationToken;
+		try
+		{
+			using var target = StartCli("run", "--debug", file, finish);
+			try
+			{
+				string? ready = await target.StandardOutput.ReadLineAsync(cancellation).AsTask()
+					.WaitAsync(TimeSpan.FromSeconds(15), cancellation);
+				Assert.Equal("ready", ready);
+
+				await Task.Run(() => AttachAndContinue(target.Id, terminate: false), cancellation)
+					.WaitAsync(TimeSpan.FromSeconds(18), cancellation);
+				Assert.False(target.HasExited);
+
+				await Task.Run(() => AttachAndContinue(target.Id, terminate: true), cancellation)
+					.WaitAsync(TimeSpan.FromSeconds(18), cancellation);
+				await target.WaitForExitAsync(cancellation).WaitAsync(TimeSpan.FromSeconds(8), cancellation);
+				Assert.Equal(130, target.ExitCode);
+			}
+			finally
+			{
+				if (!target.HasExited)
+					target.Kill();
+			}
+		}
+		finally
+		{
+			File.Delete(file);
+			File.Delete(finish);
+		}
+	}
+
+	/// <summary>Один DAP-клиент: подключение по PID, остановка на входе, continue, отключение.</summary>
+	private static void AttachAndContinue(int pid, bool terminate)
+	{
+		using Process adapter = StartCli("debug", "--dap-stdio", "--attach", pid.ToString());
+		try
+		{
+			Stream input = adapter.StandardInput.BaseStream;
+			Stream output = adapter.StandardOutput.BaseStream;
+			ReadUntil(output, "response", Send(input, "initialize", new JsonObject()));
+			ReadUntil(output, "response", Send(input, "attach", new JsonObject()));
+			ReadUntil(output, "event", eventName: "initialized");
+			ReadUntil(output, "response", Send(input, "configurationDone", new JsonObject()));
+			var stopped = ReadUntil(output, "event", eventName: "stopped");
+			Assert.Equal("pause", (string?)stopped["body"]?["reason"]);
+			ReadUntil(output, "response", Send(input, "stackTrace", new JsonObject { ["threadId"] = 1 }));
+			ReadUntil(output, "response", Send(input, "continue", new JsonObject { ["threadId"] = 1 }));
+			var disconnected = ReadUntil(output, "response", Send(input, "disconnect", new JsonObject
+			{
+				["terminateDebuggee"] = terminate,
+			}));
+			Assert.True((bool?)disconnected["success"]);
+			Assert.True(adapter.WaitForExit(10_000), "адаптер должен завершиться");
+			Assert.Equal(0, adapter.ExitCode);
+		}
+		finally
+		{
+			if (!adapter.HasExited)
+				adapter.Kill();
+		}
+	}
+
 	private static int FreePort()
 	{
 		var listener = new TcpListener(IPAddress.Loopback, 0);

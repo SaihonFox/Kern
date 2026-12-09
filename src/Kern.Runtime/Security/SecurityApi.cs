@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Kern.Binding.Attributes;
 using Kern.Binding.Values;
 using Kern.Bytecode;
@@ -166,15 +167,33 @@ public static partial class SecurityApi
 		if (size is < 1 or > 64)
 			throw new KernPanic("security.blake2b: размер дайджеста должен быть 1..64 байта");
 		byte[] keyBytes = key is null ? [] : Utf8.GetBytes(key);
-		if (keyBytes.Length > 64)
-			throw new KernPanic("security.blake2b_keyed: ключ должен быть не длиннее 64 байт UTF-8");
-		return Blake2bHash.Hash(Utf8.GetBytes(text), size, keyBytes);
+		try
+		{
+			if (keyBytes.Length > 64)
+				throw new KernPanic("security.blake2b_keyed: ключ должен быть не длиннее 64 байт UTF-8");
+			return Blake2bHash.Hash(Utf8.GetBytes(text), size, keyBytes);
+		}
+		finally
+		{
+			// Ключ — секрет: затираем даже пустой массив (операция дешёвая).
+			CryptographicOperations.ZeroMemory(keyBytes);
+		}
 	}
 
 	/// <summary><c>hmac_sha512(key, text)</c>: hex HMAC-SHA-512.</summary>
 	[KernMember]
-	public static string HmacSha512(string key, string text) =>
-		Hex(HMACSHA512.HashData(Utf8.GetBytes(key), Utf8.GetBytes(text)));
+	public static string HmacSha512(string key, string text)
+	{
+		byte[] keyBytes = Utf8.GetBytes(key);
+		try
+		{
+			return Hex(HMACSHA512.HashData(keyBytes, Utf8.GetBytes(text)));
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(keyBytes);
+		}
+	}
 
 	/// <summary><c>random_bytes(n)</c>: <c>list&lt;u8&gt;</c> из криптостойкого генератора.</summary>
 	[KernMember]
@@ -213,40 +232,59 @@ public static partial class SecurityApi
 	public static KResult<string, string> AesGcmEncrypt(string key, string text)
 	{
 		byte[] keyBytes = KeyBytes("security.aes_gcm_encrypt", key);
-		byte[] nonce = RandomNumberGenerator.GetBytes(12);
 		byte[] plain = Utf8.GetBytes(text);
-		byte[] cipher = new byte[plain.Length];
-		byte[] tag = new byte[16];
-		using var aes = new AesGcm(keyBytes, tag.Length);
-		aes.Encrypt(nonce, plain, cipher, tag);
-		return KResult<string, string>.Success(Convert.ToBase64String([.. nonce, .. tag, .. cipher]));
+		try
+		{
+			byte[] nonce = RandomNumberGenerator.GetBytes(12);
+			byte[] cipher = new byte[plain.Length];
+			byte[] tag = new byte[16];
+			using var aes = new AesGcm(keyBytes, tag.Length);
+			aes.Encrypt(nonce, plain, cipher, tag);
+			return KResult<string, string>.Success(Convert.ToBase64String([.. nonce, .. tag, .. cipher]));
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(keyBytes);
+			CryptographicOperations.ZeroMemory(plain);
+		}
 	}
 
 	/// <summary><c>aes_gcm_decrypt(key, blob)</c>: расшифровать результат <c>aes_gcm_encrypt</c>.</summary>
 	[KernMember]
 	public static KResult<string, string> AesGcmDecrypt(string key, string blob)
 	{
+		byte[] keyBytes = KeyBytes("security.aes_gcm_decrypt", key);
 		try
 		{
-			byte[] keyBytes = KeyBytes("security.aes_gcm_decrypt", key);
-			byte[] data = Convert.FromBase64String(blob);
-			if (data.Length < 28)
-				return KResult<string, string>.Failure("security.aes_gcm_decrypt: данные короче nonce+tag");
-			byte[] nonce = data[..12];
-			byte[] tag = data[12..28];
-			byte[] cipher = data[28..];
-			byte[] plain = new byte[cipher.Length];
-			using var aes = new AesGcm(keyBytes, tag.Length);
-			aes.Decrypt(nonce, cipher, tag, plain);
-			return KResult<string, string>.Success(Utf8.GetString(plain));
+			try
+			{
+				byte[] data = Convert.FromBase64String(blob);
+				if (data.Length < 28)
+					return KResult<string, string>.Failure("security.aes_gcm_decrypt: данные короче nonce+tag");
+				byte[] plain = new byte[data.Length - 28];
+				try
+				{
+					using var aes = new AesGcm(keyBytes, 16);
+					aes.Decrypt(data[..12], data[28..], data[12..28], plain);
+					return KResult<string, string>.Success(Utf8.GetString(plain));
+				}
+				finally
+				{
+					CryptographicOperations.ZeroMemory(plain);
+				}
+			}
+			catch (CryptographicException)
+			{
+				return KResult<string, string>.Failure("security.aes_gcm_decrypt: неверный ключ или повреждённые данные");
+			}
+			catch (FormatException)
+			{
+				return KResult<string, string>.Failure("security.aes_gcm_decrypt: неверный Base64");
+			}
 		}
-		catch (CryptographicException)
+		finally
 		{
-			return KResult<string, string>.Failure("security.aes_gcm_decrypt: неверный ключ или повреждённые данные");
-		}
-		catch (FormatException)
-		{
-			return KResult<string, string>.Failure("security.aes_gcm_decrypt: неверный Base64");
+			CryptographicOperations.ZeroMemory(keyBytes);
 		}
 	}
 
@@ -255,46 +293,68 @@ public static partial class SecurityApi
 	public static KResult<string, string> Chacha20Encrypt(string key, string text)
 	{
 		byte[] keyBytes = KeyBytes("security.chacha20_encrypt", key, required: 32);
-		byte[] nonce = RandomNumberGenerator.GetBytes(12);
 		byte[] plain = Utf8.GetBytes(text);
-		byte[] cipher = new byte[plain.Length];
-		byte[] tag = new byte[16];
-		using var chacha = new ChaCha20Poly1305(keyBytes);
-		chacha.Encrypt(nonce, plain, cipher, tag);
-		return KResult<string, string>.Success(Convert.ToBase64String([.. nonce, .. tag, .. cipher]));
+		try
+		{
+			byte[] nonce = RandomNumberGenerator.GetBytes(12);
+			byte[] cipher = new byte[plain.Length];
+			byte[] tag = new byte[16];
+			using var chacha = new ChaCha20Poly1305(keyBytes);
+			chacha.Encrypt(nonce, plain, cipher, tag);
+			return KResult<string, string>.Success(Convert.ToBase64String([.. nonce, .. tag, .. cipher]));
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(keyBytes);
+			CryptographicOperations.ZeroMemory(plain);
+		}
 	}
 
 	/// <summary><c>chacha20_decrypt(key, blob)</c>: расшифровать результат <c>chacha20_encrypt</c>.</summary>
 	[KernMember]
 	public static KResult<string, string> Chacha20Decrypt(string key, string blob)
 	{
+		byte[] keyBytes = KeyBytes("security.chacha20_decrypt", key, required: 32);
 		try
 		{
-			byte[] keyBytes = KeyBytes("security.chacha20_decrypt", key, required: 32);
-			byte[] data = Convert.FromBase64String(blob);
-			if (data.Length < 28)
-				return KResult<string, string>.Failure("security.chacha20_decrypt: данные короче nonce+tag");
-			byte[] plain = new byte[data.Length - 28];
-			using var chacha = new ChaCha20Poly1305(keyBytes);
-			chacha.Decrypt(data[..12], data[28..], data[12..28], plain);
-			return KResult<string, string>.Success(Utf8.GetString(plain));
+			try
+			{
+				byte[] data = Convert.FromBase64String(blob);
+				if (data.Length < 28)
+					return KResult<string, string>.Failure("security.chacha20_decrypt: данные короче nonce+tag");
+				byte[] plain = new byte[data.Length - 28];
+				try
+				{
+					using var chacha = new ChaCha20Poly1305(keyBytes);
+					chacha.Decrypt(data[..12], data[28..], data[12..28], plain);
+					return KResult<string, string>.Success(Utf8.GetString(plain));
+				}
+				finally
+				{
+					CryptographicOperations.ZeroMemory(plain);
+				}
+			}
+			catch (CryptographicException)
+			{
+				return KResult<string, string>.Failure("security.chacha20_decrypt: неверный ключ или повреждённые данные");
+			}
+			catch (FormatException)
+			{
+				return KResult<string, string>.Failure("security.chacha20_decrypt: неверный Base64");
+			}
 		}
-		catch (CryptographicException)
+		finally
 		{
-			return KResult<string, string>.Failure("security.chacha20_decrypt: неверный ключ или повреждённые данные");
-		}
-		catch (FormatException)
-		{
-			return KResult<string, string>.Failure("security.chacha20_decrypt: неверный Base64");
+			CryptographicOperations.ZeroMemory(keyBytes);
 		}
 	}
 
-	/// <summary><c>rsa_generate(bits)</c>: PKCS#8 private PEM (2048..4096 бит).</summary>
+	/// <summary><c>rsa_generate(bits)</c>: PKCS#8 private PEM (2048..4096 бит, кратно 8).</summary>
 	[KernMember]
 	public static string RsaGenerate(int bits)
 	{
-		if (bits < 2048 || bits > 4096)
-			throw new KernPanic("security.rsa_generate: размер ключа должен быть 2048..4096 бит");
+		if (bits is < 2048 or > 4096 || bits % 8 != 0)
+			throw new KernPanic("security.rsa_generate: размер ключа должен быть 2048..4096 бит и кратен 8");
 		using RSA rsa = RSA.Create(bits);
 		return rsa.ExportPkcs8PrivateKeyPem();
 	}
@@ -303,9 +363,16 @@ public static partial class SecurityApi
 	[KernMember]
 	public static string RsaPublic(string privatePem)
 	{
-		using RSA rsa = RSA.Create();
-		rsa.ImportFromPem(privatePem);
-		return rsa.ExportSubjectPublicKeyInfoPem();
+		try
+		{
+			using RSA rsa = RSA.Create();
+			rsa.ImportFromPem(privatePem);
+			return rsa.ExportSubjectPublicKeyInfoPem();
+		}
+		catch (Exception exception) when (exception is ArgumentException or CryptographicException)
+		{
+			throw new KernPanic($"security.rsa_public: неверный private-ключ PEM: {exception.Message}", exception);
+		}
 	}
 
 	/// <summary><c>rsa_sign(private_pem, text)</c>: Base64-подпись SHA-256/PKCS#1.</summary>
@@ -319,9 +386,9 @@ public static partial class SecurityApi
 			return KResult<string, string>.Success(Convert.ToBase64String(
 				rsa.SignData(Utf8.GetBytes(text), HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)));
 		}
-		catch (CryptographicException)
+		catch (Exception exception) when (exception is ArgumentException or CryptographicException)
 		{
-			return KResult<string, string>.Failure("security.rsa_sign: неверный private-ключ");
+			return KResult<string, string>.Failure($"security.rsa_sign: неверный private-ключ PEM: {exception.Message}");
 		}
 	}
 
@@ -337,11 +404,7 @@ public static partial class SecurityApi
 				Utf8.GetBytes(text), Convert.FromBase64String(signature),
 				HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
 		}
-		catch (CryptographicException)
-		{
-			return false;
-		}
-		catch (FormatException)
+		catch (Exception exception) when (exception is ArgumentException or CryptographicException or FormatException)
 		{
 			return false;
 		}
@@ -351,11 +414,19 @@ public static partial class SecurityApi
 	[KernMember]
 	public static string JwtSign(string payloadJson, string secret)
 	{
-		string header = Base64Url(Utf8.GetBytes("""{"alg":"HS256","typ":"JWT"}"""));
-		string payload = Base64Url(Utf8.GetBytes(payloadJson));
-		string signingInput = header + "." + payload;
-		string signature = Base64Url(HMACSHA256.HashData(Utf8.GetBytes(secret), Utf8.GetBytes(signingInput)));
-		return signingInput + "." + signature;
+		byte[] secretBytes = Utf8.GetBytes(secret);
+		try
+		{
+			string header = Base64Url(Utf8.GetBytes("""{"alg":"HS256","typ":"JWT"}"""));
+			string payload = Base64Url(Utf8.GetBytes(payloadJson));
+			string signingInput = header + "." + payload;
+			string signature = Base64Url(HMACSHA256.HashData(secretBytes, Utf8.GetBytes(signingInput)));
+			return signingInput + "." + signature;
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(secretBytes);
+		}
 	}
 
 	/// <summary><c>jwt_verify(token, secret)</c>: payload JSON или <c>Err</c>.</summary>
@@ -365,16 +436,44 @@ public static partial class SecurityApi
 		string[] parts = token.Split('.');
 		if (parts.Length != 3)
 			return KResult<string, string>.Failure("security.jwt_verify: ожидался токен из трёх частей");
+		if (!HasHs256Header(parts[0]))
+			return KResult<string, string>.Failure("security.jwt_verify: заголовок должен содержать alg=HS256");
+
+		byte[] secretBytes = Utf8.GetBytes(secret);
 		try
 		{
-			byte[] expected = HMACSHA256.HashData(Utf8.GetBytes(secret), Utf8.GetBytes(parts[0] + "." + parts[1]));
-			if (!CryptographicOperations.FixedTimeEquals(expected, FromBase64Url(parts[2])))
-				return KResult<string, string>.Failure("security.jwt_verify: неверная подпись");
-			return KResult<string, string>.Success(Utf8.GetString(FromBase64Url(parts[1])));
+			try
+			{
+				byte[] expected = HMACSHA256.HashData(secretBytes, Utf8.GetBytes(parts[0] + "." + parts[1]));
+				if (!CryptographicOperations.FixedTimeEquals(expected, FromBase64Url(parts[2])))
+					return KResult<string, string>.Failure("security.jwt_verify: неверная подпись");
+				return KResult<string, string>.Success(Utf8.GetString(FromBase64Url(parts[1])));
+			}
+			catch (FormatException)
+			{
+				return KResult<string, string>.Failure("security.jwt_verify: неверный Base64URL");
+			}
 		}
-		catch (FormatException)
+		finally
 		{
-			return KResult<string, string>.Failure("security.jwt_verify: неверный Base64URL");
+			CryptographicOperations.ZeroMemory(secretBytes);
+		}
+	}
+
+	/// <summary>Проверяет, что JWT-заголовок — корректный JSON с <c>"alg":"HS256"</c>.</summary>
+	private static bool HasHs256Header(string encodedHeader)
+	{
+		try
+		{
+			using JsonDocument document = JsonDocument.Parse(FromBase64Url(encodedHeader));
+			return document.RootElement.ValueKind == JsonValueKind.Object &&
+				document.RootElement.TryGetProperty("alg", out JsonElement algorithm) &&
+				algorithm.ValueKind == JsonValueKind.String &&
+				algorithm.GetString() == "HS256";
+		}
+		catch (Exception exception) when (exception is FormatException or JsonException)
+		{
+			return false;
 		}
 	}
 
@@ -382,7 +481,10 @@ public static partial class SecurityApi
 	{
 		byte[] bytes = Utf8.GetBytes(key);
 		if (bytes.Length is not (16 or 24 or 32) || (required is { } size && bytes.Length != size))
+		{
+			CryptographicOperations.ZeroMemory(bytes);
 			throw new KernPanic($"{name}: ключ должен быть {(required is { } exact ? $"{exact}" : "16, 24 или 32")} байта UTF-8");
+		}
 		return bytes;
 	}
 

@@ -30,8 +30,15 @@ public static partial class SecurityApi
 
 		byte[] salt = RandomNumberGenerator.GetBytes(PasswordSaltSize);
 		byte[] hash = DeriveArgon2id(password, salt, 32, memoryKib, iterations, parallelism);
-		return FormattableString.Invariant(
-			$"$argon2id$v=19$m={memoryKib},t={iterations},p={parallelism}${UnpaddedBase64(salt)}${UnpaddedBase64(hash)}");
+		try
+		{
+			return FormattableString.Invariant(
+				$"$argon2id$v=19$m={memoryKib},t={iterations},p={parallelism}${UnpaddedBase64(salt)}${UnpaddedBase64(hash)}");
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(hash);
+		}
 	}
 
 	/// <summary>Проверяет пароль по записи PHC Argon2id v=19. Некорректная запись даёт false.</summary>
@@ -59,7 +66,14 @@ public static partial class SecurityApi
 			return false;
 
 		byte[] actual = DeriveArgon2id(password, salt, expected.Length, memoryKib, iterations, parallelism);
-		return CryptographicOperations.FixedTimeEquals(actual, expected);
+		try
+		{
+			return CryptographicOperations.FixedTimeEquals(actual, expected);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(actual);
+		}
 	}
 
 	/// <summary>Хеш bcrypt со случайной солью и стоимостью 12.</summary>
