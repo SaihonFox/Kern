@@ -2,6 +2,7 @@
 	<PropertyGroup>
 		<RootNamespace>Kern.Lib.Ffi</RootNamespace>
 		<AssemblyName>Kern.Lib.Ffi</AssemblyName>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 	</PropertyGroup>
 	<ItemGroup>
 		<ProjectReference Include="../../src/Kern.Runtime/Kern.Runtime.csproj">

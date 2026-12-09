@@ -12,6 +12,7 @@ namespace Kern.Lib.Ffi.Native;
 public sealed class KernNativeLib : IDisposable
 {
 	private readonly nint _handle;
+	private readonly Dictionary<string, KernNativeStruct> _structs = new(StringComparer.Ordinal);
 	private bool _closed;
 
 	internal KernNativeLib(string name, nint handle)
@@ -24,15 +25,41 @@ public sealed class KernNativeLib : IDisposable
 
 	internal nint Handle => _handle;
 
+	internal bool IsClosed => _closed;
+
+	internal IReadOnlyDictionary<string, KernNativeStruct> Structs => _structs;
+
 	internal nint Export(string symbol)
 	{
+		ThrowIfClosed();
 		if (!NativeLibrary.TryGetExport(_handle, symbol, out nint address))
 			throw new KernPanic($"ffi: в библиотеке '{Name}' нет функции '{symbol}'");
 		return address;
 	}
 
-	internal bool HasExport(string symbol) =>
-		NativeLibrary.TryGetExport(_handle, symbol, out _);
+	internal bool HasExport(string symbol)
+	{
+		ThrowIfClosed();
+		return NativeLibrary.TryGetExport(_handle, symbol, out _);
+	}
+
+	internal bool HasStruct(string name) => _structs.ContainsKey(name);
+
+	internal bool TryGetStruct(string name, out KernNativeStruct structure) =>
+		_structs.TryGetValue(name, out structure!);
+
+	internal void RegisterStruct(KernNativeStruct structure)
+	{
+		if (!_structs.TryAdd(structure.Name, structure))
+			throw new KernPanic(
+				$"ffi: структура '{structure.Name}' уже объявлена в библиотеке '{Name}'");
+	}
+
+	internal void ThrowIfClosed()
+	{
+		if (_closed)
+			throw new KernPanic($"ffi: библиотека '{Name}' уже закрыта");
+	}
 
 	public void Dispose()
 	{
@@ -105,9 +132,22 @@ public static class NativeLibApi
 	public static KernNativeFn Fn(KNativeBox self, string symbol, string signature)
 	{
 		KernNativeLib library = KernNativeLib.Require(self);
-		NativeSignature parsed = NativeSignature.Parse(signature);
-		return new KernNativeFn(symbol, library.Export(symbol), parsed);
+		NativeSignature parsed = NativeSignature.Parse(signature, library.Structs);
+		return new KernNativeFn(library, symbol, library.Export(symbol), parsed);
 	}
+
+	/// <summary>
+	/// Объявить C-структуру: <c>lib.struct("Point", "f64 x, f64 y")</c>.
+	/// Вложенные структуры должны быть объявлены раньше.
+	/// </summary>
+	[KernMember]
+	public static KernNativeStruct Struct(KNativeBox self, string name, string layout) =>
+		KernNativeStruct.Create(KernNativeLib.Require(self), name, layout, 0);
+
+	/// <summary>Структура с явным <c>#pragma pack</c>: 0 — естественное выравнивание.</summary>
+	[KernMember]
+	public static KernNativeStruct Struct(KNativeBox self, string name, string layout, int pack) =>
+		KernNativeStruct.Create(KernNativeLib.Require(self), name, layout, pack);
 
 	[KernMember]
 	public static bool Has(KNativeBox self, string symbol) =>

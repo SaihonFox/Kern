@@ -27,7 +27,7 @@ internal readonly record struct NativeReference(nint Address, NativeKind Kind)
 			NativeKind.I32 or NativeKind.U32 or NativeKind.F32 => 4,
 			_ => 8,
 		};
-		nint address = Marshal.AllocCoTaskMem(size);
+		nint address = Marshal.AllocHGlobal(size);
 		allocated.Add(address);
 		switch (size)
 		{

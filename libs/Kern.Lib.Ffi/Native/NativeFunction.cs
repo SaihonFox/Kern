@@ -1,16 +1,13 @@
-using System.Globalization;
 using System.Reflection.Emit;
 using System.Runtime.InteropServices;
 using Kern.Binding.Attributes;
-using Kern.Binding.Marshalling;
-using Kern.Runtime.Threading;
 using Kern.Vm.Execution;
 using Kern.Vm.Values;
 
 namespace Kern.Lib.Ffi.Native;
 
 /// <summary>
-/// Найденная функция библиотеки: <c>f.call(["abc"])</c>. Типы задаются сигнатурой
+/// Найденная функция библиотеки: <c>f.call([...])</c>. Типы задаются сигнатурой
 /// <c>"i64(str)"</c>; вызов идёт через <c>calli</c> с соглашением <c>cdecl</c>.
 /// </summary>
 [KernType("native_fn")]
@@ -18,13 +15,19 @@ public sealed class KernNativeFn
 {
 	private delegate object? Caller(nint address, object?[] arguments);
 
+	private readonly KernNativeLib _library;
 	private readonly string _name;
 	private readonly nint _address;
 	private readonly NativeSignature _signature;
 	private readonly Caller _caller;
 
-	internal KernNativeFn(string name, nint address, NativeSignature signature)
+	internal KernNativeFn(
+		KernNativeLib library,
+		string name,
+		nint address,
+		NativeSignature signature)
 	{
+		_library = library;
 		_name = name;
 		_address = address;
 		_signature = signature;
@@ -35,121 +38,37 @@ public sealed class KernNativeFn
 
 	public string Signature => _signature.ToString();
 
-	internal KValue Call(KValue value)
+	internal KValue Call(Interpreter? interpreter, KValue value)
 	{
-		if (value.Ref is not Kern.Vm.Values.KList list)
+		_library.ThrowIfClosed();
+		if (value.Ref is not KList list)
 			throw new KernPanic("ffi: call ожидает list аргументов");
 		if (list.Count != _signature.Params.Length)
 			throw new KernPanic(
 				$"ffi: '{_name}' ожидает {_signature.Params.Length} аргументов, передано {list.Count}");
 
+		var context = new NativeCallContext(interpreter);
 		var native = new object?[list.Count];
-		var allocated = new List<nint>();
-		Dictionary<KernShared, NativeReference>? references = null;
 		try
 		{
 			for (var index = 0; index < list.Count; index++)
-			{
-				NativeParameter parameter = _signature.Params[index];
-				if (!parameter.ByReference)
-				{
-					native[index] = ToNative(list[index], parameter.Kind, allocated);
-					continue;
-				}
-
-				if (list[index].Ref is not KNativeBox { Value: KernShared cell })
-					throw new KernPanic($"ffi: аргумент {index + 1} по ссылке требует shared<T>");
-
-				references ??= new Dictionary<KernShared, NativeReference>(ReferenceEqualityComparer.Instance);
-				if (!references.TryGetValue(cell, out var reference))
-				{
-					reference = NativeReference.Create(cell.Value, parameter.Kind, allocated);
-					references.Add(cell, reference);
-				}
-				else if (reference.Kind != parameter.Kind)
-					throw new KernPanic($"ffi: одна ячейка передана с разными типами по ссылке, аргумент {index + 1}");
-				native[index] = reference.Address;
-			}
+				native[index] = context.MarshalArgument(list[index], _signature.Params[index]);
 
 			object? returned = _caller(_address, native);
-			if (references is not null)
-				foreach (var (cell, reference) in references)
-					cell.Value = reference.Read();
-			return FromNative(returned, _signature.Return);
+			context.ThrowCallbackError();
+			context.WriteBack();
+			return NativeMarshal.FromNative(returned, _signature.Return);
 		}
 		finally
 		{
-			foreach (nint pointer in allocated)
-				Marshal.FreeCoTaskMem(pointer);
+			context.Dispose();
 		}
 	}
-
-	private static object ToNative(KValue value, NativeKind kind, List<nint> allocated)
-	{
-		CultureInfo invariant = CultureInfo.InvariantCulture;
-		switch (kind)
-		{
-			case NativeKind.Str:
-			{
-				if (value.IsNilOrNone)
-					return (nint)0;
-				string text = value.Kind == ValueKind.Str
-					? value.AsStr
-					: value.Kind == ValueKind.Char
-						? value.AsChar.ToString()
-						: Convert.ToString(KMarshal.ToObject(value), invariant) ?? "";
-				nint pointer = Marshal.StringToCoTaskMemUTF8(text);
-				allocated.Add(pointer);
-				return pointer;
-			}
-			case NativeKind.Ptr:
-				if (value.IsNilOrNone)
-					return (nint)0;
-				if (!value.IsInteger)
-					throw new KernPanic("ffi: аргумент ptr должен быть целым числом или nil");
-				return (nint)value.AsI64;
-			case NativeKind.Bool:
-				return value.Kind == ValueKind.Bool
-					? (byte)(value.AsBool ? 1 : 0)
-					: (byte)(value.IsNilOrNone ? 0 : value.AsI64 != 0 ? 1 : 0);
-			default:
-				object? raw = value.IsNilOrNone ? 0 : KMarshal.ToObject(value);
-				try
-				{
-					return Convert.ChangeType(raw ?? 0, NativeSignature.Clr(kind), invariant)!;
-				}
-				catch (Exception exception) when (exception is InvalidCastException or FormatException or OverflowException)
-				{
-					throw new KernPanic(
-						$"ffi: аргумент '{raw}' нельзя привести к {kind.ToString().ToLowerInvariant()}: {exception.Message}");
-				}
-		}
-	}
-
-	private static KValue FromNative(object? raw, NativeKind kind) => kind switch
-	{
-		NativeKind.Void => KValue.Nil,
-		NativeKind.Bool => KValue.Bool((byte)raw! != 0),
-		NativeKind.I8 => KValue.I8((sbyte)raw!),
-		NativeKind.I16 => KValue.I16((short)raw!),
-		NativeKind.I32 => KValue.I32((int)raw!),
-		NativeKind.I64 => KValue.I64((long)raw!),
-		NativeKind.U8 => KValue.U8((byte)raw!),
-		NativeKind.U16 => KValue.U16((ushort)raw!),
-		NativeKind.U32 => KValue.U32((uint)raw!),
-		NativeKind.U64 => KValue.U64((ulong)raw!),
-		NativeKind.F32 => KValue.F32((float)raw!),
-		NativeKind.F64 => KValue.F64((double)raw!),
-		NativeKind.Ptr => KValue.I64(unchecked((long)(nint)raw!)),
-		_ => raw is nint pointer && pointer != 0
-			? KValue.Str(Marshal.PtrToStringUTF8(pointer) ?? "")
-			: KValue.Nil,
-	};
 
 	private static Caller Build(NativeSignature signature)
 	{
 		Type[] parameters = [.. signature.Params.Select(parameter => parameter.Clr)];
-		Type result = NativeSignature.Clr(signature.Return);
+		Type result = signature.Return.Clr;
 		var method = new DynamicMethod(
 			"ffi_call",
 			typeof(object),
@@ -197,6 +116,11 @@ public static class NativeFnApi
 	/// <c>*T</c> используется <c>shared&lt;T&gt;</c>, в который записывается результат.
 	/// </summary>
 	[KernMember]
+	public static KValue Call(KNativeBox self, Interpreter interpreter, KValue arguments) =>
+		KernNativeFn.Require(self).Call(interpreter, arguments);
+
+	/// <summary>Прямой вызов из C#-тестов, где интерпретатор не нужен (без callbacks).</summary>
+	[KernIgnore]
 	public static KValue Call(KNativeBox self, KValue arguments) =>
-		KernNativeFn.Require(self).Call(arguments);
+		KernNativeFn.Require(self).Call(null, arguments);
 }
