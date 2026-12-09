@@ -101,6 +101,52 @@ public sealed class StdModulesExtraTests
 	}
 
 	[Fact]
+	public void Toml_parses_typed_dates_and_writes_them_back()
+	{
+		const string source = """
+			fun round_trip() -> str {
+				match toml.parse("instant = 1979-05-27T00:32:00.999999-07:00\nlocal = 1979-05-27T07:32:00\ndate = 1979-05-27\ntime = 07:32:00.5\n") {
+					Ok(value) => toml.to_str(value)
+					Err(e) => e
+				}
+			}
+			fun invalid() -> str {
+				match toml.parse("date = 1979-13-40") {
+					Ok(_) => "ok"
+					Err(e) => e
+				}
+			}
+			""";
+
+		string written = StdPipeline.Run(source, "round_trip").AsStr;
+		Assert.Contains("instant = 1979-05-27T07:32:00.999999Z", written);
+		Assert.Contains("local = 1979-05-27T07:32:00Z", written);
+		Assert.Contains("date = 1979-05-27", written);
+		Assert.Contains("time = 07:32:00.5", written);
+		Assert.DoesNotContain("\"1979-05-27", written);
+		Assert.Contains("неверная дата или время", StdPipeline.Run(source, "invalid").AsStr);
+	}
+
+	[Fact]
+	public void Local_date_and_time_members_work()
+	{
+		const string source = """
+			fun date_parts() -> str {
+				local_date d = local_date.of(2024, 2, 29)
+				f"${d.year}|${d.month}|${d.day}|${d.weekday}|${d.to_str()}"
+			}
+			fun time_parts() -> str {
+				local_time t = local_time.of(23, 59, 58, 123_456_789)
+				f"${t.hour}|${t.minute}|${t.second}|${t.nanosecond}|${t.to_str()}"
+			}
+			""";
+
+		Assert.Equal(KValue.Str("2024|2|29|4|2024-02-29"), StdPipeline.Run(source, "date_parts"));
+		Assert.Equal(KValue.Str("23|59|58|123456700|23:59:58.1234567"),
+			StdPipeline.Run(source, "time_parts"));
+	}
+
+	[Fact]
 	public void Toml_parses_multiline_strings()
 	{
 		const string source = """

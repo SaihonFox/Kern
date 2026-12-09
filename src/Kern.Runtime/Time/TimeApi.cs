@@ -51,6 +51,19 @@ public sealed class KernDateTime(DateTime value, TimeZoneInfo? zone = null)
 	public override string ToString() =>
 		Local.ToString("yyyy-MM-dd'T'HH:mm:ss.fff", CultureInfo.InvariantCulture) +
 		(Zone is null ? "Z" : " " + Zone.Id);
+
+	/// <summary>
+	/// ISO-8601 в UTC для обмена (<c>kern.toml</c>/<c>kern.json</c>): дробная часть
+	/// выводится только если она не нулевая, суффикс — <c>Z</c>.
+	/// </summary>
+	public string ToIso()
+	{
+		string text = Value.ToString("yyyy-MM-dd'T'HH:mm:ss", CultureInfo.InvariantCulture);
+		long ticks = Value.Ticks % TimeSpan.TicksPerSecond;
+		if (ticks != 0)
+			text += "." + ticks.ToString("D7", CultureInfo.InvariantCulture).TrimEnd('0');
+		return text + "Z";
+	}
 }
 
 /// <summary>Часовой пояс <c>time_zone</c>.</summary>

@@ -68,6 +68,8 @@
 - [`http_reply`](#http_reply)
 - [`lazy`](#lazy)
 - [`list`](#list)
+- [`local_date`](#local_date)
+- [`local_time`](#local_time)
 - [`lock_guard`](#lock_guard)
 - [`macro_attr_info`](#macro_attr_info)
 - [`macro_ctx`](#macro_ctx)
@@ -749,7 +751,7 @@
 
 `json.from_str<T>(text)`: разобрать JSON в значение типа `T`. Тип приходит reified-аргументом (generic-параметр C# не используется телом).
 
-[Реализация](../../src/Kern.Runtime/Json/JsonApi.cs#L74)
+[Реализация](../../src/Kern.Runtime/Json/JsonApi.cs#L75)
 
 ### `kern.json.parse(str text) -> result<object,str>`
 
@@ -757,7 +759,7 @@
 
 `json.parse(text)`: разобрать JSON в значение Kern. Объекты становятся `dict<str, object>`, массивы — `list<object>`, числа — `i64`/`f64`.
 
-[Реализация](../../src/Kern.Runtime/Json/JsonApi.cs#L51)
+[Реализация](../../src/Kern.Runtime/Json/JsonApi.cs#L52)
 
 ### `kern.json.to_str(object value) -> str`
 
@@ -765,7 +767,7 @@
 
 `json.to_str(value)`: компактный JSON (кириллица без \u-экранирования).
 
-[Реализация](../../src/Kern.Runtime/Json/JsonApi.cs#L38)
+[Реализация](../../src/Kern.Runtime/Json/JsonApi.cs#L39)
 
 ### `kern.json.to_str_pretty(object value) -> str`
 
@@ -773,7 +775,7 @@
 
 `json.to_str_pretty(value)`: JSON с отступами.
 
-[Реализация](../../src/Kern.Runtime/Json/JsonApi.cs#L43)
+[Реализация](../../src/Kern.Runtime/Json/JsonApi.cs#L44)
 
 
 ## kern.log
@@ -2470,25 +2472,25 @@
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L364)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L377)
 
 ### `kern.time.sleep(i32 milliseconds) -> void`
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L360)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L373)
 
 ### `kern.time.unix_ms() -> i64`
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L373)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L386)
 
 ### `kern.time.unix_s() -> i64`
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L377)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L390)
 
 ### `kern.time.zone(str name) -> time_zone?`
 
@@ -2496,7 +2498,7 @@
 
 `time.zone(name)`: часовой пояс по IANA/Windows-имени или `nil`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L383)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L396)
 
 ### `kern.time.zones() -> list<str>`
 
@@ -2504,12 +2506,12 @@
 
 `time.zones()`: известные имена часовых поясов.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L398)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L411)
 
 
 ## kern.toml
 
-`kern.toml` (spec §16): подмножество TOML для конфигов — таблицы `[a.b]`, массивы таблиц `[[a]]`, inline-таблицы `{ … }`, скаляры, массивы (в том числе многострочные), строки в кавычках и комментарии `#`. Даты и время читаются как ISO-строки (отдельного типа в Kern нет).
+`kern.toml` (spec §16): подмножество TOML для конфигов — таблицы `[a.b]`, массивы таблиц `[[a]]`, inline-таблицы `{ … }`, скаляры, массивы (в том числе многострочные), строки в кавычках и комментарии `#`. Даты и время TOML типизированы: offset/local date-time → `datetime`, local date → `local_date`, local time → `local_time`.
 
 ### `kern.toml.parse(str text) -> result<dict<str, object>, str>`
 
@@ -2517,15 +2519,15 @@
 
 `toml.parse(text)`: словарь верхнего уровня.
 
-[Реализация](../../src/Kern.Runtime/Toml/TomlApi.cs#L26)
+[Реализация](../../src/Kern.Runtime/Toml/TomlApi.cs#L28)
 
 ### `kern.toml.to_str(object value) -> str`
 
 Функция.
 
-`toml.to_str(value)`: записать словарь как TOML (без дат).
+`toml.to_str(value)`: записать словарь как TOML, включая даты и время.
 
-[Реализация](../../src/Kern.Runtime/Toml/TomlApi.cs#L88)
+[Реализация](../../src/Kern.Runtime/Toml/TomlApi.cs#L90)
 
 
 ## kern.uuid
@@ -3843,49 +3845,49 @@
 
 Оператор `+`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L301)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L314)
 
 ### `add_months(i64 months) -> datetime`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L297)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L310)
 
 ### `day -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L277)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L290)
 
 ### `equal(datetime other) -> bool`
 
 Оператор `==`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L321)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L334)
 
 ### `format(str pattern) -> str`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L293)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L306)
 
 ### `greater(datetime other) -> bool`
 
 Оператор `>`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L314)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L327)
 
 ### `greater_or_equal(datetime other) -> bool`
 
 Оператор `>=`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L318)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L331)
 
 ### `hour -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L280)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L293)
 
 ### `in_zone(time_zone zone) -> datetime`
 
@@ -3893,43 +3895,43 @@
 
 `dt.in_zone(tz)`: тот же момент в другом часовом поясе.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L263)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L276)
 
 ### `less(datetime other) -> bool`
 
 Оператор `<`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L308)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L321)
 
 ### `less_or_equal(datetime other) -> bool`
 
 Оператор `<=`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L311)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L324)
 
 ### `minute -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L283)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L296)
 
 ### `month -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L274)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L287)
 
 ### `not_equal(datetime other) -> bool`
 
 Оператор `!=`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L324)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L337)
 
 ### `datetime.now() -> datetime`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L253)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L266)
 
 ### `datetime.now_in(time_zone zone) -> datetime`
 
@@ -3937,55 +3939,55 @@
 
 `datetime.now_in(tz)`: текущий момент в часовом поясе.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L258)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L271)
 
 ### `datetime.of(i64 year, i64 month, i64 day) -> datetime`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L242)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L255)
 
 ### `datetime.of(i64 year, i64 month, i64 day, i64 hour) -> datetime`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L246)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L259)
 
 ### `datetime.of(i64 year, i64 month, i64 day, i64 hour, i64 minute) -> datetime`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L250)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L263)
 
 ### `datetime.of(i64 year, i64 month, i64 day, i64 hour, i64 minute, i64 second) -> datetime`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L236)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L249)
 
 ### `second -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L286)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L299)
 
 ### `subtract(datetime other) -> duration`
 
 Оператор `-`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L305)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L318)
 
 ### `weekday -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L289)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L302)
 
 ### `year -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L271)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L284)
 
 ### `zone_name -> str (get)`
 
@@ -3993,7 +3995,7 @@
 
 `dt.zone_name`: имя пояса; пустая строка для UTC.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L268)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L281)
 
 
 ## decimal
@@ -4315,121 +4317,121 @@
 
 Оператор `+`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L152)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L165)
 
 ### `equal(duration other) -> bool`
 
 Оператор `==`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L177)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L190)
 
 ### `duration.from_hours(i64 hours) -> duration`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L121)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L134)
 
 ### `duration.from_minutes(i64 minutes) -> duration`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L117)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L130)
 
 ### `duration.from_ms(i64 milliseconds) -> duration`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L109)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L122)
 
 ### `duration.from_seconds(i64 seconds) -> duration`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L113)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L126)
 
 ### `greater(duration other) -> bool`
 
 Оператор `>`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L169)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L182)
 
 ### `greater_or_equal(duration other) -> bool`
 
 Оператор `>=`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L173)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L186)
 
 ### `less(duration other) -> bool`
 
 Оператор `<`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L162)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L175)
 
 ### `less_or_equal(duration other) -> bool`
 
 Оператор `<=`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L166)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L179)
 
 ### `multiply(i64 factor) -> duration`
 
 Оператор `*`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L159)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L172)
 
 ### `not_equal(duration other) -> bool`
 
 Оператор `!=`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L181)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L194)
 
 ### `duration.parse(str text) -> duration`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L125)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L138)
 
 ### `subtract(duration other) -> duration`
 
 Оператор `-`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L156)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L169)
 
 ### `to_str() -> str`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L148)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L161)
 
 ### `total_days -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L144)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L157)
 
 ### `total_hours -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L141)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L154)
 
 ### `total_minutes -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L138)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L151)
 
 ### `total_ms -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L132)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L145)
 
 ### `total_seconds -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L135)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L148)
 
 
 ## eigen_result
@@ -5241,6 +5243,176 @@
 Метод.
 
 [Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L89)
+
+
+## local_date
+
+Тип `local_date`.
+
+`local_date`: календарная дата без времени и часового пояса (тип TOML local date, spec §16).
+
+Фабрики и члены `local_date`.
+
+### `day -> i64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L35)
+
+### `equal(local_date other) -> bool`
+
+Оператор `==`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L46)
+
+### `greater(local_date other) -> bool`
+
+Оператор `>`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L58)
+
+### `greater_or_equal(local_date other) -> bool`
+
+Оператор `>=`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L61)
+
+### `less(local_date other) -> bool`
+
+Оператор `<`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L52)
+
+### `less_or_equal(local_date other) -> bool`
+
+Оператор `<=`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L55)
+
+### `month -> i64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L32)
+
+### `not_equal(local_date other) -> bool`
+
+Оператор `!=`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L49)
+
+### `local_date.of(i64 year, i64 month, i64 day) -> local_date`
+
+Статический метод.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L26)
+
+### `to_str() -> str`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L43)
+
+### `weekday -> i64 (get)`
+
+Свойство.
+
+`local_date.weekday`: день недели по ISO (1 — понедельник).
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L39)
+
+### `year -> i64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L29)
+
+
+## local_time
+
+Тип `local_time`.
+
+`local_time`: время суток без даты и часового пояса (тип TOML local time, spec §16).
+
+Фабрики и члены `local_time`.
+
+### `equal(local_time other) -> bool`
+
+Оператор `==`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L127)
+
+### `greater(local_time other) -> bool`
+
+Оператор `>`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L139)
+
+### `greater_or_equal(local_time other) -> bool`
+
+Оператор `>=`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L142)
+
+### `hour -> i64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L111)
+
+### `less(local_time other) -> bool`
+
+Оператор `<`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L133)
+
+### `less_or_equal(local_time other) -> bool`
+
+Оператор `<=`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L136)
+
+### `minute -> i64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L114)
+
+### `nanosecond -> i64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L120)
+
+### `not_equal(local_time other) -> bool`
+
+Оператор `!=`.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L130)
+
+### `local_time.of(i64 hour, i64 minute, i64 second) -> local_time`
+
+Статический метод.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L99)
+
+### `local_time.of(i64 hour, i64 minute, i64 second, i64 nanosecond) -> local_time`
+
+Статический метод.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L103)
+
+### `second -> i64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L117)
+
+### `to_str() -> str`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Time/LocalDateApi.cs#L124)
 
 
 ## lock_guard
@@ -7821,31 +7993,31 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L340)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L353)
 
 ### `reset() -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L349)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L362)
 
 ### `start() -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L343)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L356)
 
 ### `stop() -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L346)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L359)
 
 ### `stopwatch() -> object`
 
 Конструктор.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L336)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L349)
 
 
 ## str
@@ -8482,7 +8654,7 @@
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L68)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L81)
 
 ### `offset_minutes -> i32 (get)`
 
@@ -8490,7 +8662,7 @@
 
 `tz.offset_minutes`: смещение от UTC сейчас.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L73)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L86)
 
 
 ## type

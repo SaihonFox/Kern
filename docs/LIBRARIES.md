@@ -205,7 +205,7 @@ Kern-коллекциями или типами из того же `use dotnet`.
 
 - **`kern.ansi`** — `red/green/yellow/blue/magenta/cyan/white/gray/bold/dim/italic/underline`, `reset`, `strip`, `color256`, `rgb`, свойство `supports` (учитывает перенаправление вывода и `NO_COLOR`).
 - **`kern.ini`** — `ini.parse(text) -> result<dict<str, dict<str, str>>, str>` (секции, глобальные ключи в `""`, комментарии), `ini.to_str(data)`.
-- **`kern.toml`** — `toml.parse(text) -> result<dict<str, object>, str>` и `toml.to_str(value)`; таблицы, массивы (включая многострочные), inline-таблицы `{ … }`, массивы таблиц `[[a]]`, hex/oct/bin и `_` в числах, `inf`/`nan`; даты и время читаются как ISO-строки.
+- **`kern.toml`** — `toml.parse(text) -> result<dict<str, object>, str>` и `toml.to_str(value)`; таблицы, массивы (включая многострочные), inline-таблицы `{ … }`, массивы таблиц `[[a]]`, hex/oct/bin и `_` в числах, `inf`/`nan`; даты и время типизированы: offset/local date-time → `datetime` (local — как UTC), local date → `local_date`, local time → `local_time`, дробные секунды до 100 нс. `toml.to_str` пишет даты без кавычек, `json.to_str` — строками ISO-8601.
 - **`kern.net`** — `hostname`, `resolve`, `ip_of`, `local_addresses`, `is_reachable(host, port, timeout_ms)`; без сокет-клиента (HTTP — `kern.http`).
 - **`kern.time` time zones** — `time.zone(name)`, `time.zones()`, `time_zone.name/offset_minutes`, `datetime.now_in(tz)`, `dt.in_zone(tz)`, `dt.zone_name`; `datetime` хранит UTC и отображается в поясе.
 - Проверка: `StdModulesExtraTests`.

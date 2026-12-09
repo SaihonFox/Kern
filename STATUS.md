@@ -2,6 +2,10 @@
 
 ## Now
 
+### Typed TOML dates
+
+- `kern.toml` now returns `datetime`, `local_date` and `local_time` values for TOML dates instead of strings. `toml.to_str` writes them as TOML literals and `json.to_str` as ISO-8601 strings. Tests cover offset and local date-times, dates, times, fractional seconds and invalid dates.
+
 ### Debugger startup wait
 
 - `kernc run --debug-wait` prints a PID and waits before starting the VM. DAP attach releases startup after `configurationDone` and stops before the first instruction.

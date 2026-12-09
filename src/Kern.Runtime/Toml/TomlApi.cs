@@ -4,6 +4,7 @@ using Kern.Binding.Attributes;
 using Kern.Bytecode;
 using Kern.Binding.Formatting;
 using Kern.Runtime.Core;
+using Kern.Runtime.Time;
 using Kern.Vm.Execution;
 using Kern.Vm.Types;
 using Kern.Vm.Values;
@@ -14,7 +15,8 @@ namespace Kern.Runtime.Toml;
 /// <c>kern.toml</c> (spec §16): подмножество TOML для конфигов — таблицы
 /// <c>[a.b]</c>, массивы таблиц <c>[[a]]</c>, inline-таблицы <c>{ … }</c>,
 /// скаляры, массивы (в том числе многострочные), строки в кавычках и комментарии <c>#</c>.
-/// Даты и время читаются как ISO-строки (отдельного типа в Kern нет).
+/// Даты и время TOML типизированы: offset/local date-time → <c>datetime</c>,
+/// local date → <c>local_date</c>, local time → <c>local_time</c>.
 /// </summary>
 [KernModule("kern.toml")]
 public static class TomlApi
@@ -81,7 +83,7 @@ public static class TomlApi
 			KValue.Obj(root));
 	}
 
-	/// <summary><c>toml.to_str(value)</c>: записать словарь как TOML (без дат).</summary>
+	/// <summary><c>toml.to_str(value)</c>: записать словарь как TOML, включая даты и время.</summary>
 	[KernMember]
 	[KernName("to_str")]
 	public static string ToStr(KValue value)
@@ -138,7 +140,16 @@ public static class TomlApi
 		ValueKind.F16 or ValueKind.F32 or ValueKind.F64 => value.AsF64.ToString("R", CultureInfo.InvariantCulture),
 		ValueKind.Ref when value.Ref is KList list =>
 			"[" + string.Join(", ", list.Items.Select(Scalar)) + "]",
+		ValueKind.Ref when value.Ref is KNativeBox box => NativeScalar(box),
 		_ => throw new KernPanic($"toml.to_str: неподдерживаемое значение {value.TypeName}"),
+	};
+
+	private static string NativeScalar(KNativeBox box) => box.Value switch
+	{
+		KernDateTime datetime => datetime.ToIso(),
+		KernLocalDate date => date.ToString(),
+		KernLocalTime time => time.ToString(),
+		_ => throw new KernPanic($"toml.to_str: неподдерживаемое значение {box.Value.GetType().Name}"),
 	};
 
 	private static KValue Value(string raw, Interpreter interpreter)
@@ -188,8 +199,8 @@ public static class TomlApi
 			return KValue.Obj(new KList(null, items));
 		}
 
-		if (LooksLikeDateTime(raw))
-			return KValue.Str(raw);
+		if (TryParseDate(raw, out KValue date))
+			return date;
 		string number = raw.Replace("_", "", StringComparison.Ordinal);
 		if (number is "inf" or "+inf")
 			return KValue.F64(double.PositiveInfinity);
@@ -233,14 +244,88 @@ public static class TomlApi
 		return true;
 	}
 
-	private static bool LooksLikeDateTime(string raw)
+	private static readonly System.Text.RegularExpressions.Regex DateTimePattern = new(
+		@"^(?<date>[0-9]{4}-[0-9]{2}-[0-9]{2})[Tt ](?<time>[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?)(?<offset>[Zz]|[+-][0-9]{2}:[0-9]{2})?$",
+		System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+	private static readonly System.Text.RegularExpressions.Regex DatePattern = new(
+		@"^[0-9]{4}-[0-9]{2}-[0-9]{2}$",
+		System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+	private static readonly System.Text.RegularExpressions.Regex TimePattern = new(
+		@"^[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]+)?$",
+		System.Text.RegularExpressions.RegexOptions.Compiled | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+	/// <summary>
+	/// Разобрать дату/время TOML 1.0. Local date-time не содержит часового пояса,
+	/// поэтому в Kern он становится <c>datetime</c> с теми же полями в UTC.
+	/// </summary>
+	private static bool TryParseDate(string raw, out KValue value)
 	{
-		if (raw.Length < 8) return false;
-		if (DateTimeOffset.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-			return true;
-		if (DateOnly.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.None, out _))
-			return true;
-		return TimeOnly.TryParse(raw, CultureInfo.InvariantCulture, DateTimeStyles.None, out _);
+		value = default;
+		try
+		{
+			System.Text.RegularExpressions.Match match = DateTimePattern.Match(raw);
+			if (match.Success)
+			{
+				DateOnly date = DateOnly.ParseExact(
+					match.Groups["date"].Value, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+				(int hour, int minute, int second, long ticks) = ParseTime(match.Groups["time"].Value);
+				var local = new DateTime(date.Year, date.Month, date.Day, hour, minute, second, DateTimeKind.Unspecified)
+					.AddTicks(ticks);
+				string offset = match.Groups["offset"].Value;
+				DateTime utc = offset.Length == 0
+					? DateTime.SpecifyKind(local, DateTimeKind.Utc)
+					: new DateTimeOffset(local, offset is "Z" or "z" ? TimeSpan.Zero : ParseOffset(offset)).UtcDateTime;
+				value = KValue.Obj(new KNativeBox(new KernDateTime(utc)));
+				return true;
+			}
+
+			if (DatePattern.IsMatch(raw))
+			{
+				value = KValue.Obj(new KNativeBox(new KernLocalDate(
+					DateOnly.ParseExact(raw, "yyyy-MM-dd", CultureInfo.InvariantCulture))));
+				return true;
+			}
+
+			if (TimePattern.IsMatch(raw))
+			{
+				(int hour, int minute, int second, long ticks) = ParseTime(raw);
+				value = KValue.Obj(new KNativeBox(new KernLocalTime(
+					new TimeOnly(hour, minute, second).Add(TimeSpan.FromTicks(ticks)))));
+				return true;
+			}
+
+			return false;
+		}
+		catch (Exception error) when (error is FormatException or ArgumentOutOfRangeException or OverflowException)
+		{
+			throw new FormatException($"неверная дата или время '{raw}'", error);
+		}
+	}
+
+	private static (int Hour, int Minute, int Second, long Ticks) ParseTime(string text)
+	{
+		int hour = int.Parse(text[..2], CultureInfo.InvariantCulture);
+		int minute = int.Parse(text[3..5], CultureInfo.InvariantCulture);
+		int second = int.Parse(text[6..8], CultureInfo.InvariantCulture);
+		long ticks = 0;
+		int dot = text.IndexOf('.');
+		if (dot >= 0)
+		{
+			string fraction = text[(dot + 1)..];
+			string digits = fraction.Length >= 7 ? fraction[..7] : fraction.PadRight(7, '0');
+			ticks = long.Parse(digits, CultureInfo.InvariantCulture);
+		}
+
+		return (hour, minute, second, ticks);
+	}
+
+	private static TimeSpan ParseOffset(string offset)
+	{
+		int sign = offset[0] == '-' ? -1 : 1;
+		TimeSpan span = TimeSpan.ParseExact(offset[1..], @"hh\:mm", CultureInfo.InvariantCulture);
+		return sign < 0 ? -span : span;
 	}
 
 	private static IEnumerable<string> SplitTopLevel(string text)

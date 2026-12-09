@@ -1,3 +1,7 @@
+## 2026-12-09 — typed TOML dates
+
+`kern.toml` parses TOML 1.0 dates and times as values instead of strings: offset date-times and local date-times become `datetime` (a local date-time keeps its fields in UTC because `datetime` has no zone-less form), local dates become `local_date`, and local times become `local_time`. Fractional seconds keep 100 ns precision. `toml.to_str` writes them back as unquoted TOML literals and `json.to_str` serializes them as ISO-8601 strings. The new `local_date`/`local_time` types expose `of`, their date/time fields, `weekday`/`nanosecond`, `to_str` and comparisons. See spec §16.
+
 ## 2026-12-09 — DAP attach and primitive FFI references
 
 VS Code can attach by PID to `kernc run --debug`. FFI signatures accept primitive pointer parameters such as `*i32` using `shared<T>` cells for copy-in and copy-out.

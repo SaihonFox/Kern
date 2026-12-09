@@ -6,6 +6,7 @@ using Kern.Binding.Formatting;
 using Kern.Binding.Marshalling;
 using Kern.Binding.Values;
 using Kern.Bytecode;
+using Kern.Runtime.Time;
 using Kern.Vm.Execution;
 using Kern.Vm.Types;
 using Kern.Vm.Values;
@@ -192,7 +193,17 @@ public static class JsonApi
 		KDict dict => DictionaryToNode(dict),
 		KTuple tuple => ListToNode(tuple.Items.ToArray()),
 		KObject value => ObjectToNode(value),
+		KNativeBox box => NativeToNode(box),
 		_ => throw new KernPanic($"json: значение типа {reference.GetType().Name} нельзя сериализовать"),
+	};
+
+	/// <summary>Даты и время из <c>kern.toml</c> пишутся в JSON строками ISO-8601.</summary>
+	private static JsonNode? NativeToNode(KNativeBox box) => box.Value switch
+	{
+		KernDateTime datetime => JsonValue.Create(datetime.ToIso()),
+		KernLocalDate date => JsonValue.Create(date.ToString()),
+		KernLocalTime time => JsonValue.Create(time.ToString()),
+		_ => throw new KernPanic($"json: значение типа {box.Value.GetType().Name} нельзя сериализовать"),
 	};
 
 	private static JsonArray ListToNode(IEnumerable<KValue> items)
