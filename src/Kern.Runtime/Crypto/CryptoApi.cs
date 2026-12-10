@@ -3,7 +3,9 @@ using System.Security.Cryptography;
 using System.Text;
 using Kern.Binding.Attributes;
 using Kern.Binding.Values;
+using Kern.Runtime.Security;
 using Kern.Vm.Execution;
+using Kern.Vm.Values;
 
 namespace Kern.Runtime.Crypto;
 
@@ -82,20 +84,10 @@ public static class CryptoApi
 	[KernMember]
 	public static string HashPassword(string password)
 	{
-		byte[] salt = RandomNumberGenerator.GetBytes(16);
 		byte[] passwordBytes = Utf8.GetBytes(password);
 		try
 		{
-			byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
-				passwordBytes, salt, PasswordIterations, HashAlgorithmName.SHA256, 32);
-			try
-			{
-				return $"pbkdf2${PasswordIterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
-			}
-			finally
-			{
-				CryptographicOperations.ZeroMemory(hash);
-			}
+			return HashPasswordBytes(passwordBytes);
 		}
 		finally
 		{
@@ -103,9 +95,67 @@ public static class CryptoApi
 		}
 	}
 
+	/// <summary><c>crypto.hash_password(password: collection&lt;u8&gt;)</c>: пароль уже в байтах.</summary>
+	[KernMember]
+	public static string HashPassword([KernParameterType("collection<u8>")] KValue password)
+	{
+		byte[] passwordBytes = ByteArguments.From(password, "crypto.hash_password");
+		try
+		{
+			return HashPasswordBytes(passwordBytes);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(passwordBytes);
+		}
+	}
+
+	private static string HashPasswordBytes(byte[] passwordBytes)
+	{
+		byte[] salt = RandomNumberGenerator.GetBytes(16);
+		byte[] hash = Rfc2898DeriveBytes.Pbkdf2(
+			passwordBytes, salt, PasswordIterations, HashAlgorithmName.SHA256, 32);
+		try
+		{
+			return $"pbkdf2${PasswordIterations}${Convert.ToBase64String(salt)}${Convert.ToBase64String(hash)}";
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(hash);
+		}
+	}
+
 	/// <summary><c>crypto.verify_password(password, hash)</c>: проверка формата <c>hash_password</c>.</summary>
 	[KernMember]
 	public static bool VerifyPassword(string password, string hash)
+	{
+		byte[] passwordBytes = Utf8.GetBytes(password);
+		try
+		{
+			return VerifyPasswordBytes(passwordBytes, hash);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(passwordBytes);
+		}
+	}
+
+	/// <summary><c>crypto.verify_password(password: collection&lt;u8&gt;, hash)</c>.</summary>
+	[KernMember]
+	public static bool VerifyPassword([KernParameterType("collection<u8>")] KValue password, string hash)
+	{
+		byte[] passwordBytes = ByteArguments.From(password, "crypto.verify_password");
+		try
+		{
+			return VerifyPasswordBytes(passwordBytes, hash);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(passwordBytes);
+		}
+	}
+
+	private static bool VerifyPasswordBytes(byte[] passwordBytes, string hash)
 	{
 		string[] parts = hash.Split('$');
 		if (parts.Length != 4 || parts[0] != "pbkdf2" ||
@@ -122,23 +172,15 @@ public static class CryptoApi
 			if (salt.Length is < 8 or > 64 || expected.Length is < 16 or > 64)
 				return false;
 
-			byte[] passwordBytes = Utf8.GetBytes(password);
+			byte[] actual = Rfc2898DeriveBytes.Pbkdf2(
+				passwordBytes, salt, iterations, HashAlgorithmName.SHA256, expected.Length);
 			try
 			{
-				byte[] actual = Rfc2898DeriveBytes.Pbkdf2(
-					passwordBytes, salt, iterations, HashAlgorithmName.SHA256, expected.Length);
-				try
-				{
-					return CryptographicOperations.FixedTimeEquals(actual, expected);
-				}
-				finally
-				{
-					CryptographicOperations.ZeroMemory(actual);
-				}
+				return CryptographicOperations.FixedTimeEquals(actual, expected);
 			}
 			finally
 			{
-				CryptographicOperations.ZeroMemory(passwordBytes);
+				CryptographicOperations.ZeroMemory(actual);
 			}
 		}
 		catch (FormatException)

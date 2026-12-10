@@ -2,6 +2,13 @@
 
 ## Now
 
+### Crypto extensions: JWT claims and byte-key APIs (2026-12-10)
+
+- `kern.security.jwt_verify_claims(token, secret[, leeway[, issuer, audience]]) -> result<str, str>` verifies HS256 plus `exp`/`nbf`/`iss`/`aud`. `jwt_verify` keeps checking only the signature and `alg`.
+- All keys and passwords in `kern.security`/`kern.crypto` accept `collection<u8>` (`list<u8>`/`array<u8>`): HMAC, BLAKE2b/BLAKE3 keyed, AES-GCM, ChaCha20, Ed25519, JWT, Argon2id, bcrypt, PBKDF2. Byte inputs are copied into a zeroed temporary buffer; byte bcrypt allows NUL and up to 72 bytes.
+- Added typed pattern binding tests (`list<i32>`, `str?`) in `IsPatternTests`.
+- Next: none for this batch; spec §16, `docs/api/security.md`, `docs/CRYPTO_REVIEW.md`, `DECISIONS_NEEDED.md` and `CHANGELOG_LANG.md` updated.
+
 ### FFI 0.2 follow-up
 
 - Emit concrete cdecl callback delegates, preserve the VM types of native structure dictionaries, and bind names in generic and nullable type patterns.

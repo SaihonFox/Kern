@@ -1,3 +1,9 @@
+## 2026-12-10 — JWT claims and byte-key crypto APIs
+
+Added `kern.security.jwt_verify_claims(token, secret[, leeway[, issuer, audience]]) -> result<str, str>`, which verifies the HS256 signature plus `exp`/`nbf` (when present) and the expected `iss`/`aud` (when non-empty). `aud` may be a string or an array of strings; `leeway` defaults to 0 and must be non-negative. `jwt_verify` still checks only the signature and `alg`.
+
+All key and password parameters of `kern.security` and `kern.crypto` now also accept `collection<u8>` (`list<u8>`/`array<u8>`): `hmac_sha512`, `blake2b_keyed`, `blake3_keyed`, `aes_gcm_encrypt/decrypt`, `chacha20_encrypt/decrypt`, `ed25519_public/sign`, `jwt_sign/verify/verify_claims`, `argon2id_hash/verify`, `bcrypt_hash/verify`, `crypto.hash_password/verify_password`. Byte inputs are copied into a temporary buffer that is zeroed after the call; byte bcrypt accepts up to 72 bytes and allows NUL. See spec §16.
+
 ## 2026-12-09 — typed pattern bindings
 
 The type patterns `T<...> name` and `T? name` bind the matched value using the same rules as `T name` in `is` and `match`.

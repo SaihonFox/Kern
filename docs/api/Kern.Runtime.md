@@ -545,7 +545,7 @@
 
 `crypto.base64_decode(text)`: обратное преобразование.
 
-[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L47)
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L60)
 
 ### `kern.crypto.base64_encode(str text) -> str`
 
@@ -553,7 +553,15 @@
 
 `crypto.base64_encode(text)`: Base64 UTF-8.
 
-[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L42)
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L55)
+
+### `kern.crypto.hash_password(collection<u8> password) -> str`
+
+Функция.
+
+`crypto.hash_password(password: collection<u8>)`: пароль уже в байтах.
+
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L101)
 
 ### `kern.crypto.hash_password(str password) -> str`
 
@@ -561,7 +569,7 @@
 
 `crypto.hash_password(password)`: PBKDF2-SHA256, формат `pbkdf2$итерации$соль$хеш` (соль и хеш — Base64).
 
-[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L73)
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L86)
 
 ### `kern.crypto.hmac_sha256(str key, str text) -> str`
 
@@ -569,7 +577,7 @@
 
 `crypto.hmac_sha256(key, text)`: hex HMAC-SHA-256.
 
-[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L38)
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L41)
 
 ### `kern.crypto.md5(str text) -> str`
 
@@ -577,7 +585,7 @@
 
 `crypto.md5(text)`: hex MD5 (совместимость; для паролей не использовать).
 
-[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L21)
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L24)
 
 ### `kern.crypto.random_hex(i32 bytes) -> str`
 
@@ -585,7 +593,7 @@
 
 `crypto.random_hex(bytes)`: hex из криптостойких случайных байтов.
 
-[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L61)
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L74)
 
 ### `kern.crypto.sha1(str text) -> str`
 
@@ -593,7 +601,7 @@
 
 `crypto.sha1(text)`: hex SHA-1.
 
-[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L25)
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L28)
 
 ### `kern.crypto.sha256(str text) -> str`
 
@@ -601,7 +609,7 @@
 
 `crypto.sha256(text)`: hex SHA-256.
 
-[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L29)
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L32)
 
 ### `kern.crypto.sha512(str text) -> str`
 
@@ -609,7 +617,15 @@
 
 `crypto.sha512(text)`: hex SHA-512.
 
-[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L33)
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L36)
+
+### `kern.crypto.verify_password(collection<u8> password, str hash) -> bool`
+
+Функция.
+
+`crypto.verify_password(password: collection<u8>, hash)`.
+
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L146)
 
 ### `kern.crypto.verify_password(str password, str hash) -> bool`
 
@@ -617,7 +633,7 @@
 
 `crypto.verify_password(password, hash)`: проверка формата `hash_password`.
 
-[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L83)
+[Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L131)
 
 
 ## kern.env
@@ -1753,7 +1769,17 @@
 
 ## kern.security
 
+Перегрузки `kern.security` с байтовыми ключами и seed: `list<u8>`/`array<u8>` вместо UTF-8 строки. Байты копируются во временный буфер, который затирается после вызова; исходную коллекцию вызывающий код может очистить сам.
+
 `kern.security`: хеши SHA-2/SHA-3/BLAKE2b/BLAKE3, HMAC, AES-GCM и ChaCha20-Poly1305, подписи RSA и Ed25519, JWT HS256, TOTP, PBKDF2, Argon2id и bcrypt, сравнение за постоянное время и криптостойкие случайные байты. Ключи и данные — UTF-8 строки; бинарные значения упаковываются в Base64 (хеши — в hex).
+
+### `kern.security.aes_gcm_decrypt(collection<u8> key, str blob) -> result<str,str>`
+
+Функция.
+
+`aes_gcm_decrypt(key: collection<u8>, blob)`: расшифровать результат шифрования.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L96)
 
 ### `kern.security.aes_gcm_decrypt(str key, str blob) -> result<str,str>`
 
@@ -1761,7 +1787,15 @@
 
 `aes_gcm_decrypt(key, blob)`: расшифровать результат `aes_gcm_encrypt`.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L228)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L272)
+
+### `kern.security.aes_gcm_encrypt(collection<u8> key, str text) -> result<str,str>`
+
+Функция.
+
+`aes_gcm_encrypt(key: collection<u8>, text)`: ключ 16/24/32 байта.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L79)
 
 ### `kern.security.aes_gcm_encrypt(str key, str text) -> result<str,str>`
 
@@ -1769,7 +1803,23 @@
 
 `aes_gcm_encrypt(key, text)`: AES-GCM с 12-байтовым nonce и 16-байтовым тегом; результат — Base64(nonce || tag || ciphertext). Ключ — 16/24/32 байта UTF-8.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L214)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L238)
+
+### `kern.security.argon2id_hash(collection<u8> password) -> str`
+
+Функция.
+
+`argon2id_hash(password: collection<u8>)`: пароль уже в байтах.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L57)
+
+### `kern.security.argon2id_hash(collection<u8> password, i32 memory_kib, i32 iterations, i32 parallelism) -> str`
+
+Функция.
+
+`argon2id_hash(password: collection<u8>, memory, iterations, parallelism)`.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L77)
 
 ### `kern.security.argon2id_hash(str password) -> str`
 
@@ -1777,7 +1827,7 @@
 
 Хеш Argon2id в формате PHC. По умолчанию 65536 КиБ, 3 прохода и 1 линия.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L21)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L25)
 
 ### `kern.security.argon2id_hash(str password, i32 memory_kib, i32 iterations, i32 parallelism) -> str`
 
@@ -1785,7 +1835,15 @@
 
 Хеш Argon2id с заданной памятью в КиБ, числом проходов и линий.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L27)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L41)
+
+### `kern.security.argon2id_verify(collection<u8> password, str encoded) -> bool`
+
+Функция.
+
+`argon2id_verify(password: collection<u8>, encoded)`.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L133)
 
 ### `kern.security.argon2id_verify(str password, str encoded) -> bool`
 
@@ -1793,7 +1851,23 @@
 
 Проверяет пароль по записи PHC Argon2id v=19. Некорректная запись даёт false.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L41)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L115)
+
+### `kern.security.bcrypt_hash(collection<u8> password) -> str`
+
+Функция.
+
+`bcrypt_hash(password: collection<u8>)`: пароль уже в байтах.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L202)
+
+### `kern.security.bcrypt_hash(collection<u8> password, i32 cost) -> str`
+
+Функция.
+
+`bcrypt_hash(password: collection<u8>, cost)`.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L207)
 
 ### `kern.security.bcrypt_hash(str password) -> str`
 
@@ -1801,7 +1875,7 @@
 
 Хеш bcrypt со случайной солью и стоимостью 12.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L67)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L179)
 
 ### `kern.security.bcrypt_hash(str password, i32 cost) -> str`
 
@@ -1809,7 +1883,15 @@
 
 Хеш bcrypt в формате $2b$ с заданной стоимостью 4..16.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L72)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L184)
+
+### `kern.security.bcrypt_verify(collection<u8> password, str encoded) -> bool`
+
+Функция.
+
+`bcrypt_verify(password: collection<u8>, encoded)`.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L262)
 
 ### `kern.security.bcrypt_verify(str password, str encoded) -> bool`
 
@@ -1817,7 +1899,7 @@
 
 Проверяет пароль по записи bcrypt 2a, 2b или 2y со стоимостью 4..16.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L84)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Passwords.cs#L242)
 
 ### `kern.security.blake2b(str text) -> str`
 
@@ -1825,7 +1907,7 @@
 
 `blake2b(text)`: hex BLAKE2b-512.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L36)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L37)
 
 ### `kern.security.blake2b(str text, i32 size) -> str`
 
@@ -1833,7 +1915,23 @@
 
 `blake2b(text, size)`: hex BLAKE2b с дайджестом 1..64 байта.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L41)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L42)
+
+### `kern.security.blake2b_keyed(collection<u8> key, str text) -> str`
+
+Функция.
+
+`blake2b_keyed(key: collection<u8>, text)`: keyed BLAKE2b-512.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L35)
+
+### `kern.security.blake2b_keyed(collection<u8> key, str text, i32 size) -> str`
+
+Функция.
+
+`blake2b_keyed(key: collection<u8>, text, size)`: keyed BLAKE2b с размером дайджеста.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L40)
 
 ### `kern.security.blake2b_keyed(str key, str text) -> str`
 
@@ -1841,7 +1939,7 @@
 
 `blake2b_keyed(key, text)`: hex BLAKE2b-512 с ключом до 64 байт UTF-8.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L45)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L46)
 
 ### `kern.security.blake2b_keyed(str key, str text, i32 size) -> str`
 
@@ -1849,7 +1947,7 @@
 
 `blake2b_keyed(key, text, size)`: keyed BLAKE2b с явным размером дайджеста.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L50)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L51)
 
 ### `kern.security.blake3(str text) -> str`
 
@@ -1857,7 +1955,7 @@
 
 `blake3(text)`: hex BLAKE3-256 (32 байта).
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L54)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L55)
 
 ### `kern.security.blake3(str text, i32 size) -> str`
 
@@ -1865,7 +1963,23 @@
 
 `blake3(text, size)`: hex BLAKE3 с выходом 1..1024 байт (XOF).
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L58)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L59)
+
+### `kern.security.blake3_keyed(collection<u8> key, str text) -> str`
+
+Функция.
+
+`blake3_keyed(key: collection<u8>, text)`: keyed BLAKE3-256.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L55)
+
+### `kern.security.blake3_keyed(collection<u8> key, str text, i32 size) -> str`
+
+Функция.
+
+`blake3_keyed(key: collection<u8>, text, size)`: keyed BLAKE3 с размером выхода.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L60)
 
 ### `kern.security.blake3_keyed(str key, str text) -> str`
 
@@ -1873,7 +1987,7 @@
 
 `blake3_keyed(key, text)`: keyed BLAKE3-256, ключ — ровно 32 байта UTF-8.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L62)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L63)
 
 ### `kern.security.blake3_keyed(str key, str text, i32 size) -> str`
 
@@ -1881,7 +1995,15 @@
 
 `blake3_keyed(key, text, size)`: keyed BLAKE3 с явным размером выхода.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L67)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L68)
+
+### `kern.security.chacha20_decrypt(collection<u8> key, str blob) -> result<str,str>`
+
+Функция.
+
+`chacha20_decrypt(key: collection<u8>, blob)`: расшифровать результат шифрования.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L130)
 
 ### `kern.security.chacha20_decrypt(str key, str blob) -> result<str,str>`
 
@@ -1889,7 +2011,15 @@
 
 `chacha20_decrypt(key, blob)`: расшифровать результат `chacha20_encrypt`.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L270)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L349)
+
+### `kern.security.chacha20_encrypt(collection<u8> key, str text) -> result<str,str>`
+
+Функция.
+
+`chacha20_encrypt(key: collection<u8>, text)`: ключ ровно 32 байта.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L113)
 
 ### `kern.security.chacha20_encrypt(str key, str text) -> result<str,str>`
 
@@ -1897,7 +2027,7 @@
 
 `chacha20_encrypt(key, text)`: ChaCha20-Poly1305, ключ 32 байта UTF-8.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L256)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L316)
 
 ### `kern.security.ed25519_generate() -> str`
 
@@ -1905,7 +2035,15 @@
 
 `ed25519_generate()`: Base64 32-байтового seed (private key).
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L91)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L92)
+
+### `kern.security.ed25519_public(collection<u8> private_key) -> str`
+
+Функция.
+
+`ed25519_public(seed: collection<u8>)`: открытый ключ в Base64.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L145)
 
 ### `kern.security.ed25519_public(str private_key) -> str`
 
@@ -1913,7 +2051,15 @@
 
 `ed25519_public(private)`: Base64 32-байтового публичного ключа.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L106)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L107)
+
+### `kern.security.ed25519_sign(collection<u8> private_key, str text) -> result<str,str>`
+
+Функция.
+
+`ed25519_sign(seed: collection<u8>, text)`: подпись в Base64.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L164)
 
 ### `kern.security.ed25519_sign(str private_key, str text) -> result<str,str>`
 
@@ -1921,7 +2067,7 @@
 
 `ed25519_sign(private, text)`: Base64 64-байтовой подписи.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L121)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L122)
 
 ### `kern.security.ed25519_verify(str public_key, str text, str signature) -> bool`
 
@@ -1929,7 +2075,7 @@
 
 `ed25519_verify(public, text, signature)`: проверить Base64-подпись.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L138)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L139)
 
 ### `kern.security.hex_decode(str text) -> result<str,str>`
 
@@ -1937,7 +2083,7 @@
 
 `hex_decode(hex)`: hex в UTF-8 текст или `Err`.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L197)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L221)
 
 ### `kern.security.hex_encode(str text) -> str`
 
@@ -1945,7 +2091,15 @@
 
 `hex_encode(text)`: UTF-8 текст в hex.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L192)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L216)
+
+### `kern.security.hmac_sha512(collection<u8> key, str text) -> str`
+
+Функция.
+
+`hmac_sha512(key: collection<u8>, text)`: hex HMAC-SHA-512.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L20)
 
 ### `kern.security.hmac_sha512(str key, str text) -> str`
 
@@ -1953,7 +2107,15 @@
 
 `hmac_sha512(key, text)`: hex HMAC-SHA-512.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L177)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L191)
+
+### `kern.security.jwt_sign(str payload_json, collection<u8> secret) -> str`
+
+Функция.
+
+`jwt_sign(payload_json, secret: collection<u8>)`: ключ HS256 в байтах.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L183)
 
 ### `kern.security.jwt_sign(str payload_json, str secret) -> str`
 
@@ -1961,7 +2123,15 @@
 
 `jwt_sign(payload_json, secret)`: JWT HS256 (header/base64url/payload/подпись).
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L353)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L454)
+
+### `kern.security.jwt_verify(str token, collection<u8> secret) -> result<str,str>`
+
+Функция.
+
+`jwt_verify(token, secret: collection<u8>)`: ключ HS256 в байтах.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L200)
 
 ### `kern.security.jwt_verify(str token, str secret) -> result<str,str>`
 
@@ -1969,7 +2139,55 @@
 
 `jwt_verify(token, secret)`: payload JSON или `Err`.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L364)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L479)
+
+### `kern.security.jwt_verify_claims(str token, collection<u8> secret) -> result<str,str>`
+
+Функция.
+
+`jwt_verify_claims(token, secret: collection<u8>)`: подпись и `exp`/`nbf`.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L217)
+
+### `kern.security.jwt_verify_claims(str token, collection<u8> secret, i64 leeway_seconds) -> result<str,str>`
+
+Функция.
+
+`jwt_verify_claims(token, secret: collection<u8>, leeway)`.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L225)
+
+### `kern.security.jwt_verify_claims(str token, collection<u8> secret, i64 leeway_seconds, str expected_issuer, str expected_audience) -> result<str,str>`
+
+Функция.
+
+`jwt_verify_claims(token, secret: collection<u8>, leeway, issuer, audience)`.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.Bytes.cs#L235)
+
+### `kern.security.jwt_verify_claims(str token, str secret) -> result<str,str>`
+
+Функция.
+
+`jwt_verify_claims(token, secret)`: подпись и `exp`/`nbf` без допуска.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L494)
+
+### `kern.security.jwt_verify_claims(str token, str secret, i64 leeway_seconds) -> result<str,str>`
+
+Функция.
+
+`jwt_verify_claims(token, secret, leeway)`: подпись и `exp`/`nbf` с допуском в секундах.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L499)
+
+### `kern.security.jwt_verify_claims(str token, str secret, i64 leeway_seconds, str expected_issuer, str expected_audience) -> result<str,str>`
+
+Функция.
+
+`jwt_verify_claims(token, secret, leeway, issuer, audience)`: подпись, `exp`/`nbf` и ожидаемые `iss`/`aud`. Пустая строка отключает соответствующую проверку.
+
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L512)
 
 ### `kern.security.random_bytes(i32 count) -> list<u8>`
 
@@ -1977,15 +2195,15 @@
 
 `random_bytes(n)`: `list<u8>` из криптостойкого генератора.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L183)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L207)
 
 ### `kern.security.rsa_generate(i32 bits) -> str`
 
 Функция.
 
-`rsa_generate(bits)`: PKCS#8 private PEM (2048..4096 бит).
+`rsa_generate(bits)`: PKCS#8 private PEM (2048..4096 бит, кратно 8).
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L295)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L393)
 
 ### `kern.security.rsa_public(str private_pem) -> str`
 
@@ -1993,7 +2211,7 @@
 
 `rsa_public(private_pem)`: SubjectPublicKeyInfo PEM из private PEM.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L305)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L403)
 
 ### `kern.security.rsa_sign(str private_pem, str text) -> result<str,str>`
 
@@ -2001,7 +2219,7 @@
 
 `rsa_sign(private_pem, text)`: Base64-подпись SHA-256/PKCS#1.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L314)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L419)
 
 ### `kern.security.rsa_verify(str public_pem, str text, str signature) -> bool`
 
@@ -2009,7 +2227,7 @@
 
 `rsa_verify(public_pem, text, signature)`: проверить Base64-подпись.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L331)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L436)
 
 ### `kern.security.sha3_256(str text) -> str`
 
@@ -2017,7 +2235,7 @@
 
 `sha3_256(text)`: hex SHA3-256.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L27)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L28)
 
 ### `kern.security.sha3_512(str text) -> str`
 
@@ -2025,7 +2243,7 @@
 
 `sha3_512(text)`: hex SHA3-512.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L32)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L33)
 
 
 ## kern.test
@@ -7225,7 +7443,7 @@
 
 `s.len`: длина секрета (без раскрытия содержимого).
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L431)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L721)
 
 ### `reveal() -> str`
 
@@ -7233,7 +7451,7 @@
 
 `s.reveal()`: настоящее значение (осознанное раскрытие).
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L422)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L712)
 
 ### `secret<T>(str value) -> secret<T>`
 
@@ -7241,7 +7459,7 @@
 
 `secret(text)`: обернуть секрет; в логах и `to_str` он виден как `secret(***)`.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L418)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L708)
 
 ### `to_str() -> str`
 
@@ -7249,7 +7467,7 @@
 
 `s.to_str()`: маска, не раскрывающая секрет.
 
-[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L427)
+[Реализация](../../src/Kern.Runtime/Security/SecurityApi.cs#L717)
 
 
 ## semaphore

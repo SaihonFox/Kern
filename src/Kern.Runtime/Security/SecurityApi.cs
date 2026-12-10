@@ -39,7 +39,7 @@ public static partial class SecurityApi
 	/// <summary><c>blake2b(text, size)</c>: hex BLAKE2b с дайджестом 1..64 байта.</summary>
 	[KernMember]
 	public static string Blake2b(string text, int size) =>
-		Hex(Blake2bDigest(text, size, key: null));
+		Hex(Blake2bDigest(text, size, key: (string?)null));
 
 	/// <summary><c>blake2b_keyed(key, text)</c>: hex BLAKE2b-512 с ключом до 64 байт UTF-8.</summary>
 	[KernMember]
@@ -164,20 +164,25 @@ public static partial class SecurityApi
 
 	private static byte[] Blake2bDigest(string text, int size, string? key)
 	{
-		if (size is < 1 or > 64)
-			throw new KernPanic("security.blake2b: размер дайджеста должен быть 1..64 байта");
 		byte[] keyBytes = key is null ? [] : Utf8.GetBytes(key);
 		try
 		{
-			if (keyBytes.Length > 64)
-				throw new KernPanic("security.blake2b_keyed: ключ должен быть не длиннее 64 байт UTF-8");
-			return Blake2bHash.Hash(Utf8.GetBytes(text), size, keyBytes);
+			return Blake2bDigest(text, size, keyBytes);
 		}
 		finally
 		{
 			// Ключ — секрет: затираем даже пустой массив (операция дешёвая).
 			CryptographicOperations.ZeroMemory(keyBytes);
 		}
+	}
+
+	private static byte[] Blake2bDigest(string text, int size, ReadOnlySpan<byte> key)
+	{
+		if (size is < 1 or > 64)
+			throw new KernPanic("security.blake2b: размер дайджеста должен быть 1..64 байта");
+		if (key.Length > 64)
+			throw new KernPanic("security.blake2b_keyed: ключ должен быть не длиннее 64 байт");
+		return Blake2bHash.Hash(Utf8.GetBytes(text), size, key);
 	}
 
 	/// <summary><c>hmac_sha512(key, text)</c>: hex HMAC-SHA-512.</summary>
@@ -232,6 +237,19 @@ public static partial class SecurityApi
 	public static KResult<string, string> AesGcmEncrypt(string key, string text)
 	{
 		byte[] keyBytes = KeyBytes("security.aes_gcm_encrypt", key);
+		try
+		{
+			return AesGcmEncryptCore(keyBytes, text);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(keyBytes);
+		}
+	}
+
+	/// <summary>Общая часть шифрования: длина ключа уже проверена, затиранием ключа владеет вызывающий.</summary>
+	private static KResult<string, string> AesGcmEncryptCore(byte[] keyBytes, string text)
+	{
 		byte[] plain = Utf8.GetBytes(text);
 		try
 		{
@@ -244,7 +262,6 @@ public static partial class SecurityApi
 		}
 		finally
 		{
-			CryptographicOperations.ZeroMemory(keyBytes);
 			CryptographicOperations.ZeroMemory(plain);
 		}
 	}
@@ -256,35 +273,40 @@ public static partial class SecurityApi
 		byte[] keyBytes = KeyBytes("security.aes_gcm_decrypt", key);
 		try
 		{
-			try
-			{
-				byte[] data = Convert.FromBase64String(blob);
-				if (data.Length < 28)
-					return KResult<string, string>.Failure("security.aes_gcm_decrypt: данные короче nonce+tag");
-				byte[] plain = new byte[data.Length - 28];
-				try
-				{
-					using var aes = new AesGcm(keyBytes, 16);
-					aes.Decrypt(data[..12], data[28..], data[12..28], plain);
-					return KResult<string, string>.Success(Utf8.GetString(plain));
-				}
-				finally
-				{
-					CryptographicOperations.ZeroMemory(plain);
-				}
-			}
-			catch (CryptographicException)
-			{
-				return KResult<string, string>.Failure("security.aes_gcm_decrypt: неверный ключ или повреждённые данные");
-			}
-			catch (FormatException)
-			{
-				return KResult<string, string>.Failure("security.aes_gcm_decrypt: неверный Base64");
-			}
+			return AesGcmDecryptCore(keyBytes, blob);
 		}
 		finally
 		{
 			CryptographicOperations.ZeroMemory(keyBytes);
+		}
+	}
+
+	private static KResult<string, string> AesGcmDecryptCore(byte[] keyBytes, string blob)
+	{
+		try
+		{
+			byte[] data = Convert.FromBase64String(blob);
+			if (data.Length < 28)
+				return KResult<string, string>.Failure("security.aes_gcm_decrypt: данные короче nonce+tag");
+			byte[] plain = new byte[data.Length - 28];
+			try
+			{
+				using var aes = new AesGcm(keyBytes, 16);
+				aes.Decrypt(data[..12], data[28..], data[12..28], plain);
+				return KResult<string, string>.Success(Utf8.GetString(plain));
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(plain);
+			}
+		}
+		catch (CryptographicException)
+		{
+			return KResult<string, string>.Failure("security.aes_gcm_decrypt: неверный ключ или повреждённые данные");
+		}
+		catch (FormatException)
+		{
+			return KResult<string, string>.Failure("security.aes_gcm_decrypt: неверный Base64");
 		}
 	}
 
@@ -293,6 +315,18 @@ public static partial class SecurityApi
 	public static KResult<string, string> Chacha20Encrypt(string key, string text)
 	{
 		byte[] keyBytes = KeyBytes("security.chacha20_encrypt", key, required: 32);
+		try
+		{
+			return Chacha20EncryptCore(keyBytes, text);
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(keyBytes);
+		}
+	}
+
+	private static KResult<string, string> Chacha20EncryptCore(byte[] keyBytes, string text)
+	{
 		byte[] plain = Utf8.GetBytes(text);
 		try
 		{
@@ -305,7 +339,6 @@ public static partial class SecurityApi
 		}
 		finally
 		{
-			CryptographicOperations.ZeroMemory(keyBytes);
 			CryptographicOperations.ZeroMemory(plain);
 		}
 	}
@@ -317,35 +350,40 @@ public static partial class SecurityApi
 		byte[] keyBytes = KeyBytes("security.chacha20_decrypt", key, required: 32);
 		try
 		{
-			try
-			{
-				byte[] data = Convert.FromBase64String(blob);
-				if (data.Length < 28)
-					return KResult<string, string>.Failure("security.chacha20_decrypt: данные короче nonce+tag");
-				byte[] plain = new byte[data.Length - 28];
-				try
-				{
-					using var chacha = new ChaCha20Poly1305(keyBytes);
-					chacha.Decrypt(data[..12], data[28..], data[12..28], plain);
-					return KResult<string, string>.Success(Utf8.GetString(plain));
-				}
-				finally
-				{
-					CryptographicOperations.ZeroMemory(plain);
-				}
-			}
-			catch (CryptographicException)
-			{
-				return KResult<string, string>.Failure("security.chacha20_decrypt: неверный ключ или повреждённые данные");
-			}
-			catch (FormatException)
-			{
-				return KResult<string, string>.Failure("security.chacha20_decrypt: неверный Base64");
-			}
+			return Chacha20DecryptCore(keyBytes, blob);
 		}
 		finally
 		{
 			CryptographicOperations.ZeroMemory(keyBytes);
+		}
+	}
+
+	private static KResult<string, string> Chacha20DecryptCore(byte[] keyBytes, string blob)
+	{
+		try
+		{
+			byte[] data = Convert.FromBase64String(blob);
+			if (data.Length < 28)
+				return KResult<string, string>.Failure("security.chacha20_decrypt: данные короче nonce+tag");
+			byte[] plain = new byte[data.Length - 28];
+			try
+			{
+				using var chacha = new ChaCha20Poly1305(keyBytes);
+				chacha.Decrypt(data[..12], data[28..], data[12..28], plain);
+				return KResult<string, string>.Success(Utf8.GetString(plain));
+			}
+			finally
+			{
+				CryptographicOperations.ZeroMemory(plain);
+			}
+		}
+		catch (CryptographicException)
+		{
+			return KResult<string, string>.Failure("security.chacha20_decrypt: неверный ключ или повреждённые данные");
+		}
+		catch (FormatException)
+		{
+			return KResult<string, string>.Failure("security.chacha20_decrypt: неверный Base64");
 		}
 	}
 
@@ -417,11 +455,7 @@ public static partial class SecurityApi
 		byte[] secretBytes = Utf8.GetBytes(secret);
 		try
 		{
-			string header = Base64Url(Utf8.GetBytes("""{"alg":"HS256","typ":"JWT"}"""));
-			string payload = Base64Url(Utf8.GetBytes(payloadJson));
-			string signingInput = header + "." + payload;
-			string signature = Base64Url(HMACSHA256.HashData(secretBytes, Utf8.GetBytes(signingInput)));
-			return signingInput + "." + signature;
+			return JwtSignCore(payloadJson, secretBytes);
 		}
 		finally
 		{
@@ -429,35 +463,186 @@ public static partial class SecurityApi
 		}
 	}
 
+	/// <summary>Общая часть <c>jwt_sign</c>: затиранием ключа владеет вызывающий.</summary>
+	private static string JwtSignCore(string payloadJson, ReadOnlySpan<byte> secretBytes)
+	{
+		string header = Base64Url(Utf8.GetBytes("""{"alg":"HS256","typ":"JWT"}"""));
+		string payload = Base64Url(Utf8.GetBytes(payloadJson));
+		string signingInput = header + "." + payload;
+		string signature = Base64Url(HMACSHA256.HashData(secretBytes, Utf8.GetBytes(signingInput)));
+		return signingInput + "." + signature;
+	}
+
 	/// <summary><c>jwt_verify(token, secret)</c>: payload JSON или <c>Err</c>.</summary>
 	[KernMember]
 	public static KResult<string, string> JwtVerify(string token, string secret)
 	{
-		string[] parts = token.Split('.');
-		if (parts.Length != 3)
-			return KResult<string, string>.Failure("security.jwt_verify: ожидался токен из трёх частей");
-		if (!HasHs256Header(parts[0]))
-			return KResult<string, string>.Failure("security.jwt_verify: заголовок должен содержать alg=HS256");
-
 		byte[] secretBytes = Utf8.GetBytes(secret);
 		try
 		{
-			try
-			{
-				byte[] expected = HMACSHA256.HashData(secretBytes, Utf8.GetBytes(parts[0] + "." + parts[1]));
-				if (!CryptographicOperations.FixedTimeEquals(expected, FromBase64Url(parts[2])))
-					return KResult<string, string>.Failure("security.jwt_verify: неверная подпись");
-				return KResult<string, string>.Success(Utf8.GetString(FromBase64Url(parts[1])));
-			}
-			catch (FormatException)
-			{
-				return KResult<string, string>.Failure("security.jwt_verify: неверный Base64URL");
-			}
+			return VerifyJwtSignature(token, secretBytes, "security.jwt_verify");
 		}
 		finally
 		{
 			CryptographicOperations.ZeroMemory(secretBytes);
 		}
+	}
+
+	/// <summary><c>jwt_verify_claims(token, secret)</c>: подпись и <c>exp</c>/<c>nbf</c> без допуска.</summary>
+	[KernMember]
+	public static KResult<string, string> JwtVerifyClaims(string token, string secret) =>
+		JwtVerifyClaims(token, secret, 0);
+
+	/// <summary><c>jwt_verify_claims(token, secret, leeway)</c>: подпись и <c>exp</c>/<c>nbf</c> с допуском в секундах.</summary>
+	[KernMember]
+	public static KResult<string, string> JwtVerifyClaims(string token, string secret, long leewaySeconds) =>
+		JwtVerifyClaims(token, secret, leewaySeconds, "", "");
+
+	/// <summary>
+	/// <c>jwt_verify_claims(token, secret, leeway, issuer, audience)</c>: подпись, <c>exp</c>/<c>nbf</c>
+	/// и ожидаемые <c>iss</c>/<c>aud</c>. Пустая строка отключает соответствующую проверку.
+	/// </summary>
+	[KernMember]
+	public static KResult<string, string> JwtVerifyClaims(
+		string token,
+		string secret,
+		long leewaySeconds,
+		string expectedIssuer,
+		string expectedAudience)
+	{
+		byte[] secretBytes = Utf8.GetBytes(secret);
+		try
+		{
+			return VerifyJwtClaims(
+				token, secretBytes, leewaySeconds, expectedIssuer, expectedAudience,
+				"security.jwt_verify_claims");
+		}
+		finally
+		{
+			CryptographicOperations.ZeroMemory(secretBytes);
+		}
+	}
+
+	/// <summary>
+	/// Проверяет три части, заголовок HS256 и подпись; возвращает payload JSON.
+	/// <paramref name="name"/> задаёт префикс сообщений об ошибке.
+	/// </summary>
+	private static KResult<string, string> VerifyJwtSignature(
+		string token,
+		ReadOnlySpan<byte> secretBytes,
+		string name)
+	{
+		string[] parts = token.Split('.');
+		if (parts.Length != 3)
+			return KResult<string, string>.Failure($"{name}: ожидался токен из трёх частей");
+		if (!HasHs256Header(parts[0]))
+			return KResult<string, string>.Failure($"{name}: заголовок должен содержать alg=HS256");
+
+		try
+		{
+			byte[] expected = HMACSHA256.HashData(secretBytes, Utf8.GetBytes(parts[0] + "." + parts[1]));
+			if (!CryptographicOperations.FixedTimeEquals(expected, FromBase64Url(parts[2])))
+				return KResult<string, string>.Failure($"{name}: неверная подпись");
+			return KResult<string, string>.Success(Utf8.GetString(FromBase64Url(parts[1])));
+		}
+		catch (FormatException)
+		{
+			return KResult<string, string>.Failure($"{name}: неверный Base64URL");
+		}
+	}
+
+	/// <summary>
+	/// Проверка подписи и стандартных claims: <c>exp</c>/<c>nbf</c> учитываются, если присутствуют;
+	/// <c>iss</c>/<c>aud</c> проверяются при непустом ожидаемом значении.
+	/// </summary>
+	private static KResult<string, string> VerifyJwtClaims(
+		string token,
+		ReadOnlySpan<byte> secretBytes,
+		long leewaySeconds,
+		string expectedIssuer,
+		string expectedAudience,
+		string name)
+	{
+		if (leewaySeconds < 0)
+			return KResult<string, string>.Failure($"{name}: leeway должен быть >= 0");
+
+		KResult<string, string> signature = VerifyJwtSignature(token, secretBytes, name);
+		if (!signature.IsOk)
+			return signature;
+
+		string payload = signature.Ok;
+		try
+		{
+			using JsonDocument document = JsonDocument.Parse(payload);
+			JsonElement root = document.RootElement;
+			if (root.ValueKind != JsonValueKind.Object)
+				return KResult<string, string>.Failure($"{name}: payload должен быть JSON-объектом");
+
+			long now = DateTimeOffset.UtcNow.ToUnixTimeSeconds();
+			if (root.TryGetProperty("exp", out JsonElement expiration))
+			{
+				if (!TryNumericDate(expiration, out long expiresAt))
+					return KResult<string, string>.Failure($"{name}: exp должен быть числом");
+				if (now - leewaySeconds >= expiresAt)
+					return KResult<string, string>.Failure($"{name}: срок действия токена истёк");
+			}
+
+			if (root.TryGetProperty("nbf", out JsonElement notBefore))
+			{
+				if (!TryNumericDate(notBefore, out long validFrom))
+					return KResult<string, string>.Failure($"{name}: nbf должен быть числом");
+				if (validFrom > now + leewaySeconds)
+					return KResult<string, string>.Failure($"{name}: токен ещё не действует");
+			}
+
+			if (expectedIssuer.Length > 0)
+			{
+				if (!root.TryGetProperty("iss", out JsonElement issuer) ||
+					issuer.ValueKind != JsonValueKind.String)
+					return KResult<string, string>.Failure($"{name}: отсутствует iss");
+				if (issuer.GetString() != expectedIssuer)
+					return KResult<string, string>.Failure($"{name}: неверный iss");
+			}
+
+			if (expectedAudience.Length > 0 && !AudienceMatches(root, expectedAudience))
+				return KResult<string, string>.Failure($"{name}: неверный aud");
+
+			return KResult<string, string>.Success(payload);
+		}
+		catch (JsonException)
+		{
+			return KResult<string, string>.Failure($"{name}: payload не JSON");
+		}
+	}
+
+	/// <summary>NumericDate JWT: целое число секунд; дробное значение усекается.</summary>
+	private static bool TryNumericDate(JsonElement element, out long value)
+	{
+		value = 0;
+		if (element.ValueKind != JsonValueKind.Number)
+			return false;
+		if (element.TryGetInt64(out value))
+			return true;
+		if (!element.TryGetDouble(out double number) ||
+			double.IsNaN(number) || double.IsInfinity(number) ||
+			number < long.MinValue || number > long.MaxValue)
+			return false;
+		value = (long)number;
+		return true;
+	}
+
+	/// <summary><c>aud</c> может быть строкой или массивом строк.</summary>
+	private static bool AudienceMatches(JsonElement root, string expected)
+	{
+		if (!root.TryGetProperty("aud", out JsonElement audience))
+			return false;
+		return audience.ValueKind switch
+		{
+			JsonValueKind.String => audience.GetString() == expected,
+			JsonValueKind.Array => audience.EnumerateArray().Any(item =>
+				item.ValueKind == JsonValueKind.String && item.GetString() == expected),
+			_ => false,
+		};
 	}
 
 	/// <summary>Проверяет, что JWT-заголовок — корректный JSON с <c>"alg":"HS256"</c>.</summary>
@@ -477,13 +662,16 @@ public static partial class SecurityApi
 		}
 	}
 
-	private static byte[] KeyBytes(string name, string key, int? required = null)
+	private static byte[] KeyBytes(string name, string key, int? required = null) =>
+		ValidateKey(name, Utf8.GetBytes(key), required);
+
+	/// <summary>Проверяет длину ключа и затирает буфер при ошибке; владение возвращённым массивом — у вызывающего.</summary>
+	internal static byte[] ValidateKey(string name, byte[] bytes, int? required = null)
 	{
-		byte[] bytes = Utf8.GetBytes(key);
 		if (bytes.Length is not (16 or 24 or 32) || (required is { } size && bytes.Length != size))
 		{
 			CryptographicOperations.ZeroMemory(bytes);
-			throw new KernPanic($"{name}: ключ должен быть {(required is { } exact ? $"{exact}" : "16, 24 или 32")} байта UTF-8");
+			throw new KernPanic($"{name}: ключ должен быть {(required is { } exact ? $"{exact}" : "16, 24 или 32")} байт");
 		}
 		return bytes;
 	}

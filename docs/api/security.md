@@ -31,6 +31,35 @@ BLAKE3, Ed25519, Argon2id и bcrypt используют [Bouncy Castle C# 2.7.0
 `Err` при неверном seed. `ed25519_verify` возвращает `false` для недействительной
 подписи, в том числе при неверном формате ключа или подписи.
 
+## JWT HS256
+
+| Сигнатура | Результат |
+|---|---|
+| `jwt_sign(str payload_json, str secret) -> str` | JWT с заголовком `{"alg":"HS256","typ":"JWT"}` |
+| `jwt_verify(str token, str secret) -> result<str, str>` | Payload JSON, если подпись и `alg` верны |
+| `jwt_verify_claims(str token, str secret) -> result<str, str>` | То же с проверкой `exp`/`nbf` без допуска |
+| `jwt_verify_claims(str token, str secret, i64 leeway_seconds) -> result<str, str>` | То же с допуском по времени |
+| `jwt_verify_claims(str token, str secret, i64 leeway, str issuer, str audience) -> result<str, str>` | То же с проверкой `iss` и `aud` |
+
+`jwt_verify` проверяет только подпись HS256 и заголовок `"alg":"HS256"`.
+`jwt_verify_claims` дополнительно проверяет стандартные claims: `exp` и `nbf`
+учитываются, если присутствуют (`exp <= now - leeway` — истёк, `nbf > now + leeway` —
+ещё не действует), `iss`/`aud` — только при непустом ожидаемом значении. `aud`
+может быть строкой или массивом строк. `leeway_seconds` по умолчанию равен 0 и
+не должен быть отрицательным. Успех возвращает payload JSON, ошибка — `Err`.
+
+## Байтовые ключи и пароли
+
+Все ключи и пароли `kern.security` и `kern.crypto` принимают вместо `str` значение
+`collection<u8>` (`list<u8>` или `array<u8>`): `hmac_sha512`, `blake2b_keyed`,
+`blake3_keyed`, `aes_gcm_encrypt/decrypt`, `chacha20_encrypt/decrypt`,
+`ed25519_public/sign`, `jwt_sign/verify/verify_claims`,
+`argon2id_hash/verify`, `bcrypt_hash/verify`, `crypto.hash_password/verify_password`.
+Байтовые перегрузки удобны для секретов, которые не являются корректным UTF-8.
+Входные байты копируются во временный буфер и затираются после вызова; исходный
+контейнер очищает вызывающий код. Байтовый bcrypt принимает до 72 байт и
+допускает NUL.
+
 ## Пароли
 
 | Сигнатура | Результат |
