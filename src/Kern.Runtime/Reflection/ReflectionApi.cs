@@ -238,7 +238,7 @@ public static partial class AttributeInfoApi
 /// <c>has_attribute</c>, <c>attribute</c>, <c>get_method</c>, <c>create</c>, <c>get</c>.
 /// Значение приходит как <see cref="KType"/> в <c>KValue.Ref</c>.
 /// </summary>
-[KernType("object")]
+[KernType("type", InstanceBindingName = "object")]
 public static partial class TypeMembers
 {
 	[KernProperty]

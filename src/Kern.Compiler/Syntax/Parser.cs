@@ -157,7 +157,7 @@ public sealed partial class Parser
 			if (Current.Kind == TokenKind.Fun)
 				declarations.Add(ParseFunction(attributes,
 					BuildModifiers(modifiers, ModifierTarget.TopLevelFunction, Accessibility.Public)));
-			else if (Current.Kind == TokenKind.Type)
+			else if (IsTypeDeclaration())
 				declarations.Add(ParseType(attributes,
 					BuildModifiers(modifiers, ModifierTarget.TopLevelType, Accessibility.Public)));
 			else if (Current.Kind == TokenKind.Unit)
@@ -175,7 +175,7 @@ public sealed partial class Parser
 					BuildModifiers(modifiers, ModifierTarget.Extension, Accessibility.Public)));
 			else if (Current.Kind == TokenKind.Operator && Current.Text == "!" ||
 				Current.Kind == TokenKind.Var ||
-				Current.Kind == TokenKind.Identifier && LooksLikeGlobalField())
+				Current.Kind is TokenKind.Identifier or TokenKind.Type && LooksLikeGlobalField())
 				declarations.Add(ParseGlobalField(attributes,
 					BuildModifiers(modifiers, ModifierTarget.GlobalField, Accessibility.Public)));
 			else
@@ -221,7 +221,7 @@ public sealed partial class Parser
 		if (index < _tokens.Count && _tokens[index].Kind == TokenKind.Var)
 			return index + 2 < _tokens.Count && _tokens[index + 1].Kind == TokenKind.Operator &&
 				_tokens[index + 1].Text == "!" && _tokens[index + 2].Kind == TokenKind.Identifier;
-		if (index >= _tokens.Count || _tokens[index].Kind != TokenKind.Identifier) return false;
+		if (index >= _tokens.Count || _tokens[index].Kind is not (TokenKind.Identifier or TokenKind.Type)) return false;
 		index++;
 		if (index < _tokens.Count && _tokens[index].Kind == TokenKind.Operator && _tokens[index].Text == "<")
 		{

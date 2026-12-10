@@ -170,7 +170,14 @@ public static class OverloadResolver
 		{
 			var receiverType = TypeSubstitution.Apply(receiverTarget!, substitution);
 			if (!Conversions.TryClassify(call.ReceiverType, receiverType, out var conversion))
-				return false;
+			{
+				// Совместимость с дескрипторами, ранее сохранёнными как object.
+				// Это допустимо только для получателя нативного члена type.
+				if (function.NativeSelfType != PrimitiveType.Type ||
+					receiverType != PrimitiveType.Type || call.ReceiverType != PrimitiveType.Object)
+					return false;
+				conversion = Conversion.Implicit(ConversionKind.Boxing);
+			}
 			receiverConversion = conversion;
 		}
 

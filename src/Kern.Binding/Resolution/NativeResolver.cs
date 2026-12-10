@@ -508,6 +508,7 @@ public sealed partial class NativeResolver : INativeResolver
 			PrimKind.F32 => typeof(float),
 			PrimKind.F64 => typeof(double),
 			PrimKind.Object => typeof(object),
+			PrimKind.Type => typeof(KType),
 			_ => null,
 		},
 		KClassType @class => DotnetCatalog.FindImportedType(@class.Definition.Name) ?? UserObjectType(@class),

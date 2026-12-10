@@ -93,6 +93,8 @@ var entries = match file.list_dir(".") { Ok(items) => items; Err(e) => panic(e) 
 | `parent_names<T>() -> list<str>` | Имена прямых родителей. |
 | `attribute_names<T>() -> list<str>`, `has_attribute<T>(str name) -> bool` | Имена атрибутов и проверка наличия атрибута. Аргумент `name` — строковый литерал. |
 
+Обе формы имеют статический тип `type`. Например, `var schema = typeof<str>()` выводит тот же тип, что и явное объявление `type schema = typeof<str>()`.
+
 У описания [`type`](Kern.Runtime.md#type) есть поля, методы, свойства, конструкторы, атрибуты, список родителей, аргументы generic, поиск одиночных членов и перегрузок. `get_field`, `get_property` и `get_method` возвращают `nil`, если член с таким именем отсутствует. `get_method` берёт первый найденный метод, а `get_methods` возвращает список всех найденных перегрузок. У закрытого `Ok<list<str>>` свойство `name` даёт `Ok`, а `args[0].full_name` — `list<str>`. Например:
 
 ```kern

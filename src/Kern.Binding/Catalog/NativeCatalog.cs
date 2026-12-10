@@ -348,7 +348,8 @@ public sealed class NativeCatalog
 		// по GenericArity. Self-тип обязан нести аргументы: `queue<T>`, а не `queue`.
 		List<string> typeParameters = NativeTypeParameters(attribute);
 		string selfType = attribute.Name + FormatTypeArguments(typeParameters);
-		string selfKey = attribute.Name + FormatTypeArguments(
+		string bindingName = attribute.InstanceBindingName ?? attribute.Name;
+		string selfKey = bindingName + FormatTypeArguments(
 			[.. typeParameters.Select(_ => "object")]);
 
 		foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.DeclaredOnly))
@@ -470,7 +471,7 @@ public sealed class NativeCatalog
 
 			string name = KernName(method);
 			string[] keyTypes = [selfKey, .. parameters.Select(parameter => EraseGenerics(parameter.Type, allParameters))];
-			string key = NativeKey.Create(attribute.Name, name, kind, isStatic: true, keyTypes);
+			string key = NativeKey.Create(bindingName, name, kind, isStatic: true, keyTypes);
 			functions.Add(new NativeFunctionDescriptor
 			{
 				Name = name,

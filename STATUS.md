@@ -2,6 +2,12 @@
 
 ## Now
 
+### Statically typed reflection descriptors (2026-12-10)
+
+- Both forms of typeof return type. The compiler accepts explicit type annotations, distinguishes type from object in overload resolution, and recognizes descriptor values in runtime type patterns.
+- VS Code extension 0.2.9 reports type for inferred descriptor variables and typeof calls. Existing reflection calls on object receivers retain compatibility.
+- Verified on Windows: solution build without warnings, 1025/1025 tests, reflection examples 35/37/38, and both hover results from the installed extension server.
+
 ### Editor and debugger usability (2026-12-10)
 
 - Hover and signature help show callable parameter names, types and declared defaults. Hover shows inferred local types, and interpolation expressions have independent editor tokens.

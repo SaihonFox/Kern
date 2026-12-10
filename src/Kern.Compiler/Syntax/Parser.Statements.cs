@@ -205,7 +205,7 @@ public sealed partial class Parser
 			else if (genericDepth == 0 && token.Kind == TokenKind.RightParen) depth--;
 			else if (depth == 1 && genericDepth == 0 && token.Kind == TokenKind.Comma) hasComma = true;
 			else if (genericDepth == 0 && token.Kind == TokenKind.Identifier &&
-				_tokens[index - 1].Kind == TokenKind.Identifier)
+				_tokens[index - 1].Kind is TokenKind.Identifier or TokenKind.Type)
 				hasDeclarationBinding = true;
 			index++;
 		}
@@ -249,7 +249,8 @@ public sealed partial class Parser
 			}
 			else
 			{
-				var first = Consume(TokenKind.Identifier, "Ожидалось имя или тип элемента кортежа");
+				var first = Current.Kind == TokenKind.Type ? Advance() :
+					Consume(TokenKind.Identifier, "Ожидалось имя или тип элемента кортежа");
 				if (Current.Kind == TokenKind.Operator && Current.Text == "<")
 				{
 					var type = ParseTypeSyntaxFrom(first);
@@ -328,7 +329,8 @@ public sealed partial class Parser
 			}
 			else
 			{
-				var first = Consume(TokenKind.Identifier, "Ожидалось имя или тип элемента кортежа");
+				var first = Current.Kind == TokenKind.Type ? Advance() :
+					Consume(TokenKind.Identifier, "Ожидалось имя или тип элемента кортежа");
 				TypeSyntax? type = null;
 				string? name = null;
 				if (Current.Kind == TokenKind.Operator && Current.Text == "<")
@@ -382,7 +384,7 @@ public sealed partial class Parser
 
 	private bool IsTypedLocalDeclaration()
 	{
-		if (Current.Kind != TokenKind.Identifier)
+		if (Current.Kind is not (TokenKind.Identifier or TokenKind.Type))
 			return false;
 		var index = _position + 1;
 		if (index >= _tokens.Count)

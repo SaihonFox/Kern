@@ -38,8 +38,6 @@ internal static class NativeTypeParser
 				return variable;
 			if (TryPrimitive(value, out KernType? primitive))
 				return primitive;
-			if (value == "type")
-				return PrimitiveType.Object;
 			if (resolveNamed?.Invoke(value) is { } named)
 				return named;
 			throw new FormatException($"неизвестный Kern-тип '{text}'");
@@ -191,6 +189,7 @@ internal static class NativeTypeParser
 			"str" => PrimitiveType.Str,
 			"void" => PrimitiveType.Void,
 			"object" => PrimitiveType.Object,
+			"type" => PrimitiveType.Type,
 			"inum" => PrimitiveType.Inum,
 			"fnum" => PrimitiveType.Fnum,
 			"num" => PrimitiveType.Num,
@@ -201,7 +200,7 @@ internal static class NativeTypeParser
 		return name switch
 		{
 			"i8" or "i16" or "i32" or "i64" or "u8" or "u16" or "u32" or "u64" or
-			"f16" or "f32" or "f64" or "bool" or "char" or "str" or "void" or "object" or
+			"f16" or "f32" or "f64" or "bool" or "char" or "str" or "void" or "object" or "type" or
 			"inum" or "fnum" or "num" or "never" or "none" => true,
 			_ => false,
 		};

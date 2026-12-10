@@ -274,6 +274,6 @@ public static partial class TypeMembers
 	private static KValue Types(Interpreter interpreter, IReadOnlyList<KType> types)
 	{
 		var values = types.Select(type => KValue.Obj(type)).ToArray();
-		return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Object), values));
+		return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Type), values));
 	}
 }

@@ -738,6 +738,11 @@ public sealed partial class Binder
 
 	private static bool NativeReceiverMatches(KernType expected, KernType actual)
 	{
+		// До появления статического type дескрипторы можно было хранить в object
+		// и обращаться к их нативным членам. Проверка значения остаётся в рантайме.
+		if (expected.Equals(PrimitiveType.Type) && actual.Equals(PrimitiveType.Object))
+			return true;
+
 		// Мост `[KernType("object")]` обслуживает нативные handle-типы (streamwriter и т.п.):
 		// их члены зарегистрированы на object, а символ типа объявлен отдельно.
 		if (expected.Equals(PrimitiveType.Object) &&

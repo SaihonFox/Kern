@@ -98,6 +98,7 @@ internal static class TypeSigMap
 		PrimitiveKind.Char => PrimKind.Char,
 		PrimitiveKind.Str => PrimKind.Str,
 		PrimitiveKind.Object => PrimKind.Object,
+		PrimitiveKind.Type => PrimKind.Type,
 		PrimitiveKind.None => PrimKind.None,
 		PrimitiveKind.I8 => PrimKind.I8,
 		PrimitiveKind.I16 => PrimKind.I16,

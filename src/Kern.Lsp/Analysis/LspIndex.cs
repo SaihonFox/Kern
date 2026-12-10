@@ -81,7 +81,7 @@ public sealed class LspIndex
 	}
 
 	private static bool IsPrimitive(string typeName) => typeName is
-		"bool" or "char" or "str" or "void" or "object" or "never" or
+		"bool" or "char" or "str" or "void" or "object" or "type" or "never" or
 		"i8" or "i16" or "i32" or "i64" or "u8" or "u16" or "u32" or "u64" or
 		"f16" or "f32" or "f64" or "inum" or "fnum" or "num";
 

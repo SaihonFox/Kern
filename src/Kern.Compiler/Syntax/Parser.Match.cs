@@ -143,7 +143,7 @@ public sealed partial class Parser
 			var close = Consume(TokenKind.RightBracket, "Ожидалась закрывающая квадратная скобка паттерна списка");
 			return new ListPattern(items, new TextSpan(token.Span.Start, close.Span.End - token.Span.Start));
 		}
-		if (token.Kind == TokenKind.Identifier)
+		if (token.Kind is TokenKind.Identifier or TokenKind.Type)
 		{
 			Advance();
 			if (Current.Kind == TokenKind.Operator && Current.Text is ".." or "..=")

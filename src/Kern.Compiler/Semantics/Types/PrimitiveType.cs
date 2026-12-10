@@ -19,6 +19,7 @@ public sealed record PrimitiveType : KernType
 	public static readonly PrimitiveType Str = new(PrimitiveKind.Str);
 	public static readonly PrimitiveType Void = new(PrimitiveKind.Void);
 	public static readonly PrimitiveType Object = new(PrimitiveKind.Object);
+	public static readonly PrimitiveType Type = new(PrimitiveKind.Type);
 	public static readonly PrimitiveType Inum = new(PrimitiveKind.Inum);
 	public static readonly PrimitiveType Fnum = new(PrimitiveKind.Fnum);
 	public static readonly PrimitiveType Num = new(PrimitiveKind.Num);
@@ -43,6 +44,7 @@ public sealed record PrimitiveType : KernType
 		[PrimitiveKind.Str] = Str,
 		[PrimitiveKind.Void] = Void,
 		[PrimitiveKind.Object] = Object,
+		[PrimitiveKind.Type] = Type,
 		[PrimitiveKind.Inum] = Inum,
 		[PrimitiveKind.Fnum] = Fnum,
 		[PrimitiveKind.Num] = Num,

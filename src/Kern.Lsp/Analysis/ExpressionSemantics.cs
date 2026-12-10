@@ -66,6 +66,9 @@ public sealed class ExpressionSemantics(IReadOnlyDictionary<string, SourceOrigin
 			BoundFieldExpression field when target is MemberAccessExpression member => $"{field.Type} {member.Member}",
 			BoundFieldExpression field => $"{field.Type} {field.Field.Name}",
 			BoundFunctionReferenceExpression function => CallableDisplay.Signature(function.Symbol),
+			BoundTypeOfExpression when syntax is GenericCallExpression or StructuredCallExpression =>
+				"typeof<T>() -> type",
+			BoundTypeOfValueExpression => "typeof(object value) -> type",
 			_ => null,
 		};
 		if (detail is not null)

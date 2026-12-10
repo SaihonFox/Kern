@@ -599,7 +599,7 @@ public sealed partial class Interpreter
 			KTuple tuple => _types.Tuple(tuple.ElementTypes),
 			KClosure closure => FunctionType(closure.Function),
 			FunctionDef function => FunctionType(function),
-			KType type => type,
+			KType => _types.Prim(PrimKind.Type),
 			KNativeBox { NativeType: { } nativeType } => nativeType,
 			_ => _types.Prim(PrimKind.Object),
 		},

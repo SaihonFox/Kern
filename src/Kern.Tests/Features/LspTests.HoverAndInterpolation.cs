@@ -7,6 +7,33 @@ namespace Kern.Tests.Features;
 public sealed partial class LspTests
 {
 	[Fact]
+	public void Hover_displays_type_for_both_reflection_forms_and_their_locals()
+	{
+		const string source = """
+			type item(i32 id)
+			fun main {
+				var schema = typeof<item>()
+				var runtime_schema = typeof(item(1))
+				println(schema.name)
+				println(runtime_schema.name)
+			}
+			""";
+		var server = Create(out var sent);
+		Notify(server, "textDocument/didOpen", Document(source));
+		Assert.Empty(JsonNode.Parse(sent.Last())!["params"]!["diagnostics"]!.AsArray());
+		Assert.Contains("type schema", Hover("schema ="));
+		Assert.Contains("type runtime_schema", Hover("runtime_schema ="));
+		Assert.Contains("typeof<T>() -> type", Hover("typeof<"));
+		Assert.Contains("typeof(object value) -> type", Hover("typeof("));
+
+		string Hover(string word) => (string)Call(server, 6, "textDocument/hover", new
+		{
+			textDocument = new { uri = Uri },
+			position = Position(new TextMap(source), source.IndexOf(word, StringComparison.Ordinal)),
+		})!["contents"]!["value"]!;
+	}
+
+	[Fact]
 	public void Hover_shows_named_parameters_defaults_and_inferred_declaration_types()
 	{
 		const string source = """

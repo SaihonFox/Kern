@@ -164,7 +164,7 @@ public sealed partial class Parser
 		var start = Current.Span.Start;
 		var isMutable = Match(TokenKind.Var);
 		TypeSyntax? type = null;
-		if (!isMutable && Current.Kind == TokenKind.Identifier && _position + 1 < _tokens.Count)
+		if (!isMutable && Current.Kind is TokenKind.Identifier or TokenKind.Type && _position + 1 < _tokens.Count)
 		{
 			if (_tokens[_position + 1].Kind == TokenKind.Identifier)
 			{

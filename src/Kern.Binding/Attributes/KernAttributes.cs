@@ -27,6 +27,9 @@ public sealed class KernTypeAttribute(string name) : Attribute
 	/// когда родитель не выражен C#-наследованием (нативный протокол без базового класса).
 	/// </summary>
 	public string? Parent { get; init; }
+
+	/// <summary>Прежнее имя получателя в ключах байткода для статического API экземпляра.</summary>
+	public string? InstanceBindingName { get; init; }
 }
 
 /// <summary>

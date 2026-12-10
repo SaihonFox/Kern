@@ -24,6 +24,7 @@ public static class TypeCatalog
 		["str"] = PrimitiveKind.Str,
 		["void"] = PrimitiveKind.Void,
 		["object"] = PrimitiveKind.Object,
+		["type"] = PrimitiveKind.Type,
 		["inum"] = PrimitiveKind.Inum,
 		["fnum"] = PrimitiveKind.Fnum,
 		["num"] = PrimitiveKind.Num,

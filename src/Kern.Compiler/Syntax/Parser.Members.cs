@@ -203,14 +203,14 @@ public sealed partial class Parser
 				members.Add(ParseParentMethodSelection(modifiers, Current.Span.Start, attributes));
 			else if (Current.Kind == TokenKind.Fun)
 				members.Add(ParseFunction(attributes, BuildModifiers(modifiers, ModifierTarget.MemberFunction, Accessibility.Private)));
-			else if (Current.Kind == TokenKind.Type)
+			else if (IsTypeDeclaration())
 				members.Add(ParseType(attributes, BuildModifiers(modifiers, ModifierTarget.NestedType, Accessibility.Private)));
 			else if (Current.Kind == TokenKind.Op)
 				members.Add(ParseOperatorMember(modifiers, attributes));
 			else if (Current.Kind == TokenKind.Ctor)
 				members.Add(ParseConstructor(modifiers, attributes));
 			else if (modifiers.Count > 0 &&
-				Current.Kind is not (TokenKind.Identifier or TokenKind.LeftParen) &&
+				Current.Kind is not (TokenKind.Identifier or TokenKind.Type or TokenKind.LeftParen) &&
 				!(Current.Kind == TokenKind.Operator && Current.Text == "!"))
 			{
 				Report("PAR003", "После модификаторов ожидалось объявление члена типа", Current.Span);

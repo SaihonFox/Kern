@@ -1,4 +1,5 @@
 using System.Globalization;
+using Kern.Vm.Types;
 
 namespace Kern.Vm.Values;
 
@@ -122,6 +123,7 @@ public readonly struct KValue : IEquatable<KValue>
 		ValueKind.F32 => "f32",
 		ValueKind.F64 => "f64",
 		ValueKind.Str => "str",
+		ValueKind.Ref when Ref is KType => "type",
 		_ => "object",
 	};
 

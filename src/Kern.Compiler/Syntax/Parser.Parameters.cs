@@ -49,8 +49,9 @@ public sealed partial class Parser
 				compoundType, compoundDefault, compoundAutoInit);
 		}
 
-		var first = Consume(TokenKind.Identifier, "Ожидалось имя параметра или тип");
-		if (Current.Kind is TokenKind.Comma or TokenKind.RightParen or TokenKind.Equals)
+		var first = Current.Kind == TokenKind.Type ? Advance() :
+			Consume(TokenKind.Identifier, "Ожидалось имя параметра или тип");
+		if (first.Kind == TokenKind.Identifier && Current.Kind is TokenKind.Comma or TokenKind.RightParen or TokenKind.Equals)
 		{
 			var untypedDefault = Match(TokenKind.Equals) ? ParseExpression() : null;
 			return new ParameterNode(first.Text,

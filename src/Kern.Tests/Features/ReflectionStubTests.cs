@@ -16,7 +16,7 @@ namespace Kern.Tests.Features;
 
 /// <summary>
 /// M3, заготовки рефлексии времени компиляции (spec §17/§18): <c>typeof&lt;T&gt;()</c>
-/// (реифицированное значение <c>type</c>, статически <c>object</c>) и
+/// (реифицированное значение <c>type</c>) и
 /// <c>name_of&lt;T&gt;()</c> (биндер вычисляет строку, в байткоде остаётся литерал).
 /// <c>typeof(x)</c> тоже поддержан (M9).
 /// </summary>
@@ -31,6 +31,45 @@ public sealed class ReflectionStubTests
 		Assert.Equal(KValue.Str("list<i32>"), Run("""
 			fun f() -> str { format(typeof<list<i32>>()) }
 			""", "f"));
+	}
+
+	[Fact]
+	public void Typeof_returns_type_in_signatures_locals_and_runtime_tests()
+	{
+		const string source = """
+			unit item(i32 id)
+
+			fun described(type schema) -> str schema.name
+			fun described(object value) -> str "object"
+			fun runtime_type() -> type typeof(item(1))
+
+			fun probe() -> str {
+				type schema = typeof<item>()
+				var dynamic_schema = runtime_type()
+				object boxed = dynamic_schema
+				if boxed is type descriptor {
+					ret described(schema) + "/" + described(dynamic_schema) + "/" + described(descriptor) +
+						"/" + typeof(dynamic_schema).name
+				}
+				"invalid"
+			}
+			""";
+
+		Assert.Equal(KValue.Str("item/item/item/type"), Run(source, "probe"));
+	}
+
+	[Fact]
+	public void Legacy_object_receivers_can_use_reflection_members()
+	{
+		const string source = """
+			unit item(i32 id)
+			fun probe() -> bool {
+				object schema = typeof<item>()
+				schema.name == "item" && schema.get_field("id") != nil
+			}
+			""";
+
+		Assert.Equal(KValue.Bool(true), Run(source, "probe"));
 	}
 
 	[Fact]

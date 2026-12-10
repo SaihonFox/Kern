@@ -1,3 +1,7 @@
+## 2026-12-10 — first-class reflection type
+
+Both `typeof<T>()` and `typeof(value)` return the statically typed descriptor `type`. It can appear in declarations and overloads, and `typeof` on a descriptor describes `type` itself. Native reflection member keys still resolve in existing bytecode.
+
 ## 2026-12-10 — single-statement branches and tuple swap
 
 An if statement accepts one unbraced statement in each branch, including assignment in an unbraced loop body. Parenthesized tuple assignments such as `(a, b) = (b, a)` update existing locals with the same evaluation order as `a, b = b, a`. Use `var (a, b)` or typed bindings to declare locals.

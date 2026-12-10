@@ -337,7 +337,7 @@ public static class ReflectApi
 				types.Add(KValue.Obj(interpreter.Types.Named(definition)));
 		}
 
-		return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Object), types));
+		return KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Type), types));
 	}
 
 	/// <summary><c>reflect.type_of(value)</c>: значение <c>type</c> для объекта.</summary>
@@ -371,7 +371,7 @@ public static class ReflectApi
 	[KernReturn("list<type>")]
 	public static KValue Types(Interpreter interpreter) =>
 		KValue.Obj(new KList(
-			interpreter.Types.Prim(PrimKind.Object),
+			interpreter.Types.Prim(PrimKind.Type),
 			[.. interpreter.Module.TypePool.Select(definition => KValue.Obj(interpreter.Types.Named(definition)))]));
 
 	/// <summary><c>reflect.find_type(name)</c>: тип по полному или короткому имени.</summary>

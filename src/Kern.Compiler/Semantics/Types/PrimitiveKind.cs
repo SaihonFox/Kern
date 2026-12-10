@@ -26,7 +26,8 @@ public enum PrimitiveKind
 	Fnum,
 	Num,
 	Never,
-	None
+	None,
+	Type
 }
 
 /// <summary>Единственное место, где вид примитива превращается в текст.</summary>
@@ -55,6 +56,7 @@ internal static class PrimitiveNames
 		PrimitiveKind.Num => "num",
 		PrimitiveKind.Never => "never",
 		PrimitiveKind.None => "none",
+		PrimitiveKind.Type => "type",
 		_ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Неизвестный вид примитива")
 	};
 }

@@ -34,7 +34,7 @@ public sealed partial class Parser
 			TokenKind.Fun => ParseFunctionTypeSyntax(),
 			TokenKind.LeftParen => ParseTupleTypeSyntax(),
 			TokenKind.LeftBracket => ParseUnionTypeSyntaxOutsideAlias(),
-			TokenKind.Identifier => ParseNamedTypeSyntax(),
+			TokenKind.Identifier or TokenKind.Type => ParseNamedTypeSyntax(),
 			_ => ParseMissingTypeSyntax(start)
 		};
 	}
@@ -48,7 +48,7 @@ public sealed partial class Parser
 
 	private NamedTypeSyntax ParseNamedTypeSyntax()
 	{
-		var name = Consume(TokenKind.Identifier, "Ожидалось имя типа");
+		var name = ConsumeNamedTypeToken();
 		var arguments = new List<TypeSyntax>();
 		var labels = new List<string?>();
 		if (IsOperator("<"))
@@ -94,6 +94,30 @@ public sealed partial class Parser
 		var end = Math.Max(name.Span.End, Previous.Span.End);
 		return new NamedTypeSyntax(name.Text, arguments, labels, nullable, singleAssignment,
 			new TextSpan(name.Span.Start, end - name.Span.Start));
+	}
+
+	private Token ConsumeNamedTypeToken() => Current.Kind == TokenKind.Type
+		? Advance()
+		: Consume(TokenKind.Identifier, "Ожидалось имя типа");
+
+	// `type Item` объявляет класс, `type schema = …` и `type? schema` — значение рефлексии.
+	private bool IsTypeDeclaration()
+	{
+		if (Current.Kind != TokenKind.Type || _position + 1 >= _tokens.Count)
+			return false;
+		var next = _tokens[_position + 1];
+		if (next.Kind == TokenKind.Operator && next.Text is "?" or "!")
+			return false;
+		if (next.Kind != TokenKind.Identifier || _position + 3 >= _tokens.Count)
+			return true;
+		var marker = _tokens[_position + 2];
+		var body = _tokens[_position + 3];
+		return marker.Kind switch
+		{
+			TokenKind.Equals => body.Kind == TokenKind.LeftBracket,
+			TokenKind.LeftBrace => body.Kind != TokenKind.Identifier || body.Text is not ("get" or "set" or "init"),
+			_ => true,
+		};
 	}
 
 	/// <summary>
