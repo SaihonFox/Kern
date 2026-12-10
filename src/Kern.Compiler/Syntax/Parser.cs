@@ -662,18 +662,31 @@ public sealed partial class Parser
 	{
 		var start = Consume(TokenKind.Identifier, "Ожидалось ключевое слово if").Span.Start;
 		var condition = ParseExpression();
-		SyntaxNode then = Current.Kind == TokenKind.LeftBrace ? ParseBlock() : ParseContinuedExpression();
+		SyntaxNode then = ParseIfBranch(requireElse);
 		SyntaxNode? otherwise = null;
 		if (Match(TokenKind.Else))
 		{
 			otherwise = Current.Kind == TokenKind.Identifier && Current.Text == "if"
 				? ParseIfExpression(requireElse)
-				: Current.Kind == TokenKind.LeftBrace ? ParseBlock() : ParseContinuedExpression();
+				: ParseIfBranch(requireElse);
 		}
 		else if (requireElse)
 			Report("PAR007", "Ожидалась ветка else у if-выражения");
 		var end = otherwise?.Span.End ?? then.Span.End;
 		return new IfExpression(condition, then, otherwise, new TextSpan(start, end - start));
+	}
+
+	private SyntaxNode ParseIfBranch(bool requireElse)
+	{
+		if (Current.Kind == TokenKind.LeftBrace)
+			return ParseBlock();
+		if (requireElse)
+			return ParseContinuedExpression();
+		var statement = ParseStatement();
+		CheckCallArgumentList(statement);
+		return statement is ExpressionStatement expression
+			? expression.Expression
+			: new BlockStatement([statement], statement.Span);
 	}
 
 	private StructuralPattern ParseStructuralPattern(Token type)

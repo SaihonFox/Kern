@@ -1,0 +1,35 @@
+#[module(author = "Kern", version = "1.0")]
+use kern.reflection[reflect]
+
+type table(str name)
+type label(str title)
+
+#[table("inventory")]
+type item {
+	#[label(title = "Наименование")]
+	str name
+
+	ctor(str $name) {}
+
+	#[label("Карточка товара")]
+	fun describe() -> str name
+}
+
+fun main {
+	var module_info = reflect.module_attributes()[0]
+	println(f"Версия модуля: ${module_info.named("version")}")
+
+	var schema = typeof<item>()
+	var mapping = schema.attribute("table")!
+	if mapping.instantiate() is table mapping_value
+		println(f"Таблица: ${mapping_value.name}")
+
+	var field = schema.fields[0]
+	println(f"${field.name}: ${field.attributes[0].named("title")}")
+
+	var method = schema.get_method("describe")!
+	println(f"${method.name}: ${method.attributes[0].args[0]}")
+
+	loop var mapped in reflect.types_with_attribute("table")
+		println(f"Тип с атрибутом table: ${mapped.name}")
+}

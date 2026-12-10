@@ -8,4 +8,7 @@ public sealed record ParameterNode(
 	TextSpan Span,
 	TypeSyntax? Type = null,
 	ExpressionNode? DefaultValue = null,
-	bool IsAutoInit = false) : SyntaxNode(Span);
+	bool IsAutoInit = false) : SyntaxNode(Span)
+{
+	public string? DefaultText { get; init; }
+}

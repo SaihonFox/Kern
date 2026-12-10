@@ -18,6 +18,7 @@ public sealed partial class CodeGenerator
 
 	private void EmitMatch(BoundMatchExpression match, bool tail)
 	{
+		RecordLine(match.Span);
 		int? targetSlot = null;
 		if (match.Target is not null)
 		{
@@ -39,6 +40,8 @@ public sealed partial class CodeGenerator
 				nextArmJumps.Add(EmitJump(OpCode.JmpIfNot));
 			}
 
+			// Точка ветки доступна только после проверки паттерна и guard.
+			RecordLine(arm.Span);
 			EmitTailBranch(arm.Body, tail);
 			endJumps.Add(EmitJump(OpCode.Jmp));
 
@@ -151,6 +154,7 @@ public sealed partial class CodeGenerator
 				break;
 
 			case BoundBindingPattern binding:
+				RecordLocalName(binding.Slot, binding.Name);
 				EmitCopyIfUnit(binding.Type);
 				Emit(OpCode.StoreLocal, binding.Slot);
 				Emit(OpCode.PushTrue);
@@ -159,6 +163,7 @@ public sealed partial class CodeGenerator
 			case BoundTypePattern type:
 				if (type.Binding is BoundBindingPattern typeBinding)
 				{
+					RecordLocalName(typeBinding.Slot, typeBinding.Name);
 					Emit(OpCode.Dup);
 					EmitCopyIfUnit(typeBinding.Type);
 					Emit(OpCode.StoreLocal, typeBinding.Slot);

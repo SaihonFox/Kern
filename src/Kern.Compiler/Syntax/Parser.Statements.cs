@@ -134,11 +134,6 @@ public sealed partial class Parser
 			var match = ParseMatchExpression();
 			return new ExpressionStatement(match, match.Span);
 		}
-		if (Current.Kind == TokenKind.Identifier && Current.Text == "if")
-		{
-			var ifExpression = ParseIfExpression(requireElse: false);
-			return new ExpressionStatement(ifExpression, ifExpression.Span);
-		}
 		var statementExpression = ParseExpression();
 		if (Current.Kind == TokenKind.Comma)
 		{
@@ -196,20 +191,32 @@ public sealed partial class Parser
 		var depth = 1;
 		var genericDepth = 0;
 		var hasComma = false;
+		var hasDeclarationBinding = false;
 		while (index < _tokens.Count && depth > 0)
 		{
 			var token = _tokens[index];
-			if (token.Kind == TokenKind.Operator) genericDepth += GenericDepthDelta(token);
+			if (token.Kind == TokenKind.Operator)
+			{
+				hasDeclarationBinding |= token.Text == ".." ||
+					token.Text == "<" && index > 0 && _tokens[index - 1].Kind == TokenKind.Identifier;
+				genericDepth += GenericDepthDelta(token);
+			}
 			else if (genericDepth == 0 && token.Kind == TokenKind.LeftParen) depth++;
 			else if (genericDepth == 0 && token.Kind == TokenKind.RightParen) depth--;
 			else if (depth == 1 && genericDepth == 0 && token.Kind == TokenKind.Comma) hasComma = true;
+			else if (genericDepth == 0 && token.Kind == TokenKind.Identifier &&
+				_tokens[index - 1].Kind == TokenKind.Identifier)
+				hasDeclarationBinding = true;
 			index++;
 		}
 		if (!hasComma || index >= _tokens.Count)
 			return false;
 		if (_tokens[index].Kind == TokenKind.Identifier)
+		{
+			hasDeclarationBinding = true;
 			index++;
-		return index < _tokens.Count && _tokens[index].Kind == TokenKind.Equals;
+		}
+		return hasDeclarationBinding && index < _tokens.Count && _tokens[index].Kind == TokenKind.Equals;
 	}
 
 	private IReadOnlyList<TupleBindingNode> ParseNestedTupleBindings()

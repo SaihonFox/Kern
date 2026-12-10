@@ -13,7 +13,7 @@ internal static class SemanticTokens
 	{
 		var map = new TextMap(source);
 		var data = new List<int>();
-		var (tokens, _) = Lexer.Lex(source);
+		var tokens = EditorTokens.Lex(source);
 		int previousLine = 0, previousColumn = 0;
 		for (int i = 0; i < tokens.Count; i++)
 		{

@@ -13,7 +13,7 @@ namespace Kern.Tests.Features;
 /// точки останова, стек, вычисление выражения и продолжение.
 /// </summary>
 [Collection("timing")]
-public sealed class DapDebuggerTests
+public sealed partial class DapDebuggerTests
 {
 	[Fact]
 	public async Task Dap_stdio_can_attach_to_a_short_program_before_main_runs()

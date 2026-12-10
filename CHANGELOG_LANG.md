@@ -1,3 +1,7 @@
+## 2026-12-10 — single-statement branches and tuple swap
+
+An if statement accepts one unbraced statement in each branch, including assignment in an unbraced loop body. Parenthesized tuple assignments such as `(a, b) = (b, a)` update existing locals with the same evaluation order as `a, b = b, a`. Use `var (a, b)` or typed bindings to declare locals.
+
 ## 2026-12-10 — JWT claims and byte-key crypto APIs
 
 Added `kern.security.jwt_verify_claims(token, secret[, leeway[, issuer, audience]]) -> result<str, str>`, which verifies the HS256 signature plus `exp`/`nbf` (when present) and the expected `iss`/`aud` (when non-empty). `aud` may be a string or an array of strings; `leeway` defaults to 0 and must be non-negative. `jwt_verify` still checks only the signature and `alg`.

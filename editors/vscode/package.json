@@ -2,7 +2,7 @@
 	"name": "kern-language",
 	"displayName": "Kern Language",
 	"description": "Kern language support, run and debug through the bundled kernc.",
-	"version": "0.2.7",
+	"version": "0.2.8",
 	"publisher": "kern",
 	"license": "MIT",
 	"repository": {
@@ -134,7 +134,10 @@
 			{
 				"language": "kern",
 				"scopeName": "source.kern",
-				"path": "./syntaxes/kern.tmLanguage.json"
+				"path": "./syntaxes/kern.tmLanguage.json",
+				"embeddedLanguages": {
+					"meta.embedded.inline.kern": "kern"
+				}
 			}
 		],
 		"configuration": {

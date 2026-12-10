@@ -14,7 +14,7 @@ namespace Kern.Cli.Debug;
 /// управляет точками останова, шагом, стеком, локальными и выражениями. Сервер живёт в
 /// фоновом потоке, поэтому вывод программы не смешивается с сообщениями DAP.
 /// </summary>
-internal sealed class DapDebugger : IDebugHook, IDisposable
+internal sealed partial class DapDebugger : IDebugHook, IDisposable
 {
 	private readonly TcpListener? _listener;
 	private readonly ManualResetEventSlim _clientReady = new(false);
@@ -32,24 +32,16 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 	private readonly bool _attached;
 	private readonly Action? _onConfigured;
 	private volatile bool _terminateTarget;
-	private Mode _mode = Mode.None;
-	private int _depth;
+	private DebugStep? _step;
 	private bool _stopOnEntry;
 	private bool _entryStop;
 	private bool _pauseStop;
+	private bool _stepStop;
 	private int _pauseRequested;
 	private bool _noDebug;
 	private bool _entry = true;
-	private (string Function, int Line)? _resumed;
+	private (string Function, string? SourceFile, int Line, int Offset, int Depth)? _resumed;
 	private int _sequence;
-
-	private enum Mode
-	{
-		None,
-		Step,
-		Next,
-		Finish,
-	}
 
 	public DapDebugger(int port)
 	{
@@ -109,25 +101,25 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 			_pauseStop = true;
 			return true;
 		}
-		if (_mode == Mode.Step)
-			return true;
-		if (_mode == Mode.Next && frameCount <= _depth)
-			return true;
-		if (_mode == Mode.Finish && frameCount < _depth)
-			return true;
 		if (_resumed is { } resumed &&
-			string.Equals(resumed.Function, function.Name, StringComparison.Ordinal))
+			resumed.Function == function.Name && resumed.SourceFile == function.SourceFile && resumed.Depth == frameCount)
 		{
-			if (line == resumed.Line)
+			if (line == resumed.Line && offset > resumed.Offset && _step is null)
 				return false;
 			_resumed = null;
 		}
 
+		if (_step?.ShouldStop(function, offset, line, frameCount) == true)
+		{
+			_stepStop = true;
+			return true;
+		}
+
 		lock (_stateLock)
 		{
-			if (_functionBreakpoints.Contains(function.Name))
+			if (offset == 0 && _functionBreakpoints.Contains(function.Name))
 				return true;
-			if (_breakpoints.Count == 0 || line is null)
+			if (_breakpoints.Count == 0 || line is null || !DebugStep.IsSourcePoint(function, offset, line.Value))
 				return false;
 			foreach (var (file, lines) in _breakpoints)
 			{
@@ -164,10 +156,12 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 			return _attached && !_terminateTarget;
 		bool entry = _entryStop;
 		bool requested = _pauseStop;
+		bool stepped = _stepStop;
 		_entryStop = false;
 		_pauseStop = false;
+		_stepStop = false;
 		_entry = false;
-		_mode = Mode.None;
+		_step = null;
 		_resumed = null;
 		if (!_clientReady.Wait(TimeSpan.FromSeconds(30)) || _output is null)
 			return !_abort;
@@ -177,7 +171,8 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 			_current = pause;
 		SendEvent("stopped", new JsonObject
 		{
-			["reason"] = entry ? "entry" : requested ? "pause" : "breakpoint",
+			["reason"] = entry ? "entry" : requested ? "pause" : stepped ? "step" : "breakpoint",
+			["description"] = DebugSession.Location(pause),
 			["threadId"] = 1,
 			["allThreadsStopped"] = true,
 		});
@@ -267,6 +262,7 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 					["supportsEvaluateForHovers"] = true,
 					["supportsSetVariable"] = false,
 					["supportsFunctionBreakpoints"] = true,
+					["supportsSteppingGranularity"] = true,
 					["supportTerminateDebuggee"] = _attached,
 					["supportsTerminateRequest"] = _attached,
 				});
@@ -321,31 +317,25 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 				Respond(sequence, command, StackTrace());
 				break;
 			case "scopes":
-				Respond(sequence, command, new JsonObject
-				{
-					["scopes"] = new JsonArray(new JsonObject
-					{
-						["name"] = "Локальные",
-						["variablesReference"] = 1,
-						["expensive"] = false,
-					}),
-				});
+				Respond(sequence, command, Scopes((int?)arguments?["frameId"] ?? 0));
 				break;
 			case "variables":
-				Respond(sequence, command, Variables());
+				Respond(sequence, command, Variables((int?)arguments?["variablesReference"] ?? 0));
 				break;
 			case "evaluate":
 				Evaluate(sequence, arguments);
 				break;
 			case "continue":
-				Resume(Mode.None, sequence, command);
+				Resume(null, sequence, command);
 				break;
 			case "next":
+				Resume(DebugStepMode.Over, sequence, command, (string?)arguments?["granularity"]);
+				break;
 			case "stepIn":
-				Resume(Mode.Step, sequence, command);
+				Resume(DebugStepMode.Into, sequence, command, (string?)arguments?["granularity"]);
 				break;
 			case "stepOut":
-				Resume(Mode.Finish, sequence, command);
+				Resume(DebugStepMode.Out, sequence, command, (string?)arguments?["granularity"]);
 				break;
 			case "pause":
 				Respond(sequence, command);
@@ -397,18 +387,17 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 	private string? SourcePath(string? file) => string.IsNullOrEmpty(file) ? null
 		: SourcePaths.GetValueOrDefault(file) ?? Path.GetFullPath(file);
 
-	private void Resume(Mode mode, int sequence, string command)
+	private void Resume(DebugStepMode? mode, int sequence, string command, string? granularity = null)
 	{
 		// Снять возможный устаревший запрос паузы: он относится к текущей остановке,
 		// а не к следующей (иначе continue сразу же останавливался бы снова).
 		Interlocked.Exchange(ref _pauseRequested, 0);
 		lock (_stateLock)
 		{
-			_mode = mode;
-			_depth = _current?.FrameCount ?? 0;
-			_resumed = mode == Mode.None && _current is { } current
-				? (current.Function, current.Line)
-				: null;
+			_step = mode is { } step && _current is { } current
+				? new DebugStep(current, step, granularity == "instruction") : null;
+			_resumed = _current is { } pause
+				? (pause.Function, pause.SourceFile, pause.Line, pause.Offset, pause.FrameCount) : null;
 		}
 		Respond(sequence, command);
 		_resume.Set();
@@ -458,6 +447,7 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 				["name"] = frame.Function,
 				["line"] = frame.Line,
 				["column"] = 1,
+				["instructionPointerReference"] = $"0x{frame.Offset:x}",
 				["source"] = new JsonObject
 				{
 					["name"] = Path.GetFileName(source),
@@ -467,31 +457,6 @@ internal sealed class DapDebugger : IDebugHook, IDisposable
 		}
 
 		return new JsonObject { ["stackFrames"] = frames };
-	}
-
-	private JsonObject Variables()
-	{
-		DebugPauseInfo? pause;
-		lock (_stateLock)
-			pause = _current;
-		var variables = new JsonArray();
-		if (pause is not null)
-			for (var slot = 0; slot < pause.Locals.Count; slot++)
-			{
-				string name = slot < pause.LocalNames.Count && pause.LocalNames[slot].Length > 0
-					? pause.LocalNames[slot]
-					: slot < pause.ParamCount ? $"param{slot}" : $"slot{slot}";
-				Vm.Values.KValue value = pause.Locals[slot];
-				variables.Add(new JsonObject
-				{
-					["name"] = name,
-					["value"] = Format(value),
-					["type"] = value.TypeName,
-					["variablesReference"] = 0,
-				});
-			}
-
-		return new JsonObject { ["variables"] = variables };
 	}
 
 	private void SendEvent(string name, JsonObject body)

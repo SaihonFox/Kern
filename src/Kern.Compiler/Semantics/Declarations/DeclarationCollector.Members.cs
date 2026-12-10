@@ -511,6 +511,7 @@ public sealed partial class DeclarationCollector
 				node.Span)
 			{
 				Passing = passing,
+				DefaultText = node.DefaultText,
 			});
 		}
 		return parameters;

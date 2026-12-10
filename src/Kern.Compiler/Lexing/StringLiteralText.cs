@@ -266,4 +266,31 @@ public static class StringLiteralText
 		index += 4;
 		return true;
 	}
+
+	/// <summary>
+	/// Первое двоеточие верхнего уровня (вне скобок, строк и комментариев) отделяет текст
+	/// выражения от спецификации формата. Операторы <c>?:</c> и <c>:{</c> остаются в выражении.
+	/// </summary>
+	public static int FindFormatSeparator(string text)
+	{
+		var (tokens, _) = Lexer.Lex(text);
+		var depth = 0;
+		for (var index = 0; index < tokens.Count; index++)
+		{
+			var token = tokens[index];
+			switch (token.Kind)
+			{
+				case TokenKind.LeftParen or TokenKind.LeftBracket or TokenKind.LeftBrace:
+					depth++;
+					break;
+				case TokenKind.RightParen or TokenKind.RightBracket or TokenKind.RightBrace:
+					depth--;
+					break;
+				case TokenKind.Colon when depth == 0 && tokens[index + 1].Kind != TokenKind.LeftBrace:
+					return token.Span.Start;
+			}
+		}
+
+		return -1;
+	}
 }

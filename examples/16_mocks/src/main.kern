@@ -10,7 +10,7 @@ use kern.test[assert_eq, mock]
 fun notify_all(Mailer m, list<str> users) -> i32 {
 	i32 sent = 0
 	loop var u in users
-		if m.send(u, f"Привет, ${u}") {sent += 1}
+		if m.send(u, f"Привет, ${u}") sent += 1
 	sent
 }
 

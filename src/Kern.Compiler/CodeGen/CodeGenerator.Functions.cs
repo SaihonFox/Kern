@@ -105,6 +105,7 @@ public sealed partial class CodeGenerator
 					statement is BoundExpressionStatement tailStatement &&
 					CanTail(tailStatement.Expression))
 				{
+					RecordLine(tailStatement.Span);
 					EmitTail(tailStatement.Expression);
 				}
 				else
@@ -119,6 +120,7 @@ public sealed partial class CodeGenerator
 			// значение нужно сгенерировать явно, иначе функция вернёт пустоту.
 			if (leaveValue && block.Value is not null && !valueEmittedByTail)
 			{
+				RecordLine(block.Value.Span);
 				if (tailPosition && CanTail(block.Value))
 					EmitTail(block.Value);
 				else

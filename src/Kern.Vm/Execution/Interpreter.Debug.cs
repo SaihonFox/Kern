@@ -45,6 +45,7 @@ public sealed partial class Interpreter
 			SourceFile = function.SourceFile,
 			Line = function.LineAt(offset) ?? 0,
 			Offset = offset,
+			Instruction = (uint)offset < (uint)function.Code.Length ? (OpCode)function.Code[offset] : null,
 			Locals = locals,
 			LocalNames = function.LocalNames,
 			ParamCount = function.ParamCount,

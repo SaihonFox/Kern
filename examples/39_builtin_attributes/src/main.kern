@@ -1,0 +1,35 @@
+use kern.test[assert_eq]
+
+#[derive(to_str, compare, clone)]
+type version(i32 major, i32 minor)
+
+#[memo]
+fun fibonacci(i32 n) -> i32 {
+	if n < 2 { ret n }
+	fibonacci(n - 1) + fibonacci(n - 2)
+}
+
+#[inline]
+fun square(i32 n) -> i32 n * n
+
+#[deprecated("Используйте square")]
+fun old_square(i32 n) -> i32 square(n)
+
+#[test(i32), test(str)]
+fun preserves_value<T>() {
+	assert_eq(1, typeof<list<T>>().args.len)
+}
+
+#[test]
+fun attributes_work {
+	assert_eq(true, version(1, 7) < version(2, 0))
+	assert_eq(55, fibonacci(10))
+	assert_eq(49, square(7))
+}
+
+fun main {
+	var newest = version(2, 0)
+	println(newest.clone().to_str())
+	println(f"fibonacci(10) = ${fibonacci(10)}")
+	println(f"7² = ${square(7)}")
+}

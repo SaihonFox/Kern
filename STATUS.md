@@ -2,6 +2,13 @@
 
 ## Now
 
+### Editor and debugger usability (2026-12-10)
+
+- Hover and signature help show callable parameter names, types and declared defaults. Hover shows inferred local types, and interpolation expressions have independent editor tokens.
+- DAP steps through executable source lines and selected match arms. Frame scopes expose arguments, locals and the current bytecode instruction.
+- Unbraced if statements accept assignments, parenthesized swaps assign existing locals, and project compilation preserves module metadata. Examples 38 and 39 cover custom and built-in attributes.
+- Verified on Windows: solution build without warnings, 1022/1022 tests, examples 16/38/39, and local VS Code extension 0.2.8.
+
 ### Crypto extensions: JWT claims and byte-key APIs (2026-12-10)
 
 - `kern.security.jwt_verify_claims(token, secret[, leeway[, issuer, audience]]) -> result<str, str>` verifies HS256 plus `exp`/`nbf`/`iss`/`aud`. `jwt_verify` keeps checking only the signature and `alg`.

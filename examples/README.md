@@ -116,3 +116,11 @@
 ## 37_reflection_dynamic — динамические типы
 
 Построение типа через `reflect.define_type`, метаданные поля, свойство с чтением и записью, добавление и вызов метода. Запуск `kernc run examples/37_reflection_dynamic`.
+
+## 38_attribute_metadata — пользовательские атрибуты и рефлексия
+
+Модульный атрибут, метки типа, поля и метода, позиционные и именованные аргументы. Пример читает метаданные через `typeof` и `reflect`, а также создаёт экземпляр пользовательского атрибута. Запуск `kernc run examples/38_attribute_metadata`.
+
+## 39_builtin_attributes — встроенные атрибуты
+
+`#[derive]` для сравнения, клонирования и вывода, `#[memo]` для рекурсивной функции, `#[inline]`, `#[deprecated]` и `#[test]` с несколькими наборами типов. Запуск `kernc run examples/39_builtin_attributes`, тесты `kernc test examples/39_builtin_attributes`.

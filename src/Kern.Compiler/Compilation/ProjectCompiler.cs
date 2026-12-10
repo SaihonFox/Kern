@@ -457,7 +457,8 @@ public static class ProjectCompiler
 			globals,
 			extensions)
 		{
-			NativeFunctions = natives
+			NativeFunctions = natives,
+			Attributes = [.. files.SelectMany(file => file.Module.Attributes)],
 		};
 	}
 

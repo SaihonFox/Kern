@@ -1,3 +1,4 @@
+using Kern.Compiler.Compilation;
 using Kern.Tests.Features.Support;
 using Kern.Vm.Values;
 using Xunit;
@@ -11,6 +12,17 @@ namespace Kern.Tests.Features;
 [Collection("timing")]
 public sealed class ModuleAttributeTests
 {
+	[Fact]
+	public void Project_compilation_preserves_module_attributes()
+	{
+		var result = ProjectCompiler.Compile(
+			[new ProjectSourceFile("main.kern", "#[module(author = \"kern\")]\nfun main {}")],
+			"attributes", StdPipeline.Catalog());
+
+		Assert.NotNull(result.Module);
+		Assert.Equal("module", Assert.Single(result.Module.Symbol.Attributes).Name);
+	}
+
 	[Fact]
 	public void Module_attribute_before_project_is_emitted()
 	{

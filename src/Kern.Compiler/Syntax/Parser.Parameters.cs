@@ -12,7 +12,10 @@ public sealed partial class Parser
 			return parameters;
 		while (!AtEnd && Current.Kind != TokenKind.RightParen)
 		{
-			parameters.Add(ParseParameter());
+			var parameter = ParseParameter();
+			if (parameter.DefaultValue?.Span is { Length: > 0 } span && span.End <= _source.Length)
+				parameter = parameter with { DefaultText = _source[span.Start..span.End] };
+			parameters.Add(parameter);
 			if (!Match(TokenKind.Comma))
 				break;
 		}

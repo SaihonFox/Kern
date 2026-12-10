@@ -202,14 +202,11 @@ internal static class SignatureHints
 
 	private static Signature Format(FunctionSymbol function, string name, IReadOnlyList<string?> arguments)
 	{
-		string[] labels = [.. function.Parameters.Select(parameter =>
-			$"{(parameter.IsVararg ? "..." : "")}{parameter.Type} {parameter.Name}")];
+		string[] labels = [.. function.Parameters.Select(CallableDisplay.Parameter)];
 		int positional = arguments.Count - 1;
 		int named = Array.IndexOf(ParameterNames(function), arguments[^1] ?? "");
 		int? active = labels.Length == 0 ? null : named >= 0 ? named : System.Math.Min(positional, labels.Length - 1);
-		string generics = function.GenericArity == 0 ? "" : $"<{string.Join(", ", function.GenericParameters.Select(p => p.Name))}>";
-		string result = function.ReturnType is { } type && type != PrimitiveType.Void ? $" -> {type}" : "";
-		return new Signature($"{name}{generics}({string.Join(", ", labels)}){result}",
+		return new Signature(CallableDisplay.Signature(function, name, parameters: labels),
 			[.. labels.Select(label => new Parameter(label))], active);
 	}
 

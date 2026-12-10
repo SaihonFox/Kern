@@ -14,6 +14,8 @@ public sealed class DebugFrameInfo
 
 	public int Offset { get; init; }
 
+	public OpCode? Instruction { get; init; }
+
 	public required IReadOnlyList<KValue> Locals { get; init; }
 
 	/// <summary>Имена слотов (индекс = слот; пустая строка — имя неизвестно).</summary>

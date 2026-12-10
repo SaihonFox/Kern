@@ -7,9 +7,11 @@ using Kern.Compiler.Compilation;
 using Kern.Compiler.Lexing;
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Declarations;
+using Kern.Compiler.Semantics.Types;
 using Kern.Compiler.Syntax;
 using Kern.Core.Diagnostics;
 using Kern.Lsp.Protocol;
+using Kern.Lsp.Features;
 
 namespace Kern.Lsp.Analysis;
 
@@ -29,6 +31,7 @@ public sealed partial class SourceReferences
 	private readonly HashSet<(string Path, int Start)> _ambiguousLocations = [];
 	private readonly Dictionary<string, Document> _moduleDocuments = [];
 	private readonly Dictionary<(string Path, int Start), Occurrence> _locations = [];
+	private readonly Dictionary<Local, string> _variableDetails = [];
 	private readonly Dictionary<string, ModuleSymbol> _modules = [];
 	private readonly Dictionary<object, PropertySymbol> _accessors = new(ReferenceEqualityComparer.Instance);
 	private readonly List<(Document File, UseDeclaration Use)> _imports = [];
@@ -100,7 +103,9 @@ public sealed partial class SourceReferences
 		var parameterFields = new Dictionary<int, FieldSymbol>();
 		foreach (var parameter in function.Parameters)
 		{
-			object symbol = new Local(function.Symbol, parameter.Slot);
+			var local = new Local(function.Symbol, parameter.Slot);
+			_variableDetails[local] = $"{parameter.Symbol.Type} {parameter.Symbol.Name}";
+			object symbol = local;
 			if (parameter.Symbol.Field is { Declaration: null } field)
 			{
 				parameterFields.Add(parameter.Slot, field);
@@ -134,14 +139,14 @@ public sealed partial class SourceReferences
 					VisitFunction(file, lambda.Function, nested);
 					return;
 				case BoundLocalDeclaration local:
-					LocalUse(local.Slot, local.Name, local.Span, true);
+					DeclareLocal(local.Slot, local.Name, local.Type, local.Span);
 					foreach (var binding in local.DeclaredBindings)
-						LocalUse(binding.Slot, binding.Name, local.Span, true);
+						DeclareLocal(binding.Slot, binding.Name, local.Type, local.Span);
 					break;
 				case BoundBindingPattern pattern: LocalUse(pattern.Slot, pattern.Name, pattern.Span, true); break;
 				case BoundVariableExpression variable: LocalUse(variable.Slot, variable.Name, variable.Span); break;
 				case BoundAssignment write: LocalUse(write.Slot, write.Name, write.Span); break;
-				case BoundUseStatement use: LocalUse(use.Slot, use.Name, use.Span, true); break;
+				case BoundUseStatement use: DeclareLocal(use.Slot, use.Name, use.Type, use.Span); break;
 				case BoundLocalStoreRoot root: LocalUse(root.Slot, root.Name, root.Span); break;
 				case BoundCaptureExpression capture: CaptureUse(capture.Index, capture.Span); break;
 				case BoundCapturedAssignment write: CaptureUse(write.CaptureIndex, write.Span); break;
@@ -162,6 +167,13 @@ public sealed partial class SourceReferences
 
 		object LocalSymbol(int slot) =>
 			parameterFields.TryGetValue(slot, out var field) ? field : new Local(function.Symbol, slot);
+
+		void DeclareLocal(int slot, string name, KernType type, TextSpan span)
+		{
+			if (type is not ErrorType && !name.StartsWith('#'))
+				_variableDetails[new Local(function.Symbol, slot)] = $"{type} {name}";
+			LocalUse(slot, name, span, true);
+		}
 
 		void LocalUse(int slot, string name, TextSpan span, bool declaration = false) =>
 			Add(file, LocalSymbol(slot), name, span, declaration);
@@ -298,6 +310,15 @@ public sealed partial class SourceReferences
 			.Select(item => Location(item, uri)).FirstOrDefault();
 	}
 
+	public string? HoverDetail(string path, int offset) => At(path, offset)?.Symbol switch
+	{
+		Local local => _variableDetails.GetValueOrDefault(local),
+		FieldSymbol field => $"{field.Type} {field.Name}",
+		PropertySymbol property => $"{property.Type} {property.Name}",
+		FunctionSymbol { IsAccessor: false } function => CallableDisplay.Signature(function),
+		_ => null,
+	};
+
 	public object[] References(string path, int offset, bool includeDeclaration, Func<string, string> uri)
 	{
 		var use = At(path, offset);
@@ -354,7 +375,7 @@ public sealed partial class SourceReferences
 			Path = file.RelativePath;
 			Text = file.Text;
 			Map = new TextMap(original ?? file.Text);
-			_tokens = Lexer.Lex(file.Text).Tokens;
+			_tokens = EditorTokens.Lex(file.Text);
 			if (origins is null)
 				return;
 

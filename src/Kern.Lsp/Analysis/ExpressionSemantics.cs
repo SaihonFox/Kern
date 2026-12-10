@@ -4,6 +4,7 @@ using Kern.Compiler.Semantics.Modules;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Syntax;
 using Kern.Core.Diagnostics;
+using Kern.Lsp.Features;
 
 namespace Kern.Lsp.Analysis;
 
@@ -59,11 +60,12 @@ public sealed class ExpressionSemantics(IReadOnlyDictionary<string, SourceOrigin
 		{
 			BoundCallExpression call when call.Function.IsAccessor && target is MemberAccessExpression member =>
 				$"{bound.Type} {member.Member}",
-			BoundCallExpression call => $"{call.Function.Signature} -> {call.Type}",
+			BoundCallExpression call => CallableDisplay.Signature(call.Function, result: call.Type),
+			BoundObjectCreationExpression instance => CallableDisplay.Signature(instance.Constructor, result: instance.Type),
 			BoundVariableExpression variable => $"{variable.Type} {variable.Name}",
 			BoundFieldExpression field when target is MemberAccessExpression member => $"{field.Type} {member.Member}",
 			BoundFieldExpression field => $"{field.Type} {field.Field.Name}",
-			BoundFunctionReferenceExpression function => function.Symbol.Signature,
+			BoundFunctionReferenceExpression function => CallableDisplay.Signature(function.Symbol),
 			_ => null,
 		};
 		if (detail is not null)

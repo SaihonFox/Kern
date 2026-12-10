@@ -90,7 +90,7 @@
 			"patterns": [
 				{
 					"name": "string.quoted.triple.kern",
-					"begin": "(?<![A-Za-z0-9_])(?:[rfxv]{1,4})?\"\"\"",
+					"begin": "(?<![A-Za-z0-9_])[rxv]{0,3}f[rxv]{0,3}\"\"\"",
 					"beginCaptures": {
 						"0": {
 							"name": "punctuation.definition.string.begin.kern"
@@ -105,12 +105,32 @@
 					"patterns": [
 						{
 							"include": "#interpolation"
+						},
+						{
+							"name": "constant.character.escape.kern",
+							"match": "\\\\."
 						}
 					]
 				},
 				{
+					"name": "string.quoted.triple.kern",
+					"begin": "(?<![A-Za-z0-9_])(?:[rxv]{1,4})?\"\"\"",
+					"beginCaptures": {
+						"0": {
+							"name": "punctuation.definition.string.begin.kern"
+						}
+					},
+					"end": "\"\"\"",
+					"endCaptures": {
+						"0": {
+							"name": "punctuation.definition.string.end.kern"
+						}
+					},
+					"patterns": []
+				},
+				{
 					"name": "string.quoted.double.kern",
-					"begin": "(?<![A-Za-z0-9_])(?:[rfxv]{1,4})?\"",
+					"begin": "(?<![A-Za-z0-9_])[rxv]{0,3}f[rxv]{0,3}\"",
 					"beginCaptures": {
 						"0": {
 							"name": "punctuation.definition.string.begin.kern"
@@ -126,6 +146,28 @@
 						{
 							"include": "#interpolation"
 						},
+						{
+							"name": "constant.character.escape.kern",
+							"match": "\\\\.",
+							"comment": "В raw-строках обратный слэш буквальный; подсветка не различает префикс."
+						}
+					]
+				},
+				{
+					"name": "string.quoted.double.kern",
+					"begin": "(?<![A-Za-z0-9_])(?:[rxv]{1,4})?\"",
+					"beginCaptures": {
+						"0": {
+							"name": "punctuation.definition.string.begin.kern"
+						}
+					},
+					"end": "\"",
+					"endCaptures": {
+						"0": {
+							"name": "punctuation.definition.string.end.kern"
+						}
+					},
+					"patterns": [
 						{
 							"name": "constant.character.escape.kern",
 							"match": "\\\\.",
@@ -153,9 +195,10 @@
 					},
 					"patterns": [
 						{
-							"include": "source.kern"
+							"include": "#interpolation_code"
 						}
-					]
+					],
+					"contentName": "meta.embedded.inline.kern"
 				}
 			]
 		},
@@ -281,6 +324,27 @@
 				{
 					"name": "punctuation.separator.kern",
 					"match": "[,.\\[\\]{}():;]"
+				}
+			]
+		},
+		"interpolation_code": {
+			"patterns": [
+				{
+					"name": "meta.block.kern",
+					"begin": "\\{",
+					"end": "\\}",
+					"patterns": [
+						{
+							"include": "#interpolation_code"
+						}
+					]
+				},
+				{
+					"include": "$self"
+				},
+				{
+					"name": "variable.other.readwrite.kern",
+					"match": "\\b[A-Za-z_][A-Za-z0-9_]*\\b"
 				}
 			]
 		}

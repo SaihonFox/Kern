@@ -1,7 +1,6 @@
 using Kern.Compiler.Semantics.Bound;
-using Kern.Compiler.Semantics.Declarations;
-using Kern.Compiler.Semantics.Types;
 using Kern.Compiler.Syntax;
+using Kern.Core.Diagnostics;
 
 namespace Kern.Compiler.Semantics.Binding;
 
@@ -60,39 +59,16 @@ public sealed partial class Binder
 				return new BoundBlock([], null, FallsThrough: true, assignment.Span);
 			}
 
-			var variable = _scope.Lookup(target.Name);
-			if (variable is null)
+			if (target.Name == "_")
+				continue;
+			if (_scope.Lookup(target.Name) is null)
 			{
 				Report("KRN2103", $"Неизвестная переменная '{target.Name}'", target.Span);
 				return new BoundBlock([], null, FallsThrough: true, assignment.Span);
 			}
 
-			// Запись в захваченную переменную: см. BindAssignment (захват по значению).
-			if (variable.Frame != _frame)
-			{
-				Report(
-					"KRN2109",
-					$"Запись в захваченную переменную '{variable.Name}' не поддерживается: замыкание хранит копию значения",
-					target.Span);
-				return new BoundBlock([], null, FallsThrough: true, assignment.Span);
-			}
-
-			BoundVariable temporary = buffer[index];
-			var value = Convert(
-				new BoundVariableExpression(temporary.Name, temporary.Slot, temporary.Type, target.Span),
-				variable.Type,
-				target.Span);
-			if (IsError(value.Type))
-				return new BoundBlock([], null, FallsThrough: true, assignment.Span);
-
-			if (variable.Frame != _frame && CapturedStore(variable, value, target.Span) is { } capturedStore)
-			{
-				statements.Add(capturedStore);
-				continue;
-			}
-
-			_flow.MarkAssigned(variable.Slot);
-			statements.Add(new BoundAssignment(variable.Name, variable.Slot, variable.Type, value, target.Span));
+			var temporary = new IdentifierExpression(buffer[index].Name, new TextSpan(target.Span.Start, 0));
+			statements.Add(BindAssignment(new AssignmentStatement(target, "=", temporary, target.Span)));
 		}
 
 		return new BoundBlock(statements, null, FallsThrough: true, assignment.Span);

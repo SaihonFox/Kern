@@ -141,14 +141,14 @@ public static class LspFeatures
 	}
 
 	public static object? Hover(string text, int offset, LspIndex? index = null,
-		ExpressionSemantics? semantics = null, string path = "")
+		ExpressionSemantics? semantics = null, string path = "", SourceReferences? references = null)
 	{
 		Token? token = TokenAt(text, offset);
 		if (token is not { } found)
 			return null;
 
 		var map = new TextMap(text);
-		if (semantics?.DetailEndingAt(path, found.Span.End) is { } detail)
+		if ((semantics?.DetailEndingAt(path, found.Span.End) ?? references?.HoverDetail(path, found.Span.Start)) is { } detail)
 			return new
 			{
 				contents = new { kind = "markdown", value = $"```kern\n{detail}\n```" },
@@ -163,7 +163,7 @@ public static class LspFeatures
 					contents = new
 					{
 						kind = "markdown",
-						value = "```kern\n" + string.Join("\n", functions.Select(function => function.Signature)) + "\n```",
+						value = "```kern\n" + string.Join("\n", functions.Select(function => CallableDisplay.Signature(function))) + "\n```",
 					},
 					range = map.Range(found.Span.Start, found.Span.Length),
 				};
@@ -394,7 +394,7 @@ public static class LspFeatures
 
 	private static Token? TokenAt(string text, int offset)
 	{
-		foreach (Token token in Lexer.Lex(text).Tokens)
+		foreach (Token token in EditorTokens.Lex(text))
 		{
 			if (token.Kind == TokenKind.EndOfFile)
 				break;

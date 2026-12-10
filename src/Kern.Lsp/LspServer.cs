@@ -208,7 +208,7 @@ public sealed partial class LspServer
 	{
 		string text = RequireText(parameters);
 		return LspFeatures.Hover(text, Offset(parameters, text), _analysis.Index,
-			_analysis.Semantics, _documents.RelativePath(RequireUri(parameters)));
+			_analysis.Semantics, _documents.RelativePath(RequireUri(parameters)), _analysis.References);
 	}
 
 	private object? SignatureHelp(JsonNode? parameters)

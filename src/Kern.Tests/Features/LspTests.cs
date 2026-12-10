@@ -11,7 +11,7 @@ namespace Kern.Tests.Features;
 /// LSP MVP (spec §"Инструменты"): JSON-RPC методы, диагностика открытого документа,
 /// completion/hover/definition/formatting/documentSymbol.
 /// </summary>
-public sealed class LspTests
+public sealed partial class LspTests
 {
 	private const string Uri = "file:///tmp/lsp_test.kern";
 

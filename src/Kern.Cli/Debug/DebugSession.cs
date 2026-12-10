@@ -27,14 +27,6 @@ internal enum DebugCommandResult
 /// </summary>
 internal sealed class DebugSession
 {
-	private enum Mode
-	{
-		None,
-		Step,
-		Next,
-		Finish,
-	}
-
 	private sealed record Breakpoint(int Id, string? File, int? Line, string? Function)
 	{
 		public bool Matches(FunctionDef function, int line)
@@ -56,8 +48,7 @@ internal sealed class DebugSession
 
 	private readonly bool _attached;
 	private readonly List<Breakpoint> _breakpoints = [];
-	private Mode _mode = Mode.None;
-	private int _depth;
+	private DebugStep? _step;
 	private (string Function, int Offset)? _resumed;
 
 	/// <param name="attached">
@@ -71,11 +62,7 @@ internal sealed class DebugSession
 
 	public bool ShouldPause(FunctionDef function, int offset, int? line, int frameCount)
 	{
-		if (_mode == Mode.Step)
-			return true;
-		if (_mode == Mode.Next && frameCount <= _depth)
-			return true;
-		if (_mode == Mode.Finish && frameCount < _depth)
+		if (_step?.ShouldStop(function, offset, line, frameCount) == true)
 			return true;
 		if (_resumed is { } resumed &&
 			string.Equals(resumed.Function, function.Name, StringComparison.Ordinal) &&
@@ -90,7 +77,7 @@ internal sealed class DebugSession
 	/// <summary>Сбросить режим шага перед новой остановкой (как в начале <c>Pause</c>).</summary>
 	public void ResetForPause()
 	{
-		_mode = Mode.None;
+		_step = null;
 		_resumed = null;
 	}
 
@@ -110,19 +97,17 @@ internal sealed class DebugSession
 		switch (command)
 		{
 			case "c" or "cont" or "continue":
-				_mode = Mode.None;
+				_step = null;
 				_resumed = (pause.Function, pause.Offset);
 				return DebugCommandResult.Continue;
 			case "s" or "step":
-				_mode = Mode.Step;
+				_step = new DebugStep(pause, DebugStepMode.Into);
 				return DebugCommandResult.Continue;
 			case "n" or "next":
-				_mode = Mode.Next;
-				_depth = pause.FrameCount;
+				_step = new DebugStep(pause, DebugStepMode.Over);
 				return DebugCommandResult.Continue;
 			case "f" or "finish":
-				_mode = Mode.Finish;
-				_depth = pause.FrameCount;
+				_step = new DebugStep(pause, DebugStepMode.Out);
 				return DebugCommandResult.Continue;
 			case "b" or "break":
 				AddBreakpoint(argument, pause, output);
@@ -357,8 +342,8 @@ internal sealed class DebugSession
 	{
 		output.WriteLine("команды:");
 		output.WriteLine("  continue|c        продолжить до следующей точки останова");
-		output.WriteLine("  step|s            войти в следующую инструкцию");
-		output.WriteLine("  next|n            следующая инструкция в текущем кадре");
+		output.WriteLine("  step|s            следующая строка с входом в вызов");
+		output.WriteLine("  next|n            следующая строка без входа в вызов");
 		output.WriteLine("  finish|f          до возврата из текущего кадра");
 		output.WriteLine("  break|b <…>       точка останова: строка, файл:строка или функция");
 		output.WriteLine("  delete|d <id|all> удалить точку останова");

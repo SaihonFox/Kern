@@ -23,4 +23,6 @@ public sealed record ParameterSymbol(
 	public ParameterPassing Passing { get; init; }
 
 	public bool HasDefault => DefaultValue is not null;
+
+	public string? DefaultText { get; init; }
 }
