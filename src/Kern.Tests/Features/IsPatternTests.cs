@@ -144,6 +144,39 @@ public sealed class IsPatternTests
 	}
 
 	[Fact]
+	public void Generic_and_nullable_type_patterns_bind_the_matched_value()
+	{
+		const string source = """
+			fun conjunction() -> i32 {
+				list<i32> xs = [1, 2, 3]
+				if xs is list<i32> values && values.len == 3 {
+					values[2]
+				} else {
+					0
+				}
+			}
+
+			fun arm() -> i32 {
+				list<i32> xs = [4, 5]
+				object value = xs
+				match value {
+					list<i32> values => values[0]
+					_ => -1
+				}
+			}
+
+			fun nullable(str? text) -> bool {
+				text is str? value && value is str
+			}
+			""";
+
+		Assert.Equal(KValue.I32(3), StdPipeline.Run(source, "conjunction"));
+		Assert.Equal(KValue.I32(4), StdPipeline.Run(source, "arm"));
+		Assert.Equal(KValue.Bool(true), StdPipeline.Run(source, "nullable", KValue.Str("abc")));
+		Assert.Equal(KValue.Bool(false), StdPipeline.Run(source, "nullable", KValue.Nil));
+	}
+
+	[Fact]
 	public void Bindings_are_rejected_under_negation_and_or()
 	{
 		const string source = """
