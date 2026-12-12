@@ -226,7 +226,7 @@ Kern-коллекциями или типами из того же `use dotnet`.
 
 ## Версии NuGet (проверено 2026-10-15)
 
-Версии пакетов — в `.csproj` (Db: Microsoft.Data.Sqlite 10.0.13, Npgsql 10.0.3, MySqlConnector 2.6.2; проверялись 2026-10-13..15). Avalonia — `Version="*"` (последняя при restore; по данным раунда 13 это 12.1.x, API 12.x компиляцией не проверялся); Kern.Tests: Microsoft.NET.Test.Sdk 18.*, xunit 2.*.
+Версии прямых зависимостей NuGet проверены 2026-12-12. [Kern.Lib.Db](../libs/Kern.Lib.Db/Kern.Lib.Db.csproj) использует Microsoft.Data.Sqlite 11.0.1, Npgsql 11.0.0 и MySqlConnector 3.0.0. [Kern.Runtime](../src/Kern.Runtime/Kern.Runtime.csproj) использует BouncyCastle.Cryptography 2.7.0. В [Kern.Tests](../src/Kern.Tests/Kern.Tests.csproj) подключены Microsoft.NET.Test.Sdk 18.13.0, xunit.v3 4.0.4 и xunit.runner.visualstudio 4.0.2.
 
 ## План
 

@@ -2,6 +2,12 @@
 
 ## Now
 
+### Rectangular QR and NuGet updates (2026-12-12)
+
+- num.qr and least_squares share compact Householder factors. QR supports wide and rank-deficient inputs and preserves a nonnegative diagonal. Tested dimensions, orthogonality and reconstruction over eight input matrices.
+- Updated all six outdated direct packages across the two solutions. NuGet.org reports no newer stable direct dependencies. No live PostgreSQL or MySQL endpoints were configured.
+- Windows build 0 warnings / 0 errors, **1069/1069** tests, main repository style clean. Verified the QR example in docs/api/types.md.
+
 ### Parser combinators, least squares, declarative types and static native bindings (2026-12-12)
 
 - Added typed parser combinators in Kern and Householder least squares without allocating a dense square Q. Generic construction, match and typeof resolve nested type arguments in the current frame.

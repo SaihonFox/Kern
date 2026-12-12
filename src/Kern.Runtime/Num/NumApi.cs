@@ -306,8 +306,9 @@ public static partial class NumApi
 	}
 
 	/// <summary>
-	/// <c>qr(a)</c>: QR-разложение методом Грама—Шмидта; результат <c>[Q, R]</c>,
-	/// Q — m×n с ортонормированными столбцами, R — n×n верхнетреугольная.
+	/// QR-разложение отражениями Хаусхолдера. Для матрицы m×n и k = min(m, n)
+	/// возвращает [Q, R] размеров m×k и k×n. Столбцы Q ортонормированы,
+	/// R верхнетрапециевидная. Допускаются линейно зависимые столбцы.
 	/// </summary>
 	[KernMember]
 	[KernReturn("list<list<list<f64>>>")]
@@ -315,33 +316,29 @@ public static partial class NumApi
 	{
 		double[][] a = Matrix(matrix, "qr");
 		int rows = a.Length, columns = a[0].Length;
-		if (rows < columns)
-			throw new KernPanic("num.qr: нужно строк не меньше, чем столбцов");
+		if (columns == 0)
+			throw new KernPanic("num.qr: нужен хотя бы один столбец");
+
+		double[] factors = FactorQr(a);
+		int size = factors.Length;
 		var q = new double[rows][];
-		for (int row = 0; row < rows; row++) q[row] = new double[columns];
-		var r = new double[columns][];
-		for (int column = 0; column < columns; column++) r[column] = new double[columns];
+		for (int i = 0; i < rows; i++)
+			q[i] = new double[size];
 
-		for (int column = 0; column < columns; column++)
+		// Восстанавливаем только первые k столбцов Q, применяя отражения в обратном порядке.
+		// Согласуем знаки Q и R так, чтобы диагональ R осталась неотрицательной.
+		for (int k = size - 1; k >= 0; k--)
 		{
-			var v = new double[rows];
-			for (int row = 0; row < rows; row++) v[row] = a[row][column];
-			for (int previous = 0; previous < column; previous++)
-			{
-				double projection = 0;
-				for (int row = 0; row < rows; row++) projection += q[row][previous] * v[row];
-				r[previous][column] = projection;
-				for (int row = 0; row < rows; row++) v[row] -= projection * q[row][previous];
-			}
-
-			double norm = System.Math.Sqrt(v.Sum(value => value * value));
-			if (norm < 1e-12)
-				throw new KernPanic("num.qr: столбцы линейно зависимы");
-			r[column][column] = norm;
-			for (int row = 0; row < rows; row++) q[row][column] = v[row] / norm;
+			q[k][k] = System.Math.CopySign(1.0, a[k][k]);
+			ApplyReflection(a, k, factors[k], q, k);
+			if (a[k][k] < 0)
+				for (int j = k; j < columns; j++)
+					a[k][j] = -a[k][j];
 		}
 
-		return KValue.Obj(new KList(null, [MatrixValue(q), MatrixValue(r)]));
+		for (int i = 1; i < size; i++)
+			Array.Clear(a[i], 0, i);
+		return KValue.Obj(new KList(null, [MatrixValue(q), MatrixValue(a[..size])]));
 	}
 
 	/// <summary>

@@ -1246,7 +1246,7 @@
 
 `eigen_symmetric(a[, iterations])`: собственные значения и векторы симметричной матрицы (метод Якоби). Результат `[values, vectors]`: значения по возрастанию, строки `vectors` — соответствующие единичные векторы.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L354)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L351)
 
 ### `kern.num.eigen_symmetric(object matrix, i32 iterations) -> list<list<f64>>`
 
@@ -1254,7 +1254,7 @@
 
 `eigen_symmetric(a, iterations)`: метод Якоби с числом проходов.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L360)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L357)
 
 ### `kern.num.fft(object values) -> list<f64>`
 
@@ -1262,7 +1262,7 @@
 
 `fft(xs)`: дискретное преобразование Фурье; результат — re, im, re, im…
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L502)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L499)
 
 ### `kern.num.identity(i32 size) -> list<list<f64>>`
 
@@ -1278,7 +1278,7 @@
 
 `integrate(f, a, b)`: интеграл методом Симпсона (1000 шагов).
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L454)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L451)
 
 ### `kern.num.integrate(object function, f64 a, f64 b, i32 steps) -> f64`
 
@@ -1286,7 +1286,7 @@
 
 `integrate(f, a, b, steps)`: интеграл методом Симпсона.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L459)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L456)
 
 ### `kern.num.interpolate(object xs, object ys, f64 x) -> f64`
 
@@ -1294,7 +1294,7 @@
 
 `interpolate(xs, ys, x)`: линейная интерполяция (с зажимом краёв).
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L438)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L435)
 
 ### `kern.num.inverse(object matrix) -> list<list<f64>>`
 
@@ -1356,9 +1356,9 @@
 
 Функция.
 
-`qr(a)`: QR-разложение методом Грама—Шмидта; результат `[Q, R]`, Q — m×n с ортонормированными столбцами, R — n×n верхнетреугольная.
+QR-разложение отражениями Хаусхолдера. Для матрицы m×n и k = min(m, n) возвращает [Q, R] размеров m×k и k×n. Столбцы Q ортонормированы, R верхнетрапециевидная. Допускаются линейно зависимые столбцы.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L315)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L316)
 
 ### `kern.num.regression(object xs, object ys) -> list<f64>`
 
@@ -1374,7 +1374,7 @@
 
 `root(f, a, b)`: корень на отрезке методом бисекции (100 итераций).
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L473)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L470)
 
 ### `kern.num.root(object function, f64 a, f64 b, i32 iterations) -> f64`
 
@@ -1382,7 +1382,7 @@
 
 `root(f, a, b, iterations)`: корень методом бисекции.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L478)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L475)
 
 ### `kern.num.solve(object matrix, object vector) -> list<f64>`
 
@@ -3593,7 +3593,7 @@
 
 `z.abs()`: модуль.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L631)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L628)
 
 ### `add(complex other) -> complex`
 
@@ -3601,7 +3601,7 @@
 
 `a + b`.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L640)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L637)
 
 ### `complex(f64 re, f64 im) -> complex`
 
@@ -3609,7 +3609,7 @@
 
 `complex(re, im)`.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L618)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L615)
 
 ### `conjugate() -> complex`
 
@@ -3617,7 +3617,7 @@
 
 `z.conjugate()`: сопряжённое.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L635)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L632)
 
 ### `divide(complex other) -> complex`
 
@@ -3625,7 +3625,7 @@
 
 `a / b`.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L658)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L655)
 
 ### `im -> f64 (get)`
 
@@ -3633,7 +3633,7 @@
 
 `z.im`.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L626)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L623)
 
 ### `multiply(complex other) -> complex`
 
@@ -3641,7 +3641,7 @@
 
 `a * b`.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L650)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L647)
 
 ### `re -> f64 (get)`
 
@@ -3649,7 +3649,7 @@
 
 `z.re`.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L622)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L619)
 
 ### `subtract(complex other) -> complex`
 
@@ -3657,7 +3657,7 @@
 
 `a - b`.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L645)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L642)
 
 ### `to_str() -> str`
 
@@ -3665,7 +3665,7 @@
 
 `z.to_str()`: `re+im i`.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L671)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L668)
 
 
 ## compress

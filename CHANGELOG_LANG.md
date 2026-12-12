@@ -1,3 +1,7 @@
+## 2026-12-12 — rectangular and rank-deficient QR
+
+`num.qr(A)` now accepts wide and rank-deficient matrices. For an m×n input the factors have dimensions m×k and k×n, where k = min(m, n). Householder reflections preserve the nonnegative diagonal convention. `num.least_squares` still requires full column rank.
+
 ## 2026-12-12 — parser combinators and declarative type metadata
 
 Constant `reflect.define_type` chains ending in `build()` now persist in the bytecode type pool. Reflection can discover those declarations before running the builder. Closures and computed definitions remain runtime-only. Generic constructors and type tests retain the current type arguments, including nested tuples and nullable values.

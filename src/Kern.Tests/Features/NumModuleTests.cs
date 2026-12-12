@@ -134,6 +134,62 @@ public sealed class NumModuleTests
 	}
 
 	[Fact]
+	public void Qr_handles_wide_tall_singular_and_scaled_matrices()
+	{
+		const string source = """
+			fun factor(list<list<f64>> matrix) -> list<list<list<f64>>> num.qr(matrix)
+			""";
+		double[][][] cases =
+		[
+			[[1, 2, 3], [4, 5, 6]],
+			[[1, 2], [3, 5], [7, 11], [13, 17]],
+			[[1, 2], [2, 4]],
+			[[0, 1, 3], [0, 2, 4], [0, 3, 5]],
+			[[0, 0], [0, 0]],
+			[[-3, 2, -1]],
+			[[3e-200], [4e-200]],
+			[[3e200], [4e200]],
+		];
+		foreach (double[][] matrix in cases)
+		{
+			var argument = Kern.Runtime.Num.NumApi.MatrixValue(matrix);
+			var parts = StdPipeline.Run(source, "factor", argument).AsObject<KList>();
+			Assert.Equal(2, parts.Count);
+			double[][] q = ReadMatrix(parts[0]);
+			double[][] r = ReadMatrix(parts[1]);
+			int m = matrix.Length, n = matrix[0].Length, size = Math.Min(m, n);
+			Assert.Equal(m, q.Length);
+			Assert.Equal(size, r.Length);
+			Assert.All(q, row => Assert.Equal(size, row.Length));
+			Assert.All(r, row => Assert.Equal(n, row.Length));
+
+			for (int i = 0; i < size; i++)
+			{
+				Assert.True(r[i][i] >= 0);
+				for (int j = 0; j < i; j++)
+					Assert.Equal(0.0, r[i][j]);
+				for (int j = 0; j < size; j++)
+					Assert.Equal(i == j ? 1.0 : 0.0, q.Sum(row => row[i] * row[j]), 12);
+			}
+
+			for (int j = 0; j < n; j++)
+			{
+				double tolerance = matrix.Max(row => Math.Abs(row[j])) * 1e-12;
+				for (int i = 0; i < m; i++)
+				{
+					double actual = 0;
+					for (int k = 0; k < size; k++)
+						actual += q[i][k] * r[k][j];
+					Assert.InRange(Math.Abs(actual - matrix[i][j]), 0, tolerance);
+				}
+			}
+		}
+
+		static double[][] ReadMatrix(KValue value) =>
+			[.. value.AsObject<KList>().Items.Select(row => row.AsObject<KList>().Items.Select(item => item.AsF64).ToArray())];
+	}
+
+	[Fact]
 	public void Determinant_inverse_rank_qr_and_eigen()
 	{
 		const string source = """
