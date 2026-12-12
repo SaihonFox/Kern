@@ -24,6 +24,7 @@ public static class AttributeCatalog
 		"needs",
 		"module",
 		"test",
+		"test_case",
 		"derive",
 		// HTTP-прокси (spec round 10): размечают абстрактные методы http_client.proxy.
 		"get",

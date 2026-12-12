@@ -107,7 +107,7 @@ public static class AttributeValidation
 	private static bool IsAllowed(string name, AttributeTarget target) => name switch
 	{
 		"deprecated" or "must_use" or "cfg" or "if" or "allow" => true,
-		"inline" or "no_inline" or "memo" or "needs" or "test" or "macro" or
+		"inline" or "no_inline" or "memo" or "needs" or "test" or "test_case" or "macro" or
 			"get" or "post" or "put" or "patch" or "delete" => target == AttributeTarget.Function,
 		"auth" or "roles" => target is AttributeTarget.Type or AttributeTarget.Function,
 		"derive" => target is AttributeTarget.Type or AttributeTarget.Unit,
@@ -119,7 +119,7 @@ public static class AttributeValidation
 
 	private static string AllowedText(string name) => name switch
 	{
-		"inline" or "no_inline" or "memo" or "needs" or "test" or "macro" or
+		"inline" or "no_inline" or "memo" or "needs" or "test" or "test_case" or "macro" or
 			"get" or "post" or "put" or "patch" or "delete" => "у функции",
 		"auth" or "roles" => "у type или функции",
 		"derive" => "у type или unit",

@@ -32,6 +32,91 @@ public sealed class TestCommandTests : IDisposable
 	}
 
 	[Fact]
+	public void Test_command_runs_parameterized_cases()
+	{
+		string root = Create(
+			("src/main.kern", """
+				#[test]
+				#[test_case(1, 2, 3)]
+				#[test_case(4, 5, 9)]
+				#[test_case(10, 20, 30)]
+				#[test_case(-3, 4, 1)]
+				fun adds(i32 a, i32 b, i32 expected) {
+					assert_eq(a + b, expected)
+				}
+
+				#[test]
+				#[test_case("abc", 3)]
+				fun string_len(str text, i32 expected) {
+					assert_eq(text.len, expected)
+				}
+
+				fun main { }
+				"""));
+
+		var (code, stdout, stderr) = Run("test", root);
+
+		Assert.Equal(0, code);
+		Assert.Equal(string.Empty, stderr);
+		Assert.Contains("тест adds[test_case 1]: ок", stdout, StringComparison.Ordinal);
+		Assert.Contains("тест adds[test_case 2]: ок", stdout, StringComparison.Ordinal);
+		Assert.Contains("тест adds[test_case 3]: ок", stdout, StringComparison.Ordinal);
+		Assert.Contains("тест adds[test_case 4]: ок", stdout, StringComparison.Ordinal);
+		Assert.Contains("тест string_len[test_case 1]: ок", stdout, StringComparison.Ordinal);
+		Assert.Contains("тестов: 5, успешно: 5, ошибок: 0", stdout, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void Test_command_reports_missing_or_invalid_case_data()
+	{
+		string root = Create(
+			("src/main.kern", """
+				#[test]
+				#[test_case("not an int")]
+				fun wrong_type(i32 value) {
+					assert_eq(value, 1)
+				}
+
+				#[test]
+				#[test_case(1, 2)]
+				fun wrong_arity(i32 value) {
+					assert_eq(value, 1)
+				}
+
+				fun main { }
+				"""));
+
+		var (code, stdout, _) = Run("test", root);
+
+		Assert.Equal(1, code);
+		Assert.Contains("не подходит для параметра типа 'i32'", stdout, StringComparison.Ordinal);
+		Assert.Contains("#[test_case]: передано значений — 2", stdout, StringComparison.Ordinal);
+	}
+
+	[Fact]
+	public void Test_cases_use_fresh_receivers_and_continue_after_overflow()
+	{
+		string root = Create(("src/main.kern", """
+			type suite {
+				i32 value = 0
+				#[test]
+				#[test_case(256)]
+				#[test_case(1)]
+				#[test_case(2)]
+				fun verify(u8 number) {
+					assert_eq(0, value)
+					value = 1
+				}
+			}
+			fun main { }
+			"""));
+		var (code, stdout, _) = Run("test", root);
+		Assert.Equal(1, code);
+		Assert.Contains("вне диапазона", stdout);
+		Assert.Contains("тестов: 3, успешно: 2, ошибок: 1", stdout);
+	}
+
+	[Fact]
 	public void Test_command_reports_a_failing_test()
 	{
 		string root = Create(

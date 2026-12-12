@@ -150,6 +150,49 @@ public sealed class CapabilityTests
 		}
 	}
 
+	[Theory]
+	[InlineData("config.load(path)", "fs.read")]
+	[InlineData("log.to_file(path)", "fs.write")]
+	[InlineData("compress.zip_list(path)", "fs.read")]
+	[InlineData("compress.gzip_file(\"allowed/a.txt\", path)", "fs.write")]
+	public void File_scopes_cover_library_paths_in_serialized_bytecode(string call, string permission)
+	{
+		string source = $$"""
+			#[needs(fs.read("allowed"), fs.write("allowed"))]
+			fun probe(str path) { {{call}} }
+			""";
+		var program = StdPipeline.Compile(source);
+		var module = KbcReader.Read(KbcWriter.Write(program.Module));
+		var vm = new Interpreter(module, new NativeResolver(StdPipeline.Catalog()));
+		var panic = Assert.Throws<KernPanic>(() => vm.Run("probe", KValue.Str("outside/other.txt")));
+		Assert.Contains(permission, panic.Message);
+	}
+
+	[Fact]
+	public void Helper_cannot_widen_parent_scope_or_leak_it_after_return()
+	{
+		var module = StdPipeline.Compile("""
+			#[needs(fs.read("allowed"))]
+			fun outer(str path) -> bool helper(path)
+			fun helper(str path) -> bool file.exists(path)
+			""").Module;
+		var vm = new Interpreter(module, new NativeResolver(StdPipeline.Catalog()));
+		KValue path = KValue.Str("outside/no-such-file.txt");
+		Assert.Throws<KernPanic>(() => vm.Run("outer", path));
+		Assert.False(vm.Run("helper", path).AsBool);
+	}
+
+	[Fact]
+	public void Async_helpers_inherit_parent_file_scopes()
+	{
+		const string source = """
+			#[needs(fs.read("allowed"))]
+			async fun outer(str path) -> bool await helper(path)
+			async fun helper(str path) -> bool file.exists(path)
+			""";
+		Assert.Throws<KernPanic>(() => StdPipeline.RunAsync(source, "outer", KValue.Str("outside/a.txt")));
+	}
+
 	private static string QuotePath(string path) => "\"" + path.Replace('\\', '/') + "\"";
 
 	[Fact]

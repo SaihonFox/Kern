@@ -99,6 +99,7 @@ public static class LogApi
 	[KernName("to_file")]
 	[KernMember]
 	[KernReturn("result<bool, str>")]
+	[KernCapability("fs.write", PathArgument = 0)]
 	public static KValue ToFile(string path, Interpreter interpreter)
 	{
 		lock (Gate)

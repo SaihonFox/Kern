@@ -42,6 +42,9 @@ public sealed class KernCapabilityAttribute(string name) : Attribute
 {
 	public string Name { get; } = name;
 
+	/// <summary>Номер аргумента с путём в вызове VM, включая приёмник. Отсчёт с нуля.</summary>
+	public int PathArgument { get; init; } = -1;
+
 	/// <summary>Необязательный префикс пути для <c>fs.read</c>/<c>fs.write</c>.</summary>
 	public string? Scope { get; init; }
 }

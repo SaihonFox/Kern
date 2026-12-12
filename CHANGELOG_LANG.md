@@ -1,3 +1,7 @@
+## 2026-12-12 — test data and file capability metadata
+
+Repeatable `#[test_case(...)]` supplies literal values to `#[test]` functions and methods. Type arguments still use `#[test(...)]`. Bytecode now records file path argument indices, including file operations in config, logging and compression. Nested calls, async functions and generators inherit active file scopes.
+
 ## 2026-12-12 — CLR import diagnostics and NativeAOT
 
 Ordinary CLR calls can use NativeAOT. Failed member lookup includes skipped CLR signatures when available. `--verbose` reports all skipped signatures without affecting warning policy.

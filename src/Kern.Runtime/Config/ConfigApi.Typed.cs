@@ -15,18 +15,21 @@ public static partial class ConfigApi
 	/// <summary>Загружает файл и привязывает поля к объявленному типу.</summary>
 	[KernMember]
 	[KernReturn("result<T, str>")]
+	[KernCapability("fs.read", PathArgument = 0)]
 	public static KValue Load<T>(string path, Interpreter interpreter, [KernTypeArgs] KType[] types) =>
 		LoadTyped(path, KValue.Nil, envPrefix: null, interpreter, types[0]);
 
 	/// <summary>Загружает файл с переопределениями из окружения.</summary>
 	[KernMember]
 	[KernReturn("result<T, str>")]
+	[KernCapability("fs.read", PathArgument = 0)]
 	public static KValue Load<T>(string path, string envPrefix, Interpreter interpreter, [KernTypeArgs] KType[] types) =>
 		LoadTyped(path, KValue.Nil, envPrefix, interpreter, types[0]);
 
 	/// <summary>Загружает файл поверх значений по умолчанию.</summary>
 	[KernMember]
 	[KernReturn("result<T, str>")]
+	[KernCapability("fs.read", PathArgument = 0)]
 	public static KValue Load<T>(string path, [KernParameterType("T")] KValue defaults,
 		Interpreter interpreter, [KernTypeArgs] KType[] types) =>
 		LoadTyped(path, defaults, envPrefix: null, interpreter, types[0]);
@@ -34,6 +37,7 @@ public static partial class ConfigApi
 	/// <summary>Применяет значения по умолчанию, затем файл, затем окружение.</summary>
 	[KernMember]
 	[KernReturn("result<T, str>")]
+	[KernCapability("fs.read", PathArgument = 0)]
 	public static KValue Load<T>(string path, [KernParameterType("T")] KValue defaults, string envPrefix,
 		Interpreter interpreter, [KernTypeArgs] KType[] types) =>
 		LoadTyped(path, defaults, envPrefix, interpreter, types[0]);

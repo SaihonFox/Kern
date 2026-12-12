@@ -170,6 +170,7 @@ public static partial class ConfigApi
 
 	/// <summary><c>config.load(path) -&gt; result&lt;config, str&gt;</c>: формат по расширению.</summary>
 	[KernMember]
+	[KernCapability("fs.read", PathArgument = 0)]
 	public static KResult<KernConfig, string> Load(string path, Interpreter interpreter) =>
 		Read(path, (text, format) => ParseText(text, format, interpreter));
 

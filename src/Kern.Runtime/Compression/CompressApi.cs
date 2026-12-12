@@ -74,11 +74,15 @@ public static class CompressApi
 	/// <summary><c>gzip_file(path)</c>: сжать файл в <c>path.gz</c>, вернуть путь архива.</summary>
 	[KernStatic]
 	[KernName("gzip_file")]
+	[KernCapability("fs.read", PathArgument = 0)]
+	[KernCapability("fs.write", PathArgument = 0)]
 	public static KResult<string, string> GzipFile(string path) => GzipFile(path, path + ".gz");
 
 	/// <summary><c>gzip_file(path, output)</c>: сжать файл в указанный gzip-файл.</summary>
 	[KernStatic]
 	[KernName("gzip_file")]
+	[KernCapability("fs.read", PathArgument = 0)]
+	[KernCapability("fs.write", PathArgument = 1)]
 	public static KResult<string, string> GzipFile(string path, string output)
 	{
 		try
@@ -98,6 +102,8 @@ public static class CompressApi
 	/// <summary><c>gunzip_file(path, output)</c>: распаковать gzip-файл.</summary>
 	[KernStatic]
 	[KernName("gunzip_file")]
+	[KernCapability("fs.read", PathArgument = 0)]
+	[KernCapability("fs.write", PathArgument = 1)]
 	public static KResult<string, string> GunzipFile(string path, string output)
 	{
 		try
@@ -117,6 +123,8 @@ public static class CompressApi
 	/// <summary><c>zip_dir(dir, archive)</c>: упаковать папку в zip.</summary>
 	[KernStatic]
 	[KernName("zip_dir")]
+	[KernCapability("fs.read", PathArgument = 0)]
+	[KernCapability("fs.write", PathArgument = 1)]
 	public static KResult<string, string> ZipDir(string directory, string archive)
 	{
 		try
@@ -134,6 +142,8 @@ public static class CompressApi
 
 	/// <summary><c>unzip(archive, dir)</c>: распаковать zip в папку (перезаписывая файлы).</summary>
 	[KernStatic]
+	[KernCapability("fs.read", PathArgument = 0)]
+	[KernCapability("fs.write", PathArgument = 1)]
 	public static KResult<string, string> Unzip(string archive, string directory)
 	{
 		try
@@ -150,6 +160,7 @@ public static class CompressApi
 	/// <summary><c>zip_list(archive)</c>: имена записей архива.</summary>
 	[KernStatic]
 	[KernName("zip_list")]
+	[KernCapability("fs.read", PathArgument = 0)]
 	public static KResult<KList<string>, string> ZipList(string archive)
 	{
 		try

@@ -7,15 +7,29 @@ namespace Kern.Vm.Execution;
 
 public sealed partial class Interpreter
 {
-	private readonly System.Threading.AsyncLocal<FunctionDef?> _nativeCaller = new();
+	// Список неизменяемый: дочерние корутины сохраняют ограничения вызывающей функции
+	// даже после возврата из неё. Обычные вызовы без #[needs] узлов не создают.
+	internal sealed record PathScope(FunctionDef Owner, PathScope? Parent);
+	private readonly AsyncLocal<PathScope?> _pathScope = new();
+	internal PathScope? CurrentPathScope => _pathScope.Value;
+
+	private static PathScope? EnterScope(FunctionDef function, PathScope? parent) =>
+		function.Attributes.Exists(a => a.Name == "needs") ? new PathScope(function, parent) : parent;
+
+	private void EnterScope(FunctionDef function)
+	{
+		if (function.Attributes.Count > 0 && function.Attributes.Exists(a => a.Name == "needs"))
+			_pathScope.Value = new PathScope(function, _pathScope.Value);
+	}
+
 
 	/// <summary>Снять аргументы со стека и вызвать нативную привязку, положив результат на их место.</summary>
-	private void InvokeNative(FunctionDef function, int argc, ref OperandStack stack, FunctionDef caller)
+	private void InvokeNative(FunctionDef function, int argc, ref OperandStack stack)
 	{
 		KValue[] arguments = new KValue[argc];
 		for (int i = argc - 1; i >= 0; i--)
 			arguments[i] = stack.Pop();
-		stack.Push(InvokeNative(function, arguments, caller));
+		stack.Push(InvokeNative(function, arguments));
 	}
 
 	/// <summary>
@@ -40,7 +54,7 @@ public sealed partial class Interpreter
 	};
 
 	private KValue InvokeNative(
-		FunctionDef function, KValue[] arguments, FunctionDef? caller = null, KType[]? typeArgumentsOverride = null)
+		FunctionDef function, KValue[] arguments, KType[]? typeArgumentsOverride = null)
 	{
 		Capabilities?.Check(function);
 		if (_natives is null)
@@ -61,17 +75,8 @@ public sealed partial class Interpreter
 		KType[] typeArguments = typeArgumentsOverride ?? (function.NativeTypeArgs >= 0
 			? [.. _module.TypeSigListPool[function.NativeTypeArgs].Select(index => _types.FromSig(_module.TypeSigPool[index]))]
 			: []);
-		FunctionDef? previousCaller = _nativeCaller.Value;
-		caller ??= previousCaller;
-		FileCapabilityScope.Check(function, caller, arguments, _capabilityRoot);
-		_nativeCaller.Value = caller;
-		try
-		{
-			return TagNativeResult(binding.Invoke(this, arguments, typeArguments), function.ReturnType);
-		}
-		finally
-		{
-			_nativeCaller.Value = previousCaller;
-		}
+		for (var scope = _pathScope.Value; scope is not null; scope = scope.Parent)
+			FileCapabilityScope.Check(function, scope.Owner, arguments, _capabilityRoot);
+		return TagNativeResult(binding.Invoke(this, arguments, typeArguments), function.ReturnType);
 	}
 }

@@ -1,3 +1,5 @@
+using System.Reflection;
+using Kern.Binding.Attributes;
 using Kern.Binding.Catalog;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Semantics.Types;
@@ -347,6 +349,10 @@ public static class NativeSymbolBuilder
 				NativeOwnerType = owner,
 				NativeModuleName = descriptor.OwnerIsModule ? descriptor.Owner : null,
 				NativeKey = descriptor.NativeKey,
+				NativePaths = descriptor.Capabilities.Count > 0 && descriptor.Method is { } method
+					? [.. method.GetCustomAttributes<KernCapabilityAttribute>(inherit: false)
+						.Where(a => a.PathArgument >= 0).Select(a => (a.Name, a.PathArgument))]
+					: [],
 				IsStatic = descriptor.IsStatic,
 				OpSymbol = descriptor.Operator,
 			};

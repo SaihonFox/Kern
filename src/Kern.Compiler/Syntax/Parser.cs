@@ -377,6 +377,24 @@ public sealed partial class Parser
 					}
 					Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка после типов теста");
 				}
+				else if (name.Text == "test_case" && Match(TokenKind.LeftParen))
+				{
+					while (!AtEnd && Current.Kind != TokenKind.RightParen)
+					{
+						string sign = Current.Text is "-" or "+" ? Advance().Text : "";
+						bool number = Current.Kind is TokenKind.IntegerLiteral or TokenKind.NumberLiteral;
+						if (!number && (sign.Length != 0 || (Current.Kind is not (TokenKind.StringLiteral or TokenKind.CharLiteral)
+							&& Current.Text is not ("true" or "false" or "nil" or "none"))))
+						{
+							Report("PAR010", "В #[test_case] ожидается литерал");
+							break;
+						}
+						arguments.Add(sign + Advance().Text);
+						if (!Match(TokenKind.Comma))
+							break;
+					}
+					Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка после значений теста");
+				}
 				else if (Match(TokenKind.LeftParen))
 				{
 					var depth = 1;

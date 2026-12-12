@@ -14,6 +14,14 @@ fun clamp_works {
 }
 
 #[test]
+#[test_case(5, 0, 10, 5)]
+#[test_case(-3, 0, 10, 0)]
+#[test_case(99, 0, 10, 10)]
+fun clamp_cases(i32 value, i32 min, i32 max, i32 expected) {
+	assert_eq(expected, clamp(value, min, max))
+}
+
+#[test]
 fun factorial_works {
 	assert_eq(1, factorial(0))
 	assert_eq(3628800, factorial(10))

@@ -61,10 +61,21 @@ public sealed partial class CodeGenerator
 		if (reflectionAttribute is not null)
 			definition.Attributes.Add(new AttributeUse(
 				reflectionAttribute, KConst.Bool(symbol.NativeSelfType is not null), KConst.I64(symbol.GenericParameters.Count)));
-		foreach (string capability in symbol.NativeCapabilities)
-			definition.Attributes.Add(new AttributeUse("kern.capability", KConst.Str(capability)));
+		AddCapabilities(definition, symbol);
 		AddParameterNames(definition, symbol);
 		_functionIndices[symbol] = _module.AddFunction(definition);
+	}
+
+	private static void AddCapabilities(FunctionDef definition, FunctionSymbol symbol)
+	{
+		foreach (string capability in symbol.NativeCapabilities)
+		{
+			var requirement = new AttributeUse("kern.capability", KConst.Str(capability));
+			foreach (var path in symbol.NativePaths)
+				if (path.Capability == capability)
+					requirement.Args.Add(KConst.I64(path.Index));
+			definition.Attributes.Add(requirement);
+		}
 	}
 
 	private void DefineTypes(BoundModule module)
@@ -224,9 +235,19 @@ public sealed partial class CodeGenerator
 		var parameters = symbol.Owner is { } owner
 			? owner.GenericParameters.Concat(symbol.GenericParameters).ToArray()
 			: symbol.GenericParameters.ToArray();
-		if (symbol.Parameters.Count != 0 || symbol.IsExtension || symbol.IsAbstract)
+		if (symbol.Parameters.Count != 0 && !symbol.Attributes.Any(a => a.Name == "test_case"))
 		{
-			Report("KRN2101", $"Тест '{symbol.Name}' должен иметь тело и вызываться без аргументов", symbol.Declaration?.Span ?? default);
+			Report("KRN2101", $"Тест '{symbol.Name}' с параметрами требует #[test_case(...)]", symbol.Declaration?.Span ?? default);
+			return;
+		}
+		if (symbol.Parameters.Any(p => p.Type is TypeParameterType or NullableType { Underlying: TypeParameterType }))
+		{
+			Report("KRN2101", "#[test_case] требует конкретных типов параметров", symbol.Declaration?.Span ?? default);
+			return;
+		}
+		if (symbol.IsExtension || symbol.IsAbstract || symbol.Parameters.Any(p => p.Passing != ParameterPassing.Value))
+		{
+			Report("KRN2101", $"Тест '{symbol.Name}' должен иметь тело и принимать аргументы по значению", symbol.Declaration?.Span ?? default);
 			return;
 		}
 
@@ -286,6 +307,8 @@ public sealed partial class CodeGenerator
 			definition.Flags |= MemberFlags.Abstract;
 		if (function.Symbol.Attributes.Any(attribute => attribute.Name == "test"))
 			DefineTestCases(function.Symbol, definition);
+		else if (function.Symbol.Attributes.Any(attribute => attribute.Name == "test_case"))
+			Report("KRN2101", "#[test_case] требует #[test]", function.Symbol.Declaration?.Span ?? default);
 		if (function.Symbol.Attributes.Any(attribute => attribute.Name == "memo"))
 		{
 			if (function.Symbol.Parameters.Any(parameter => parameter.Passing != ParameterPassing.Value))

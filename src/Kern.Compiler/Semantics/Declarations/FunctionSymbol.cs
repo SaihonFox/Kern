@@ -118,6 +118,8 @@ public sealed class FunctionSymbol(string name, FunctionKind kind)
 	/// <summary>Capabilities, которые требует нативная функция (из каталога).</summary>
 	public ISet<string> NativeCapabilities { get; } = new HashSet<string>(StringComparer.Ordinal);
 
+	internal IReadOnlyList<(string Capability, int Index)> NativePaths { get; init; } = [];
+
 	public int GenericArity => GenericParameters.Count;
 
 	public IReadOnlyList<KernType> ParameterTypes => [.. Parameters.Select(parameter => parameter.Type)];

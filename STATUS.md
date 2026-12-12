@@ -2,6 +2,11 @@
 
 ## Now
 
+### KernDS migration completed (2026-12-12)
+
+- Ported literal test cases and path argument metadata. Nested calls, async functions and generators inherit active file scopes. Updated the std reference and example 10. Kept the main parser compatible with both async override spellings.
+- Build 0 errors / 0 warnings, 1093/1093 tests, style clean, 8/8 runs in example 10. Rebuilt and executed example 42 on Wasmtime. The old checkout was removed after verifying a local Git bundle and patch.
+
 ### CLR imports (2026-12-12)
 
 - Added scoped CLR import diagnostics, verbose reporting and AOT roots for non-generic CLR calls. Verified an actual NativeAOT executable with File.ReadAllText, StringBuilder and Math.Abs. Build clean, 1084/1084 tests passed.
@@ -10,7 +15,7 @@
 
 - Implemented `kernc wasm` via NetWasm.Sdk 0.16.1 with embedded VM sources, static native checks, scoped target selection and publication cache. See [WASM](docs/WASM.md).
 - Windows build 0 warnings / 0 errors, **1077/1077** tests. Example 42 produced the same output in Wasmtime and headless Chrome with a Cyrillic argument. The cached component matched byte for byte.
-- Next stage remains the deferred UI. KernDS retains separate history and uncommitted changes.
+- Next stage remains the deferred UI.
 
 ### Rectangular QR and NuGet updates (2026-12-12)
 

@@ -419,47 +419,52 @@
 
 `config.from_str(text, format) -> result<config, str>`.
 
-[Реализация](../../src/Kern.Runtime/Config/ConfigApi.cs#L197)
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.cs#L198)
 
 ### `kern.config.load<T>(str path) -> result<T, str>`
 
 Функция.
+Разрешения: `fs.read`.
 
 Загружает файл и привязывает поля к объявленному типу.
 
-[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L19)
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L20)
 
 ### `kern.config.load(str path) -> result<config,str>`
 
 Функция.
+Разрешения: `fs.read`.
 
 `config.load(path) -> result<config, str>`: формат по расширению.
 
-[Реализация](../../src/Kern.Runtime/Config/ConfigApi.cs#L174)
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.cs#L175)
 
 ### `kern.config.load<T>(str path, T defaults) -> result<T, str>`
 
 Функция.
+Разрешения: `fs.read`.
 
 Загружает файл поверх значений по умолчанию.
 
-[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L32)
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L35)
 
 ### `kern.config.load<T>(str path, T defaults, str env_prefix) -> result<T, str>`
 
 Функция.
+Разрешения: `fs.read`.
 
 Применяет значения по умолчанию, затем файл, затем окружение.
 
-[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L39)
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L43)
 
 ### `kern.config.load<T>(str path, str env_prefix) -> result<T, str>`
 
 Функция.
+Разрешения: `fs.read`.
 
 Загружает файл с переопределениями из окружения.
 
-[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L25)
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L27)
 
 
 ## kern.core
@@ -482,13 +487,13 @@
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Core/CoreModule.cs#L40)
+[Реализация](../../src/Kern.Runtime/Core/CoreModule.cs#L41)
 
 ### `kern.core.format(object value) -> str`
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Core/CoreModule.cs#L44)
+[Реализация](../../src/Kern.Runtime/Core/CoreModule.cs#L52)
 
 ### `kern.core.format(object value, str spec) -> str`
 
@@ -496,7 +501,7 @@
 
 `format(value, spec)` для интерполяции `f"${value:spec}"` (spec §3).
 
-[Реализация](../../src/Kern.Runtime/Core/CoreModule.cs#L57)
+[Реализация](../../src/Kern.Runtime/Core/CoreModule.cs#L65)
 
 ### `kern.core.panic(str message) -> never`
 
@@ -526,13 +531,13 @@
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Core/CoreModule.cs#L52)
+[Реализация](../../src/Kern.Runtime/Core/CoreModule.cs#L60)
 
 ### `kern.core.to_str(object value) -> str`
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Core/CoreModule.cs#L48)
+[Реализация](../../src/Kern.Runtime/Core/CoreModule.cs#L56)
 
 
 ## kern.crypto
@@ -804,7 +809,7 @@
 
 `log.close()`: закрыть файл; вывод возвращается в `stderr`.
 
-[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L131)
+[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L132)
 
 ### `kern.log.debug(str message) -> void`
 
@@ -812,7 +817,7 @@
 
 `log.debug(msg)`.
 
-[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L158)
+[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L159)
 
 ### `kern.log.error(str message) -> void`
 
@@ -820,7 +825,7 @@
 
 `log.error(msg)`.
 
-[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L182)
+[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L183)
 
 ### `kern.log.info(str message) -> void`
 
@@ -828,7 +833,7 @@
 
 `log.info(msg)`.
 
-[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L166)
+[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L167)
 
 ### `kern.log.level -> str (get)`
 
@@ -852,7 +857,7 @@
 
 `log.log(level, msg)`: записать сообщение с явным уровнем.
 
-[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L142)
+[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L143)
 
 ### `kern.log.set_level(str value) -> void`
 
@@ -865,10 +870,11 @@
 ### `kern.log.to_file(str path) -> result<bool, str>`
 
 Функция.
+Разрешения: `fs.write`.
 
 `log.to_file(path) -> result<bool, str>`: дозапись в файл (создаётся при отсутствии). `Ok(true)` — файл открыт; ошибка открытия — `Err`.
 
-[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L103)
+[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L104)
 
 ### `kern.log.to_stderr() -> void`
 
@@ -892,7 +898,7 @@
 
 `log.trace(msg)`.
 
-[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L150)
+[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L151)
 
 ### `kern.log.warn(str message) -> void`
 
@@ -900,7 +906,7 @@
 
 `log.warn(msg)`.
 
-[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L174)
+[Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L175)
 
 
 ## kern.math
@@ -2698,25 +2704,25 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L377)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L384)
 
 ### `kern.time.sleep(i32 milliseconds) -> void`
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L373)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L374)
 
 ### `kern.time.unix_ms() -> i64`
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L386)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L393)
 
 ### `kern.time.unix_s() -> i64`
 
 Функция.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L390)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L397)
 
 ### `kern.time.zone(str name) -> time_zone?`
 
@@ -2724,7 +2730,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `time.zone(name)`: часовой пояс по IANA/Windows-имени или `nil`.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L396)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L403)
 
 ### `kern.time.zones() -> list<str>`
 
@@ -2732,7 +2738,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `time.zones()`: известные имена часовых поясов.
 
-[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L411)
+[Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L418)
 
 
 ## kern.toml
@@ -3701,10 +3707,11 @@ QR-разложение отражениями Хаусхолдера. Для м
 ### `compress.gunzip_file(str path, str output) -> result<str,str>`
 
 Статический метод.
+Разрешения: `fs.read`, `fs.write`.
 
 `gunzip_file(path, output)`: распаковать gzip-файл.
 
-[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L102)
+[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L108)
 
 ### `compress.gzip(str text) -> str`
 
@@ -3717,18 +3724,20 @@ QR-разложение отражениями Хаусхолдера. Для м
 ### `compress.gzip_file(str path) -> result<str,str>`
 
 Статический метод.
+Разрешения: `fs.read`, `fs.write`.
 
 `gzip_file(path)`: сжать файл в `path.gz`, вернуть путь архива.
 
-[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L77)
+[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L79)
 
 ### `compress.gzip_file(str path, str output) -> result<str,str>`
 
 Статический метод.
+Разрешения: `fs.read`, `fs.write`.
 
 `gzip_file(path, output)`: сжать файл в указанный gzip-файл.
 
-[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L83)
+[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L87)
 
 ### `compress.inflate(str base64) -> result<str,str>`
 
@@ -3749,26 +3758,29 @@ QR-разложение отражениями Хаусхолдера. Для м
 ### `compress.unzip(str archive, str directory) -> result<str,str>`
 
 Статический метод.
+Разрешения: `fs.read`, `fs.write`.
 
 `unzip(archive, dir)`: распаковать zip в папку (перезаписывая файлы).
 
-[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L138)
+[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L148)
 
 ### `compress.zip_dir(str directory, str archive) -> result<str,str>`
 
 Статический метод.
+Разрешения: `fs.read`, `fs.write`.
 
 `zip_dir(dir, archive)`: упаковать папку в zip.
 
-[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L121)
+[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L129)
 
 ### `compress.zip_list(str archive) -> result<list<str>,str>`
 
 Статический метод.
+Разрешения: `fs.read`.
 
 `zip_list(archive)`: имена записей архива.
 
-[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L154)
+[Реализация](../../src/Kern.Runtime/Compression/CompressApi.cs#L165)
 
 
 ## conc_dict
@@ -4833,7 +4845,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `file.create_dir(path)`: создать папку со всеми родителями.
 
-[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L122)
+[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L123)
 
 ### `file.delete(str path) -> result<bool,str>`
 
@@ -4851,7 +4863,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `file.delete_dir(path, recursive)`: удалить папку.
 
-[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L134)
+[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L135)
 
 ### `file.exists(str path) -> bool`
 
@@ -4878,7 +4890,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `file.move(from, to)`: перенос/переименование; существующий приёмник — `Err`.
 
-[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L110)
+[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L111)
 
 ### `file.read_bytes(str path) -> result<list<u8>,str>`
 
@@ -4887,7 +4899,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `file.read_bytes(path)`: двоичное содержимое файла.
 
-[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L176)
+[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L177)
 
 ### `file.read_lines(str path) -> result<list<str>,str>`
 
@@ -4896,7 +4908,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `file.read_lines(path)`: строки файла (переводы строк не входят).
 
-[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L146)
+[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L147)
 
 ### `file.read_text(str path) -> result<str,str>`
 
@@ -4914,7 +4926,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `file.write_bytes(path, bytes)`: записать двоичные данные.
 
-[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L189)
+[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L190)
 
 ### `file.write_lines(str path, list<str> lines) -> result<bool,str>`
 
@@ -4923,7 +4935,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `file.write_lines(path, lines)`: записать строки через `\n`.
 
-[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L154)
+[Реализация](../../src/Kern.Runtime/IO/FileApi.cs#L155)
 
 ### `file.write_text(str path, str text) -> result<bool,str>`
 

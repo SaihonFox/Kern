@@ -29,6 +29,7 @@ public sealed class KSeq
 	private sealed class Core
 	{
 		public Interpreter? Interpreter;
+		public Interpreter.PathScope? Scope;
 		public FunctionDef? Function;
 		public KValue[]? Arguments;
 		public KValue[]? Captures;
@@ -51,6 +52,7 @@ public sealed class KSeq
 		_core = new Core
 		{
 			Interpreter = interpreter,
+			Scope = interpreter.CurrentPathScope,
 			Function = function,
 			Arguments = arguments,
 			Captures = captures,
@@ -115,7 +117,7 @@ public sealed class KSeq
 		if (_core.Source is not null)
 			return _core.Source.TryNext(out value);
 
-		_core.Generator ??= _core.Interpreter!.CreateGenerator(_core.Function!, _core.Arguments!, _core.Captures, _core.TypeArgs);
+		_core.Generator ??= _core.Interpreter!.CreateGenerator(_core.Function!, _core.Arguments!, _core.Captures, _core.TypeArgs, _core.Scope);
 		return _core.Generator.TryNext(out value);
 	}
 }

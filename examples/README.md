@@ -21,7 +21,7 @@
 | 07_async_errors | `async`/`await`, `result`, `ret`, `panic` |
 | 08_multi_module | несколько файлов, `use`, `pub` |
 | 09_collections_json | dict, set/queue/stack (нативные, `collection<T>`), json, файлы, env |
-| 10_testing | `#[test]`, `kern.test`, запуск `kernc test` |
+| 10_testing | `#[test]`, наборы значений `#[test_case(...)]`, обобщённые тесты, `kernc test` |
 | 11_workspace | несколько целей, `build.kern`, задачи, зависимости |
 | 12_text_data | regex, csv, yaml, xml, crypto, uuid |
 | 13_db_web | SQLite, мини-ORM, HTTP-сервер |

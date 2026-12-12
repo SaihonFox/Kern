@@ -9,11 +9,11 @@ namespace Kern.Cli.Build;
 
 /// <summary>
 /// Запуск <c>#[test]</c>-функций и методов: встроенная задача <c>&lt;цель&gt;:test</c> и команда
-/// <c>kernc test</c>. Каждая помеченная функция вызывается без аргументов в своём
+/// <c>kernc test</c>. Каждый набор аргументов запускается в своём
 /// интерпретаторе; для метода предварительно создаётся приёмник. Паника теста считается
 /// ошибкой.
 /// </summary>
-internal static class TestRunner
+internal static partial class TestRunner
 {
 	public static int Run(
 		BuildSession session,
@@ -30,9 +30,10 @@ internal static class TestRunner
 		foreach (TargetModel current in targets)
 		{
 			BuildTargetResult built = BuildTargetCompiler.Compile(session, current, output: null, write: false);
+			if (session.Verbose || !built.Compile.Success)
+				SourceCompiler.Report(built.Compile, stderr);
 			if (!built.Compile.Success)
 			{
-				SourceCompiler.Report(built.Compile, stderr);
 				return 1;
 			}
 
@@ -88,10 +89,15 @@ internal static class TestRunner
 			var cases = test.Attributes.Where(attribute => attribute.Name == AttributeUse.TestTypeArguments)
 				.Select(attribute => module.TypeSigListPool[(int)attribute.Args[0].AsI64])
 				.DefaultIfEmpty([]);
+			var rows = test.Attributes.Where(a => a.Name == "test_case").ToArray();
 			foreach (int[] signatures in cases)
+			for (int row = 0; row < Math.Max(1, rows.Length); row++)
 			{
 				string label = signatures.Length == 0 ? name
 					: $"{name}<{string.Join(", ", signatures.Select(item => module.TypeSigPool[item].Canonical))}>";
+				AttributeUse? data = rows.Length == 0 ? null : rows[row];
+				if (data is not null)
+					label += $"[test_case {row + 1}]";
 				RunTest(label, interpreter =>
 				{
 					KType[] types = [.. signatures.Select(item => interpreter.Types.FromSig(module.TypeSigPool[item]))];
@@ -101,7 +107,7 @@ internal static class TestRunner
 					KValue[] args = owner is not null && (test.Flags & MemberFlags.Static) == 0
 						? [CreateReceiver(interpreter, owner, types[..ownerCount])]
 						: [];
-					return interpreter.Run(index, args, types[ownerCount..]);
+					return interpreter.Run(index, Arguments(test, data, args), types[ownerCount..]);
 				});
 			}
 		}

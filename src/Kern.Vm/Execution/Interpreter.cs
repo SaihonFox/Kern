@@ -199,14 +199,17 @@ public sealed partial class Interpreter
 	/// тело не исполняется до первого <see cref="KGenerator.TryNext"/>.
 	/// </summary>
 	public KGenerator CreateGenerator(FunctionDef function, KValue[] arguments, KValue[]? captures = null) =>
-		CreateGenerator(function, arguments, captures, null);
+		CreateGenerator(function, arguments, captures, null, _pathScope.Value);
 
-	internal KGenerator CreateGenerator(FunctionDef function, KValue[] arguments, KValue[]? captures, KType[]? typeArgs)
+	internal KGenerator CreateGenerator(FunctionDef function, KValue[] arguments, KValue[]? captures, KType[]? typeArgs, PathScope? scope)
 	{
 		ArgumentNullException.ThrowIfNull(function);
 		ArgumentNullException.ThrowIfNull(arguments);
 		EnsureStaticInitialized();
-		return new KGenerator(this, CreateState(function, arguments, captures, typeArgs));
+		var state = CreateState(function, arguments, captures, typeArgs);
+		if (scope is not null)
+			state.Scope = EnterScope(function, scope);
+		return new KGenerator(this, state);
 	}
 
 	/// <summary>Продолжить генератор до следующего <c>Yield</c> или конца тела.</summary>
@@ -332,6 +335,7 @@ public sealed partial class Interpreter
 		return new ExecutionState(this)
 		{
 			Function = entry,
+			Scope = EnterScope(entry, _pathScope.Value),
 			Code = entry.Code,
 			Locals = locals,
 			Captures = captures,
@@ -382,6 +386,8 @@ public sealed partial class Interpreter
 	/// <summary>Выполнять инструкции, пока состояние не завершится или не припаркуется на <c>await</c>.</summary>
 	private void Pump(ExecutionState state)
 	{
+		var previous = _pathScope.Value;
+		_pathScope.Value = state.Scope;
 		try
 		{
 			RunLoop(state);
@@ -392,6 +398,8 @@ public sealed partial class Interpreter
 		}
 		finally
 		{
+			state.Scope = _pathScope.Value;
+			_pathScope.Value = previous;
 			if (state.Completed)
 				CompleteTask(state);
 		}
@@ -702,6 +710,7 @@ public sealed partial class Interpreter
 		public OperandStack Stack;
 		public Frame[] Frames = [];
 		public int FrameCount;
+		public PathScope? Scope;
 		public FunctionDef Function = null!;
 		public int[] Code = [];
 		public KValue[] Locals = [];

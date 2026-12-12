@@ -7,7 +7,7 @@ internal static class FileCapabilityScope
 {
 	public static void Check(FunctionDef native, FunctionDef? caller, KValue[] arguments, string root)
 	{
-		if (caller is null || native.NativeKey?.StartsWith("file|", StringComparison.Ordinal) != true)
+		if (caller is null || native.Attributes.Count == 0)
 			return;
 
 		var declarations = caller.Attributes.Where(attribute => attribute.Name == "needs").ToArray();
@@ -21,7 +21,30 @@ internal static class FileCapabilityScope
 			if (requirement.Name != "kern.capability" || requirement.Args.Count == 0)
 				continue;
 
-			switch (requirement.Args[0].AsStr)
+			string capability = requirement.Args[0].AsStr;
+			if (capability is not ("fs.read" or "fs.write"))
+				continue;
+			if (requirement.Args.Count > 1)
+			{
+				for (int i = 1; i < requirement.Args.Count; i++)
+				{
+					var position = requirement.Args[i];
+					if (position.Kind != KConstKind.I64 || (ulong)position.AsI64 >= (ulong)arguments.Length ||
+						arguments[(int)position.AsI64].Kind != ValueKind.Str)
+						throw new KernPanic($"неверный аргумент пути для {capability} в '{native.Name}'");
+					int index = (int)position.AsI64;
+					if (capability == "fs.write" && native.NativeKey?.StartsWith("compress|gzip_file|", StringComparison.Ordinal) == true && arguments.Length == 1)
+						CheckPath(declarations, "write", caller, [KValue.Str(arguments[index].AsStr + ".gz")], 0, root);
+					else
+						CheckPath(declarations, capability[3..], caller, arguments, index, root);
+				}
+				continue;
+			}
+
+			// Старые модули .kbc хранят только название разрешения для file.*.
+			if (native.NativeKey?.StartsWith("file|", StringComparison.Ordinal) != true)
+				continue;
+			switch (capability)
 			{
 				case "fs.read":
 					CheckPath(declarations, "read", caller, arguments, 0, root);

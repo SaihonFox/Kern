@@ -313,6 +313,7 @@ public sealed partial class Interpreter
 							if (start.Function is not { } called)
 								break;
 							function = called;
+							EnterScope(function);
 							code = function.Code;
 							locals = start.Locals!;
 							captures = null;
@@ -390,6 +391,8 @@ public sealed partial class Interpreter
 							Profiler?.EndCall(function, caller.ProfileStart);
 							if (caller.MemoArguments is { } memoArguments)
 								_memo[new MemoKey(function, memoArguments)] = MemoValue(result);
+							if (_pathScope.Value is { } scope && ReferenceEquals(scope.Owner, function))
+								_pathScope.Value = scope.Parent;
 							function = caller.Function;
 							code = function.Code;
 							locals = caller.Locals;
@@ -684,7 +687,7 @@ public sealed partial class Interpreter
 							}
 							if (target.IsNative)
 							{
-								stack.Push(InvokeNative(target, arguments, function));
+								stack.Push(InvokeNative(target, arguments));
 								break;
 							}
 							if ((target.Flags & MemberFlags.Async) != 0)
@@ -709,6 +712,7 @@ public sealed partial class Interpreter
 							KValue[] calleeLocals = AllocateLocals(target);
 							Array.Copy(arguments, calleeLocals, argc);
 							function = target;
+							EnterScope(function);
 							code = target.Code;
 							locals = calleeLocals;
 							captures = targetCaptures;
