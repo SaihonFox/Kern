@@ -309,7 +309,7 @@ public sealed partial class Binder
 			if (owner is null)
 				Report("KRN2103", $"У типа '{receiver.Type}' нет методов", member.Span);
 			else
-				Report("KRN2103", $"Неизвестный метод '{member.Member}' у типа '{receiver.Type}'", member.Span);
+				Report("KRN2103", $"Неизвестный метод '{member.Member}' у типа '{receiver.Type}'" + ClrHint(owner, member.Member, false), member.Span);
 			return new BoundErrorExpression(span);
 		}
 
@@ -322,7 +322,7 @@ public sealed partial class Binder
 		var resolution = OverloadResolver.Resolve(candidates, call, this);
 		if (!resolution.Success)
 		{
-			_diagnostics.AddRange(resolution.Diagnostics);
+			ReportCallFailure(resolution.Diagnostics, ClrHint(owner, member.Member, false, arguments.Count));
 			return new BoundErrorExpression(span);
 		}
 
@@ -439,7 +439,7 @@ public sealed partial class Binder
 		var candidates = new List<FunctionSymbol>(type.Members.Constructors);
 		if (candidates.Count == 0)
 		{
-			Report("KRN2103", $"У типа '{type.Name}' нет конструктора", span);
+			Report("KRN2103", $"У типа '{type.Name}' нет конструктора" + ClrHint(type, type.Name, true), span);
 			return new BoundErrorExpression(span);
 		}
 

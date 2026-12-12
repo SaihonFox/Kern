@@ -35,6 +35,7 @@ internal static class TestCommand
 			BuildSession session = BuildSession.Open(path);
 			session.OptimizeOverride = options.Optimize;
 			session.ProfileName = options.Profile;
+			session.Verbose = options.Verbose;
 			session.WarningsAsErrorsOverride = options.DenyWarnings ? true : null;
 			return TestRunner.Run(session, target: null, stdout, stderr, policy);
 		}

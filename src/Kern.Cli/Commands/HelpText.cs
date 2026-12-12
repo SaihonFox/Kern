@@ -16,6 +16,7 @@ internal static class HelpText
 		  debug <файл.kern|папка>            интерактивный отладчик (break/step/locals)
 		  debug --attach <pid>               подключиться к процессу с `run --debug`
 		  check <файл.kern|папка>            только проверить, без записи файлов
+		  --verbose                          показать пропущенные сигнатуры use dotnet (перед путём)
 		  test <файл.kern|папка>             запустить #[test]-функции и методы
 		  build <файл.kern> [-o <файл.kbc>]  скомпилировать и записать байткод
 		  build <папка> [-o <файл.kbc>]      проект → out/<имя>.kbc; с build.kern — по целям
@@ -89,7 +90,7 @@ internal static class HelpText
 			аргументы, 130 — отладка прервана.
 			""",
 		["check"] = """
-			kernc check <файл.kern|папка>
+			kernc check [--verbose] <файл.kern|папка>
 
 			Компилирует файл или проект по соглашению и печатает все диагностики
 			(путь:строка:колонка, путь для проекта относителен его папке). Ничего не
@@ -110,9 +111,9 @@ internal static class HelpText
 			2 — неверные аргументы.
 			""",
 		["build"] = """
-			kernc build <файл.kern> [-o <файл.kbc>]
-			kernc build <папка> [-o <файл.kbc>]
-			kernc build --native [--target <rid>] <файл.kern|папка>
+			kernc build [--verbose] <файл.kern> [-o <файл.kbc>]
+			kernc build [--verbose] <папка> [-o <файл.kbc>]
+			kernc build --native [--verbose] [--target <rid>] <файл.kern|папка>
 
 			Компилирует файл, проект по соглашению или проект с build.kern и записывает
 			байткод .kbc. Папка с build.kern собирается по целям сценария: исходники цели
@@ -126,8 +127,9 @@ internal static class HelpText
 			-o применим только к файлу, проекту по соглашению или проекту с одной целью.
 			--native собирает один самодостаточный исполняемый файл: байткод встроен
 			внутрь (VM + std), установленный .NET не нужен. Совместимые программы
-			публикуются через NativeAOT; generic-нативы, внешние Kern.Lib.* DLL,
-			use dotnet/reflection и чужой RID откатываются на self-contained
+			публикуются через NativeAOT, включая простые вызовы use dotnet. Для
+			generic-нативов, CLR-делегатов, внешних DLL, рефлексии Kern и другого RID
+			используется self-contained
 			single-file хост (причина печатается в stderr). --target задаёт RID
 			(linux-x64, win-x64, osx-arm64); по умолчанию — текущая платформа.
 			Результат: <папка>/dist/native/<имя>[.exe].

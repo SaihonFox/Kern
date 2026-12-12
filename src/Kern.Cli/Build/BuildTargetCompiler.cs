@@ -108,7 +108,7 @@ internal static class BuildTargetCompiler
 		files = WithStubs(files, dependencies);
 		string path = output ?? Path.Combine(session.Root, "out", target.Name + ".kbc");
 		string hash = Hash(files.Select(file => (file.ModulePath, file.Text)), session.OptionsFor(target), target, session.Root);
-		if (write && output is null && IsUpToDate(path, hash))
+		if (write && !session.Verbose && output is null && IsUpToDate(path, hash))
 			return new BuildTargetResult(target, new CompileResult(), path) { UpToDate = true };
 
 		CompileResult compiled = SourceCompiler.CompileFiles(
@@ -211,7 +211,7 @@ internal static class BuildTargetCompiler
 			target,
 			session.Root);
 		string path = project.OutputKbcPath(output);
-		if (write && output is null && IsUpToDate(path, hash))
+		if (write && !session.Verbose && output is null && IsUpToDate(path, hash))
 			return new BuildTargetResult(target, new CompileResult(), path) { UpToDate = true };
 
 		CompileResult compiled = SourceCompiler.Compile(project, options);

@@ -111,6 +111,7 @@ internal static class RunCommand
 			BuildSession session = BuildSession.Open(path);
 			session.OptimizeOverride = options.Optimize;
 			session.ProfileName = options.Profile;
+			session.Verbose = options.Verbose;
 			session.WarningsAsErrorsOverride = options.DenyWarnings ? true : null;
 			built = BuildTargetCompiler.CompileApp(session);
 			environment = session.EnvironmentFor(built.Target);

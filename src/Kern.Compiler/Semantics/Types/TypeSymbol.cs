@@ -27,6 +27,8 @@ public sealed record TypeSymbol
 
 	public required string Name { get; init; }
 
+	internal IReadOnlyList<Kern.Binding.Catalog.SkippedClrMember> SkippedMembers { get; init; } = [];
+
 	public required SymbolKind Kind { get; init; }
 
 	public IReadOnlyList<string> GenericParameterNames

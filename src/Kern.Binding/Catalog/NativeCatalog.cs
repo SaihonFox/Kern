@@ -91,6 +91,8 @@ public sealed class NativeFunctionDescriptor
 /// <summary>Нативный Kern-тип, объявленный в C#.</summary>
 public sealed class NativeTypeDescriptor
 {
+	public IReadOnlyList<SkippedClrMember> SkippedMembers { get; init; } = [];
+
 	public required string Name { get; init; }
 
 	public required Type ClrType { get; init; }

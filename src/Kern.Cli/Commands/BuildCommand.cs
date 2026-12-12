@@ -43,6 +43,7 @@ internal static class BuildCommand
 			session = BuildSession.Open(directory);
 			session.OptimizeOverride = options.Optimize;
 			session.ProfileName = options.Profile;
+			session.Verbose = options.Verbose;
 			session.WarningsAsErrorsOverride = options.DenyWarnings ? true : null;
 		}
 		catch (BuildException exception)
@@ -101,6 +102,7 @@ internal static class BuildCommand
 		BuildSession session = BuildSession.Open(path);
 		session.OptimizeOverride = options.Optimize;
 		session.ProfileName = options.Profile;
+		session.Verbose = options.Verbose;
 		session.WarningsAsErrorsOverride = options.DenyWarnings ? true : null;
 		return session;
 	}

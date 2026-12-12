@@ -83,6 +83,8 @@ internal sealed class BuildSession
 	/// <summary>Профиль из CLI (<c>-p release</c>); <c>null</c> — профиль по умолчанию.</summary>
 	public string? ProfileName { get; set; }
 
+	public bool Verbose { get; set; }
+
 	/// <summary><c>--deny-warnings</c> из CLI; <c>null</c> — из build.kern/профиля.</summary>
 	public bool? WarningsAsErrorsOverride { get; set; }
 
@@ -200,6 +202,7 @@ internal sealed class BuildSession
 		return new CompileOptions
 		{
 			Optimize = OptimizeOverride ?? profile?.Optimize ?? settings.Optimize,
+			Verbose = Verbose,
 			WarningsAsErrors = WarningsAsErrorsOverride ?? settings.WarningsAsErrors || profile?.WarningsAsErrors == true,
 			Macros = settings.Macros,
 			DebugInfo = settings.DebugInfo,

@@ -708,7 +708,7 @@ public sealed partial class Binder
 		if (owner is null)
 			Report("KRN2103", $"У типа '{receiver.Type}' нет полей и свойств", member.Span);
 		else
-			Report("KRN2103", $"Неизвестный член '{member.Member}' у типа '{receiver.Type}'", member.Span);
+			Report("KRN2103", $"Неизвестный член '{member.Member}' у типа '{receiver.Type}'" + ClrHint(owner, member.Member, false), member.Span);
 		return new BoundErrorExpression(member.Span);
 	}
 

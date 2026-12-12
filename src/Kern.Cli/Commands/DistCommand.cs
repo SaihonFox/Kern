@@ -23,6 +23,7 @@ internal static class DistCommand
 			BuildSession session = BuildSession.Open(path);
 			session.OptimizeOverride = options.Optimize;
 			session.ProfileName = options.Profile;
+			session.Verbose = options.Verbose;
 			session.WarningsAsErrorsOverride = options.DenyWarnings ? true : null;
 			stdout.WriteLine(DistCompiler.Build(session, target: null, options, stderr));
 			return 0;

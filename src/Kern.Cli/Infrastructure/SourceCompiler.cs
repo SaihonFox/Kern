@@ -106,6 +106,15 @@ internal static class SourceCompiler
 
 		var messages = new List<string>();
 		messages.AddRange(macroMessages);
+		if (options.Verbose)
+		{
+			foreach (var type in catalog.Types.Where(t => t.SkippedMembers.Count > 0))
+			{
+				messages.Add($"use dotnet {type.ClrType.FullName}: пропущено сигнатур — {type.SkippedMembers.Count}");
+				foreach (var member in type.SkippedMembers)
+					messages.Add("  " + member.Description);
+			}
+		}
 		foreach (var diagnostic in result.Diagnostics)
 		{
 			texts.TryGetValue(diagnostic.Path, out var fileSource);

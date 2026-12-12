@@ -12,6 +12,8 @@ internal sealed record CliOptions
 {
 	public int? Optimize { get; init; }
 
+	public bool Verbose { get; init; }
+
 	public bool Time { get; init; }
 
 	public string? Profile { get; init; }
@@ -47,6 +49,7 @@ internal sealed record CliOptions
 		defaults with
 		{
 			Optimize = Optimize is { } level ? level : defaults.Optimize,
+			Verbose = Verbose,
 			WarningsAsErrors = defaults.WarningsAsErrors || DenyWarnings,
 		};
 }
@@ -168,6 +171,12 @@ internal static class SourceArguments
 
 				options = options with { Debug = true, DebugPort = debugPort };
 				index++;
+				continue;
+			}
+
+			if (argument == "--verbose" && (first is null || !allowProgramArguments))
+			{
+				options = options with { Verbose = true };
 				continue;
 			}
 

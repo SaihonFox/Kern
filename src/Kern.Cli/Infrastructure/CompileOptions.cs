@@ -9,6 +9,8 @@ internal sealed record CompileOptions
 {
 	public int Optimize { get; init; } = 1;
 
+	public bool Verbose { get; init; }
+
 	public bool WarningsAsErrors { get; init; }
 
 	public bool Macros { get; init; } = true;

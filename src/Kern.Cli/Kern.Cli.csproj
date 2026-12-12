@@ -36,6 +36,9 @@
 	<ItemGroup Condition="'$(KernEmbedProgram)' != ''">
 		<EmbeddedResource Include="$(KernEmbedProgram)" LogicalName="program.kbc" />
 	</ItemGroup>
+	<ItemGroup Condition="'$(KernAotRoots)' != ''">
+		<Compile Include="$(KernAotRoots)" Link="KernAotRoots.g.cs" />
+	</ItemGroup>
 	<Import Project="../Kern.WasmHost/Sources.props" />
 	<ItemGroup>
 		<WasmSource Include="../Kern.WasmHost/Sources.props;../Kern.WasmHost/Kern.WasmHost.csproj;../Kern.WasmHost/index.html" />

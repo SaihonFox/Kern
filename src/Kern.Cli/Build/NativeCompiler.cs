@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using Kern.Binding.Catalog;
 using Kern.Bytecode;
 using Kern.Cli.Infrastructure;
 
@@ -30,7 +31,7 @@ internal static class NativeCompiler
 			bool aot = AotCompatible(compiled.Program!, target: null, options, out string? aotReason);
 			if (!aot && aotReason is not null)
 				stderr.WriteLine($"native: {aotReason}; используется single-file host");
-			return Publish(temporary, name, location, options, stderr, aot);
+			return Publish(temporary, name, location, options, stderr, compiled.Program!, aot);
 		}
 		finally
 		{
@@ -79,7 +80,7 @@ internal static class NativeCompiler
 			bool aot = AotCompatible(result.Compile.Program!, target, options, out string? aotReason);
 			if (!aot && aotReason is not null)
 				stderr.WriteLine($"native: {aotReason}; используется single-file host");
-			return Publish(temporary, target.Name, Path.GetFullPath(directory), options, stderr, aot);
+			return Publish(temporary, target.Name, Path.GetFullPath(directory), options, stderr, result.Compile.Program!, aot);
 		}
 		finally
 		{
@@ -99,6 +100,7 @@ internal static class NativeCompiler
 		string? output,
 		CliOptions options,
 		TextWriter stderr,
+		CompiledProgram program,
 		bool aot)
 	{
 		string project = FindProject()
@@ -109,6 +111,8 @@ internal static class NativeCompiler
 			Path.Combine(Path.GetDirectoryName(bytecode)!, "native");
 		Directory.CreateDirectory(directory);
 
+		string scratch = Path.GetDirectoryName(bytecode)!;
+		string publish = Path.Combine(scratch, aot ? "aot" : "single");
 		var start = new ProcessStartInfo("dotnet")
 		{
 			RedirectStandardOutput = true,
@@ -126,6 +130,8 @@ internal static class NativeCompiler
 		start.ArgumentList.Add("-p:PublishTrimmed=true");
 		if (aot)
 		{
+			if (WriteRoots(program, scratch) is { } roots)
+				start.ArgumentList.Add($"-p:KernAotRoots={roots}");
 			start.ArgumentList.Add("-p:PublishAot=true");
 			start.ArgumentList.Add("-p:TrimMode=full");
 			start.ArgumentList.Add("-p:DebugType=None");
@@ -139,54 +145,46 @@ internal static class NativeCompiler
 		}
 		start.ArgumentList.Add($"-p:KernEmbedProgram={bytecode}");
 		start.ArgumentList.Add("-o");
-		start.ArgumentList.Add(directory);
+		start.ArgumentList.Add(publish);
 
 		using var process = Process.Start(start)
 			?? throw new BuildException("не удалось запустить dotnet publish");
-		string stdout = process.StandardOutput.ReadToEnd();
-		string errorText = process.StandardError.ReadToEnd();
+		var stdout = process.StandardOutput.ReadToEndAsync();
+		var errorText = process.StandardError.ReadToEndAsync();
 		process.WaitForExit();
+		Task.WaitAll(stdout, errorText);
 		if (process.ExitCode != 0)
 		{
 			if (aot)
 			{
+				if (options.Verbose)
+				{
+					stderr.WriteLine(stdout.Result);
+					stderr.WriteLine(errorText.Result);
+				}
 				stderr.WriteLine("native: NativeAOT не удался, используем single-file host");
-				return Publish(bytecode, programName, output, options, stderr, aot: false);
+				return Publish(bytecode, programName, output, options, stderr, program, aot: false);
 			}
 
-			stderr.WriteLine(stdout);
-			stderr.WriteLine(errorText);
+			stderr.WriteLine(stdout.Result);
+			stderr.WriteLine(errorText.Result);
 			throw new BuildException($"dotnet publish завершился с кодом {process.ExitCode}");
 		}
 
-		string published = Path.Combine(directory, OperatingSystem.IsWindows() ? "kernc.exe" : "kernc");
+		bool windows = rid.StartsWith("win-", StringComparison.OrdinalIgnoreCase);
+		string published = Path.Combine(publish, windows ? "kernc.exe" : "kernc");
 		if (!File.Exists(published))
 			throw new BuildException($"после публикации не найден хост: {published}");
-		string host = Path.Combine(directory, OperatingSystem.IsWindows() ? programName + ".exe" : programName);
-		if (!string.Equals(published, host, StringComparison.Ordinal))
-		{
-			File.Move(published, host, overwrite: true);
-		}
-
-		if (aot)
-		{
-			foreach (string file in Directory.EnumerateFiles(directory))
-				if (!string.Equals(file, host, StringComparison.Ordinal))
-					File.Delete(file);
-			foreach (string sidecarDirectory in Directory.EnumerateDirectories(directory))
-				Directory.Delete(sidecarDirectory, recursive: true);
-		}
-		else
-		{
-			foreach (string sidecar in Directory.EnumerateFiles(directory, "*.pdb"))
-				File.Delete(sidecar);
-		}
+		string host = Path.Combine(directory, windows ? programName + ".exe" : programName);
+		File.Copy(published, host, overwrite: true);
+		if (options.Verbose)
+			stderr.WriteLine(aot ? "native: NativeAOT" : "native: single-file");
 		return host;
 	}
 
 	/// <summary>
-	/// Можно ли использовать NativeAOT: только текущий RID, без внешних DLL, без
-	/// `use dotnet` и generic-нативов (NativeAOT не умеет MakeGenericMethod).
+	/// Можно ли использовать NativeAOT: только текущий RID, без внешних DLL
+	/// и generic-нативов (NativeAOT не умеет MakeGenericMethod).
 	/// Обычные нативные вызовы в AOT идут через интерпретируемые expression-делегаты.
 	/// </summary>
 	internal static bool AotCompatible(CompiledProgram program, TargetModel? target, CliOptions options, out string? reason)
@@ -205,20 +203,21 @@ internal static class NativeCompiler
 			return false;
 		}
 
-		var descriptors = new Dictionary<string, Kern.Binding.Catalog.NativeFunctionDescriptor>(StringComparer.Ordinal);
-		foreach (Kern.Binding.Catalog.NativeFunctionDescriptor descriptor in program.Catalog.Functions)
-			if (descriptor.NativeKey is not null)
-				descriptors[descriptor.NativeKey] = descriptor;
-
-		foreach (int index in UsedNativeFunctions(program.Module))
+		foreach (var (key, descriptor) in UsedDescriptors(program))
 		{
-			FunctionDef function = program.Module.FunctionPool[index];
-			if (function.NativeKey is not { } key)
-				continue;
 			if (key.StartsWith("dotnet:", StringComparison.Ordinal))
 			{
-				reason = "NativeAOT не поддерживает use dotnet (динамическая рефлексия BCL)";
-				return false;
+				var member = (System.Reflection.MethodBase?)descriptor?.Method ?? descriptor?.Constructor;
+				string? problem = member?.DeclaringType is null ? "нет описания CLR"
+					: member.ContainsGenericParameters || descriptor?.SelfClrType?.ContainsGenericParameters == true ? "generic-метод или тип"
+					: member.GetParameters().Any(p => typeof(Delegate).IsAssignableFrom(p.ParameterType)) ? "параметр-делегат"
+					: null;
+				if (problem is not null)
+				{
+					reason = $"NativeAOT: член use dotnet '{Kern.Vm.Native.NativeKey.Describe(key)}' требует динамического разрешения ({problem})";
+					return false;
+				}
+				continue;
 			}
 			if (key.StartsWith("kern.reflection", StringComparison.Ordinal) ||
 				key.StartsWith("type|", StringComparison.Ordinal))
@@ -226,8 +225,7 @@ internal static class NativeCompiler
 				reason = "NativeAOT не поддерживает kern.reflection/type";
 				return false;
 			}
-			if (descriptors.TryGetValue(key, out var descriptor) &&
-				descriptor.Method?.IsGenericMethodDefinition == true)
+			if (descriptor?.Method?.IsGenericMethodDefinition == true)
 			{
 				reason = $"NativeAOT не поддерживает generic-натив '{Kern.Vm.Native.NativeKey.Describe(key)}'";
 				return false;
@@ -235,6 +233,54 @@ internal static class NativeCompiler
 		}
 
 		return true;
+	}
+
+	private static IEnumerable<(string Key, NativeFunctionDescriptor? Descriptor)> UsedDescriptors(CompiledProgram program)
+	{
+		var descriptors = new Dictionary<string, NativeFunctionDescriptor>(StringComparer.Ordinal);
+		foreach (var descriptor in program.Catalog.Functions)
+			if (descriptor.NativeKey is { } key)
+				descriptors[key] = descriptor;
+		foreach (int index in UsedNativeFunctions(program.Module))
+			if (program.Module.FunctionPool[index].NativeKey is { } key)
+				yield return (key, descriptors.GetValueOrDefault(key));
+	}
+
+	/// <summary>Сохраняем метаданные используемых CLR-типов для поиска по ключу из байткода.</summary>
+	private static string? WriteRoots(CompiledProgram program, string scratch)
+	{
+		var types = new HashSet<Type>();
+		foreach (var (key, descriptor) in UsedDescriptors(program))
+		{
+			if (descriptor is null || !key.StartsWith("dotnet:", StringComparison.Ordinal))
+				continue;
+			if ((descriptor.Method?.DeclaringType ?? descriptor.Constructor?.DeclaringType) is { } owner)
+				types.Add(owner);
+			if (descriptor.SelfClrType is { } receiver)
+				types.Add(receiver);
+		}
+		if (types.Count == 0)
+			return null;
+
+		var code = new System.Text.StringBuilder("""
+			using System.Diagnostics.CodeAnalysis;
+			using System.Runtime.CompilerServices;
+			internal static class KernAotRoots
+			{
+			""");
+		code.AppendLine();
+		foreach (Type type in types)
+		{
+			string name = System.Text.Json.JsonEncodedText.Encode(type.FullName!).ToString();
+			string assembly = System.Text.Json.JsonEncodedText.Encode(type.Assembly.GetName().Name!).ToString();
+			code.AppendLine("[DynamicDependency(DynamicallyAccessedMemberTypes.PublicMethods | " +
+				"DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicConstructors, " +
+				$"\"{name}\", \"{assembly}\")]");
+		}
+		code.AppendLine("[ModuleInitializer] internal static void Initialize() {} }");
+		string path = Path.Combine(scratch, "KernAotRoots.g.cs");
+		File.WriteAllText(path, code.ToString());
+		return path;
 	}
 
 	/// <summary>Индексы нативных функций, реально вызываемых из кода модуля.</summary>

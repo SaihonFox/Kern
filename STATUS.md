@@ -2,6 +2,10 @@
 
 ## Now
 
+### CLR imports (2026-12-12)
+
+- Added scoped CLR import diagnostics, verbose reporting and AOT roots for non-generic CLR calls. Verified an actual NativeAOT executable with File.ReadAllText, StringBuilder and Math.Abs. Build clean, 1084/1084 tests passed.
+
 ### WebAssembly (2026-12-12)
 
 - Implemented `kernc wasm` via NetWasm.Sdk 0.16.1 with embedded VM sources, static native checks, scoped target selection and publication cache. See [WASM](docs/WASM.md).

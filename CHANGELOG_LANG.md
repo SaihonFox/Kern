@@ -1,3 +1,7 @@
+## 2026-12-12 — CLR import diagnostics and NativeAOT
+
+Ordinary CLR calls can use NativeAOT. Failed member lookup includes skipped CLR signatures when available. `--verbose` reports all skipped signatures without affecting warning policy.
+
 ## 2026-12-12 — WebAssembly target
 
 `kernc wasm` includes declarations marked `#[if(target = "wasm")]` and excludes `cli` / `vm` declarations for both WASI Preview 2 and browser builds. Other compilation commands keep their previous target. See [WASM](docs/WASM.md).

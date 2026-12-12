@@ -13,7 +13,7 @@ namespace Kern.Binding.Catalog;
 /// Открытые generic-типы (<c>List</c>, <c>Dictionary</c>) импортируются с параметрами
 /// типа: <c>List&lt;i32&gt;</c>, <c>Dictionary&lt;str,i32&gt;</c>.
 /// </summary>
-public static class DotnetCatalog
+public static partial class DotnetCatalog
 {
 	/// <summary>
 	/// Простые Kern-имена импортированных CLR-типов: нужны, чтобы закрыть
@@ -44,16 +44,17 @@ public static class DotnetCatalog
 				: null;
 
 			var members = new List<NativeFunctionDescriptor>();
+			var skipped = new List<SkippedClrMember>();
 			if (type.IsAbstract && type.IsSealed)
-				ImportStatic(type, typeName, typeParameters, members);
+				ImportStatic(type, typeName, typeParameters, members, skipped);
 			else
 			{
-				ImportInstance(type, typeName, typeParameters, members);
+				ImportInstance(type, typeName, typeParameters, members, skipped);
 				// Обычные классы тоже имеют статические члены: `String.Join`, `Int32.Parse`.
-				ImportStatic(type, typeName, typeParameters, members);
+				ImportStatic(type, typeName, typeParameters, members, skipped);
 			}
 
-			if (members.Count == 0)
+			if (members.Count == 0 && skipped.Count == 0)
 				continue;
 
 			ImportedTypes[typeName] = type;
@@ -65,6 +66,7 @@ public static class DotnetCatalog
 				GenericArity = typeParameters?.Count ?? 0,
 				GenericParameterNames = typeParameters ?? [],
 				Members = members,
+				SkippedMembers = skipped,
 			});
 			extraFunctions.AddRange(members);
 		}
@@ -91,7 +93,8 @@ public static class DotnetCatalog
 		Type type,
 		string typeName,
 		IReadOnlyList<string>? typeParameters,
-		List<NativeFunctionDescriptor> members)
+		List<NativeFunctionDescriptor> members,
+		List<SkippedClrMember> skipped)
 	{
 		foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Static))
 		{
@@ -99,6 +102,8 @@ public static class DotnetCatalog
 				continue;
 			if (TryBuild(method, type, typeName, typeParameters, NativeMemberKind.Method, out NativeFunctionDescriptor? descriptor))
 				members.Add(descriptor!);
+			else
+				skipped.Add(DescribeSkip(method, typeName, typeParameters));
 		}
 
 		foreach (PropertyInfo property in type.GetProperties(BindingFlags.Public | BindingFlags.Static))
@@ -108,6 +113,8 @@ public static class DotnetCatalog
 				continue;
 			if (TryBuild(getter, type, typeName, typeParameters, NativeMemberKind.PropertyGet, out NativeFunctionDescriptor? descriptor))
 				members.Add(descriptor!);
+			else
+				skipped.Add(DescribeSkip(getter, typeName, typeParameters));
 		}
 	}
 
@@ -115,12 +122,15 @@ public static class DotnetCatalog
 		Type type,
 		string typeName,
 		IReadOnlyList<string>? typeParameters,
-		List<NativeFunctionDescriptor> members)
+		List<NativeFunctionDescriptor> members,
+		List<SkippedClrMember> skipped)
 	{
 		foreach (ConstructorInfo constructor in type.GetConstructors(BindingFlags.Public | BindingFlags.Instance))
 		{
 			if (TryBuildConstructor(constructor, type, typeName, typeParameters, out NativeFunctionDescriptor? descriptor))
 				members.Add(descriptor!);
+			else
+				skipped.Add(DescribeSkip(constructor, typeName, typeParameters));
 		}
 
 		foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance))
@@ -129,18 +139,28 @@ public static class DotnetCatalog
 				continue;
 			if (TryBuildInstance(method, type, typeName, typeParameters, NativeMemberKind.Method, out NativeFunctionDescriptor? descriptor))
 				members.Add(descriptor!);
+			else
+				skipped.Add(DescribeSkip(method, typeName, typeParameters));
 		}
 
 		foreach (PropertyInfo property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance))
 		{
 			MethodInfo? getter = property.GetMethod;
-			if (getter is not null && getter.IsPublic && !getter.IsGenericMethodDefinition &&
-				TryBuildInstance(getter, type, typeName, typeParameters, NativeMemberKind.PropertyGet, out NativeFunctionDescriptor? read))
-				members.Add(read!);
+			if (getter is { IsPublic: true, IsGenericMethodDefinition: false })
+			{
+				if (TryBuildInstance(getter, type, typeName, typeParameters, NativeMemberKind.PropertyGet, out var read))
+					members.Add(read!);
+				else
+					skipped.Add(DescribeSkip(getter, typeName, typeParameters));
+			}
 			MethodInfo? setter = property.SetMethod;
-			if (setter is not null && setter.IsPublic && !setter.IsGenericMethodDefinition &&
-				TryBuildInstance(setter, type, typeName, typeParameters, NativeMemberKind.PropertySet, out NativeFunctionDescriptor? write))
-				members.Add(write!);
+			if (setter is { IsPublic: true, IsGenericMethodDefinition: false })
+			{
+				if (TryBuildInstance(setter, type, typeName, typeParameters, NativeMemberKind.PropertySet, out var write))
+					members.Add(write!);
+				else
+					skipped.Add(DescribeSkip(setter, typeName, typeParameters));
+			}
 		}
 	}
 

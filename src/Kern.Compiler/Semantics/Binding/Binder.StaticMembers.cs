@@ -49,11 +49,11 @@ public sealed partial class Binder
 					$"Метод '{member.Member}' типа '{type.Name}' не статический: нужен экземпляр",
 					member.Span);
 			else
-				Report("KRN2103", $"У типа '{type.Name}' нет статического метода '{member.Member}'", member.Span);
+				Report("KRN2103", $"У типа '{type.Name}' нет статического метода '{member.Member}'" + ClrHint(type, member.Member, true), member.Span);
 			return new BoundErrorExpression(span);
 		}
 
-		return BindTargetlessCall(staticMethods, member.Member, arguments, typeArguments, span);
+		return BindTargetlessCall(staticMethods, member.Member, arguments, typeArguments, span, clrOwner: type);
 	}
 
 	/// <summary>
@@ -86,7 +86,7 @@ public sealed partial class Binder
 		var property = type.Members.FindProperty(member.Member);
 		if (property is null)
 		{
-			Report("KRN2103", $"У типа '{type.Name}' нет статического члена '{member.Member}'", member.Span);
+			Report("KRN2103", $"У типа '{type.Name}' нет статического члена '{member.Member}'" + ClrHint(type, member.Member, true), member.Span);
 			return new BoundErrorExpression(member.Span);
 		}
 
@@ -121,7 +121,7 @@ public sealed partial class Binder
 		var property = type.Members.FindProperty(member.Member);
 		if (property is null)
 		{
-			Report("KRN2103", $"У типа '{type.Name}' нет статического члена '{member.Member}'", member.Span);
+			Report("KRN2103", $"У типа '{type.Name}' нет статического члена '{member.Member}'" + ClrHint(type, member.Member, true), member.Span);
 			return new BoundBlock([], null, FallsThrough: true, assignment.Span);
 		}
 

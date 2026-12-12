@@ -96,6 +96,7 @@ public static class NativeSymbolBuilder
 				types[descriptor.Name] = new TypeSymbol
 				{
 					Name = descriptor.Name,
+					SkippedMembers = descriptor.SkippedMembers,
 					Kind = SymbolKind.Native,
 					GenericParameterNames = [.. names],
 					GenericParameters = [.. names.Select(name => new TypeParameterType(name, []))],
@@ -103,7 +104,7 @@ public static class NativeSymbolBuilder
 				continue;
 			}
 
-			types[descriptor.Name] = new TypeSymbol { Name = descriptor.Name, Kind = SymbolKind.Native };
+			types[descriptor.Name] = new TypeSymbol { Name = descriptor.Name, Kind = SymbolKind.Native, SkippedMembers = descriptor.SkippedMembers };
 		}
 
 		return types;
@@ -150,6 +151,7 @@ public static class NativeSymbolBuilder
 				types[descriptor.Name] = new TypeSymbol
 				{
 					Name = descriptor.Name,
+					SkippedMembers = descriptor.SkippedMembers,
 					Kind = SymbolKind.Native,
 					GenericParameterNames = [.. names],
 					GenericParameters = [.. names.Select(name => new TypeParameterType(name, []))],
@@ -160,6 +162,7 @@ public static class NativeSymbolBuilder
 			types[descriptor.Name] = new TypeSymbol
 			{
 				Name = descriptor.Name,
+				SkippedMembers = descriptor.SkippedMembers,
 				Kind = SymbolKind.Native
 			};
 		}

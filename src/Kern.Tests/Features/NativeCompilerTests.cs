@@ -20,6 +20,31 @@ public sealed class NativeCompilerTests
 	}
 
 	[Fact]
+	public void Non_generic_dotnet_members_can_use_aot()
+	{
+		var program = Compile("""
+			use dotnet.System[Math]
+			use dotnet.System.Text[StringBuilder]
+			fun main {
+				var b = StringBuilder()
+				b.Append("hello")
+				println(b.Length)
+				println(Math.Abs(-42))
+			}
+			""");
+		Assert.True(NativeCompiler.AotCompatible(program, null, new CliOptions(), out string? reason), reason);
+	}
+
+	[Theory]
+	[InlineData("use dotnet.System[Activator]\nfun main { println(Activator.CreateInstance<i32>()) }")]
+	[InlineData("use dotnet.System.Collections.Generic[List]\nfun main { List<i32> xs = List<i32>(); xs.Add(1) }")]
+	public void Generic_dotnet_members_use_single_file(string source)
+	{
+		Assert.False(NativeCompiler.AotCompatible(Compile(source), null, new CliOptions(), out string? reason));
+		Assert.Contains("generic", reason);
+	}
+
+	[Fact]
 	public void Generic_native_falls_back_to_single_file()
 	{
 		CompiledProgram program = Compile(
@@ -62,11 +87,23 @@ public sealed class NativeCompilerTests
 		string directory = Path.Combine(Path.GetTempPath(), "kern-aot-test-" + Guid.NewGuid().ToString("N"));
 		Directory.CreateDirectory(directory);
 		string source = Path.Combine(directory, "main.kern");
-		File.WriteAllText(source, "fun main { println(\"aot\"); println(mean([1.0, 2.0, 3.0])) }");
+		File.WriteAllText(source, """
+			use dotnet.System[Math]
+			use dotnet.System.Text[StringBuilder]
+			fun main {
+				var b = StringBuilder()
+				b.Append("aot")
+				println(b.ToString())
+				println(Math.Abs(-42))
+				println(mean([1.0, 2.0, 3.0]))
+			}
+			""");
 		try
 		{
 			var stderr = new StringWriter();
-			string exe = NativeCompiler.BuildFile(source, Path.Combine(directory, "out"), new CliOptions(), stderr);
+			string exe = NativeCompiler.BuildFile(source, Path.Combine(directory, "out"), new CliOptions { Verbose = true }, stderr);
+			Assert.Contains("native: NativeAOT", stderr.ToString());
+			Assert.DoesNotContain("single-file", stderr.ToString());
 			Assert.True(File.Exists(exe), stderr.ToString());
 
 			var start = new ProcessStartInfo(exe)
@@ -81,7 +118,8 @@ public sealed class NativeCompilerTests
 			Assert.Equal(0, process.ExitCode);
 			Assert.Contains("aot", output);
 			// Нативный вызов в AOT идёт через интерпретируемый делегат без MethodInfo.Invoke.
-			Assert.Contains("2", output);
+			Assert.Contains("42", output);
+			Assert.Contains("2", output.Split(Environment.NewLine));
 		}
 		finally
 		{

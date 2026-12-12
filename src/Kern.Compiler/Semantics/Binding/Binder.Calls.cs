@@ -22,7 +22,8 @@ public sealed partial class Binder
 		IReadOnlyList<CallArgumentNode> arguments,
 		IReadOnlyList<TypeSyntax> typeArguments,
 		TextSpan span,
-		IReadOnlySet<FunctionSymbol>? preferred = null)
+		IReadOnlySet<FunctionSymbol>? preferred = null,
+		TypeSymbol? clrOwner = null)
 	{
 		// Аргументы связываются до проверки кандидатов: иначе ошибки внутри аргументов
 		// терялись бы при неизвестном имени функции.
@@ -41,7 +42,9 @@ public sealed partial class Binder
 		var resolution = OverloadResolver.Resolve(candidates, call, this, preferred);
 		if (!resolution.Success)
 		{
-			_diagnostics.AddRange(resolution.Diagnostics);
+			if (clrOwner is null && candidates.Any(c => c.Kind == FunctionKind.Constructor))
+				clrOwner = VisibleType(name);
+			ReportCallFailure(resolution.Diagnostics, ClrHint(clrOwner, name, true, arguments.Count));
 			return new BoundErrorExpression(span);
 		}
 
@@ -56,6 +59,26 @@ public sealed partial class Binder
 		{
 			TypeArguments = resolution.TypeArguments,
 		};
+	}
+
+	private static string ClrHint(TypeSymbol? owner, string name, bool isStatic, int? arity = null)
+	{
+		if (owner is null || owner.SkippedMembers.Count == 0)
+			return "";
+		var matches = owner.SkippedMembers.Where(m => m.Name == name && m.Static == isStatic &&
+			(arity is null || m.Arity == arity)).Select(m => m.Description).Take(3).ToArray();
+		return matches.Length == 0 ? "" : ". Пропущено при use dotnet: " + string.Join("; ", matches);
+	}
+
+	private void ReportCallFailure(IReadOnlyList<Diagnostic> diagnostics, string hint)
+	{
+		for (int index = 0; index < diagnostics.Count; index++)
+		{
+			var diagnostic = diagnostics[index];
+			_diagnostics.Add(index == 0 && hint.Length > 0
+				? diagnostic with { Message = diagnostic.Message + hint }
+				: diagnostic);
+		}
 	}
 
 	/// <summary>
