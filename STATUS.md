@@ -2,6 +2,13 @@
 
 ## Now
 
+### Conversions and data formats (2026-12-12)
+
+- Ported postfix casts and implicit/explicit conversion operators with generic inference, nullable lifting and checked downcasts. CastType participates in bytecode validation, linking and stack analysis.
+- Added document-local YAML anchors, tags, flow collections and parse_all, XML namespaces, CDATA and comments, and typed regex.replace_with callbacks. Updated the spec, API reference and example 40.
+- Windows build clean, **1047/1047** tests passed. Example 40 ran successfully. Checked style on the main repository in isolation because KernDS is a separate nested checkout.
+- Remaining port candidates include parser combinators, least_squares, declarative dynamic type persistence and WASI/NetWasm support.
+
 ### FFI call stability (2026-12-12)
 
 - Forward native calls no longer hand-emit `calli` IL: `native_fn` resolves one cached `[UnmanagedFunctionPointer(Cdecl)]` delegate type per signature, calls it through `Marshal.GetDelegateForFunctionPointer`, and callbacks reuse the same delegate type. Hand-emitted `calli` and the per-callback delegate builder are gone.

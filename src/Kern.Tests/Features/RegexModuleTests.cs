@@ -22,6 +22,29 @@ namespace Kern.Tests.Features;
 public sealed class RegexModuleTests
 {
 	[Fact]
+	public void Replace_with_calls_a_kern_function_for_each_match()
+	{
+		const string source = """
+			fun upper() -> str {
+				regex r = regex(r"[a-z]+")
+				r.replace_with("one two", fun(regex_match m) -> str m.text.upper())
+			}
+			fun pieces() -> str {
+				regex r = regex(r"(\w)(\d+)")
+				r.replace_with("a1 b22", fun(regex_match m) -> str f"${m.groups[1]}-${m.groups[0]}")
+			}
+			fun untouched() -> str {
+				regex r = regex(r"\d+")
+				r.replace_with("abc", fun(regex_match m) -> str "!")
+			}
+			""";
+
+		Assert.Equal(KValue.Str("ONE TWO"), Run(source, "upper"));
+		Assert.Equal(KValue.Str("1-a 22-b"), Run(source, "pieces"));
+		Assert.Equal(KValue.Str("abc"), Run(source, "untouched"));
+	}
+
+	[Fact]
 	public void Is_match_reports_presence_and_honours_flags()
 	{
 		const string source = """

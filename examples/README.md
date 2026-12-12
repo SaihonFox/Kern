@@ -124,3 +124,7 @@
 ## 39_builtin_attributes — встроенные атрибуты
 
 `#[derive]` для сравнения, клонирования и вывода, `#[memo]` для рекурсивной функции, `#[inline]`, `#[deprecated]` и `#[test]` с несколькими наборами типов. Запуск `kernc run examples/39_builtin_attributes`, тесты `kernc test examples/39_builtin_attributes`.
+
+## 40_conversions_and_formats — преобразования, YAML, XML и регулярные выражения
+
+Пример преобразует число в пользовательский тип `meters`, заменяет текст по группам совпадения, читает несколько YAML-документов и выбирает XML-элементы по пространству имён. Запуск `kernc run examples/40_conversions_and_formats`.

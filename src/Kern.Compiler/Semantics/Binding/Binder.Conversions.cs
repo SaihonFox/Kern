@@ -20,14 +20,12 @@ public sealed partial class Binder
 		return new BoundErrorExpression(span);
 	}
 
-	private static BoundExpression? TryConvert(BoundExpression expression, KernType target, TextSpan span)
+	private BoundExpression? TryConvert(BoundExpression expression, KernType target, TextSpan span)
 	{
 		if (IsError(expression.Type) || IsError(target) || target.Equals(PrimitiveType.Void))
 			return expression;
 		if (expression.Type.Equals(target))
 			return expression;
-		if (Conversions.TryClassify(expression.Type, target, out var conversion))
-			return new BoundConversionExpression(expression, conversion, target, span);
 		// Контекстные конверсии spec §3: `str` ↔ `list<char>` (только по ожидаемому типу).
 		if (Conversions.TryClassifyContextual(expression.Type, target, out var contextual))
 			return new BoundConversionExpression(expression, contextual, target, span);
@@ -41,10 +39,10 @@ public sealed partial class Binder
 			return new BoundConversionExpression(expression, constant, target, span);
 		}
 
-		return null;
+		return TryBuildUserConversion(expression, target, span);
 	}
 
-	private static BoundExpression ConvertWithConversion(
+	private BoundExpression ConvertWithConversion(
 		BoundExpression expression,
 		KernType target,
 		Conversion conversion,
@@ -52,6 +50,18 @@ public sealed partial class Binder
 	{
 		if (conversion.Kind == ConversionKind.Identity || expression.Type.Equals(target))
 			return expression;
+
+		if (conversion.Kind == ConversionKind.UserDefined)
+		{
+			if (TryBuildUserConversion(expression, target, span) is { } call)
+				return call;
+
+			Report(
+				"KRN2102",
+				$"Неоднозначная пользовательская конверсия '{expression.Type}' -> '{target}'",
+				span);
+			return new BoundErrorExpression(span);
+		}
 
 		return new BoundConversionExpression(expression, conversion, target, span);
 	}

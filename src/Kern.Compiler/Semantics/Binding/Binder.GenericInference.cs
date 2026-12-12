@@ -192,7 +192,7 @@ public sealed partial class Binder
 					return null;
 				expression = reference.Operand;
 			}
-			if (!Conversions.TryClassify(expression.Type, parameter.Type, out var conversion))
+			if (!Conversions.TryClassify(expression.Type, parameter.Type, this, out var conversion))
 				return null;
 			ordered.Add(ConvertWithConversion(expression, parameter.Type, conversion, expression.Span));
 		}

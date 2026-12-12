@@ -20,5 +20,11 @@ public enum ConversionKind
 	FunctionUpcast,
 	NeverSource,
 	ErrorSource,
-	NilToNullable
+	NilToNullable,
+	/// <summary>Явное числовое/bool/char-приведение через <c>:></c>.</summary>
+	ExplicitCast,
+	/// <summary>Явное приведение с проверкой фактического типа через <c>:></c>.</summary>
+	ExplicitDowncast,
+	/// <summary>Пользовательская неявная конверсия <c>op Owner.:>(S) -&gt; T</c>.</summary>
+	UserDefined
 }

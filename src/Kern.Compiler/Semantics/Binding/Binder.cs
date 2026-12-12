@@ -3,6 +3,7 @@ using Kern.Compiler.Semantics.Binding.Flow;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Semantics.Modules;
 using Kern.Compiler.Semantics.Types;
+using Kern.Compiler.Semantics.Types.Conversions;
 using Kern.Compiler.Syntax;
 using Kern.Core.Diagnostics;
 
@@ -13,7 +14,7 @@ namespace Kern.Compiler.Semantics.Binding;
 /// top-level функции, литералы, локальные переменные, присваивания, арифметику/сравнения/логику,
 /// <c>if</c>, <c>ret</c> и вызовы функций. Всё остальное даёт KRN2109 и не ломает разбор файла.
 /// </summary>
-public sealed partial class Binder
+public sealed partial class Binder : IUserConversionProvider
 {
 	private BoundExpression BindExpression(ExpressionNode expression) => BindExpression(expression, hint: null);
 
@@ -252,8 +253,11 @@ public sealed partial class Binder
 		_scope = new BoundScope(parent: null);
 		BeginCapabilityScope(symbol);
 		var parameters = new List<BoundParameter>();
-		if ((symbol.Owner is { } owner && !symbol.IsStatic) ||
-			(symbol.Owner is null && symbol.ReceiverType is not null && !symbol.IsStatic))
+		// `op :>` — конверсия без получателя: приёмник в объявлении задаёт целевой
+		// тип, а единственный параметр — исходное значение (spec §3/§12).
+		if (symbol.OpSymbol != ":>" &&
+			((symbol.Owner is { } owner && !symbol.IsStatic) ||
+				(symbol.Owner is null && symbol.ReceiverType is not null && !symbol.IsStatic)))
 		{
 			_selfType = symbol.Owner is { } ownerType ? InstanceType(ownerType) : symbol.ReceiverType;
 			_selfVariable = new BoundVariable("$", _selfType!, _nextSlot++, isSingleAssignment: true)

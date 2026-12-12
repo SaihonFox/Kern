@@ -242,7 +242,7 @@ public sealed partial class Binder
 				if (!arguments[position].Type.Equals(declared))
 					isExact = false;
 				if (IsError(arguments[position].Type) ||
-					!Conversions.TryClassify(arguments[position].Type, declared, out _))
+					!Conversions.TryClassify(arguments[position].Type, declared, this, out _))
 					isConvertible = false;
 			}
 			if (isExact)
@@ -567,7 +567,8 @@ public sealed partial class Binder
 
 		OverloadResolution resolution = OverloadResolver.Resolve(
 			candidates,
-			new CallArguments(callArguments, receiverType, span: span, name: IndexOperator));
+			new CallArguments(callArguments, receiverType, span: span, name: IndexOperator),
+			this);
 		foreach (Diagnostic diagnostic in resolution.Diagnostics)
 			Report(diagnostic.Code, diagnostic.Message, span);
 		return resolution.Success ? resolution.Function : null;

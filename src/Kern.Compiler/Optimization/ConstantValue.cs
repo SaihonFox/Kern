@@ -220,7 +220,7 @@ internal readonly record struct ConstantValue(PrimKind Kind, long Bits, string? 
 		{
 			if (IsNumber(value.Kind))
 			{
-				result = Bool(value.Bits != 0);
+				result = Bool(value.AsDouble != 0);
 				return true;
 			}
 

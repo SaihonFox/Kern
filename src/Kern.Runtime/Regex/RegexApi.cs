@@ -165,6 +165,12 @@ public static class RegexMembers
 	public static string Replace(Interpreter interpreter, KNativeBox self, string text, KFunc<string, string> replacement) =>
 		Require(self).Compiled.Replace(text, match => replacement.Invoke(interpreter, match.Value));
 
+	/// <summary>Заменяет каждое совпадение с доступом к позициям и группам.</summary>
+	[KernName("replace_with")]
+	[KernMember]
+	public static string ReplaceWith(Interpreter interpreter, KNativeBox self, string text, KFunc<KernRegexMatch, string> transform) =>
+		Require(self).Compiled.Replace(text, match => transform.Invoke(interpreter, KernRegexMatch.From(match)));
+
 	/// <summary><c>split(text)</c>: части между совпадениями.</summary>
 	[KernMember]
 	public static KList<string> Split(KNativeBox self, string text) =>

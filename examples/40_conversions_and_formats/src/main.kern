@@ -1,0 +1,31 @@
+type meters(i32 value) { }
+
+op meters.:>(i32 value) -> meters meters(value)
+
+fun distance(meters length) -> str f"${length.value} м"
+
+fun main {
+	var length = 12.9:>i32:>meters
+	println(distance(length))
+	println(distance(7))
+
+	var pattern = regex(r"([a-z]+)=(\d+)")
+	println(pattern.replace_with("a=12 b=7", fun(regex_match m) -> str f"${m.groups[0]}: ${m.groups[1]}"))
+
+	match yaml.parse_all("point: &p {x: 1, y: 2}\ncopy: *p\n---\ncode: !!str 007") {
+		Ok(docs) => {
+			loop doc in docs { println(yaml.to_str(doc)) }
+		}
+		Err(message) => panic(message)
+	}
+
+	match xml.parse("<root xmlns:m=\"urn:measure\"><m:item m:id=\"7\"><![CDATA[12 < 15]]></m:item></root>") {
+		Ok(root) => {
+			loop item in root.find_all_ns("urn:measure", "item") {
+				println(item.attr_ns("urn:measure", "id"))
+				println(item.cdata)
+			}
+		}
+		Err(message) => panic(message)
+	}
+}

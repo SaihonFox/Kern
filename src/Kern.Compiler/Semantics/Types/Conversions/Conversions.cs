@@ -8,7 +8,29 @@ public static class Conversions
 {
 	/// <summary>Неявное преобразование в контексте присваивания/аргумента.</summary>
 	public static bool TryClassify(KernType source, KernType target, out Conversion conversion) =>
-		Classify(source, target, allowContextual: false, out conversion);
+		TryClassify(source, target, user: null, out conversion);
+
+	/// <summary>
+	/// То же с пользовательскими неявными конверсиями: встроенные пары имеют приоритет,
+	/// <c>op Owner.:>(S) -&gt; T</c> рассматривается только при их отсутствии.
+	/// </summary>
+	public static bool TryClassify(
+		KernType source,
+		KernType target,
+		IUserConversionProvider? user,
+		out Conversion conversion)
+	{
+		if (Classify(source, target, allowContextual: false, out conversion))
+			return true;
+
+		if (user is not null && user.HasConversion(source, target))
+		{
+			conversion = Conversion.Implicit(ConversionKind.UserDefined);
+			return true;
+		}
+
+		return false;
+	}
 
 	/// <summary>
 	/// То же плюс контекстные <c>str</c> ↔ <c>list&lt;char&gt;</c> (spec §3, §15): они выбираются

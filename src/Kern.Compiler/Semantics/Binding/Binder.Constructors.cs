@@ -94,7 +94,7 @@ public sealed partial class Binder
 			explicitTypeArguments: null,
 			chain.Span,
 			owner.Name);
-		var resolution = OverloadResolver.Resolve(candidates, call);
+		var resolution = OverloadResolver.Resolve(candidates, call, this);
 		if (!resolution.Success)
 		{
 			_diagnostics.AddRange(resolution.Diagnostics);

@@ -394,7 +394,31 @@ public sealed partial class DeclarationCollector
 			Attributes = AttributeValues.Build(declaration.DeclaredAttributes)
 		};
 		ValidateProtocolOperator(symbol, declaration.Span);
+		ValidateConversionOperator(symbol, declaration.Span);
 		return symbol;
+	}
+
+	/// <summary>
+	/// Конверсия <c>op Owner.:>(S value) -&gt; T</c> (spec §3/§10): ровно один параметр
+	/// (исходное значение) и обязательный явный результат <c>-&gt; T</c>. Без результата
+	/// оператор не может участвовать в неявных преобразованиях.
+	/// </summary>
+	private void ValidateConversionOperator(FunctionSymbol symbol, TextSpan span)
+	{
+		if (symbol.OpSymbol != ":>")
+			return;
+
+		if (symbol.Parameters.Count != 1)
+			_diagnostics.Add(new Diagnostic(
+				"KRN2101",
+				$"Оператор конверсии ':>' должен принимать ровно один параметр (исходное значение), а не {symbol.Parameters.Count}",
+				span));
+
+		if (symbol.ReturnType is null)
+			_diagnostics.Add(new Diagnostic(
+				"KRN2101",
+				"Оператор конверсии ':>' должен объявлять результат '-> T'",
+				span));
 	}
 
 	/// <summary>

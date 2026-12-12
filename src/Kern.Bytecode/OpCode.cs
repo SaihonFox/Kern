@@ -207,6 +207,7 @@ public enum OpCode
 	CallGeneric,      // functionIdx, argc, typeSigListIdx: как Call + type args кадра
 	CallVirtualGeneric, // functionIdx, argc, typeSigListIdx: как CallGeneric + virtual dispatch
 	TypeOfParam,      // paramIndex: тип из type args текущего кадра
+	CastType,         // sigIdx: снять значение, проверить фактический тип, положить обратно; иначе паника
 }
 
 /// <summary>Раскладка операндов и вспомогательные проверки для <see cref="OpCode"/>.</summary>
@@ -221,7 +222,7 @@ public static class OpCodeInfo
 			or OpCode.NewObject or OpCode.LoadField or OpCode.StoreField
 			or OpCode.LoadStatic or OpCode.StoreStatic
 			or OpCode.NewTuple or OpCode.MakeFunc or OpCode.LoadCapture
-			or OpCode.CallValue or OpCode.TypeOfSig or OpCode.IsType
+			or OpCode.CallValue or OpCode.TypeOfSig or OpCode.IsType or OpCode.CastType
 			or OpCode.Slice or OpCode.SliceStep or OpCode.TupleGet
 			or OpCode.RefLocal or OpCode.RefField or OpCode.RefStatic
 			or OpCode.TypeOfParam => 1,
@@ -240,7 +241,7 @@ public static class OpCodeInfo
 	public static bool IsJump(OpCode op) => op is OpCode.Jmp or OpCode.JmpIf or OpCode.JmpIfNot;
 
 	/// <summary>Известен ли номер опкода (защита от мусора в .kbc).</summary>
-	public static bool IsDefined(int value) => value >= 0 && value <= (int)OpCode.TypeOfParam;
+	public static bool IsDefined(int value) => value >= 0 && value <= (int)OpCode.CastType;
 
 	public static bool IsDefined(OpCode op) => IsDefined((int)op);
 }

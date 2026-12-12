@@ -1732,7 +1732,7 @@
 
 `escape(text)`: экранировать спецсимволы регулярного выражения.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L234)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L240)
 
 ### `kern.regex.regex(str pattern) -> regex`
 
@@ -1740,7 +1740,7 @@
 
 `regex(pattern)`: скомпилировать шаблон без флагов.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L215)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L221)
 
 ### `kern.regex.regex(str pattern, str flags) -> regex`
 
@@ -1748,7 +1748,7 @@
 
 `regex(pattern, flags)`: скомпилировать шаблон с флагами `imsx`.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L220)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L226)
 
 ### `kern.regex.try_new(str pattern) -> regex?`
 
@@ -1756,7 +1756,7 @@
 
 `try_new(pattern)`: `nil` вместо паники при неверном шаблоне.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L225)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L231)
 
 ### `kern.regex.try_new(str pattern, str flags) -> regex?`
 
@@ -1764,7 +1764,7 @@
 
 `try_new(pattern, flags)`: `nil` при неверном шаблоне или флаге.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L230)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L236)
 
 
 ## kern.security
@@ -2771,7 +2771,15 @@
 
 `xml.new(name)`: новый пустой элемент.
 
-[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L107)
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L158)
+
+### `kern.xml.new_ns(str uri, str name) -> xml_node`
+
+Функция.
+
+`xml.new_ns(uri, name)`: новый пустой элемент в пространстве имён.
+
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L164)
 
 ### `kern.xml.parse(str text) -> result<xml_node,str>`
 
@@ -2779,20 +2787,28 @@
 
 `xml.parse(text)`: корневой элемент или `Err` с русским текстом.
 
-[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L90)
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L141)
 
 
 ## kern.yaml
 
-`kern.yaml` (spec §16, раунд 5): подмножество YAML для конфигов — отображения, последовательности (блочные и `[a, b]`), скаляры. Комментарии `#` и пустые строки игнорируются. Документ представлен `dict<str, object>` и `list<object>`; `to_str` пишет обратно в блочном стиле.
+`kern.yaml` (spec §16, S3a): отображения, последовательности, скаляры, анкоры/алиасы (`&name`/`*name`), теги (`!!str`, `!!int`, `!!float`, `!!bool`, `!!null`) и multi-document (`---`). Комментарии `#` и пустые строки игнорируются. Документ представлен `dict<str, object>` и `list<object>`; `to_str` пишет обратно в блочном стиле.
 
 ### `kern.yaml.parse(str text) -> result<object,str>`
 
 Функция.
 
-`yaml.parse(text)`: разобрать документ в значение Kern.
+`yaml.parse(text)`: первый документ из потока.
 
-[Реализация](../../src/Kern.Runtime/Yaml/YamlApi.cs#L24)
+[Реализация](../../src/Kern.Runtime/Yaml/YamlApi.cs#L27)
+
+### `kern.yaml.parse_all(str text) -> result<list<object>, str>`
+
+Функция.
+
+`yaml.parse_all(text)`: все документы потока в порядке текста.
+
+[Реализация](../../src/Kern.Runtime/Yaml/YamlApi.cs#L45)
 
 ### `kern.yaml.to_str(object value) -> str`
 
@@ -2800,7 +2816,7 @@
 
 `yaml.to_str(value)`: записать словарь/список/скаляр в YAML.
 
-[Реализация](../../src/Kern.Runtime/Yaml/YamlApi.cs#L39)
+[Реализация](../../src/Kern.Runtime/Yaml/YamlApi.cs#L67)
 
 
 ## amutex
@@ -7098,7 +7114,7 @@
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L254)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L260)
 
 ### `find(str text) -> str?`
 
@@ -7122,7 +7138,7 @@
 
 `find_match(text)`: совпадение с позициями и группами или `nil` (spec §18c). Имя `match` из спеки не парсится после точки — это ключевое слово (Q32).
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L180)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L186)
 
 ### `is_match(str text) -> bool`
 
@@ -7138,7 +7154,7 @@
 
 `match(text)`: то же, что `find_match` (Q32, имя типа `regex_match`).
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L189)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L195)
 
 ### `options -> str (get)`
 
@@ -7172,25 +7188,33 @@
 
 [Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L158)
 
+### `replace_with(str text, fun(regex_match)->str transform) -> str`
+
+Метод.
+
+Заменяет каждое совпадение с доступом к позициям и группам.
+
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L172)
+
 ### `split(str text) -> list<str>`
 
 Метод.
 
 `split(text)`: части между совпадениями.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L171)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L177)
 
 ### `regex.try_new(str pattern) -> regex?`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L246)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L252)
 
 ### `regex.try_new(str pattern, str flags) -> regex?`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L250)
+[Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L256)
 
 
 ## regex_match
@@ -9557,7 +9581,7 @@
 
 Тип `xml_node`.
 
-`kern.xml` (spec §18): разбор XML через и нативный handle-тип `xml_node` с членами `name/text/children/attr/child/find_all/add`.
+`kern.xml` (spec §18): разбор XML через и нативный handle-тип `xml_node` с членами `name/full_name/namespace/prefix/text/cdata/comments/ children/attr/attr_ns/child/find_all/find_all_ns/add/to_str`.
 
 Члены `xml_node`; первый параметр — `self`.
 
@@ -9567,7 +9591,7 @@
 
 `add(child)`: добавить дочерний элемент.
 
-[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L65)
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L113)
 
 ### `attr(str name) -> str?`
 
@@ -9575,7 +9599,23 @@
 
 `attr(name)`: значение атрибута или `nil`.
 
-[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L42)
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L78)
+
+### `attr_ns(str uri, str name) -> str?`
+
+Метод.
+
+`attr_ns(uri, name)`: значение атрибута в пространстве имён или `nil`.
+
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L87)
+
+### `cdata -> str? (get)`
+
+Свойство.
+
+`cdata`: содержимое CDATA-секций или `nil`.
+
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L60)
 
 ### `child(str name) -> xml_node?`
 
@@ -9583,7 +9623,7 @@
 
 `child(name)`: первый дочерний элемент с именем или `nil`.
 
-[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L50)
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L92)
 
 ### `children -> list<xml_node> (get)`
 
@@ -9591,7 +9631,15 @@
 
 `children`: дочерние элементы.
 
-[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L37)
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L73)
+
+### `comments -> list<str> (get)`
+
+Свойство.
+
+`comments`: комментарии внутри элемента.
+
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L68)
 
 ### `find_all(str name) -> list<xml_node>`
 
@@ -9599,7 +9647,23 @@
 
 `find_all(name)`: все потомки с именем (в порядке документа).
 
-[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L60)
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L102)
+
+### `find_all_ns(str uri, str name) -> list<xml_node>`
+
+Метод.
+
+`find_all_ns(uri, name)`: потомки в указанном пространстве имён.
+
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L108)
+
+### `full_name -> str (get)`
+
+Свойство.
+
+`full_name`: имя в форме `{uri}local` (или просто `local`).
+
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L34)
 
 ### `name -> str (get)`
 
@@ -9607,15 +9671,31 @@
 
 `name`: имя элемента.
 
-[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L28)
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L29)
+
+### `namespace -> str? (get)`
+
+Свойство.
+
+`namespace`: URI пространства имён или `nil`.
+
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L39)
+
+### `prefix -> str? (get)`
+
+Свойство.
+
+`prefix`: префикс пространства имён или `nil`.
+
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L47)
 
 ### `text -> str (get)`
 
 Свойство.
 
-`text`: текстовое содержимое элемента.
+`text`: текстовое содержимое элемента (включая CDATA).
 
-[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L32)
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L55)
 
 ### `to_str() -> str`
 
@@ -9623,4 +9703,4 @@
 
 `to_str()`: сериализованный XML элемента.
 
-[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L69)
+[Реализация](../../src/Kern.Runtime/Xml/XmlApi.cs#L117)

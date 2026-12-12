@@ -109,6 +109,7 @@ public sealed partial class DeclarationCollector
 			Declaration = declaration,
 			Attributes = AttributeValues.Build(declaration.DeclaredAttributes)
 		};
+		ValidateConversionOperator(function, declaration.Span);
 		AddExtension(receiver, function);
 	}
 
@@ -139,6 +140,7 @@ public sealed partial class DeclarationCollector
 			Declaration = declaration,
 			Attributes = AttributeValues.Build(declaration.DeclaredAttributes)
 		};
+		ValidateConversionOperator(function, declaration.Span);
 		AddExtension(receiver, function);
 	}
 

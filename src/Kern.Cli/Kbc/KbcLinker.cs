@@ -361,7 +361,7 @@ internal static class KbcLinker
 						OpCode.LoadStatic or OpCode.StoreStatic or OpCode.RefStatic => _globals.TryGetValue(value, out int global)
 							? global
 							: value,
-						OpCode.NewList or OpCode.NewArray or OpCode.TypeOfSig or OpCode.IsType
+						OpCode.NewList or OpCode.NewArray or OpCode.TypeOfSig or OpCode.IsType or OpCode.CastType
 							=> MapSig(value),
 						OpCode.NewDict => MapSig(value),
 						OpCode.NewTuple => MapSigList(value),

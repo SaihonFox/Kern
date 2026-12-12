@@ -12,12 +12,13 @@ namespace Kern.Compiler.Semantics.Overloads;
 public static class OverloadResolver
 {
 	public static OverloadResolution Resolve(IReadOnlyList<FunctionSymbol> candidates, CallArguments call) =>
-		Resolve(candidates, call, preferred: null);
+		Resolve(candidates, call, userConversions: null);
 
 	internal static OverloadResolution Resolve(
 		IReadOnlyList<FunctionSymbol> candidates,
 		CallArguments call,
-		IReadOnlySet<FunctionSymbol>? preferred)
+		IUserConversionProvider? userConversions,
+		IReadOnlySet<FunctionSymbol>? preferred = null)
 	{
 		ArgumentNullException.ThrowIfNull(candidates);
 		ArgumentNullException.ThrowIfNull(call);
@@ -38,7 +39,7 @@ public static class OverloadResolver
 
 		var applicable = new List<Candidate>(candidates.Count);
 		foreach (var function in candidates)
-			if (TryBind(function, call, out var candidate))
+			if (TryBind(function, call, userConversions, out var candidate))
 				applicable.Add(candidate);
 
 		if (applicable.Count == 0)
@@ -86,7 +87,11 @@ public static class OverloadResolver
 	private static string Describe(IEnumerable<FunctionSymbol> candidates) =>
 		string.Join(", ", candidates.Select(candidate => candidate.Signature));
 
-	private static bool TryBind(FunctionSymbol function, CallArguments call, out Candidate candidate)
+	private static bool TryBind(
+		FunctionSymbol function,
+		CallArguments call,
+		IUserConversionProvider? userConversions,
+		out Candidate candidate)
 	{
 		candidate = null!;
 		var parameters = function.Parameters;
@@ -105,11 +110,11 @@ public static class OverloadResolver
 				break;
 			}
 
-		if (TryBindForm(function, call, expanded: false, varargParameter, out candidate))
+		if (TryBindForm(function, call, expanded: false, varargParameter, userConversions, out candidate))
 			return true;
 
 		return varargParameter >= 0 &&
-			TryBindForm(function, call, expanded: true, varargParameter, out candidate);
+			TryBindForm(function, call, expanded: true, varargParameter, userConversions, out candidate);
 	}
 
 	private static bool TryBindForm(
@@ -117,6 +122,7 @@ public static class OverloadResolver
 		CallArguments call,
 		bool expanded,
 		int varargParameter,
+		IUserConversionProvider? userConversions,
 		out Candidate candidate)
 	{
 		candidate = null!;
@@ -169,7 +175,7 @@ public static class OverloadResolver
 		if (call.ReceiverType is not null)
 		{
 			var receiverType = TypeSubstitution.Apply(receiverTarget!, substitution);
-			if (!Conversions.TryClassify(call.ReceiverType, receiverType, out var conversion))
+			if (!Conversions.TryClassify(call.ReceiverType, receiverType, userConversions, out var conversion))
 			{
 				// Совместимость с дескрипторами, ранее сохранёнными как object.
 				// Это допустимо только для получателя нативного члена type.
@@ -192,7 +198,7 @@ public static class OverloadResolver
 			var target = TypeSubstitution.Apply(declared, substitution);
 			parameterTypes[index] = target;
 
-			if (!TryConvert(call.Arguments[index], target, out conversions[index]))
+			if (!TryConvert(call.Arguments[index], target, userConversions, out conversions[index]))
 				return false;
 		}
 
@@ -284,14 +290,25 @@ public static class OverloadResolver
 		return map;
 	}
 
-	private static bool TryConvert(CallArgument argument, KernType target, out Conversion conversion)
+	private static bool TryConvert(
+		CallArgument argument,
+		KernType target,
+		IUserConversionProvider? userConversions,
+		out Conversion conversion)
 	{
 		if (argument.Constant is not null &&
 			target is PrimitiveType primitive &&
 			NumericInfo.TryGet(primitive.Primitive, out _))
-			return Conversions.TryClassifyConstant(argument.Constant, primitive.Primitive, out conversion);
+		{
+			if (Conversions.TryClassifyConstant(argument.Constant, primitive.Primitive, out conversion))
+				return true;
+			if (userConversions?.HasConversion(argument.Type, target) != true)
+				return false;
+			conversion = Conversion.Implicit(ConversionKind.UserDefined);
+			return true;
+		}
 
-		return Conversions.TryClassify(argument.Type, target, out conversion);
+		return Conversions.TryClassify(argument.Type, target, userConversions, out conversion);
 	}
 
 	private static bool TryMapNormal(

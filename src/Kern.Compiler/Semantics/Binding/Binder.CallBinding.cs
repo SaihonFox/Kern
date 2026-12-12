@@ -162,7 +162,7 @@ public sealed partial class Binder
 
 		var (_, callArguments, byCallArgument) = BindArguments(arguments);
 		var call = new CallArguments(callArguments, receiverType: null, explicitTypes, span, name);
-		var resolution = OverloadResolver.Resolve(factories, call);
+		var resolution = OverloadResolver.Resolve(factories, call, this);
 		if (!resolution.Success)
 			return null;
 
@@ -319,7 +319,7 @@ public sealed partial class Binder
 			explicitTypes = _resolver.ResolveAll(typeArguments, _typeScope);
 
 		var call = new CallArguments(callArguments, receiver.Type, explicitTypes, span, member.Member);
-		var resolution = OverloadResolver.Resolve(candidates, call);
+		var resolution = OverloadResolver.Resolve(candidates, call, this);
 		if (!resolution.Success)
 		{
 			_diagnostics.AddRange(resolution.Diagnostics);
@@ -464,7 +464,7 @@ public sealed partial class Binder
 			resolvedCandidates = substituted;
 		}
 
-		var resolution = OverloadResolver.Resolve(resolvedCandidates, call);
+		var resolution = OverloadResolver.Resolve(resolvedCandidates, call, this);
 		if (!resolution.Success)
 		{
 			// Один generic-конструктор и позиционные аргументы: связываем напрямую после

@@ -60,6 +60,7 @@ public sealed partial class Binder
 		LoopExpression loop => BindLoopExpression(loop),
 		MatchExpression match => BindMatchExpression(match, hint),
 		ParenthesizedExpression parenthesized => BindExpression(parenthesized.Expression, hint),
+		CastExpression cast => BindCast(cast),
 		NonNullExpression nonNull => BindNonNull(nonNull),
 		BlockExpression block => BindBlockExpression(block, hint),
 		WithExpression with => BindWith(with),

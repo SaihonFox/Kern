@@ -97,6 +97,64 @@ public sealed class StdModulesBatchTwoTests
 	}
 
 	[Fact]
+	public void Yaml_supports_anchors_tags_flow_and_multiple_documents()
+	{
+		const string source = """
+			fun anchored() -> str {
+				match yaml.parse("base: &b\n  host: local\ncopy: *b\n") {
+					Ok(doc) => yaml.to_str(doc)
+					Err(_) => "error"
+				}
+			}
+			fun tagged() -> str {
+				match yaml.parse("number: !!str 42\nreal: !!int \"7\"\n") {
+					Ok(doc) => yaml.to_str(doc)
+					Err(e) => e
+				}
+			}
+			fun documents() -> i32 {
+				match yaml.parse_all("a: 1\n---\nb: 2\n") {
+					Ok(all) => all.len
+					Err(_) => -1
+				}
+			}
+			fun first_document() -> str {
+				match yaml.parse("a: 1\n---\nb: 2\n") {
+					Ok(doc) => yaml.to_str(doc)
+					Err(_) => "error"
+				}
+			}
+			fun flow() -> str {
+				match yaml.parse("point: { x: 1, y: [2, 3] }\n") {
+					Ok(doc) => yaml.to_str(doc)
+					Err(_) => "error"
+				}
+			}
+			fun unknown_anchor() -> bool {
+				match yaml.parse("copy: *missing\n") {
+					Ok(_) => false
+					Err(e) => e.len > 0
+				}
+			}
+			""";
+
+		string anchored = Run(source, "anchored").AsStr;
+		Assert.Contains("base:", anchored);
+		Assert.Contains("  host: local", anchored);
+		Assert.Contains("copy:", anchored);
+		string tagged = Run(source, "tagged").AsStr;
+		Assert.Contains("number: '42'", tagged);
+		Assert.Contains("real: 7", tagged);
+		Assert.Equal(KValue.I32(2), Run(source, "documents"));
+		Assert.Equal(KValue.Str("a: 1"), Run(source, "first_document"));
+		string flow = Run(source, "flow").AsStr;
+		Assert.Contains("x: 1", flow);
+		Assert.Contains("- 2", flow);
+		Assert.Contains("- 3", flow);
+		Assert.Equal(KValue.Bool(true), Run(source, "unknown_anchor"));
+	}
+
+	[Fact]
 	public void Crypto_hashes_and_verifies_passwords()
 	{
 		const string source = """
@@ -154,6 +212,80 @@ public sealed class StdModulesBatchTwoTests
 
 		Assert.Equal(KValue.Str("1=аня;2=борис;"), Run(source, "names"));
 		Assert.Equal(KValue.Bool(true), Run(source, "broken"));
+	}
+
+	[Fact]
+	public void Yaml_flow_roots_keep_document_boundaries_and_validate_aliases()
+	{
+		const string source = """
+			fun docs() -> i32 {
+				match yaml.parse_all("# intro\n--- # one\n[&x !!int \"7\", *x]\n...\n\n--- {n: 2}\n") {
+					Ok(items) => items.len
+					Err(_) => -1
+				}
+			}
+			fun isolated() -> bool {
+				match yaml.parse_all("a: &x 7\n---\nb: *x") {
+					Ok(_) => false
+					Err(_) => true
+				}
+			}
+			fun invalid() -> bool {
+				match yaml.parse("key: [1, 2") {
+					Ok(_) => false
+					Err(_) => true
+				}
+			}
+			""";
+
+		Assert.Equal(KValue.I32(2), Run(source, "docs"));
+		Assert.Equal(KValue.Bool(true), Run(source, "isolated"));
+		Assert.Equal(KValue.Bool(true), Run(source, "invalid"));
+	}
+
+	[Fact]
+	public void Xml_supports_namespaces_comments_and_cdata()
+	{
+		const string source = """
+			fun namespace_info() -> str {
+				match xml.parse("<root xmlns:h=\"urn:h\"><h:item h:id=\"7\">текст</h:item></root>") {
+					Ok(root) => match root.child("item") {
+						nil => "none"
+						item => f"${item.prefix}|${item.namespace}|${item.full_name}|${item.attr_ns("urn:h", "id")}"
+					}
+					Err(_) => "error"
+				}
+			}
+			fun comment_and_cdata() -> str {
+				match xml.parse("<a><!-- привет --><![CDATA[<raw>]]></a>") {
+					Ok(root) => {
+						str raw = match root.cdata {
+							nil => "none"
+							value => value
+						}
+						f"${root.comments.len}|${root.comments[0]}|${raw}|${root.to_str()}"
+					}
+					Err(_) => "error"
+				}
+			}
+			fun finds_in_namespace() -> i32 {
+				match xml.parse("<root xmlns:h=\"urn:h\"><h:item/><h:item/><x:item xmlns:x=\"urn:x\"/></root>") {
+					Ok(root) => root.find_all_ns("urn:h", "item").len
+					Err(_) => -1
+				}
+			}
+			fun creates_namespaced() -> str {
+				xml_node node = xml.new_ns("urn:h", "item")
+				node.full_name
+			}
+			""";
+
+		Assert.Equal(KValue.Str("h|urn:h|{urn:h}item|7"), Run(source, "namespace_info"));
+		Assert.Equal(
+			KValue.Str("1| привет |<raw>|<a><!-- привет --><![CDATA[<raw>]]></a>"),
+			Run(source, "comment_and_cdata"));
+		Assert.Equal(KValue.I32(2), Run(source, "finds_in_namespace"));
+		Assert.Equal(KValue.Str("{urn:h}item"), Run(source, "creates_namespaced"));
 	}
 
 	[Fact]

@@ -1,3 +1,9 @@
+## 2026-12-12 — casts, conversion operators and structured data
+
+Postfix `expr:>T` supports explicit scalar conversions and checked downcasts. A new `CastType` instruction carries a type signature index. `op Owner.:>(S value) -> T` supports implicit and explicit conversions, generic inference and nullable lifting. See spec section 3 and example 40.
+
+Added `yaml.parse_all`, document-local anchors, flow collections and scalar tags, XML namespace queries, comments and CDATA, and `regex.replace_with` with typed match callbacks.
+
 ## 2026-12-10 — first-class reflection type
 
 Both `typeof<T>()` and `typeof(value)` return the statically typed descriptor `type`. It can appear in declarations and overloads, and `typeof` on a descriptor describes `type` itself. Native reflection member keys still resolve in existing bytecode.

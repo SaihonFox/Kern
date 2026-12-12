@@ -621,13 +621,14 @@ public static class KValueMath
 		if (target == ValueKind.Bool)
 		{
 			if (value.Kind == ValueKind.Bool) return value;
-			if (value.IsNumber) return KValue.Bool(value.Bits != 0);
+			if (value.IsNumber) return KValue.Bool(value.AsF64 != 0);
+			if (value.Kind == ValueKind.Char) return KValue.Bool(value.AsChar != 0);
 			throw new KernPanic($"преобразование {value.TypeName} в bool невозможно");
 		}
 
 		if (target != ValueKind.Char && !IsNumericKind(target))
 			throw new KernPanic($"преобразование в {KindName(target)} не поддерживается");
-		if (!value.IsNumber && value.Kind != ValueKind.Char)
+		if (!value.IsNumber && value.Kind is not (ValueKind.Char or ValueKind.Bool))
 			throw new KernPanic($"преобразование {value.TypeName} в {KindName(target)} невозможно");
 
 		if (target == ValueKind.Char)
@@ -655,6 +656,7 @@ public static class KValueMath
 
 	private static long ToInt64(KValue value) => value.Kind switch
 	{
+		ValueKind.Bool => value.AsBool ? 1 : 0,
 		ValueKind.Char => value.AsChar,
 		ValueKind.I8 or ValueKind.I16 or ValueKind.I32 or ValueKind.I64 => value.Bits,
 		ValueKind.U8 or ValueKind.U16 or ValueKind.U32 or ValueKind.U64 => unchecked((long)value.AsU64),
@@ -662,11 +664,14 @@ public static class KValueMath
 		_ => throw new KernPanic($"преобразование {value.TypeName} в целое невозможно"),
 	};
 
-	private static double ToDouble(KValue value) => value.Kind == ValueKind.Char
-		? value.AsChar
-		: value.IsNumber
+	private static double ToDouble(KValue value) => value.Kind switch
+	{
+		ValueKind.Bool => value.AsBool ? 1.0 : 0.0,
+		ValueKind.Char => value.AsChar,
+		_ => value.IsNumber
 			? value.AsF64
-			: throw new KernPanic($"преобразование {value.TypeName} в дробное невозможно");
+			: throw new KernPanic($"преобразование {value.TypeName} в дробное невозможно"),
+	};
 
 	private static string KindName(ValueKind kind) => new KValue(kind, 0).TypeName;
 }

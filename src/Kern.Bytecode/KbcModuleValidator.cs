@@ -169,7 +169,7 @@ public static class KbcModuleValidator
 				or OpCode.NewObject or OpCode.LoadField or OpCode.StoreField
 				or OpCode.LoadStatic or OpCode.StoreStatic
 				or OpCode.NewTuple or OpCode.MakeFunc or OpCode.LoadCapture
-				or OpCode.CallValue or OpCode.TypeOfSig or OpCode.IsType
+				or OpCode.CallValue or OpCode.TypeOfSig or OpCode.IsType or OpCode.CastType
 				or OpCode.NewList or OpCode.NewArray or OpCode.NewDict
 				or OpCode.MakeClosure or OpCode.Call or OpCode.CallVirtual or OpCode.TupleGet
 				or OpCode.NewObjectGeneric or OpCode.CallBase or OpCode.TailCall
@@ -286,7 +286,7 @@ public static class KbcModuleValidator
 				if (arg < 0)
 					throw new KbcFormatException($"{where}: отрицательное число аргументов вызова функции-значения");
 				break;
-			case OpCode.TypeOfSig or OpCode.IsType:
+			case OpCode.TypeOfSig or OpCode.IsType or OpCode.CastType:
 				ValidateSigIndex(module, arg, where, "типа");
 				break;
 			case OpCode.Slice or OpCode.SliceStep:

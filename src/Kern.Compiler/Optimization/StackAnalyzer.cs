@@ -112,7 +112,7 @@ public static class StackAnalyzer
 			OpCode.Neg or OpCode.Not or OpCode.BitNot or OpCode.ConvI8 or OpCode.ConvI16
 				or OpCode.ConvI32 or OpCode.ConvI64 or OpCode.ConvU8 or OpCode.ConvU16 or OpCode.ConvU32
 				or OpCode.ConvU64 or OpCode.ConvF16 or OpCode.ConvF32 or OpCode.ConvF64 or OpCode.ConvChar
-				or OpCode.ConvBool or OpCode.LoadField or OpCode.ListLen => (1, 1),
+				or OpCode.ConvBool or OpCode.CastType or OpCode.LoadField or OpCode.ListLen => (1, 1),
 
 			// Два входа, один выход.
 			OpCode.Add or OpCode.Sub or OpCode.Mul or OpCode.Div or OpCode.Mod or OpCode.Pow

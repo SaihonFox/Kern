@@ -78,7 +78,7 @@ public sealed partial class Binder
 		// GenericInference связывает `<T>` родителя с аргументами из заголовка `[Base<T>]`
 		// и находит синтезированный конструктор без параметров.
 		var call = new CallArguments(callArguments, baseType, explicitTypeArguments: null, span, baseType.Symbol.Name);
-		var resolution = OverloadResolver.Resolve(candidates, call);
+		var resolution = OverloadResolver.Resolve(candidates, call, this);
 		if (!resolution.Success)
 		{
 			_diagnostics.AddRange(resolution.Diagnostics);

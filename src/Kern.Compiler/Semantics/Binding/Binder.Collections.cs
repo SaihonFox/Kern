@@ -305,7 +305,7 @@ public sealed partial class Binder
 	/// </summary>
 	private BoundExpression? CollectionHintMismatch(KernType actual, KernType? hint, TextSpan span)
 	{
-		if (hint is null || IsError(hint) || Conversions.TryClassify(actual, hint, out _))
+		if (hint is null || IsError(hint) || Conversions.TryClassify(actual, hint, this, out _))
 			return null;
 
 		Report(

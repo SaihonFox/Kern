@@ -126,6 +126,14 @@ public sealed partial class Parser
 				new TextSpan(left.Span.Start, member.Span.End - left.Span.Start));
 			return true;
 		}
+		if (Current.Kind == TokenKind.Operator && Current.Text == ":>")
+		{
+			Advance();
+			var target = ParseTypeSyntax();
+			left = new CastExpression(left, target,
+				new TextSpan(left.Span.Start, target.Span.End - left.Span.Start));
+			return true;
+		}
 		return false;
 	}
 

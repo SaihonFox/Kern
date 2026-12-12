@@ -727,6 +727,9 @@ public sealed partial class Interpreter
 					case OpCode.TypeOfValue:
 						stack.Push(KValue.Obj(InferType(stack.Pop())));
 						break;
+					case OpCode.CastType:
+						CastTypeValue(code[pc++], typeArgs, ref stack);
+						break;
 					case OpCode.IsType:
 						{
 							KType expected = _types.FromSig(_module.TypeSigPool[code[pc++]]);

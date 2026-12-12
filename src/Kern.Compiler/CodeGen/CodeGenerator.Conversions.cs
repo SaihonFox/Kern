@@ -21,6 +21,14 @@ public sealed partial class CodeGenerator
 			case ConversionKind.ListCharToStr:
 				Emit(OpCode.CharsToStr);
 				return;
+			case ConversionKind.Lifted when target is NullableType nullable:
+				EmitConversion(nullable.Underlying);
+				return;
+			case ConversionKind.ExplicitDowncast:
+				Emit(OpCode.CastType);
+				EmitOperand(_module.InternTypeSig(
+					TypeSigMap.From(target, _module.Name, _currentSymbol?.GenericParameters)));
+				return;
 		}
 
 		EmitConversion(target);

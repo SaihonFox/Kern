@@ -38,7 +38,7 @@ public sealed partial class Binder
 		}
 
 		var call = new CallArguments(callArguments, receiverType: null, explicitTypes, span, name);
-		var resolution = OverloadResolver.Resolve(candidates, call, preferred);
+		var resolution = OverloadResolver.Resolve(candidates, call, this, preferred);
 		if (!resolution.Success)
 		{
 			_diagnostics.AddRange(resolution.Diagnostics);
