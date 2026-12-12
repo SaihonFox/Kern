@@ -2,6 +2,13 @@
 
 ## Now
 
+### Parser combinators, least squares, declarative types and static native bindings (2026-12-12)
+
+- Added typed parser combinators in Kern and Householder least squares without allocating a dense square Q. Generic construction, match and typeof resolve nested type arguments in the current frame.
+- Constant reflect.define_type chains survive bytecode round trips. Methods, properties and computed definitions still require runtime execution.
+- Generated 298 static bindings for core and selected std modules. CLI run and embedded hosts resolve other bindings lazily. Regenerate with tools/NativeTables as documented in docs/ARCHITECTURE.md.
+- Windows build 0 warnings / 0 errors, **1068/1068** tests, **5/5** Kern parser tests, main repository style clean, example 41 verified. WASI/NetWasm host, CLI and publish cache remain separate work.
+
 ### Conversions and data formats (2026-12-12)
 
 - Ported postfix casts and implicit/explicit conversion operators with generic inference, nullable lifting and checked downcasts. CastType participates in bytecode validation, linking and stack analysis.

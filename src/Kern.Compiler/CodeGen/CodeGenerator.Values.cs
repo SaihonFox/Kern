@@ -7,6 +7,22 @@ namespace Kern.Compiler.CodeGen;
 /// <summary>Мелкие предикаты кодогенерации: оставляет ли выражение значение, копирование unit.</summary>
 public sealed partial class CodeGenerator
 {
+	private void EmitTypeOf(KernType type)
+	{
+		if (type is TypeParameterType parameter)
+		{
+			for (int index = 0; index < _runtimeTypeParameters.Count; index++)
+			{
+				if (_runtimeTypeParameters[index].Name != parameter.Name)
+					continue;
+				Emit(OpCode.TypeOfParam, index);
+				return;
+			}
+		}
+
+		Emit(OpCode.TypeOfSig, _module.InternTypeSig(TypeSigMap.From(type, _module.Name, _runtimeTypeParameters)));
+	}
+
 	/// <summary>Оставляет ли выражение значение на стеке (иначе его нельзя «снять» через <c>Pop</c>).</summary>
 	private static bool LeavesValue(BoundExpression expression) => expression switch
 	{
@@ -65,7 +81,7 @@ public sealed partial class CodeGenerator
 		}
 
 		var arguments = _module.InternTypeSigList(
-			unit.Arguments.Select(argument => TypeSigMap.From(argument, _module.Name)));
+			unit.Arguments.Select(argument => TypeSigMap.From(argument, _module.Name, _runtimeTypeParameters)));
 		Emit(OpCode.NewObjectGeneric, typeIndex);
 		EmitOperand(arguments);
 		Emit(OpCode.Dup);

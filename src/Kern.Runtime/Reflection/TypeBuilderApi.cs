@@ -109,7 +109,9 @@ public sealed class KernTypeBuilder(string name)
 		return this;
 	}
 
-	public KClassType Build(TypeFactory types)
+	public KClassType Build(TypeFactory types) => Build(types, null);
+
+	internal KClassType Build(TypeFactory types, TypeDef? stored)
 	{
 		if (_type is not null)
 			return _type;
@@ -158,6 +160,18 @@ public sealed class KernTypeBuilder(string name)
 				Type = KTypeSignature.From(field.Type),
 				Attributes = [.. field.Attributes],
 			});
+		}
+
+		// Скомпилированный тип доступен до вызова build(). Не добавляем его повторно.
+		if (stored is { Flags: var flags } && flags.HasFlag(MemberFlags.Generated))
+		{
+			if (definition.Kind != stored.Kind ||
+				!definition.GenericParams.SequenceEqual(stored.GenericParams) ||
+				!definition.Parents.Select(p => p.Canonical).SequenceEqual(stored.Parents.Select(p => p.Canonical)) ||
+				!definition.Fields.Select(f => (f.Name, f.Type.Canonical)).SequenceEqual(
+					stored.Fields.Select(f => (f.Name, f.Type.Canonical))))
+				throw new KernPanic($"type_builder: несовместимое повторное объявление '{TypeName}'");
+			definition = stored;
 		}
 
 		_definition = definition;
@@ -275,7 +289,8 @@ public static class TypeBuilderApi
 	[KernReturn("type")]
 	public static KValue Build(Interpreter interpreter, KNativeBox self)
 	{
-		KClassType type = Require(self).Build(interpreter.Types);
+		var builder = Require(self);
+		KClassType type = builder.Build(interpreter.Types, interpreter.Module.FindType(builder.TypeName));
 		if (!interpreter.Module.TypePool.Contains(type.Definition))
 			interpreter.Module.TypePool.Add(type.Definition);
 		return KValue.Obj(type);

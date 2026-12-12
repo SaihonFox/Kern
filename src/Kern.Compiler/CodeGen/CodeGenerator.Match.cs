@@ -399,15 +399,18 @@ public sealed partial class CodeGenerator
 					Emit(OpCode.PushFalse);
 					return;
 				}
-				Emit(OpCode.IsType, _module.InternTypeSig(TypeSigMap.From(type, _module.Name)));
+				Emit(OpCode.IsType, _module.InternTypeSig(TypeSigMap.From(type, _module.Name, _runtimeTypeParameters)));
 				return;
 		}
 	}
 
 	/// <summary>Есть ли у типа точная подпись в .kbc (иначе TypeSigMap дал бы object).</summary>
-	private static bool HasExactTypeSig(KernType type) => type switch
+	private bool HasExactTypeSig(KernType type) => type switch
 	{
 		PrimitiveType => true,
+		TypeParameterType parameter => _runtimeTypeParameters.Any(item => item.Name == parameter.Name),
+		NullableType nullable => HasExactTypeSig(nullable.Underlying),
+		TupleType tuple => tuple.Elements.All(element => HasExactTypeSig(element.Type)),
 		UnitType unit => unit.Arguments.All(HasExactTypeSig),
 		ClassType @class => @class.Arguments.All(HasExactTypeSig),
 		BuiltinGenericType builtin => builtin.Arguments.All(HasExactTypeSig),

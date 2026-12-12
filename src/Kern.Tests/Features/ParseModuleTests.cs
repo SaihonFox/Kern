@@ -9,6 +9,31 @@ namespace Kern.Tests.Features;
 public sealed class ParseModuleTests
 {
 	[Fact]
+	public void Combinators_reject_nonprogress_and_dangling_separators()
+	{
+		const string source = """
+			use kern.parse[parse_text, literal, digit, many, sep_by, char]
+
+			fun empty() -> bool {
+				match parse_text(many(literal("")), "") {
+					Ok(_) => false
+					Err(_) => true
+				}
+			}
+
+			fun trailing() -> bool {
+				match parse_text(sep_by(digit(), char(',')), "1,") {
+					Ok(_) => false
+					Err(_) => true
+				}
+			}
+			""";
+
+		Assert.Equal(KValue.Bool(true), StdSourcePipeline.Run(source, "empty"));
+		Assert.Equal(KValue.Bool(true), StdSourcePipeline.Run(source, "trailing"));
+	}
+
+	[Fact]
 	public void Identifiers_and_predicate()
 	{
 		const string source = """
@@ -81,5 +106,98 @@ public sealed class ParseModuleTests
 		Assert.Contains("2:2:", text);
 		Assert.Contains("line2", text);
 		Assert.Contains("^", text);
+	}
+
+	[Fact]
+	public void Combinators_parse_basic_sequences()
+	{
+		const string source = """
+			use kern.parse[parse_text, literal, then, letter, digit, or, map]
+
+			fun literal_ok() -> bool {
+				match parse_text(literal("ab"), "ab") {
+					Ok(value) => value == "ab"
+					Err(_) => false
+				}
+			}
+
+			fun then_ok() -> bool {
+				match parse_text(then(letter(), digit()), "a1") {
+					Ok(_) => true
+					Err(_) => false
+				}
+			}
+
+			fun or_ok() -> bool {
+				match parse_text(or(literal("ab"), literal("cd")), "cd") {
+					Ok(value) => value == "cd"
+					Err(_) => false
+				}
+			}
+
+			fun mapped() -> i32 {
+				match parse_text(map(digit(), fun(char c) -> i32 c.code - 48), "7") {
+					Ok(value) => value
+					Err(_) => -1
+				}
+			}
+			""";
+
+		Assert.Equal(KValue.Bool(true), StdSourcePipeline.Run(source, "literal_ok"));
+		Assert.Equal(KValue.Bool(true), StdSourcePipeline.Run(source, "then_ok"));
+		Assert.Equal(KValue.Bool(true), StdSourcePipeline.Run(source, "or_ok"));
+		Assert.Equal(KValue.I32(7), StdSourcePipeline.Run(source, "mapped"));
+	}
+
+	[Fact]
+	public void Combinators_many_sep_by_optional_and_errors()
+	{
+		const string source = """
+			use kern.parse[parse_text, literal, digit, many, sep_by, optional, char]
+
+			fun many_count() -> i32 {
+				match parse_text(many(digit()), "123") {
+					Ok(value) => value.len
+					Err(_) => -1
+				}
+			}
+
+			fun many_empty() -> i32 {
+				match parse_text(many(digit()), "") {
+					Ok(value) => value.len
+					Err(_) => -1
+				}
+			}
+
+			fun listed() -> i32 {
+				match parse_text(sep_by(digit(), char(',')), "1,2,3") {
+					Ok(value) => value.len
+					Err(_) => -1
+				}
+			}
+
+			fun optional_nil() -> bool {
+				match parse_text(optional(digit()), "") {
+					Ok(value) => match value {
+						nil => true
+						_ => false
+					}
+					Err(_) => false
+				}
+			}
+
+			fun trailing_fails() -> bool {
+				match parse_text(literal("ab"), "abc") {
+					Ok(_) => false
+					Err(_) => true
+				}
+			}
+			""";
+
+		Assert.Equal(KValue.I32(3), StdSourcePipeline.Run(source, "many_count"));
+		Assert.Equal(KValue.I32(0), StdSourcePipeline.Run(source, "many_empty"));
+		Assert.Equal(KValue.I32(3), StdSourcePipeline.Run(source, "listed"));
+		Assert.Equal(KValue.Bool(true), StdSourcePipeline.Run(source, "optional_nil"));
+		Assert.Equal(KValue.Bool(true), StdSourcePipeline.Run(source, "trailing_fails"));
 	}
 }

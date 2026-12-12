@@ -413,7 +413,7 @@ public sealed partial class Binder
 		// Выбор родителя $[A]foo — статическая привязка именно к реализации A: без
 		// динамического поиска по наследникам (иначе селектор мог бы «переехать»).
 		var isParentSelection = owner is not null && owner.Members.IsParentSelection(resolution.Function!);
-		return new BoundCallExpression(
+		var boundCall = new BoundCallExpression(
 			resolution.Function!,
 			ordered,
 			returnType,
@@ -423,6 +423,11 @@ public sealed partial class Binder
 			Virtual = IsVirtualCall(receiver, resolution.Function!) && !isParentSelection,
 			TypeArguments = resolution.TypeArguments,
 		};
+
+		// `reflect.define_type(...)...build()`: если вся цепочка константна и декларативна,
+		// сохраняем тип в .kbc (см. DynamicTypeCollector). Иначе — runtime-only, как раньше.
+		CollectDynamicType(boundCall);
+		return boundCall;
 	}
 
 	private BoundExpression BindConstructorCall(

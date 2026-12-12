@@ -195,7 +195,7 @@ internal static class RunCommand
 					Environment.SetEnvironmentVariable(name, value);
 				}
 
-			var interpreter = new Interpreter(program.Module, new NativeResolver(program.Catalog));
+			var interpreter = new Interpreter(program.Module, new ProgramNatives(() => new NativeResolver(program.Catalog)));
 			if (profile)
 				interpreter.Profiler = new Profiler();
 			if (debugger is not null)

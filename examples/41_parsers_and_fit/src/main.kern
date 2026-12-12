@@ -1,0 +1,23 @@
+use kern.parse[parse_text, digit, char, sep_by, map]
+
+// Схема попадёт в .kbc. Для поиска типа вызывать declare_sample не требуется.
+fun declare_sample() {
+	reflect.define_type("sample").as_unit().field("x", f64).field("y", f64).build()
+}
+
+fun main {
+	var schema = reflect.find_type("sample")!
+	println(f"Тип ${schema.name}, полей: ${schema.fields.len}")
+
+	var number = map(digit(), fun(char c) -> f64 (c.code - 48):>f64)
+	var row = sep_by(number, char(','))
+	match parse_text(row, "2,3,5") {
+		Ok(values) => {
+			// Приближаем точки (0, 2), (1, 3), (2, 5) прямой y = a + b*x.
+			var matrix = [[1.0, 0.0], [1.0, 1.0], [1.0, 2.0]]
+			var fit = num.least_squares(matrix, values)
+			println(f"a = ${fit[0]}, b = ${fit[1]}")
+		}
+		Err(message) => panic(message)
+	}
+}

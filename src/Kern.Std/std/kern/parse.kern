@@ -1,8 +1,196 @@
-// kern.parse — версия на Kern (Kern.Std): базовые строительные блоки разбора текста
-// и DSL. Полные комбинаторы (`digit ~> many`, PEG из текста) — отдельный срез.
+// kern.parse — разбор значений и композиция парсеров на Kern.
 project kern.parse:
 use kern.test[assert, assert_eq]
 use kern.text[from_code]
+
+// ---------- комбинаторы ----------
+//
+// parser<T> — обёртка над функцией (text, pos) → result<parse_ok<T>, str>.
+// Комбинаторы возвращают новый parser; ошибка содержит позицию и диагностику
+// parse_error. many останавливается на первой неудаче. После разделителя
+// sep_by требует ещё один элемент. Элемент обязан продвигать позицию.
+
+type parse_ok<T>(T value, i32 pos)
+
+type parser<T>(fun(str, i32) -> result<parse_ok<T>, str> reader) {
+	pub fun run(str text, i32 pos) -> result<parse_ok<T>, str> {
+		if pos < 0 || pos > text.len { ret Err(f"позиция вне текста: ${pos}") }
+		var read = reader
+		read(text, pos)
+	}
+}
+
+fun make_parser<T>(fun(str, i32) -> result<parse_ok<T>, str> reader) -> parser<T> {
+	parser<T>(reader)
+}
+
+/// Ошибка разбора с позицией и подчёркиванием.
+pub fun fail(str text, i32 pos, str what) -> str {
+	f"ожидалось ${what} в позиции ${pos}\n${parse_error(text, pos)}"
+}
+
+/// Совпадение точного текста.
+pub fun literal(str expected) -> parser<str> {
+	make_parser<str>(fun(str text, i32 pos) -> result<parse_ok<str>, str> {
+		if pos + expected.len > text.len || text[pos..pos + expected.len] != expected {
+			ret Err(fail(text, pos, f"\"${expected}\""))
+		}
+		Ok(parse_ok(expected, pos + expected.len))
+	})
+}
+
+/// Один конкретный символ.
+pub fun char(char expected) -> parser<char> {
+	make_parser<char>(fun(str text, i32 pos) -> result<parse_ok<char>, str> {
+		if pos >= text.len || text[pos] != expected {
+			ret Err(fail(text, pos, f"символ '${expected}'"))
+		}
+		Ok(parse_ok(text[pos], pos + 1))
+	})
+}
+
+/// Одна цифра 0-9.
+pub fun digit() -> parser<char> {
+	make_parser<char>(fun(str text, i32 pos) -> result<parse_ok<char>, str> {
+		if pos >= text.len || text[pos] < '0' || text[pos] > '9' {
+			ret Err(fail(text, pos, "цифру"))
+		}
+		Ok(parse_ok(text[pos], pos + 1))
+	})
+}
+
+/// Одна буква.
+pub fun letter() -> parser<char> {
+	make_parser<char>(fun(str text, i32 pos) -> result<parse_ok<char>, str> {
+		if pos >= text.len || !(text[pos].is_letter()) {
+			ret Err(fail(text, pos, "букву"))
+		}
+		Ok(parse_ok(text[pos], pos + 1))
+	})
+}
+
+/// Ноль или больше повторений; ошибка — только если элемент «застрял» на месте.
+pub fun many<T>(parser<T> item) -> parser<list<T>> {
+	make_parser<list<T>>(fun(str text, i32 pos) -> result<parse_ok<list<T>>, str> {
+		list<T> items = <T>[]
+		i32 current = pos
+		loop true {
+			match item.run(text, current) {
+				Ok(ok) => {
+					if ok.pos <= current {
+						ret Err(fail(text, current, "ненулевой прогресс в many"))
+					}
+					items.add(ok.value)
+					current = ok.pos
+				}
+				Err(_) => { ret Ok(parse_ok(items, current)) }
+			}
+		}
+		ret Ok(parse_ok(items, current))
+	})
+}
+
+/// Список через разделитель; пустой список допустим.
+pub fun sep_by<T, S>(parser<T> item, parser<S> separator) -> parser<list<T>> {
+	make_parser<list<T>>(fun(str text, i32 pos) -> result<parse_ok<list<T>>, str> {
+		list<T> items = <T>[]
+		match item.run(text, pos) {
+			Ok(first) => {
+				if first.pos <= pos {
+					ret Err(fail(text, pos, "ненулевой прогресс в sep_by"))
+				}
+				items.add(first.value)
+				i32 current = first.pos
+				bool expect_item = false
+				bool more = true
+				loop more {
+					if expect_item {
+						match item.run(text, current) {
+							Ok(parsed) => {
+								if parsed.pos <= current {
+									ret Err(fail(text, current, "ненулевой прогресс в sep_by"))
+								}
+								items.add(parsed.value)
+								current = parsed.pos
+								expect_item = false
+							}
+							Err(message) => { ret Err(message) }
+						}
+					} else {
+						match separator.run(text, current) {
+							Ok(sep) => {
+								if sep.pos <= current { ret Err(fail(text, current, "ненулевой прогресс разделителя")) }
+								current = sep.pos
+								expect_item = true
+							}
+							Err(_) => { more = false }
+						}
+					}
+				}
+				ret Ok(parse_ok(items, current))
+			}
+			Err(_) => Ok(parse_ok(items, pos))
+		}
+	})
+}
+
+/// Необязательный элемент: при ошибке возвращает nil и не двигает позицию.
+pub fun optional<T>(parser<T> item) -> parser<T?> {
+	make_parser<T?>(fun(str text, i32 pos) -> result<parse_ok<T?>, str> {
+		match item.run(text, pos) {
+			Ok(ok) => Ok(parse_ok<T?>(ok.value, ok.pos))
+			Err(_) => Ok(parse_ok<T?>(nil, pos))
+		}
+	})
+}
+
+/// Два парсера подряд; результат — кортеж.
+pub fun then<A, B>(parser<A> first, parser<B> second) -> parser<(A, B)> {
+	make_parser<(A, B)>(fun(str text, i32 pos) -> result<parse_ok<(A, B)>, str> {
+		match first.run(text, pos) {
+			Ok(left) => {
+				match second.run(text, left.pos) {
+					Ok(right) => { ret Ok(parse_ok((left.value, right.value), right.pos)) }
+					Err(message) => { ret Err(message) }
+				}
+			}
+			Err(message) => { ret Err(message) }
+		}
+	})
+}
+
+/// Первый успешный из двух парсеров; оба начинают с одной позиции.
+pub fun or<T>(parser<T> left, parser<T> right) -> parser<T> {
+	make_parser<T>(fun(str text, i32 pos) -> result<parse_ok<T>, str> {
+		match left.run(text, pos) {
+			Ok(ok) => { ret Ok(ok) }
+			Err(_) => { ret right.run(text, pos) }
+		}
+	})
+}
+
+/// Преобразовать результат успешного разбора.
+pub fun map<T, U>(parser<T> p, fun(T) -> U transform) -> parser<U> {
+	make_parser<U>(fun(str text, i32 pos) -> result<parse_ok<U>, str> {
+		match p.run(text, pos) {
+			Ok(ok) => { ret Ok(parse_ok(transform(ok.value), ok.pos)) }
+			Err(message) => { ret Err(message) }
+		}
+	})
+}
+
+/// Разобрать весь текст (позиция 0, лишние символы — ошибка).
+pub fun parse_text<T>(parser<T> p, str text) -> result<T, str> {
+	match p.run(text, 0) {
+		Ok(ok) => {
+			if ok.pos != text.len {
+				ret Err(f"лишние символы с позиции ${ok.pos}\n${parse_error(text, ok.pos)}")
+			}
+			Ok(ok.value)
+		}
+		Err(message) => Err(message)
+	}
+}
 
 /// Проверить, что весь текст — идентификатор Kern.
 pub fun parse_ident(str text) -> result<str, str> {
@@ -193,5 +381,70 @@ pub fun parses_numbers_and_strings() {
 	match parse_quoted("\"\\u0041\"") {
 		Ok(value) => assert_eq("A", value)
 		Err(_) => assert(false)
+	}
+}
+
+#[test]
+pub fun combinators_parse_basic() {
+	match parse_text(literal("ab"), "ab") {
+		Ok(value) => assert_eq("ab", value)
+		Err(_) => assert(false)
+	}
+	match parse_text(then(letter(), digit()), "a1") {
+		Ok(_) => assert(true)
+		Err(_) => assert(false)
+	}
+	match parse_text(or(literal("ab"), literal("cd")), "cd") {
+		Ok(value) => assert_eq("cd", value)
+		Err(_) => assert(false)
+	}
+	match parse_text(map(digit(), fun(char c) -> i32 c.code - 48), "7") {
+		Ok(value) => assert_eq(7, value)
+		Err(_) => assert(false)
+	}
+}
+
+#[test]
+pub fun combinators_many_and_sep_by() {
+	match parse_text(many(digit()), "123") {
+		Ok(value) => assert_eq(3, value.len)
+		Err(_) => assert(false)
+	}
+	match parse_text(many(digit()), "") {
+		Ok(value) => assert_eq(0, value.len)
+		Err(_) => assert(false)
+	}
+	match parse_text(sep_by(digit(), char(',')), "1,2,3") {
+		Ok(value) => assert_eq(3, value.len)
+		Err(_) => assert(false)
+	}
+	match parse_text(sep_by(digit(), char(',')), "") {
+		Ok(value) => assert_eq(0, value.len)
+		Err(_) => assert(false)
+	}
+}
+
+#[test]
+pub fun combinators_optional_and_errors() {
+	match parse_text(optional(digit()), "") {
+		Ok(value) => {
+			match value {
+				nil => assert(true)
+				_ => assert(false)
+			}
+		}
+		Err(_) => assert(false)
+	}
+	match parse_text(optional(digit()), "5") {
+		Ok(value) => assert_eq('5', value!)
+		Err(_) => assert(false)
+	}
+	match parse_text(literal("ab"), "abc") {
+		Ok(_) => assert(false)
+		Err(message) => assert(message.len > 0)
+	}
+	match parse_text(literal("ab"), "zz") {
+		Ok(_) => assert(false)
+		Err(message) => assert(message.len > 0)
 	}
 }

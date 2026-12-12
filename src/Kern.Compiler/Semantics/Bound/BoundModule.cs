@@ -1,4 +1,5 @@
 using Kern.Compiler.Semantics.Declarations;
+using Kern.Compiler.Semantics.Reflection;
 using Kern.Compiler.Semantics.Types;
 using Kern.Core.Diagnostics;
 
@@ -52,6 +53,14 @@ public sealed class BoundModule(
 	public IReadOnlyList<BoundFunction> Functions { get; } = functions;
 
 	public IReadOnlyList<Diagnostic> Diagnostics { get; } = diagnostics;
+
+	/// <summary>
+	/// Декларативные динамические типы (<c>reflect.define_type</c> с константными шагами):
+	/// codegen пишет их в <c>TypePool</c>, чтобы тип пережил загрузку <c>.kbc</c>.
+	/// Runtime-методы/свойства сюда не входят — они остаются в
+	/// <c>Kern.Runtime.Reflection.RuntimeTypeRegistry</c>.
+	/// </summary>
+	public IReadOnlyList<DynamicTypeDeclaration> DynamicTypes { get; init; } = [];
 
 	public BoundFunction? FindFunction(string name) =>
 		Functions.FirstOrDefault(function => function.Symbol.Name == name);

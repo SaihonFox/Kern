@@ -1304,6 +1304,14 @@
 
 [Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L237)
 
+### `kern.num.least_squares(object matrix, object vector) -> list<f64>`
+
+Функция.
+
+Минимизирует норму A·x − b для матрицы m×n полного столбцового ранга, m ≥ n. Возвращает n коэффициентов. Некорректные размеры или вырожденная система вызывают панику.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.LeastSquares.cs#L17)
+
 ### `kern.num.matmul(object a, object b) -> list<list<f64>>`
 
 Функция.
@@ -7033,7 +7041,7 @@
 
 `reflect.define_type("Name")`: начать построение типа.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L324)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L339)
 
 ### `reflect.find_function(str name) -> method_info?`
 
@@ -7041,7 +7049,7 @@
 
 `reflect.find_function(name)`: функция модуля с именем. Нативная функция находится, только если её имя однозначно; перегрузки — через `functions()`.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L409)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L424)
 
 ### `reflect.find_type(str name) -> type?`
 
@@ -7049,7 +7057,7 @@
 
 `reflect.find_type(name)`: тип по полному или короткому имени.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L383)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L398)
 
 ### `reflect.functions() -> list<method_info>`
 
@@ -7057,7 +7065,7 @@
 
 `reflect.functions()`: функции уровня модуля, затем нативные функции, использованные модулем.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L395)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L410)
 
 ### `reflect.functions_with_attribute(str name) -> list<method_info>`
 
@@ -7065,7 +7073,7 @@
 
 `reflect.functions_with_attribute(name)`.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L426)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L441)
 
 ### `reflect.module_attributes() -> list<attribute_info>`
 
@@ -7073,7 +7081,7 @@
 
 `reflect.module_attributes()`.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L438)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L453)
 
 ### `reflect.type_of(object value) -> type`
 
@@ -7081,7 +7089,7 @@
 
 `reflect.type_of(value)`: значение `type` для объекта.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L348)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L363)
 
 ### `reflect.types() -> list<type>`
 
@@ -7089,7 +7097,7 @@
 
 `reflect.types()`: объявленные типы модуля.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L373)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L388)
 
 ### `reflect.types_with_attribute(str name) -> list<type>`
 
@@ -7097,7 +7105,7 @@
 
 `reflect.types_with_attribute("entity")`: типы модуля с атрибутом.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L332)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L347)
 
 
 ## regex
@@ -9094,7 +9102,7 @@
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L179)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L193)
 
 ### `attribute(str name) -> type_builder`
 
@@ -9102,13 +9110,13 @@
 
 `attribute(name[, args])`: атрибут типа.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L259)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L273)
 
 ### `attribute(str name, object arguments) -> type_builder`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L265)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L279)
 
 ### `build() -> type`
 
@@ -9116,7 +9124,7 @@
 
 `build()`: зафиксировать тип и вернуть значение `type`.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L277)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L291)
 
 ### `field(str name, object type) -> type_builder`
 
@@ -9124,7 +9132,7 @@
 
 `field(name, type)`: добавить поле; возвращает builder.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L197)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L211)
 
 ### `field_attribute(str name) -> type_builder`
 
@@ -9132,7 +9140,7 @@
 
 `field_attribute(name)`: атрибут последнего поля.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L204)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L218)
 
 ### `generic(str name) -> type_builder`
 
@@ -9140,7 +9148,7 @@
 
 `generic(name)`: добавить generic-параметр.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L185)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L199)
 
 ### `method(str name, object parameters, object return_type, object function) -> type_builder`
 
@@ -9148,7 +9156,7 @@
 
 `method(name, params, return_type, function)`: экземплярный метод.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L215)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L229)
 
 ### `parent(object type) -> type_builder`
 
@@ -9156,7 +9164,7 @@
 
 `parent(type)`: добавить родителя.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L191)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L205)
 
 ### `property(str name, object type, object getter) -> type_builder`
 
@@ -9164,7 +9172,7 @@
 
 `property(name, type, getter)`: свойство только для чтения.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L241)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L255)
 
 ### `property(str name, object type, object getter, object setter) -> type_builder`
 
@@ -9172,7 +9180,7 @@
 
 `property(name, type, getter, setter)`.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L253)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L267)
 
 ### `static_method(str name, object parameters, object return_type, object function) -> type_builder`
 
@@ -9180,7 +9188,7 @@
 
 `static_method(name, params, return_type, function)`.
 
-[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L231)
+[Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L245)
 
 
 ## vec2

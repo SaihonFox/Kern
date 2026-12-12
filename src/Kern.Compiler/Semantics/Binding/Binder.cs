@@ -181,7 +181,10 @@ public sealed partial class Binder : IUserConversionProvider
 		MaterializeDerivedProtocols(functions);
 
 		_diagnostics.AddRange(_resolver.Diagnostics);
-		return new BoundModule(_module, functions, _diagnostics);
+		return new BoundModule(_module, functions, _diagnostics)
+		{
+			DynamicTypes = DynamicTypes,
+		};
 	}
 
 	private BoundFunction BindFunction(FunctionSymbol symbol)

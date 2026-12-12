@@ -141,3 +141,9 @@ Avalonia. Модель — один тип `widget` с фабриками `ui.la
 
 `#[test]`, `assert*`, mocking (`mock.create<T>()`) — библиотека `kern.test` входит в этап 1; `kernc test` запускает помеченные функции (реализовано 2026-11-01). Рефлексия: `kern.reflection` (рантайм) и `name_of<T>()` и др. (компиляция). kern.md — спецификация языка (обновляется каждым релизом).
 `docs/history/IMPLEMENTATION_GUIDE_old.md` — инструкция для другого ИИ. Любой выпуск проекта сопровождается обновлённым kern.md.
+
+## Статические таблицы нативных функций
+
+Генератор `StaticNativeTableGenerator` сканирует каталог на этапе генерации. Для обновления из корня проекта запусти `dotnet run --project tools/NativeTables/Kern.Tools.NativeTables.csproj -- src/Kern.Runtime/Core`. Тест `Generated_tables_match_the_runtime_catalog` сравнивает результат с файлами `CoreNativeTable.g.cs` и `StdNativeTable.g.cs`.
+
+`StaticNativeResolver` ищет `NativeKey` в таблице прямых вызовов. Профиль охватывает ядро, математические и численные функции, UUID, текст, время, генератор случайных чисел и операции над строками и контейнерами. `ProgramNatives` в `kernc run` и упакованном хосте лениво подключает `NativeResolver` для остальных ключей. Проверки разрешений остаются в VM. Для профиля без резервного поиска `NativeLinkPolicy.Check` сообщает о непокрытых ключах и неподдерживаемых сигнатурах. Генератор не создаёт WASM-компонент.

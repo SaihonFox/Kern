@@ -7,6 +7,7 @@ using Kern.Compiler.Semantics.Binding;
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Semantics.Modules;
+using Kern.Compiler.Semantics.Reflection;
 using Kern.Compiler.Semantics.Types;
 using Kern.Compiler.Syntax;
 using Kern.Core.Diagnostics;
@@ -144,6 +145,7 @@ public static class ProjectCompiler
 			.ToList();
 
 		var boundFunctions = new List<BoundFunction>();
+		var dynamicTypes = new Dictionary<string, DynamicTypeDeclaration>(StringComparer.Ordinal);
 		foreach (var file in ordered)
 		{
 			var scope = scopes[file.Module.Name];
@@ -156,6 +158,8 @@ public static class ProjectCompiler
 			moduleBound?.Invoke(file.Path, bound);
 			AddDiagnostics(diagnostics, file.Path, bound.Diagnostics);
 			boundFunctions.AddRange(bound.Functions);
+			foreach (var declaration in bound.DynamicTypes)
+				dynamicTypes.TryAdd(declaration.Name, declaration);
 		}
 
 		var staticInitializers = boundFunctions
@@ -165,7 +169,10 @@ public static class ProjectCompiler
 			boundFunctions = MergeModuleInitializers(boundFunctions, staticInitializers);
 
 		var symbol = MergeSymbol(projectName, parsedFiles);
-		var module = new BoundModule(symbol, boundFunctions, []);
+		var module = new BoundModule(symbol, boundFunctions, [])
+		{
+			DynamicTypes = [.. dynamicTypes.Values],
+		};
 		return new ProjectCompileResult
 		{
 			Bundle = bundle,

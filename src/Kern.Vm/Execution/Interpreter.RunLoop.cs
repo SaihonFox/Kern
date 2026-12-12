@@ -433,7 +433,7 @@ public sealed partial class Interpreter
 							break;
 						}
 					case OpCode.NewObjectGeneric:
-						PushNewObjectGeneric(code[pc++], code[pc++], ref stack);
+						PushNewObjectGeneric(code[pc++], code[pc++], typeArgs, ref stack);
 						break;
 					case OpCode.CopyUnit:
 						{
@@ -719,7 +719,7 @@ public sealed partial class Interpreter
 						}
 					// ---------- типы и рефлексия ----------
 					case OpCode.TypeOfSig:
-						stack.Push(KValue.Obj(_types.FromSig(_module.TypeSigPool[code[pc++]])));
+						stack.Push(KValue.Obj(_types.FromSig(_module.TypeSigPool[code[pc++]], typeArgs ?? [])));
 						break;
 					case OpCode.TypeOfParam:
 						stack.Push(TypeOfParamValue(code[pc++], typeArgs));
@@ -732,7 +732,8 @@ public sealed partial class Interpreter
 						break;
 					case OpCode.IsType:
 						{
-							KType expected = _types.FromSig(_module.TypeSigPool[code[pc++]]);
+							var signature = _module.TypeSigPool[code[pc++]];
+							KType expected = typeArgs is null ? _types.FromSig(signature) : _types.FromSig(signature, typeArgs);
 							KType actual = InferType(stack.Pop());
 							stack.Push(KValue.Bool(IsInstanceOf(actual, expected)));
 							break;

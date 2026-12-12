@@ -56,11 +56,11 @@ internal static class EmbeddedProgram
 			return 1;
 		}
 
-		var catalog = NativeCatalog.Scan(RuntimeAssemblies());
 		FunctionDef entry = module.FunctionPool[module.EntryPoint];
 		try
 		{
-			var interpreter = new Interpreter(module, new NativeResolver(catalog));
+			var interpreter = new Interpreter(module, new ProgramNatives(
+				() => new NativeResolver(NativeCatalog.Scan(RuntimeAssemblies()))));
 			KValue[] values = entry.ParamCount == 1
 				? [KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Str), arguments.Select(KValue.Str)))]
 				: [];

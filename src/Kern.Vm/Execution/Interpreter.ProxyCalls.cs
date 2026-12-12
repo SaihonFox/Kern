@@ -41,13 +41,10 @@ public sealed partial class Interpreter
 	}
 
 	/// <summary><c>NewObjectGeneric</c>: объект generic-типа с reified-аргументами.</summary>
-	private void PushNewObjectGeneric(int typeIndex, int signatureListIndex, ref OperandStack stack)
+	private void PushNewObjectGeneric(int typeIndex, int signatureListIndex, KType[]? typeArgs, ref OperandStack stack)
 	{
 		TypeDef definition = _module.TypePool[typeIndex];
-		int[] signatureIds = _module.TypeSigListPool[signatureListIndex];
-		KType[] arguments = new KType[signatureIds.Length];
-		for (int index = 0; index < signatureIds.Length; index++)
-			arguments[index] = _types.FromSig(_module.TypeSigPool[signatureIds[index]]);
+		KType[] arguments = ResolveTypeArguments(signatureListIndex, typeArgs);
 
 		KClassType objectType = _types.Named(definition, arguments);
 		KValue[] fields = new KValue[definition.Fields.Count];

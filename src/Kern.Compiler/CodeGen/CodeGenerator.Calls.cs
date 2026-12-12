@@ -73,7 +73,7 @@ public sealed partial class CodeGenerator
 		else
 		{
 			var signature = _module.InternTypeSigList(
-				typeArguments.Select(argument => TypeSigMap.From(argument, _module.Name)));
+				typeArguments.Select(argument => TypeSigMap.From(argument, _module.Name, _runtimeTypeParameters)));
 			Emit(OpCode.NewObjectGeneric, typeIndex);
 			EmitOperand(signature);
 		}

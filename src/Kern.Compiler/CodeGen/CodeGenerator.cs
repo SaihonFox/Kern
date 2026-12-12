@@ -65,6 +65,7 @@ public sealed partial class CodeGenerator
 		_module.Name = module.Symbol.Name;
 		_module.Attributes = [.. module.Symbol.Attributes];
 		DefineTypes(module);
+		DefineDynamicTypes(module);
 
 		foreach (var function in module.Functions)
 			Define(function);
@@ -280,17 +281,7 @@ public sealed partial class CodeGenerator
 
 			// Рефлексия времени компиляции (spec §17/§18): `typeof<T>()` и `name_of<T>()`.
 			case BoundTypeOfExpression typeOf:
-				if (typeOf.TypeArgument is TypeParameterType parameter &&
-					_runtimeTypeParameters.Count > 0 &&
-					_runtimeTypeParameters.Any(item => item.Name == parameter.Name))
-				{
-					int index = _runtimeTypeParameters
-						.Select((item, position) => (item, position))
-						.First(pair => pair.item.Name == parameter.Name).position;
-					Emit(OpCode.TypeOfParam, index);
-					break;
-				}
-				Emit(OpCode.TypeOfSig, _module.InternTypeSig(TypeSigMap.From(typeOf.TypeArgument, _module.Name)));
+				EmitTypeOf(typeOf.TypeArgument);
 				break;
 
 			case BoundTypeOfValueExpression typeOfValue:

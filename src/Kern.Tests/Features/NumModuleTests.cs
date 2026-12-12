@@ -10,6 +10,34 @@ namespace Kern.Tests.Features;
 public sealed class NumModuleTests
 {
 	[Fact]
+	public void Least_squares_minimizes_residual_and_rejects_invalid_systems()
+	{
+		const string source = """
+			fun mean() -> f64 num.least_squares([[1.0], [1.0], [1.0]], [1.0, 3.0, 8.0])[0]
+			fun singular() -> list<f64> least_squares([[1, 2], [2, 4]], [1, 2])
+			fun wide() -> list<f64> least_squares([[1, 2]], [1])
+			fun short_rhs() -> list<f64> least_squares([[1], [2]], [1])
+			""";
+
+		Assert.Equal(4.0, StdPipeline.Run(source, "mean").AsF64, 12);
+		string[] invalid = ["singular", "wide", "short_rhs"];
+		foreach (string name in invalid)
+			Assert.Contains("least_squares", StdPipeline.RunPanics(source, name).Message);
+	}
+
+	[Fact]
+	public void Least_squares_finds_the_fit()
+	{
+		const string source = """
+			fun intercept() -> f64 least_squares([[1.0, 1.0], [1.0, 2.0], [1.0, 3.0]], [2.0, 3.0, 4.0])[0]
+			fun slope() -> f64 least_squares([[1.0, 1.0], [1.0, 2.0], [1.0, 3.0]], [2.0, 3.0, 4.0])[1]
+			""";
+
+		Assert.Equal(1.0, (double)StdPipeline.Run(source, "intercept").AsF64, 6);
+		Assert.Equal(1.0, (double)StdPipeline.Run(source, "slope").AsF64, 6);
+	}
+
+	[Fact]
 	public void Rational_operators_reduce_before_checking_i64_bounds()
 	{
 		const string source = """

@@ -1,3 +1,9 @@
+## 2026-12-12 — parser combinators and declarative type metadata
+
+Constant `reflect.define_type` chains ending in `build()` now persist in the bytecode type pool. Reflection can discover those declarations before running the builder. Closures and computed definitions remain runtime-only. Generic constructors and type tests retain the current type arguments, including nested tuples and nullable values.
+
+Added parser combinators to `kern.parse` and Householder least squares to `kern.num`.
+
 ## 2026-12-12 — casts, conversion operators and structured data
 
 Postfix `expr:>T` supports explicit scalar conversions and checked downcasts. A new `CastType` instruction carries a type signature index. `op Owner.:>(S value) -> T` supports implicit and explicit conversions, generic inference and nullable lifting. See spec section 3 and example 40.
