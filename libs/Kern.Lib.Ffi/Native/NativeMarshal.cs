@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.InteropServices;
+using System.Text;
 using Kern.Binding.Marshalling;
 using Kern.Vm.Execution;
 using Kern.Vm.Values;
@@ -231,7 +232,12 @@ internal static class NativeMarshal
 				: Convert.ToString(KMarshal.ToObject(value), Invariant) ?? "";
 		if (allocations is null)
 			throw new KernPanic("ffi: строка допустима только как аргумент функции");
-		nint pointer = Marshal.StringToCoTaskMemUTF8(text);
+		// Буфер освобождается Marshal.FreeHGlobal в NativeCallContext.Dispose,
+		// поэтому выделяем его тем же аллокатором (HGlobal, не CoTaskMem).
+		byte[] utf8 = Encoding.UTF8.GetBytes(text);
+		nint pointer = Marshal.AllocHGlobal(utf8.Length + 1);
+		Marshal.Copy(utf8, 0, pointer, utf8.Length);
+		Marshal.WriteByte(pointer, utf8.Length, 0);
 		allocations.Add(pointer);
 		return pointer;
 	}

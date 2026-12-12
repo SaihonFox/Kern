@@ -11,7 +11,7 @@ namespace Kern.Lib.Ffi.Native;
 
 /// <summary>
 /// Раскладка C-структуры (<c>native_struct</c>): имена и смещения полей, размер,
-/// выравнивание и сгенерированный CLR-тип для <c>calli</c>.
+/// выравнивание и сгенерированный CLR-тип для P/Invoke-вызова.
 /// </summary>
 [KernType("native_struct")]
 public sealed class KernNativeStruct

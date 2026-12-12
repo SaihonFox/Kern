@@ -1,7 +1,6 @@
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
-using System.Reflection.Emit;
 using System.Runtime.InteropServices;
 using System.Threading;
 using Kern.Vm.Execution;
@@ -85,7 +84,11 @@ internal static class NativeCallbackFactory
 		CallbackState state,
 		NativeSignature signature)
 	{
-		Type delegateType = CallbackDelegateType.For(signature);
+		int count = signature.Params.Length;
+		if (count > 8)
+			throw new KernPanic(
+				$"ffi: обратный вызов поддерживает не более 8 аргументов, получено {count}");
+		Type delegateType = NativeDelegateType.For(signature);
 		ParameterExpression[] parameters = [.. signature.Params.Select(
 			(parameter, index) => Expression.Parameter(parameter.Clr, $"a{index}"))];
 		NewArrayExpression boxed = Expression.NewArrayInit(
@@ -99,60 +102,5 @@ internal static class NativeCallbackFactory
 		Delegate callback = Expression.Lambda(delegateType, body, parameters).Compile();
 		nint pointer = Marshal.GetFunctionPointerForDelegate(callback);
 		return (callback, pointer);
-	}
-}
-
-internal static class CallbackDelegateType
-{
-	private static readonly ModuleBuilder Module = AssemblyBuilder.DefineDynamicAssembly(
-		new AssemblyName("Kern.Lib.Ffi.Callbacks"), AssemblyBuilderAccess.Run)
-		.DefineDynamicModule("Kern.Lib.Ffi.Callbacks");
-	private static readonly ConstructorInfo ConventionConstructor =
-		typeof(UnmanagedFunctionPointerAttribute).GetConstructor([typeof(CallingConvention)])!;
-	private static readonly Lock Gate = new();
-	private static readonly Dictionary<string, Type> Types = new(StringComparer.Ordinal);
-
-	public static Type For(NativeSignature signature)
-	{
-		int count = signature.Params.Length;
-		if (count > 8)
-			throw new KernPanic($"ffi: обратный вызов поддерживает не более 8 аргументов, получено {count}");
-
-		string key = signature.ToString();
-		lock (Gate)
-		{
-			if (!Types.TryGetValue(key, out Type? type))
-			{
-				type = Build(signature);
-				Types.Add(key, type);
-			}
-
-			return type;
-		}
-	}
-
-	private static Type Build(NativeSignature signature)
-	{
-		// Marshal.GetFunctionPointerForDelegate требует делегат без generic-параметров.
-		TypeBuilder builder = Module.DefineType(
-			$"KernFfiCallback_{Types.Count}",
-			TypeAttributes.Public | TypeAttributes.Sealed,
-			typeof(MulticastDelegate));
-		builder.SetCustomAttribute(new CustomAttributeBuilder(
-			ConventionConstructor, [CallingConvention.Cdecl]));
-
-		ConstructorBuilder constructor = builder.DefineConstructor(
-			MethodAttributes.Public | MethodAttributes.SpecialName | MethodAttributes.RTSpecialName,
-			CallingConventions.Standard,
-			[typeof(object), typeof(nint)]);
-		constructor.SetImplementationFlags(MethodImplAttributes.Runtime);
-
-		MethodBuilder invoke = builder.DefineMethod(
-			"Invoke",
-			MethodAttributes.Public | MethodAttributes.Virtual | MethodAttributes.NewSlot,
-			signature.Return.Clr,
-			[.. signature.Params.Select(parameter => parameter.Clr)]);
-		invoke.SetImplementationFlags(MethodImplAttributes.Runtime);
-		return builder.CreateType()!;
 	}
 }

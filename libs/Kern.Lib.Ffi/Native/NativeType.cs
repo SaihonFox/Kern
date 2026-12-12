@@ -109,7 +109,7 @@ internal sealed class NativeType
 	public static NativeType Callback(NativeSignature signature) =>
 		new(NativeKind.Callback, callback: signature ?? throw new ArgumentNullException(nameof(signature)));
 
-	/// <summary>CLR-тип, которым значение представляется в <c>calli</c>.</summary>
+	/// <summary>CLR-тип, которым значение представляется в P/Invoke-вызове.</summary>
 	public Type Clr => Kind switch
 	{
 		NativeKind.Void => typeof(void),

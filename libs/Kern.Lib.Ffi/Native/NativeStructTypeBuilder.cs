@@ -7,7 +7,7 @@ namespace Kern.Lib.Ffi.Native;
 
 /// <summary>
 /// Создаёт CLR-структуру с явной раскладкой для передачи C-структуры через
-/// <c>calli</c>. Поля-массивы раскладываются в отдельные поля с суффиксами.
+/// P/Invoke-вызов. Поля-массивы раскладываются в отдельные поля с суффиксами.
 /// </summary>
 internal static class NativeStructTypeBuilder
 {

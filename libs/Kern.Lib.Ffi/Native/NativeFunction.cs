@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Reflection.Emit;
 using System.Runtime.InteropServices;
 using Kern.Binding.Attributes;
@@ -8,17 +9,18 @@ namespace Kern.Lib.Ffi.Native;
 
 /// <summary>
 /// Найденная функция библиотеки: <c>f.call([...])</c>. Типы задаются сигнатурой
-/// <c>"i64(str)"</c>; вызов идёт через <c>calli</c> с соглашением <c>cdecl</c>.
+/// <c>"i64(str)"</c>; вызов идёт через P/Invoke-переходник, построенный по сигнатуре,
+/// с соглашением <c>cdecl</c>.
 /// </summary>
 [KernType("native_fn")]
 public sealed class KernNativeFn
 {
-	private delegate object? Caller(nint address, object?[] arguments);
+	private delegate object? Caller(Delegate target, object?[] arguments);
 
 	private readonly KernNativeLib _library;
 	private readonly string _name;
-	private readonly nint _address;
 	private readonly NativeSignature _signature;
+	private readonly Delegate _target;
 	private readonly Caller _caller;
 
 	internal KernNativeFn(
@@ -29,9 +31,10 @@ public sealed class KernNativeFn
 	{
 		_library = library;
 		_name = name;
-		_address = address;
 		_signature = signature;
-		_caller = Build(signature);
+		_target = Marshal.GetDelegateForFunctionPointer(
+			address, NativeDelegateType.For(signature));
+		_caller = Build(signature, _target.GetType());
 	}
 
 	public string Name => _name;
@@ -54,7 +57,7 @@ public sealed class KernNativeFn
 			for (var index = 0; index < list.Count; index++)
 				native[index] = context.MarshalArgument(list[index], _signature.Params[index]);
 
-			object? returned = _caller(_address, native);
+			object? returned = _caller(_target, native);
 			context.ThrowCallbackError();
 			context.WriteBack();
 			return NativeMarshal.FromNative(returned, _signature.Return);
@@ -65,17 +68,19 @@ public sealed class KernNativeFn
 		}
 	}
 
-	private static Caller Build(NativeSignature signature)
+	private static Caller Build(NativeSignature signature, Type delegateType)
 	{
 		Type[] parameters = [.. signature.Params.Select(parameter => parameter.Clr)];
 		Type result = signature.Return.Clr;
 		var method = new DynamicMethod(
-			"ffi_call",
+			"ffi_invoke",
 			typeof(object),
-			[typeof(nint), typeof(object[])],
+			[typeof(Delegate), typeof(object[])],
 			typeof(KernNativeFn).Module,
 			skipVisibility: true);
 		ILGenerator il = method.GetILGenerator();
+		il.Emit(OpCodes.Ldarg_0);
+		il.Emit(OpCodes.Castclass, delegateType);
 		for (var index = 0; index < parameters.Length; index++)
 		{
 			il.Emit(OpCodes.Ldarg_1);
@@ -84,12 +89,16 @@ public sealed class KernNativeFn
 			il.Emit(OpCodes.Unbox_Any, parameters[index]);
 		}
 
-		il.Emit(OpCodes.Ldarg_0);
-		il.EmitCalli(OpCodes.Calli, CallingConvention.Cdecl, result, parameters);
+		il.Emit(OpCodes.Callvirt, delegateType.GetMethod("Invoke")!);
 		if (result == typeof(void))
+		{
 			il.Emit(OpCodes.Ldnull);
+		}
 		else
+		{
 			il.Emit(OpCodes.Box, result);
+		}
+
 		il.Emit(OpCodes.Ret);
 		return (Caller)method.CreateDelegate(typeof(Caller));
 	}

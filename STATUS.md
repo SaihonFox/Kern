@@ -2,6 +2,13 @@
 
 ## Now
 
+### FFI call stability (2026-12-12)
+
+- Forward native calls no longer hand-emit `calli` IL: `native_fn` resolves one cached `[UnmanagedFunctionPointer(Cdecl)]` delegate type per signature, calls it through `Marshal.GetDelegateForFunctionPointer`, and callbacks reuse the same delegate type. Hand-emitted `calli` and the per-callback delegate builder are gone.
+- Fixed an allocator mismatch found while chasing the crash: UTF-8 argument buffers were allocated with `Marshal.StringToCoTaskMemUTF8` but released with `Marshal.FreeHGlobal` (heap corruption risk); both sides now use `AllocHGlobal`.
+- The intermittent test-host access violation (qsort callback, `0xC0000005`, ~4–5% of `~Ffi` runs) did not recur: 550/550 consecutive `~Ffi` runs and the full suite green. Exact trigger was never proven; `KNOWN_ISSUES.md` tracks it as fixed-but-monitored.
+- Verified on Windows: solution build 0 warnings / 0 errors, **1025/1025** tests, style clean.
+
 ### Statically typed reflection descriptors (2026-12-10)
 
 - Both forms of typeof return type. The compiler accepts explicit type annotations, distinguishes type from object in overload resolution, and recognizes descriptor values in runtime type patterns.
