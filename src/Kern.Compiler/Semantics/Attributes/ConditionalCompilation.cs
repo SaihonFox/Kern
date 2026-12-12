@@ -8,8 +8,7 @@ namespace Kern.Compiler.Semantics.Attributes;
 /// Условная компиляция <c>#[if(os = "windows")]</c> (spec §7): объявление с ложным
 /// условием не попадает в символы модуля, поэтому платформенные части можно держать
 /// в одном файле без ветвлений в рантайме. Поддержаны ключи <c>os</c> (windows, linux,
-/// macos/osx/darwin), <c>arch</c> (x64/x86/arm64/arm) и <c>target</c> (cli; wasm/native
-/// пока всегда ложны). Несколько условий объединяются по «и».
+/// macos/osx/darwin), <c>arch</c> (x64/x86/arm64/arm) и <c>target</c> (cli, wasm). Несколько условий объединяются по «и».
 /// </summary>
 public static class ConditionalCompilation
 {
@@ -135,15 +134,25 @@ public static class ConditionalCompilation
 		}
 	}
 
+	private static readonly AsyncLocal<bool> Wasm = new();
+
+	/// <summary>Ограничить выбор цели текущей компиляцией, включая зависимые модули.</summary>
+	public static T ForWasm<T>(Func<T> compile)
+	{
+		bool previous = Wasm.Value;
+		Wasm.Value = true;
+		try { return compile(); }
+		finally { Wasm.Value = previous; }
+	}
+
 	private static bool MatchesTarget(string value, out bool matches, out string? error)
 	{
 		error = null;
 		switch (value)
 		{
-			// Компилятор всегда собирает байткод для CLI-хоста; wasm/native появятся
-			// вместе с соответствующими бэкендами, поэтому ветка всегда выключена.
-			case "cli" or "vm": matches = true; return true;
-			case "wasm" or "native": matches = false; return true;
+			case "cli" or "vm": matches = !Wasm.Value; return true;
+			case "wasm": matches = Wasm.Value; return true;
+			case "native": matches = false; return true;
 			default:
 				matches = false;
 				error = $"#[if]: неизвестная цель '{value}' (cli, wasm, native)";

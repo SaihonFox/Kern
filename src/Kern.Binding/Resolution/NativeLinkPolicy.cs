@@ -59,6 +59,13 @@ public static class NativeLinkPolicy
 				continue;
 			}
 
+			if (key.StartsWith("kern.time|sleep|", StringComparison.Ordinal) ||
+				key.StartsWith("kern.core|delay|", StringComparison.Ordinal))
+			{
+				issues.Add(new NativeLinkIssue(key, $"таймер '{description}' недоступен в wasm-профиле"));
+				continue;
+			}
+
 			if (key.StartsWith("dotnet:", StringComparison.Ordinal))
 			{
 				issues.Add(new NativeLinkIssue(

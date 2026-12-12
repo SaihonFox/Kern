@@ -5,7 +5,7 @@ using Kern.Vm.Values;
 namespace Kern.Binding.Values;
 
 /// <summary>Типизированное представление Kern <c>dict&lt;K,V&gt;</c>.</summary>
-public readonly struct KDict<K, V> : IEnumerable<KeyValuePair<K, V>>
+public readonly struct KDict<K, V> : IEnumerable<KeyValuePair<K, V>>, IKernValueWrapper
 	where K : notnull
 {
 	public KDict(KValue value)

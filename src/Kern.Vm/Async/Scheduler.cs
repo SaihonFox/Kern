@@ -8,19 +8,32 @@ namespace Kern.Vm.Async;
 public sealed class Scheduler
 {
 	private readonly Queue<Action> _queue = new();
+#if NETWASM
+	private readonly object _gate = new();
+#else
 	private readonly Lock _gate = new();
 	private readonly AutoResetEvent _work = new(false);
+#endif
 	private readonly int _ownerThread;
 
 	public Scheduler()
 	{
+#if NETWASM
+		_ownerThread = 0;
+#else
 		_ownerThread = Environment.CurrentManagedThreadId;
+#endif
 	}
 
 	/// <summary>Поток, в котором разрешено выполнять продолжения.</summary>
 	public int OwnerThread => _ownerThread;
 
-	public bool IsOwnerThread => Environment.CurrentManagedThreadId == _ownerThread;
+	public bool IsOwnerThread =>
+#if NETWASM
+		true;
+#else
+		Environment.CurrentManagedThreadId == _ownerThread;
+#endif
 
 	public bool HasWork
 	{
@@ -36,7 +49,9 @@ public sealed class Scheduler
 		ArgumentNullException.ThrowIfNull(action);
 		lock (_gate)
 			_queue.Enqueue(action);
+#if !NETWASM
 		_work.Set();
+#endif
 	}
 
 	/// <summary>Выполнить всю накопленную работу; новые задачи, поставленные во время выполнения, тоже.</summary>
@@ -50,7 +65,9 @@ public sealed class Scheduler
 			{
 				if (_queue.Count == 0)
 				{
+#if !NETWASM
 					_work.Reset();
+#endif
 					return;
 				}
 				action = _queue.Dequeue();
@@ -63,7 +80,12 @@ public sealed class Scheduler
 	public bool WaitForWork(TimeSpan timeout)
 	{
 		RequireOwnerThread();
+#if NETWASM
+		// В wasm нет внешних потоков: ждать нечего, async-срез не поддерживается.
+		return false;
+#else
 		return _work.WaitOne(timeout);
+#endif
 	}
 
 	/// <summary>Отметить начало работы внешнего потока (диагностика/контракт).</summary>

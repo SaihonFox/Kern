@@ -1,0 +1,23 @@
+<Project>
+	<ItemGroup>
+		<WasmSource Include="../Kern.Core/**/*.cs" Exclude="../Kern.Core/obj/**;../Kern.Core/bin/**" />
+		<WasmSource Include="../Kern.Bytecode/**/*.cs" Exclude="../Kern.Bytecode/obj/**;../Kern.Bytecode/bin/**" />
+		<WasmSource Include="../Kern.Vm/**/*.cs" Exclude="../Kern.Vm/obj/**;../Kern.Vm/bin/**" />
+		<WasmSource Include="../Kern.Binding/Attributes/**/*.cs" Exclude="../Kern.Binding/Attributes/obj/**" />
+		<WasmSource Include="../Kern.Binding/Formatting/**/*.cs" Exclude="../Kern.Binding/Formatting/obj/**" />
+		<WasmSource Include="../Kern.Binding/Marshalling/KMarshal.Wasm.cs" />
+		<WasmSource Include="../Kern.Binding/Resolution/NativeTable.cs" />
+		<WasmSource Include="../Kern.Binding/Resolution/StaticNativeResolver.cs" />
+		<WasmSource Include="../Kern.Binding/Values/**/*.cs" Exclude="../Kern.Binding/Values/obj/**" />
+		<WasmSource Include="../Kern.Runtime/Core/**/*.cs" Exclude="../Kern.Runtime/Core/obj/**" />
+		<WasmSource Include="../Kern.Runtime/Math/**/*.cs" Exclude="../Kern.Runtime/Math/obj/**" />
+		<WasmSource Include="../Kern.Runtime/Num/**/*.cs" Exclude="../Kern.Runtime/Num/obj/**" />
+		<WasmSource Include="../Kern.Runtime/Uuid/**/*.cs" Exclude="../Kern.Runtime/Uuid/obj/**" />
+		<WasmSource Include="../Kern.Runtime/Text/**/*.cs" Exclude="../Kern.Runtime/Text/obj/**" />
+		<WasmSource Include="../Kern.Runtime/Collections/CollectionApi.cs" />
+		<WasmSource Include="../Kern.Runtime/Collections/CollectionsApi.cs" />
+		<WasmSource Include="../Kern.Runtime/Time/**/*.cs" Exclude="../Kern.Runtime/Time/obj/**" />
+		<WasmSource Include="../Kern.Runtime/Random/**/*.cs" Exclude="../Kern.Runtime/Random/obj/**" />
+		<WasmSource Include="../Kern.WasmHost/Program.cs" />
+	</ItemGroup>
+</Project>

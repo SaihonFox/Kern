@@ -2,6 +2,12 @@
 
 ## Now
 
+### WebAssembly (2026-12-12)
+
+- Implemented `kernc wasm` via NetWasm.Sdk 0.16.1 with embedded VM sources, static native checks, scoped target selection and publication cache. See [WASM](docs/WASM.md).
+- Windows build 0 warnings / 0 errors, **1077/1077** tests. Example 42 produced the same output in Wasmtime and headless Chrome with a Cyrillic argument. The cached component matched byte for byte.
+- Next stage remains the deferred UI. KernDS retains separate history and uncommitted changes.
+
 ### Rectangular QR and NuGet updates (2026-12-12)
 
 - num.qr and least_squares share compact Householder factors. QR supports wide and rank-deficient inputs and preserves a nonnegative diagonal. Tested dimensions, orthogonality and reconstruction over eight input matrices.

@@ -1,4 +1,6 @@
+#if !NETWASM
 using System.IO.Compression;
+#endif
 using System.Text;
 
 namespace Kern.Bytecode;
@@ -77,6 +79,10 @@ public static class KbcReader
 		byte[] payload;
 		if ((flags & FlagCompressed) != 0)
 		{
+#if NETWASM
+			throw new KbcFormatException(
+				"модуль .kbc сжат Brotli, а wasm-профиль поддерживает только несжатый байткод");
+#else
 			int compressedLength = reader.ReadInt32();
 			if (compressedLength < 0 || compressedLength > MaxPayloadBytes)
 				throw new KbcFormatException($"повреждённый .kbc: недопустимый размер сжатых данных {compressedLength}");
@@ -94,6 +100,7 @@ public static class KbcReader
 			}
 			if (brotli.ReadByte() != -1)
 				throw new KbcFormatException("повреждённый .kbc: сжатые данные длиннее заявленного размера");
+#endif
 		}
 		else
 		{

@@ -1,0 +1,188 @@
+using System.Diagnostics;
+using System.Security.Cryptography;
+using Kern.Binding.Resolution;
+using Kern.Bytecode;
+using Kern.Cli.Infrastructure;
+using Kern.Compiler.Semantics.Attributes;
+using Kern.Runtime.Core;
+
+namespace Kern.Cli.Build;
+
+internal static class WasmCompiler
+{
+	public static string Build(string path, SourceKind kind, string? output, CliOptions options, TextWriter stderr)
+	{
+		var module = ConditionalCompilation.ForWasm(() => Compile(path, kind, options, stderr));
+		CheckProfile(module);
+		bool browser = options.TargetRid == "browser";
+		string destination = Path.GetFullPath(output ?? DefaultOutput(path, kind, browser));
+		if (browser && Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any()
+			&& !File.Exists(Path.Combine(destination, "Kern.WasmHost.mjs")))
+			throw new BuildException($"для browser выберите пустой каталог: {destination}");
+		byte[] payload = KbcWriter.Write(module, compress: false);
+		string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+			"Kern", "wasm", typeof(WasmCompiler).Module.ModuleVersionId.ToString("N"),
+			browser ? "browser" : "wasi", Convert.ToHexString(SHA256.HashData(payload)));
+		if (!Directory.Exists(cache))
+		{
+			stderr.WriteLine("wasm: публикация через NetWasm, первая сборка может занять несколько минут…");
+			string temporary = Directory.CreateTempSubdirectory("kern-wasm-").FullName;
+			try
+			{
+				string project = ExtractHost(temporary, payload);
+				string published = Publish(project, temporary, browser, stderr);
+				Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
+				string staging = cache + "." + Guid.NewGuid().ToString("N");
+				try
+				{
+					CopyOutput(published, staging, browser);
+					try { Directory.Move(staging, cache); }
+					catch (IOException) when (Directory.Exists(cache)) { }
+				}
+				finally { if (Directory.Exists(staging)) Delete(staging); }
+			}
+			finally { Delete(temporary); }
+		}
+
+		if (browser)
+			CopyOutput(cache, destination, true);
+		else
+		{
+			Directory.CreateDirectory(Path.GetDirectoryName(destination)!);
+			File.Copy(Path.Combine(cache, Artifact), destination, overwrite: true);
+		}
+		return destination;
+	}
+
+	private const string Artifact = "Kern.WasmHost.wasm";
+
+	private static void CopyOutput(string source, string destination, bool browser)
+	{
+		Directory.CreateDirectory(destination);
+		if (!browser)
+		{
+			File.Copy(Path.Combine(source, Artifact), Path.Combine(destination, Artifact));
+			return;
+		}
+		foreach (string file in Directory.EnumerateFiles(source, "*", SearchOption.AllDirectories))
+		{
+			string target = Path.Combine(destination, Path.GetRelativePath(source, file));
+			Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+			File.Copy(file, target, overwrite: true);
+		}
+	}
+
+	internal static string ExtractHost(string temporary, byte[] payload)
+	{
+		var assembly = typeof(WasmCompiler).Assembly;
+		foreach (string resource in assembly.GetManifestResourceNames())
+		{
+			string name = resource.Replace('\\', '/');
+			const string prefix = "wasm/../";
+			if (!name.StartsWith(prefix, StringComparison.Ordinal))
+				continue;
+			string file = Path.Combine(temporary, name[prefix.Length..]);
+			Directory.CreateDirectory(Path.GetDirectoryName(file)!);
+			using var stream = File.Create(file);
+			assembly.GetManifestResourceStream(resource)!.CopyTo(stream);
+		}
+		string host = Path.Combine(temporary, "Kern.WasmHost");
+		File.WriteAllText(Path.Combine(host, "WasmProgram.g.cs"),
+			"namespace Kern.WasmHost; internal static class WasmProgram { public static byte[] Read() => " +
+			$"Convert.FromBase64String(\"{Convert.ToBase64String(payload)}\"); }}");
+		return Path.Combine(host, "Kern.WasmHost.csproj");
+	}
+
+	internal static void CheckProfile(KbcModule module)
+	{
+		if (module.EntryPoint < 0)
+			throw new BuildException("для wasm нужна точка входа fun main");
+		KbcModuleValidator.Validate(module);
+		var table = CoreNativeTable.Create();
+		table.AddRange(StdNativeTable.Create());
+		var keys = NativeCompiler.UsedNativeFunctions(module)
+			.Select(index => module.FunctionPool[index].NativeKey).OfType<string>();
+		var issues = NativeLinkPolicy.Check(keys, null, table, NativeLinkTarget.Wasm);
+		if (issues.Count > 0)
+			throw new BuildException(string.Join(Environment.NewLine, issues.Select(issue => issue.Message)));
+	}
+
+	private static KbcModule Compile(string path, SourceKind kind, CliOptions options, TextWriter stderr)
+	{
+		CompileResult result;
+		if (kind == SourceKind.File)
+			result = SourceCompiler.Compile(path, options.Apply(CompileOptions.Default));
+		else
+		{
+			BuildSession session = BuildSession.Open(path);
+			session.OptimizeOverride = options.Optimize;
+			session.ProfileName = options.Profile;
+			session.WarningsAsErrorsOverride = options.DenyWarnings ? true : null;
+			result = BuildTargetCompiler.CompileApp(session).Compile;
+		}
+		SourceCompiler.Report(result, stderr);
+		if (!result.Success)
+			throw new BuildException("программа не скомпилировалась");
+		return result.Program!.Module;
+	}
+
+	private static string Publish(string project, string temporary, bool browser, TextWriter stderr)
+	{
+		string directory = Path.Combine(temporary, "publish");
+		var start = new ProcessStartInfo("dotnet")
+		{
+			WorkingDirectory = temporary,
+			RedirectStandardOutput = true,
+			RedirectStandardError = true,
+			UseShellExecute = false,
+		};
+		start.ArgumentList.Add("publish");
+		start.ArgumentList.Add(project);
+		start.ArgumentList.Add("-c");
+		start.ArgumentList.Add("Release");
+		start.ArgumentList.Add("-o");
+		start.ArgumentList.Add(directory);
+		if (browser)
+			start.ArgumentList.Add("-p:NetWasmPublishTarget=browser");
+
+		using Process process = Process.Start(start)
+			?? throw new BuildException("не удалось запустить dotnet publish");
+		Task<string> stdout = process.StandardOutput.ReadToEndAsync();
+		Task<string> errors = process.StandardError.ReadToEndAsync();
+		process.WaitForExit();
+		if (process.ExitCode != 0)
+		{
+			stderr.WriteLine(stdout.GetAwaiter().GetResult());
+			stderr.WriteLine(errors.GetAwaiter().GetResult());
+			throw new BuildException($"dotnet publish завершился с кодом {process.ExitCode}");
+		}
+
+		if (browser)
+		{
+			directory = Path.Combine(directory, "browser");
+			File.Copy(Path.Combine(Path.GetDirectoryName(project)!, "index.html"), Path.Combine(directory, "index.html"));
+		}
+		if (!Directory.Exists(directory) || !Directory.EnumerateFiles(directory, "*.wasm", SearchOption.AllDirectories).Any())
+			throw new BuildException($"после публикации не найден WASM в {directory}");
+		return directory;
+	}
+
+	private static string DefaultOutput(string path, SourceKind kind, bool browser)
+	{
+		string full = Path.GetFullPath(path);
+		string directory = kind == SourceKind.Project ? full : Path.GetDirectoryName(full)!;
+		string name = kind == SourceKind.Project ? new DirectoryInfo(full).Name : Path.GetFileNameWithoutExtension(full);
+		return Path.Combine(directory, "dist", "wasm", browser ? name : name + ".wasm");
+	}
+
+	private static void Delete(string directory)
+	{
+		try
+		{
+			Directory.Delete(directory, recursive: true);
+		}
+		catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+		{
+		}
+	}
+}

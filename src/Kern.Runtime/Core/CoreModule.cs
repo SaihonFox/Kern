@@ -37,7 +37,15 @@ public static class CoreModule
 	[KernName("exit")]
 	[KernMember]
 	[KernReturn("never")]
-	public static void Exit(int code) => Environment.Exit(code);
+	public static void Exit(int code)
+	{
+#if NETWASM
+		// WASI-команда возвращает только 0/1; исключение перехватывает хост.
+		throw new WasmExitException(code);
+#else
+		Environment.Exit(code);
+#endif
+	}
 
 	[KernName("format")]
 	[KernMember]
@@ -59,3 +67,11 @@ public static class CoreModule
 	/// <summary>Внутренний помощник для нативов, которым нужно вернуть значение из CLR-типа.</summary>
 	internal static KValue Box(object? value) => KMarshal.FromObject(value);
 }
+
+#if NETWASM
+/// <summary>Запрошенный программой выход: WASI-команда возвращает только 0/1.</summary>
+public sealed class WasmExitException(int code) : Exception($"exit({code})")
+{
+	public int Code { get; } = code;
+}
+#endif

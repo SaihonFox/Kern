@@ -370,7 +370,14 @@ public static class StopwatchApi
 public static class TimeModule
 {
 	[KernMember]
-	public static void Sleep(int milliseconds) => Thread.Sleep(milliseconds);
+	public static void Sleep(int milliseconds)
+	{
+#if NETWASM
+		throw new KernPanic("sleep недоступен в wasm-профиле");
+#else
+		Thread.Sleep(milliseconds);
+#endif
+	}
 
 	[KernMember]
 	public static KernDuration Measure(Interpreter interpreter, KValue function)

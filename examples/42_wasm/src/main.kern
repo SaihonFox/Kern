@@ -1,0 +1,14 @@
+#[if(target = "wasm")] fun platform() -> str "WebAssembly"
+#[if(target = "cli")] fun platform() -> str "CLI"
+
+fun square(i32 x) -> i32 x * x
+
+fun main(list<str> args) {
+	println(platform())
+	loop str name in args {
+		println(f"Привет, ${name}!")
+	}
+	loop i32 i in 1..=3 {
+		println(square(i))
+	}
+}

@@ -287,32 +287,9 @@ Owner request: «на шарп-проекте сделай нормальную 
 Пока выбран вариант 1 (текущая реализация); для variant 2 нужен отдельный срез и
 owner-approval. См. `docs/BOOTSTRAP.md` и `docs/KNOWN_ISSUES.md`.
 
-## Решено — `kernc wasm` через NetWasm (2026-11-03), не реализовано
+## Решено — `kernc wasm` через NetWasm (2026-11-03)
 
-Owner предложил библиотеку **NetWasm** — <https://github.com/zion-sati/NetWasm/>. Проверено:
-репозиторий существует (282★, pre-1.0), пакеты есть на NuGet (последняя версия `0.10.7`),
-нужен .NET SDK 10.0.303+. NetWasm компилирует C#/CIL в самостоятельный **WASI Preview 2
-Component** с встроенным runtime и precise GC (Compact/NetWasmGC/Bump), без desktop CLR/Mono
-и без `dotnet.js`.
-
-План (когда дойдём до `kernc wasm`):
-
-1. Добавить `Kern.WasiHost`: `KbcReader` + VM + **AOT-дружественный резолвер нативов**;
-   встраивать `program.kbc` ресурсом и публиковать через NetWasm (`dotnet publish`).
-2. Собрать `kernc wasm <проект> -o out.wasm`; запуск — любой WASI P2-хост (Wasmtime).
-
-Ограничения NetWasm, которые надо учесть заранее:
-- нет общего runtime reflection, `dynamic`, загрузки сборок в рантайме и managed threading;
-- нет `System.IO.File`/`Directory`/`FileStream`, raw sockets и subprocess API;
-- проект pre-1.0, ABI/пакеты могут меняться между minor-версиями;
-- лицензия: runtime/CoreLib — MIT, компилятор/тулинг — NetWasm Community License 1.0
-  (бесплатно для физлиц, образования, open-source и компаний < 250 сотрудников и < $10M
-  годовой выручки; крупным — спонсорство от $149/мес).
-
-Риск для Kern: `NativeCatalog`/`NativeResolver` и часть `Kern.Runtime` (`kern.reflection`,
-mocks, http proxy) сейчас опираются на `System.Reflection`/`MethodInfo.Invoke`. Для wasm-профиля
-нужен reflection-free режим привязки (сгенерированный резолвер или таблица делегатов) либо
-явное урезание std до «wasm-safe» набора. Потоки, backend, БД и FFI в WASI-профиль не входят.
+Реализация одобрена 2026-12-12. [WASI Preview 2, браузер и ограничения профиля](docs/WASM.md).
 
 ## Decided - owner answers (2026-11-01, "доделай всё")
 

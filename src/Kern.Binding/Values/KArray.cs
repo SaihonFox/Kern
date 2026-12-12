@@ -5,7 +5,7 @@ using Kern.Vm.Values;
 namespace Kern.Binding.Values;
 
 /// <summary>Типизированное представление Kern <c>array&lt;T&gt;</c> (фиксированная длина).</summary>
-public readonly struct KArray<T> : IEnumerable<T>
+public readonly struct KArray<T> : IEnumerable<T>, IKernValueWrapper
 {
 	public KArray(KValue value)
 	{

@@ -238,7 +238,7 @@ internal static class NativeCompiler
 	}
 
 	/// <summary>Индексы нативных функций, реально вызываемых из кода модуля.</summary>
-	private static IEnumerable<int> UsedNativeFunctions(KbcModule module)
+	internal static IEnumerable<int> UsedNativeFunctions(KbcModule module)
 	{
 		var used = new HashSet<int>();
 		foreach (FunctionDef function in module.FunctionPool)
@@ -250,7 +250,8 @@ internal static class NativeCompiler
 			{
 				var op = (OpCode)function.Code[offset];
 				int count = OpCodeInfo.OperandCount(op);
-				if (op is OpCode.Call or OpCode.CallVirtual or OpCode.CallBase or OpCode.TailCall)
+				if (op is OpCode.Call or OpCode.CallVirtual or OpCode.CallBase or OpCode.TailCall
+					or OpCode.CallGeneric or OpCode.CallVirtualGeneric or OpCode.MakeFunc or OpCode.MakeClosure)
 					used.Add(function.Code[offset + 1]);
 				offset += 1 + count;
 			}

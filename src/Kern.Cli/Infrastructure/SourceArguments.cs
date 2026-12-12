@@ -92,7 +92,7 @@ internal static class SourceArguments
 			{
 				if (index + 1 >= args.Length || args[index + 1].StartsWith('-'))
 				{
-					stderr.WriteLine("ошибка: параметр -o требует путь к файлу .kbc");
+					stderr.WriteLine(command == "wasm" ? "ошибка: укажите путь после -o" : "ошибка: параметр -o требует путь к файлу .kbc");
 					return false;
 				}
 
@@ -181,7 +181,7 @@ internal static class SourceArguments
 			{
 				if (index + 1 >= args.Length)
 				{
-					stderr.WriteLine("ошибка: параметр --target требует RID (например linux-x64)");
+					stderr.WriteLine(command == "wasm" ? "ошибка: укажите wasi или browser" : "ошибка: параметр --target требует RID (например linux-x64)");
 					return false;
 				}
 
@@ -279,9 +279,10 @@ internal static class SourceArguments
 			}
 		}
 
-		if (output is not null && !output.EndsWith(".kbc", StringComparison.OrdinalIgnoreCase))
+		string extension = command == "wasm" ? ".wasm" : ".kbc";
+		if (output is not null && !(command == "wasm" && options.TargetRid == "browser") && !output.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
 		{
-			stderr.WriteLine($"ошибка: параметр -o принимает файл .kbc: {output}");
+			stderr.WriteLine($"ошибка: параметр -o принимает файл {extension}: {output}");
 			return false;
 		}
 
@@ -291,6 +292,8 @@ internal static class SourceArguments
 
 	private static string Usage(string command, bool allowOutput, bool allowProgramArguments)
 	{
+		if (command == "wasm")
+			return "kernc wasm <файл.kern|папка> [-o путь] [--target wasi|browser]";
 		string file = allowOutput
 			? $"kernc {command} <файл.kern> [-o <файл.kbc>]"
 			: allowProgramArguments

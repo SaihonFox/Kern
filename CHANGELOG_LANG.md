@@ -1,3 +1,7 @@
+## 2026-12-12 — WebAssembly target
+
+`kernc wasm` includes declarations marked `#[if(target = "wasm")]` and excludes `cli` / `vm` declarations for both WASI Preview 2 and browser builds. Other compilation commands keep their previous target. See [WASM](docs/WASM.md).
+
 ## 2026-12-12 — rectangular and rank-deficient QR
 
 `num.qr(A)` now accepts wide and rank-deficient matrices. For an m×n input the factors have dimensions m×k and k×n, where k = min(m, n). Householder reflections preserve the nonnegative diagonal convention. `num.least_squares` still requires full column rank.

@@ -8,7 +8,7 @@ namespace Kern.Binding.Values;
 /// Типизированное представление Kern <c>list&lt;T&gt;</c> для нативных привязок
 /// (spec §12.5). Это struct-обёртка над VM-значением: копирование не копирует список.
 /// </summary>
-public readonly struct KList<T> : IEnumerable<T>
+public readonly struct KList<T> : IEnumerable<T>, IKernValueWrapper
 {
 	public KList(KValue value)
 	{

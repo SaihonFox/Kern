@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kern · WebAssembly</title>
+<style>
+	body { color-scheme: dark; margin: 8vw; background: #10191e; color: #e4f3ef; font: 16px/1.6 monospace }
+	header { color: #79e1bf; border-bottom: 1px solid #334249; padding-bottom: 1em }
+	pre { white-space: pre-wrap; overflow-wrap: anywhere }
+	#error { color: #ffad95 }
+</style>
+<header>Kern / WebAssembly · <span id="status">загрузка…</span></header>
+<pre id="output"></pre>
+<pre id="error"></pre>
+<script type="module">
+	const status = document.querySelector("#status");
+	const line = id => text => document.querySelector(id).append(text + "\n");
+	try {
+		const { run } = await import("./Kern.WasmHost.mjs");
+		status.textContent = "выполнение";
+		const result = await run({
+			arguments: new URLSearchParams(location.search).getAll("arg"),
+			stdout: line("#output"),
+			stderr: line("#error")
+		});
+		if (result.primaryFailure) throw new Error(result.primaryFailure.message);
+		status.textContent = "код выхода " + result.exitCode;
+	} catch (error) {
+		status.textContent = "ошибка";
+		line("#error")(error.message);
+	}
+</script>
+</html>

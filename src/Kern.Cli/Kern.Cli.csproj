@@ -36,4 +36,11 @@
 	<ItemGroup Condition="'$(KernEmbedProgram)' != ''">
 		<EmbeddedResource Include="$(KernEmbedProgram)" LogicalName="program.kbc" />
 	</ItemGroup>
+	<Import Project="../Kern.WasmHost/Sources.props" />
+	<ItemGroup>
+		<WasmSource Include="../Kern.WasmHost/Sources.props;../Kern.WasmHost/Kern.WasmHost.csproj;../Kern.WasmHost/index.html" />
+		<EmbeddedResource Include="@(WasmSource)" WithCulture="false">
+			<LogicalName>wasm/%(Identity)</LogicalName>
+		</EmbeddedResource>
+	</ItemGroup>
 </Project>

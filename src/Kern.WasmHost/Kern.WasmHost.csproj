@@ -1,0 +1,20 @@
+<Project Sdk="NetWasm.Sdk/0.16.1">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<TargetFramework>net10.0-netwasm</TargetFramework>
+		<RootNamespace>Kern.WasmHost</RootNamespace>
+		<AssemblyName>Kern.WasmHost</AssemblyName>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+		<DefineConstants>$(DefineConstants);NETWASM</DefineConstants>
+	</PropertyGroup>
+	<Import Project="Sources.props" />
+	<ItemGroup>
+		<Compile Include="@(WasmSource)" />
+		<Compile Include="WasmProgram.g.cs" Condition="Exists('WasmProgram.g.cs')" />
+	</ItemGroup>
+	<Target Name="RequireKernProgram" BeforeTargets="CoreCompile" Condition="!Exists('WasmProgram.g.cs')">
+		<Error Text="Используйте kernc wasm для генерации WasmProgram.g.cs и публикации хоста." />
+	</Target>
+</Project>

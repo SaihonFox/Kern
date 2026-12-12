@@ -1,4 +1,6 @@
+#if !NETWASM
 using System.IO.Compression;
+#endif
 using System.Text;
 
 namespace Kern.Bytecode;
@@ -19,14 +21,18 @@ public static class KbcWriter
 
 	private const byte FlagCompressed = 1;
 
-	public static byte[] Write(KbcModule module)
+	public static byte[] Write(KbcModule module) => Write(module, compress: true);
+
+	public static byte[] Write(KbcModule module, bool compress)
 	{
 		using MemoryStream stream = new();
-		Write(module, stream);
+		Write(module, stream, compress);
 		return stream.ToArray();
 	}
 
-	public static void Write(KbcModule module, Stream stream)
+	public static void Write(KbcModule module, Stream stream) => Write(module, stream, compress: true);
+
+	private static void Write(KbcModule module, Stream stream, bool compress)
 	{
 		ArgumentNullException.ThrowIfNull(module);
 		ArgumentNullException.ThrowIfNull(stream);
@@ -40,15 +46,19 @@ public static class KbcWriter
 			payload = buffer.ToArray();
 		}
 
-		byte[] compressed;
-		using (MemoryStream buffer = new())
+		// В wasm-профиле System.IO.Compression отсутствует: пишем несжатый .kbc.
+		byte[]? compressed = null;
+#if !NETWASM
+		if (compress)
 		{
+			using MemoryStream buffer = new();
 			using (BrotliStream brotli = new(buffer, CompressionLevel.SmallestSize, leaveOpen: true))
 				brotli.Write(payload);
 			compressed = buffer.ToArray();
 		}
+#endif
 
-		bool useCompressed = compressed.Length < payload.Length;
+		bool useCompressed = compressed is not null && compressed.Length < payload.Length;
 		using BinaryWriter header = new(stream, Utf8, leaveOpen: true);
 		header.Write(Encoding.ASCII.GetBytes(KbcModule.Magic));
 		header.Write(KbcModule.Version);
@@ -56,7 +66,7 @@ public static class KbcWriter
 		header.Write(payload.Length);
 		if (useCompressed)
 		{
-			header.Write(compressed.Length);
+			header.Write(compressed!.Length);
 			header.Write(compressed);
 		}
 		else
