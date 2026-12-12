@@ -1,3 +1,7 @@
+## 2026-12-12 — measurement units and source module imports
+
+`use kern.units.*` enables numeric extension properties for measurements, durations, storage, percentages and display sizes. Existing member syntax is unchanged. Types from source-backed `kern.*` modules now resolve in signatures for both wildcard and selective imports.
+
 ## 2026-12-12 — test data and file capability metadata
 
 Repeatable `#[test_case(...)]` supplies literal values to `#[test]` functions and methods. Type arguments still use `#[test(...)]`. Bytecode now records file path argument indices, including file operations in config, logging and compression. Nested calls, async functions and generators inherit active file scopes.

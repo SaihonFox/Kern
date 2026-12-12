@@ -5,7 +5,7 @@ namespace Kern.Std;
 
 /// <summary>
 /// Встроенные исходники <c>Kern.Std/std/**/*.kern</c>: модули
-/// <c>kern.ansi</c>, <c>kern.csv</c> и <c>kern.parse</c> подключаются по <c>use</c>.
+/// <c>kern.ansi</c>, <c>kern.csv</c>, <c>kern.parse</c> и <c>kern.units</c> подключаются по <c>use</c>.
 /// </summary>
 public static class StdSources
 {
@@ -33,7 +33,7 @@ public static class StdSources
 		return files;
 	}
 
-	private static readonly HashSet<string> Auto = new(StringComparer.Ordinal) { "ansi", "csv", "parse" };
+	private static readonly HashSet<string> Auto = new(StringComparer.Ordinal) { "ansi", "csv", "parse", "units" };
 
 	/// <summary>
 	/// Добавить std-модуль, если проект использует <c>use kern.&lt;name&gt;</c>. Уже

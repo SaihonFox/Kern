@@ -1,0 +1,19 @@
+use kern.units.*
+
+fun main {
+	var route = 50.km + 1.5.km
+	var minutes_on_road = 30
+	var average = route / minutes_on_road.minutes
+	println(f"Маршрут в метрах — ${route.m}")
+	println(f"Средняя скорость в км/ч — ${average.kmh}")
+	println(f"За два часа при 90 км/ч проедем ${(90.kmh * 2.hours).km} км")
+
+	println(f"Задержка в мс — ${1.5.seconds.total_ms}")
+	println(f"Масса в граммах — ${(2.kg + 500.g).g}")
+	println(f"Прямой угол в радианах — ${90.deg.rad}")
+	println(f"512 МБ в байтах — ${512.mb.bytes}")
+	println(f"1,5 ГиБ в МиБ — ${1.5.gib.mib}")
+	println(f"75% от 200 — ${200.0 * 75.percent}")
+	println(f"Отступ в пикселях — ${16.dp.px(2.0)}")
+	println(f"Размер шрифта в пикселях — ${14.sp.px(2.0, 1.25)}")
+}

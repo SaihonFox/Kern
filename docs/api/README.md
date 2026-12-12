@@ -3,7 +3,7 @@
 ## Типы и библиотеки
 
 - [Встроенные типы и синтаксис](types.md) содержит примитивы, числовые преобразования, контейнеры, `result`, функции, кортежи, nullable и примеры рефлексии.
-- [Модули на Kern и API сборки](kern-modules.md) содержит `kern.parse`, `kern.ansi`, `kern.csv`, поля и методы `workspace`, `target` и остальных типов сборки.
+- [Модули на Kern и API сборки](kern-modules.md) содержит [`kern.units`](kern-modules.md#kernunits), `kern.parse`, `kern.ansi`, `kern.csv`, поля и методы `workspace`, `target` и остальных типов сборки.
 - [Стандартная библиотека](Kern.Runtime.md) содержит встроенные и нативные типы, модули, перегрузки, свойства, конструкторы и разрешения.
 - [Криптография](security.md) описывает BLAKE3, Ed25519, Argon2id и bcrypt, включая форматы ключей и записей.
 - Поставляемые отдельно библиотеки: [Backend](Kern.Lib.Backend.md), [DB](Kern.Lib.Db.md), [DI](Kern.Lib.Di.md), [FFI](Kern.Lib.Ffi.md), [Transpile](Kern.Lib.Transpile.md). Подключение и примеры описаны в [LIBRARIES.md](../LIBRARIES.md).

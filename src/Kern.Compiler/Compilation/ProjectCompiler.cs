@@ -279,8 +279,6 @@ public static class ProjectCompiler
 				return;
 			foreach (var use in source.Tree.Declarations.OfType<UseDeclaration>().Where(ConditionalCompilation.IsIncluded))
 			{
-				if (use.Path.StartsWith("kern.", StringComparison.Ordinal))
-					continue;
 				if (use.Path.StartsWith("dotnet.", StringComparison.Ordinal))
 					continue;
 				Visit(use.Path);
@@ -353,8 +351,6 @@ public static class ProjectCompiler
 		var external = new Dictionary<string, TypeSymbol>(StringComparer.Ordinal);
 		foreach (var use in unit.Declarations.OfType<UseDeclaration>().Where(ConditionalCompilation.IsIncluded))
 		{
-			if (use.Path.StartsWith("kern.", StringComparison.Ordinal))
-				continue;
 			if (use.Path.StartsWith("dotnet.", StringComparison.Ordinal))
 				continue;
 			if (!typesByModule.TryGetValue(use.Path, out var target))

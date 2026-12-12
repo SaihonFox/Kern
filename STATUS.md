@@ -2,6 +2,11 @@
 
 ## Now
 
+### Units and CLI help (2026-12-12)
+
+- Added kern.units, example 43 and API documentation. Source-backed kern.* types now resolve in signatures. Grouped all 21 CLI topics with width-aware output and per-command -h/--help.
+- Build 0 errors / 0 warnings, 1103/1103 tests, style clean. Verified example 43 and the API snippet.
+
 ### KernDS migration completed (2026-12-12)
 
 - Ported literal test cases and path argument metadata. Nested calls, async functions and generators inherit active file scopes. Updated the std reference and example 10. Kept the main parser compatible with both async override spellings.

@@ -1,0 +1,324 @@
+// Единицы измерения. Величины хранятся в базовых единицах, без округления при выводе.
+project kern.units:
+use kern.time[duration]
+
+/// Расстояние в метрах.
+pub unit! distance(f64 meters) {
+	f64 km => $meters / 1000.0
+	f64 m => $meters
+	f64 cm => $meters * 100.0
+	f64 mm => $meters * 1000.0
+
+	op +(distance other) -> distance distance($meters + other.meters)
+	op -(distance other) -> distance distance($meters - other.meters)
+	op *(f64 factor) -> distance distance($meters * factor)
+	op /(f64 divisor) -> distance {
+		if divisor == 0.0 { panic("деление на ноль") }
+		distance($meters / divisor)
+	}
+	op <(distance other) -> bool $meters < other.meters
+	op <=(distance other) -> bool $meters <= other.meters
+	op >(distance other) -> bool $meters > other.meters
+	op >=(distance other) -> bool $meters >= other.meters
+	op /(duration elapsed) -> speed {
+		if elapsed.total_ms == 0 { panic("для расчёта скорости нужно ненулевое время") }
+		speed($meters * 1000.0 / elapsed.total_ms)
+	}
+}
+
+/// Скорость в метрах в секунду.
+pub unit! speed(f64 mps) {
+	f64 kmh => $mps * 3.6
+
+	op +(speed other) -> speed speed($mps + other.mps)
+	op -(speed other) -> speed speed($mps - other.mps)
+	op *(f64 factor) -> speed speed($mps * factor)
+	op /(f64 divisor) -> speed {
+		if divisor == 0.0 { panic("деление на ноль") }
+		speed($mps / divisor)
+	}
+	op <(speed other) -> bool $mps < other.mps
+	op <=(speed other) -> bool $mps <= other.mps
+	op >(speed other) -> bool $mps > other.mps
+	op >=(speed other) -> bool $mps >= other.mps
+	op *(duration elapsed) -> distance distance($mps * elapsed.total_ms / 1000.0)
+}
+
+/// Масса в килограммах.
+pub unit! mass(f64 kilograms) {
+	f64 kg => $kilograms
+	f64 g => $kilograms * 1000.0
+	f64 mg => $kilograms * 1000000.0
+
+	op +(mass other) -> mass mass($kilograms + other.kilograms)
+	op -(mass other) -> mass mass($kilograms - other.kilograms)
+	op *(f64 factor) -> mass mass($kilograms * factor)
+	op /(f64 divisor) -> mass {
+		if divisor == 0.0 { panic("деление на ноль") }
+		mass($kilograms / divisor)
+	}
+	op <(mass other) -> bool $kilograms < other.kilograms
+	op <=(mass other) -> bool $kilograms <= other.kilograms
+	op >(mass other) -> bool $kilograms > other.kilograms
+	op >=(mass other) -> bool $kilograms >= other.kilograms
+}
+
+/// Угол в радианах без нормализации по обороту.
+pub unit! angle(f64 radians) {
+	f64 rad => $radians
+	f64 deg => $radians * 180.0 / 3.141592653589793
+
+	op +(angle other) -> angle angle($radians + other.radians)
+	op -(angle other) -> angle angle($radians - other.radians)
+	op *(f64 factor) -> angle angle($radians * factor)
+	op /(f64 divisor) -> angle {
+		if divisor == 0.0 { panic("деление на ноль") }
+		angle($radians / divisor)
+	}
+	op <(angle other) -> bool $radians < other.radians
+	op <=(angle other) -> bool $radians <= other.radians
+	op >(angle other) -> bool $radians > other.radians
+	op >=(angle other) -> bool $radians >= other.radians
+}
+
+/// Объём данных. Десятичные и двоичные единицы различаются.
+pub unit! data_size(i64 bytes) {
+	f64 kb => $bytes / 1000.0
+	f64 mb => $bytes / 1000000.0
+	f64 gb => $bytes / 1000000000.0
+	f64 kib => $bytes / 1024.0
+	f64 mib => $bytes / 1048576.0
+	f64 gib => $bytes / 1073741824.0
+
+	op +(data_size other) -> data_size data_size($bytes + other.bytes)
+	op -(data_size other) -> data_size data_size($bytes - other.bytes)
+	op <(data_size other) -> bool $bytes < other.bytes
+	op <=(data_size other) -> bool $bytes <= other.bytes
+	op >(data_size other) -> bool $bytes > other.bytes
+	op >=(data_size other) -> bool $bytes >= other.bytes
+}
+
+/// Логический размер и размер текста. Масштаб устройства задаёт вызывающий код.
+pub unit! logical_size(f64 dp) {
+	pub fun px(f64 density) -> f64 $dp * density
+}
+
+pub unit! text_size(f64 sp) {
+	pub fun px(f64 density, f64 font_scale = 1.0) -> f64 $sp * density * font_scale
+}
+
+// Расширения i32
+distance i32.km
+	($:>f64).km
+distance i32.m
+	($:>f64).m
+distance i32.meters
+	($:>f64).meters
+distance i32.cm
+	($:>f64).cm
+distance i32.mm
+	($:>f64).mm
+speed i32.mps
+	($:>f64).mps
+speed i32.kmh
+	($:>f64).kmh
+mass i32.kg
+	($:>f64).kg
+mass i32.g
+	($:>f64).g
+mass i32.mg
+	($:>f64).mg
+angle i32.rad
+	($:>f64).rad
+angle i32.deg
+	($:>f64).deg
+logical_size i32.dp
+	($:>f64).dp
+text_size i32.sp
+	($:>f64).sp
+f64 i32.percent
+	($:>f64).percent
+duration i32.ms
+	($:>i64).ms
+duration i32.seconds
+	($:>i64).seconds
+duration i32.minutes
+	($:>i64).minutes
+duration i32.hours
+	($:>i64).hours
+data_size i32.bytes
+	($:>i64).bytes
+data_size i32.kb
+	($:>i64).kb
+data_size i32.mb
+	($:>i64).mb
+data_size i32.gb
+	($:>i64).gb
+data_size i32.kib
+	($:>i64).kib
+data_size i32.mib
+	($:>i64).mib
+data_size i32.gib
+	($:>i64).gib
+
+// Расширения f64
+distance f64.km
+	distance($ * 1000.0)
+distance f64.m
+	distance($)
+distance f64.meters
+	distance($)
+distance f64.cm
+	distance($ / 100.0)
+distance f64.mm
+	distance($ / 1000.0)
+speed f64.mps
+	speed($)
+speed f64.kmh
+	speed($ / 3.6)
+mass f64.kg
+	mass($)
+mass f64.g
+	mass($ / 1000.0)
+mass f64.mg
+	mass($ / 1000000.0)
+angle f64.rad
+	angle($)
+angle f64.deg
+	angle($ * 3.141592653589793 / 180.0)
+logical_size f64.dp
+	logical_size($)
+text_size f64.sp
+	text_size($)
+f64 f64.percent
+	$ / 100.0
+duration f64.ms
+	duration.from_ms($:>i64)
+duration f64.seconds
+	duration.from_ms(($ * 1000.0):>i64)
+duration f64.minutes
+	duration.from_ms(($ * 60000.0):>i64)
+duration f64.hours
+	duration.from_ms(($ * 3600000.0):>i64)
+data_size f64.bytes
+	data_size($:>i64)
+data_size f64.kb
+	data_size(($ * 1000.0):>i64)
+data_size f64.mb
+	data_size(($ * 1000000.0):>i64)
+data_size f64.gb
+	data_size(($ * 1000000000.0):>i64)
+data_size f64.kib
+	data_size(($ * 1024.0):>i64)
+data_size f64.mib
+	data_size(($ * 1048576.0):>i64)
+data_size f64.gib
+	data_size(($ * 1073741824.0):>i64)
+
+// Расширения i64
+distance i64.km
+	($:>f64).km
+distance i64.m
+	($:>f64).m
+distance i64.meters
+	($:>f64).meters
+distance i64.cm
+	($:>f64).cm
+distance i64.mm
+	($:>f64).mm
+speed i64.mps
+	($:>f64).mps
+speed i64.kmh
+	($:>f64).kmh
+mass i64.kg
+	($:>f64).kg
+mass i64.g
+	($:>f64).g
+mass i64.mg
+	($:>f64).mg
+angle i64.rad
+	($:>f64).rad
+angle i64.deg
+	($:>f64).deg
+logical_size i64.dp
+	($:>f64).dp
+text_size i64.sp
+	($:>f64).sp
+f64 i64.percent
+	($:>f64).percent
+duration i64.ms
+	duration.from_ms($)
+duration i64.seconds
+	duration.from_ms($ * 1000)
+duration i64.minutes
+	duration.from_ms($ * 60000)
+duration i64.hours
+	duration.from_ms($ * 3600000)
+data_size i64.bytes
+	data_size($)
+data_size i64.kb
+	data_size($ * 1000)
+data_size i64.mb
+	data_size($ * 1000000)
+data_size i64.gb
+	data_size($ * 1000000000)
+data_size i64.kib
+	data_size($ * 1024)
+data_size i64.mib
+	data_size($ * 1048576)
+data_size i64.gib
+	data_size($ * 1073741824)
+
+// Расширения f32
+distance f32.km
+	($:>f64).km
+distance f32.m
+	($:>f64).m
+distance f32.meters
+	($:>f64).meters
+distance f32.cm
+	($:>f64).cm
+distance f32.mm
+	($:>f64).mm
+speed f32.mps
+	($:>f64).mps
+speed f32.kmh
+	($:>f64).kmh
+mass f32.kg
+	($:>f64).kg
+mass f32.g
+	($:>f64).g
+mass f32.mg
+	($:>f64).mg
+angle f32.rad
+	($:>f64).rad
+angle f32.deg
+	($:>f64).deg
+logical_size f32.dp
+	($:>f64).dp
+text_size f32.sp
+	($:>f64).sp
+f64 f32.percent
+	($:>f64).percent
+duration f32.ms
+	($:>f64).ms
+duration f32.seconds
+	($:>f64).seconds
+duration f32.minutes
+	($:>f64).minutes
+duration f32.hours
+	($:>f64).hours
+data_size f32.bytes
+	($:>f64).bytes
+data_size f32.kb
+	($:>f64).kb
+data_size f32.mb
+	($:>f64).mb
+data_size f32.gb
+	($:>f64).gb
+data_size f32.kib
+	($:>f64).kib
+data_size f32.mib
+	($:>f64).mib
+data_size f32.gib
+	($:>f64).gib

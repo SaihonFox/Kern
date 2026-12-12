@@ -136,3 +136,7 @@
 ## 42_wasm — одна программа для CLI, WASI и браузера
 
 `kernc run examples/42_wasm Мир` выбирает CLI. Команды для WebAssembly и передача аргументов в браузере описаны в [WASM.md](../docs/WASM.md).
+
+## 43_units — единицы измерения
+
+`kernc run examples/43_units` рассчитывает скорость по расстоянию и времени, переводит углы, массу и объёмы данных, вычисляет проценты и размеры в пикселях. [Справочник kern.units](../docs/api/kern-modules.md#kernunits)

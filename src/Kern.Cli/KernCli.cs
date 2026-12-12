@@ -26,13 +26,16 @@ public static class KernCli
 
 		if (args.Length == 0)
 		{
-			stdout.WriteLine(HelpText.General);
+			HelpText.Overview(stdout);
 			return 1;
 		}
 
 		string command = args[0];
 		if (command is "-h" or "--help") command = "help";
 		else if (command is "-v" or "--version") command = "version";
+
+		if (args is [_, "--help" or "-h"] && HelpText.Contains(command))
+			return Help([command], stdout, stderr);
 
 		// `--time` печатает общее время команды в stderr (spec §16, раунд 12).
 		var watch = args.Contains("--time") ? System.Diagnostics.Stopwatch.StartNew() : null;
@@ -71,8 +74,14 @@ public static class KernCli
 	{
 		if (args.Length == 0)
 		{
-			stdout.WriteLine(HelpText.General);
+			HelpText.Overview(stdout);
 			return 0;
+		}
+
+		if (args.Length != 1)
+		{
+			stderr.WriteLine("Использование: kernc help [команда]");
+			return 2;
 		}
 
 		if (HelpText.TryGet(args[0], out string? text))
@@ -99,8 +108,6 @@ public static class KernCli
 		return 2;
 	}
 
-	private static bool KnownCommand(string command) => command is
-		"help" or "version" or "run" or "debug" or "check" or "test" or "build" or "dll" or "exe" or "wasm" or
-		"dist" or "tasks" or "do" or "clean" or "new" or "doc" or "fmt" or "repl" or "dis" or "explain-type" or "lsp" or
-		"-h" or "--help" or "-v" or "--version";
+	private static bool KnownCommand(string command) =>
+		HelpText.Contains(command) || command is "-h" or "--help" or "-v" or "--version";
 }

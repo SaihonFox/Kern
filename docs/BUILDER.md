@@ -3,6 +3,8 @@
 Status: owner decisions are marked **[FINAL]**; API details marked **[PROPOSED]** are the default you implement unless it proves wrong —
 then write the problem + options to `DECISIONS_NEEDED.md` (do not silently change it).
 
+`kernc help` groups commands by task and adapts to terminal width. Use `kernc help build`, `kernc build -h` or `kernc build --help` for options and examples. A help flag after the program path stays in the program arguments.
+
 ## 1. Principles
 - **[FINAL]** `kern.toml` does not exist. Project configuration is ordinary Kern code in `build.kern` (like `build.gradle.kts`), type-checked by the same compiler.
 - **[FINAL]** Typed API: `use kern.build[workspace, target, profile]`, `fun build(workspace w)`, `w.target("app", fun (target t) { … })`. No new syntax in the language for the builder. Callback lambdas are ordinary positional arguments inside the call parentheses.
