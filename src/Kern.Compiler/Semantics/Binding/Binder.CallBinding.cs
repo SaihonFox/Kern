@@ -98,7 +98,7 @@ public sealed partial class Binder
 			return container;
 		}
 
-		// Рефлексия времени компиляции (spec §17/§18): `typeof<T>()`/`name_of<T>()`.
+		// Рефлексия времени компиляции (spec §17/§18): `typeof<T>()`/`nameof<T>()`.
 		// Пользовательская функция с тем же именем важнее, если аргументов-типов нет.
 		if (TryBindMetaCall(identifier.Name, arguments, typeArguments, span) is { } metaCall)
 			return metaCall;

@@ -17,7 +17,7 @@ namespace Kern.Tests.Features;
 /// <summary>
 /// M3, заготовки рефлексии времени компиляции (spec §17/§18): <c>typeof&lt;T&gt;()</c>
 /// (реифицированное значение <c>type</c>) и
-/// <c>name_of&lt;T&gt;()</c> (биндер вычисляет строку, в байткоде остаётся литерал).
+/// <c>nameof&lt;T&gt;()</c> (биндер вычисляет строку, в байткоде остаётся литерал).
 /// <c>typeof(x)</c> тоже поддержан (M9).
 /// </summary>
 public sealed class ReflectionStubTests
@@ -73,15 +73,15 @@ public sealed class ReflectionStubTests
 	}
 
 	[Fact]
-	public void Name_of_is_computed_at_compile_time()
+	public void Nameof_is_computed_at_compile_time()
 	{
 		const string source = """
 			unit User(i32 id)
-			fun type_name() -> str { name_of<User>() }
+			fun type_name() -> str { nameof<User>() }
 			""";
 		Assert.Equal(KValue.Str("User"), Run(source, "type_name"));
-		Assert.Equal(KValue.Str("list<i32>"), Run("fun f() -> str { name_of<list<i32>>() }", "f"));
-		Assert.Equal(KValue.Str("i32"), Run("fun f() -> str { name_of<i32>() }", "f"));
+		Assert.Equal(KValue.Str("list<i32>"), Run("fun f() -> str { nameof<list<i32>>() }", "f"));
+		Assert.Equal(KValue.Str("i32"), Run("fun f() -> str { nameof<i32>() }", "f"));
 
 		// Spec §18: в байткоде остаётся только строковый литерал — ни вызова, ни TypeOfSig.
 		var compiled = Compile(source);
@@ -90,12 +90,35 @@ public sealed class ReflectionStubTests
 	}
 
 	[Fact]
+	public void Nameof_resolves_identifiers_without_reading_the_value()
+	{
+		Assert.Equal(KValue.Str("item_id"), Run("""
+			fun f() -> str {
+				i32 item_id
+				nameof(item_id)
+			}
+			""", "f"));
+		Assert.Equal(KValue.Str("count"), Run("""
+			fun label(i32 count) -> str nameof(count)
+			fun f() -> str label(42)
+			""", "f"));
+		Assert.Equal(KValue.Str("user"), Run("""
+			fun nameof(i32 n) -> str "user"
+			fun f() -> str nameof(42)
+			""", "f"));
+		Assert.Contains("KRN2103", Codes("fun f() -> str nameof(missing)"));
+		Assert.Contains("KRN2101", Codes("fun f() -> str nameof(1 + 2)"));
+		Assert.Contains("KRN2101", Codes("fun f() -> str nameof()"));
+		Assert.NotEmpty(Codes("fun f() -> str name_of<i32>()"));
+	}
+
+	[Fact]
 	public void Meta_builtins_reject_wrong_use_and_yield_to_user_functions()
 	{
 		Assert.Equal(new[] { "KRN2101" }, Codes("fun main { println(typeof<i32, str>()) }"));
 		Assert.Equal(new[] { "KRN2101" }, Codes("fun main { println(typeof<i32>(1)) }"));
 		Assert.Equal(new[] { "KRN2101" }, Codes("fun main { println(typeof()) }"));
-		Assert.Equal(new[] { "KRN2101" }, Codes("fun main { println(name_of<i32, bool>()) }"));
+		Assert.Equal(new[] { "KRN2101" }, Codes("fun main { println(nameof<i32, bool>()) }"));
 		Assert.Equal(KValue.Str("i32"), Run("fun f() -> str { format(typeof(1)) }", "f"));
 
 		// Без аргументов-типов видимая пользовательская функция важнее контекстной формы.

@@ -2,6 +2,11 @@
 
 ## Now
 
+### nameof (2026-12-13)
+
+- Renamed the type intrinsic to `nameof<T>()`. Added `nameof(variable)` for locals and parameters without a read or capture. Updated LSP hover, specs and example 24.
+- Build 0 errors / 0 warnings, 1171/1171 tests passed. Verified example 24 and constant emission at -O0.
+
 ### Compile-time calls and standard library expansion (2026-12-13)
 
 - Fold eligible scalar calls at -O1/-O2. Debug and profiling sessions preserve calls by default. Added validation attributes on primary fields, cache, color, image, schedule, Markdown, diff, and extensions to existing libraries. See [the API guide](docs/api/std-guide.md).

@@ -35,7 +35,7 @@
 | 21_syntax_round15 | префиксы строк, do-while, `match` с `:`-охраной, `use` + `dispose()` |
 | 22_events_patterns | `event`/`signal`, `observable`, структурный `match` по именам полей |
 | 23_native_inheritance | `collection<T>`, `stream` и иерархия нативных типов |
-| 24_reflection | рефлексия: `typeof`, `reflect.*`, `define_type`, `name_of<T>()` и др. |
+| 24_reflection | рефлексия: `typeof`, `reflect.*`, `define_type`, `nameof<T>()`, `nameof(variable)` и др. |
 | 25_transpile | транспилятор C#/Kotlin: `transpiler`, `map_script`, `.text`/`.file`/`.project` (библиотека `kern.transpile`) |
 | 26_di | контейнер DI: `singleton`/`transient`/`scoped`, `scan`, `#[inject]` (библиотека `kern.di`) |
 | 27_backend | backend: middleware, контроллеры, JWT, SSE, WebSocket (библиотека `kern.backend`) |
@@ -70,7 +70,7 @@
 `collection<T>` (set/queue/stack/observable) и `stream` (streamwriter/streamreader).
 
 ## 24_reflection — рефлексия
-`typeof<T>()`, `t.fields`/`methods`/`attributes`, объявление и создание экземпляров пользовательских атрибутов через `instantiate()`, `get`/`set`/`call`/`create`, `reflect.types_with_attribute`, `reflect.define_type` (типы на лету), `name_of<T>()`/`field_names<T>()` (compile-time).
+`typeof<T>()`, `t.fields`/`methods`/`attributes`, объявление и создание экземпляров пользовательских атрибутов через `instantiate()`, `get`/`set`/`call`/`create`, `reflect.types_with_attribute`, `reflect.define_type` (типы на лету), `nameof<T>()`, `nameof(variable)`/`field_names<T>()` (compile-time).
 
 ## 25_transpile — транспилятор
 `transpiler("csharp"|"kotlin")`, `.file`/`.text`/`.project`, `.map_script` с пользовательскими `map_type/map_call/map_member` (нужна собранная библиотека `kern.transpile`, см. libs/).

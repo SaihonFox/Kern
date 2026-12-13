@@ -70,7 +70,7 @@ Then: tests for these five groups; re-run examples 07, 09, 12, 15, 17, 23.
 12. `stop`/`next` in expressions (`SaveSp`/`RestoreSp` paths) and loop result lists.
 13. Repeat operator `str/char/list * inum` both orders.
 14. Attributes bound to symbols (parser keeps them; binder must expose them to members).
-15. Compile-time reflection `name_of<T>()`/`typeof<T>()` stubs and `never` propagation.
+15. Compile-time reflection `nameof<T>()`/`typeof<T>()` stubs and `never` propagation.
 Then: tests; re-run remaining stage-1 examples.
 
 ## Metric

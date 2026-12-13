@@ -20,10 +20,12 @@ public sealed record BoundTypeOfValueExpression(
 	TextSpan Span) : BoundExpression(PrimitiveType.Type, Span);
 
 /// <summary>
-/// <c>name_of&lt;T&gt;()</c> (spec §18, рефлексия во время компиляции): биндер вычисляет
-/// канонический текст типа, в байткоде остаётся строковый литерал. Форма значения
-/// <c>name_of(x)</c> в этот слайс не входит.
+/// <c>nameof&lt;T&gt;()</c> (spec §18, рефлексия во время компиляции): биндер вычисляет
+/// канонический текст типа, в байткоде остаётся строковый литерал.
 /// </summary>
 public sealed record BoundNameOfExpression(
 	KernType TypeArgument,
 	TextSpan Span) : BoundExpression(PrimitiveType.Str, Span);
+
+/// <summary>Имя переменной или параметра без чтения значения.</summary>
+public sealed record BoundVariableNameExpression(string Name, TextSpan Span) : BoundExpression(PrimitiveType.Str, Span);

@@ -44,7 +44,7 @@ Language details live in `docs/spec/kern.en.md`; this file is the index of *why*
 - [FINAL] Events/delegates merged without new keywords: `event<T>`, `signal` with `+=`/`-=`/`emit`; `observable<T>`; ordinary function types for single delegates.
 - [FINAL] Attributes on properties/fields/params; **the compiler must emit attributes into bytecode** (types, functions, fields, properties) — reflection and DI depend on it.
 - [FINAL] Unified collection interface: `collection<T>` root, inheriting derived from the C# class hierarchy for native types (`set<T>`, `queue<T>`, `stack<T>`, `observable<T>`); builtin `list/array/str/dict` get the parent by the compiler rule `Conversions.TryCollectionUpcast` (no separate `range` type). Kern types do NOT inherit native types.
-- [FINAL] Reflection Kotlin+C# style at runtime (`kern.reflection`) **and** compile-time (`name_of<T>()`, `field_names<T>()`…); dynamic types (`reflect.define_type`).
+- [FINAL] Reflection Kotlin+C# style at runtime (`kern.reflection`) **and** compile-time (`nameof<T>()`, `field_names<T>()`…); dynamic types (`reflect.define_type`).
 - [FINAL] Macros (compile-time codegen): macro = Kern function over a description of the AST, expanded **as text before parsing**; v1: add members, generate types/functions, expression macros `f!(…)`, compile diagnostics.
 - [FINAL] Identity semantics for `unit` (2026-11-03): `===`/`!==` compare the backing object; assignment still copies (value semantics), `==` is structural. Generics for unions are **answered** in §J (round 27).
 - [FINAL] `in`/`ref` parameters (2026-11-03, implemented): `in` is `&T`, `ref` is `*T`; there is no separate `out` - use `*T`. Call markers `f(&x)`/`f(*x)`; `*T` is a mutable reference to a place (local, field, static, capture).

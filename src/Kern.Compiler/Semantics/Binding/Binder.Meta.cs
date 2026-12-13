@@ -9,7 +9,7 @@ namespace Kern.Compiler.Semantics.Binding;
 public sealed partial class Binder
 {
 	private const string TypeOfName = "typeof";
-	private const string NameOfName = "name_of";
+	private const string NameOfName = "nameof";
 	private const string FieldNamesName = "field_names";
 	private const string PropertyNamesName = "property_names";
 	private const string MethodNamesName = "method_names";
@@ -20,7 +20,7 @@ public sealed partial class Binder
 	/// <summary>
 	/// Контекстные встроенные формы рефлексии времени компиляции (spec §17/§18):
 	/// <c>typeof&lt;T&gt;()</c> (значение <c>type</c>), <c>typeof(x)</c> и
-	/// <c>name_of&lt;T&gt;()</c> (строка). Встроенная форма сильнее пользовательской функции только
+	/// <c>nameof&lt;T&gt;()</c> и <c>nameof(variable)</c> (строка). Встроенная форма сильнее пользовательской функции только
 	/// при явных аргументах-типах или форме значения; видимая функция с тем же именем побеждает.
 	/// Неверное использование — KRN2101, новых кодов не вводим.
 	/// </summary>
@@ -44,11 +44,29 @@ public sealed partial class Binder
 
 		var form = name;
 
-		// `typeof(x)`/`name_of(x)`: видимая пользовательская функция важнее встроенной формы.
+		// `typeof(x)`/`nameof(x)`: видимая пользовательская функция важнее встроенной формы.
 		if (typeArguments.Count == 0)
 		{
 			if (UserFunctionVisible(name))
 				return null;
+
+			if (name == NameOfName)
+			{
+				if (arguments is not [{ Name: null, Value: IdentifierExpression id }] ||
+					id.Name is "true" or "false" or "nil" or "none")
+				{
+					Report("KRN2101", "Ожидается nameof(переменная) или nameof<T>()", span);
+					return new BoundErrorExpression(span);
+				}
+
+				// Имя не требует чтения значения, проверки присваивания или захвата в замыкание.
+				if (_scope.Lookup(id.Name) is not { } variable)
+				{
+					Report("KRN2103", $"Неизвестная переменная '{id.Name}'", id.Span);
+					return new BoundErrorExpression(span);
+				}
+				return new BoundVariableNameExpression(variable.Name, span);
+			}
 
 			Report("KRN2101", $"'{form}' ожидает ровно один аргумент-тип: {form}<T>()", span);
 			return new BoundErrorExpression(span);

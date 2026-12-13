@@ -1,3 +1,7 @@
+## 2026-12-13 — nameof
+
+Renamed the compile-time intrinsic `name_of<T>()` to `nameof<T>()` without a compatibility alias. Added `nameof(variable)` for visible locals and parameters. Both forms emit string constants and return `str`.
+
 ## 2026-12-13 — compile-time calls and validation attributes
 
 Optimized builds evaluate eligible scalar Kern calls with constant arguments, including loops and recursion, without a keyword. Debugging and profiling default to -O0 unless overridden explicitly. Primary constructor fields now retain validation attributes. The contextual member name `open` is accepted in calls such as `image.open(path)`. Added validation, cache, color, image, schedule, Markdown and diff APIs. See [the guide](docs/api/std-guide.md) for additional std changes and limitations.

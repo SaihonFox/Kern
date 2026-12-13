@@ -14,6 +14,8 @@ public sealed partial class LspTests
 			fun main {
 				var schema = typeof<item>()
 				var runtime_schema = typeof(item(1))
+				var symbol = nameof(schema)
+				var label = nameof<item>()
 				println(schema.name)
 				println(runtime_schema.name)
 			}
@@ -21,6 +23,10 @@ public sealed partial class LspTests
 		var server = Create(out var sent);
 		Notify(server, "textDocument/didOpen", Document(source));
 		Assert.Empty(JsonNode.Parse(sent.Last())!["params"]!["diagnostics"]!.AsArray());
+		Assert.Contains("str symbol", Hover("symbol ="));
+		Assert.Contains("str label", Hover("label ="));
+		Assert.Contains("nameof(variable) -> str", Hover("nameof("));
+		Assert.Contains("nameof<T>() -> str", Hover("nameof<"));
 		Assert.Contains("type schema", Hover("schema ="));
 		Assert.Contains("type runtime_schema", Hover("runtime_schema ="));
 		Assert.Contains("typeof<T>() -> type", Hover("typeof<"));

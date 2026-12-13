@@ -68,6 +68,8 @@ public sealed class ExpressionSemantics(IReadOnlyDictionary<string, SourceOrigin
 			BoundFunctionReferenceExpression function => CallableDisplay.Signature(function.Symbol),
 			BoundTypeOfExpression when syntax is GenericCallExpression or StructuredCallExpression =>
 				"typeof<T>() -> type",
+			BoundVariableNameExpression => "nameof(variable) -> str",
+			BoundNameOfExpression => "nameof<T>() -> str",
 			BoundTypeOfValueExpression => "typeof(object value) -> type",
 			_ => null,
 		};

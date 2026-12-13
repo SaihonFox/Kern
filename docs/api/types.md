@@ -115,7 +115,8 @@ var entries = match file.list_dir(".") { Ok(items) => items; Err(e) => panic(e) 
 | --- | --- |
 | `typeof<T>() -> type` | Один аргумент типа. Например, `typeof<result<list<str>, str>>()` показывает объединение вариантов. |
 | `typeof(value) -> type` | Одно вычисляемое значение. `typeof(file.list_dir("."))` показывает фактически полученный `Ok<list<str>>` либо `Err<str>`. |
-| `name_of<T>() -> str` | Имя указанного типа. |
+| `nameof<T>() -> str` | Каноническое имя типа. Например, `nameof<list<i32>>()` даёт `"list<i32>"`. |
+| `nameof(variable) -> str` | Имя локальной переменной или параметра без чтения значения. Для `var count = 42` выражение `nameof(count)` даёт `"count"`. |
 | `field_names<T>() -> list<str>` | Имена экземплярных полей. |
 | `property_names<T>() -> list<str>`, `method_names<T>() -> list<str>` | Имена свойств и методов, известных компилятору по объявлению типа. |
 | `parent_names<T>() -> list<str>` | Имена прямых родителей. |

@@ -55,7 +55,8 @@ fun main {
 	println(f"${p3.name}: ${p3.fields.len} поля, z = ${p3.get(pt, "z")}")
 
 	// --- рефлексия во время компиляции: значения вычисляются компилятором ---
-	println(name_of<User>())               // User
+	println(nameof<User>())                // User
+	println(nameof(u))                     // u
 	println(field_names<User>())           // ["email", "name", "age"]
 	println(has_attribute<User>("entity")) // true
 	println(attribute_names<User>())       // ["entity"]

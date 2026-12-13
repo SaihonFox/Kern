@@ -40,7 +40,7 @@ Symbols for modules/types/functions/properties/fields; declaration collector; im
 Accept: unit tests for conversions and overload resolution incl. ambiguity/inapplicable diagnostics (`KRN1401/1402`).
 
 ## M3 — Binder
-Expression/statement binding to a typed bound tree; flow analysis (smart casts via `if x`, `!= nil`, `is`, single-assignment `T!`, `none` state, definite assignment); `match` (values, types, unions, guards, structural patterns, `Ok/Err`, coverage warnings); `loop` result lists and typing; closures with mutable captures; local functions (hoisting, recursion); `unit` value semantics rules; `unit!` immutability; multiple inheritance with `$[A]` selection and ctor chains; properties (get/set/init, auto, get-only); extension functions/properties/operators; operators incl. the **repeat operator** `str/char/list * inum` (both orders); constructors (primary + secondary chain rule `KRN2190`); abstract/open/override rules; `never` handling; compile-time reflection `name_of<T>()` etc. (stub the evaluation until M9 if needed); attributes bound to symbols.
+Expression/statement binding to a typed bound tree; flow analysis (smart casts via `if x`, `!= nil`, `is`, single-assignment `T!`, `none` state, definite assignment); `match` (values, types, unions, guards, structural patterns, `Ok/Err`, coverage warnings); `loop` result lists and typing; closures with mutable captures; local functions (hoisting, recursion); `unit` value semantics rules; `unit!` immutability; multiple inheritance with `$[A]` selection and ctor chains; properties (get/set/init, auto, get-only); extension functions/properties/operators; operators incl. the **repeat operator** `str/char/list * inum` (both orders); constructors (primary + secondary chain rule `KRN2190`); abstract/open/override rules; `never` handling; compile-time reflection `nameof<T>()` etc. (stub the evaluation until M9 if needed); attributes bound to symbols.
 Accept: ≥ 200 binder tests; every example binds without errors (stage-1 examples) except those needing unimplemented std (track in STATUS).
 
 **M1–M3 completion plan (owner request 2026-10-31):** `docs/M1_M3_PLAN.md` — five features per batch, tests written only after a batch, parallel agents on disjoint files, goal `kernc check` 01–20 green for stage-1 examples.
@@ -83,7 +83,7 @@ Accept: example 11 (workspace) and conventions-based examples run through `kernc
 **Project mode done 2026-10-31:** `kernc run|build|check|clean <dir>` per `BUILDER.md` §2 — sources `<dir>/src/**/*.kern` (else `<dir>/*.kern`), project name = folder name, `build` → `<dir>/out/<name>.kbc`, `check` compiles only, `clean` removes `out/`+`dist/`; single-file mode unchanged. Compiler support: `Kern.Core.Text.SourceBundle` (concat + source map), `CodeGenerator.Generate(bound, SourceBundle)` (per-file `SourceFile` + local lines), `DiagnosticText.Format`. M8 later closed the builder/hash/exe/library-discovery remainder (see status above); `dll` belongs to M10.
 
 ## M9 — Reflection and macros
-Runtime `kern.reflection` (type/field/property/method/param/attribute info, `reflect.*`, `define_type`), compile-time `name_of<T>()`, `field_names<T>()`, …; macro pipeline (text expansion before parsing, `#[macro]`/`#[macro("expr")]`, `macro_ctx`, `derive`, diagnostics KRN1502/1503, nested expansion ≤ 16 passes).
+Runtime `kern.reflection` (type/field/property/method/param/attribute info, `reflect.*`, `define_type`), compile-time `nameof<T>()`, `field_names<T>()`, …; macro pipeline (text expansion before parsing, `#[macro]`/`#[macro("expr")]`, `macro_ctx`, `derive`, diagnostics KRN1502/1503, nested expansion ≤ 16 passes).
 Accept: examples 24, 28.
 
 **Status 2026-11-01 - M9 closed:** runtime reflection is the full `type` surface
@@ -92,7 +92,7 @@ Accept: examples 24, 28.
 `get_field/get_property/get_method/get_methods`, `get/set`, `create`, `is_instance`,
 `is_assignable_from`) with `field_info/property_info/method_info/param_info/attribute_info`
 wrappers, static `reflect.*` and a minimal `define_type` builder (unit/class, fields, field/type
-attributes). Compile-time `typeof<T>()`, `typeof(x)`, `name_of<T>()`, `field_names`,
+attributes). Compile-time `typeof<T>()`, `typeof(x)`, `nameof<T>()`, `field_names`,
 `property_names`, `method_names`, `parent_names`, `attribute_names`, `has_attribute` are computed by
 the binder. Macros are a textual pipeline before parsing: macro files compile as a separate
 mini-project, attribute macros run on top-level `type`/`unit` (including `#[derive(name)]`),
