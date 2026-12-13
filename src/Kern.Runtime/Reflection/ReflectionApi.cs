@@ -354,7 +354,7 @@ public static partial class TypeMembers
 		@class.Definition.Attributes;
 
 	/// <summary>Тип, его предки (родители раньше потомков) и динамические члены.</summary>
-	private static IEnumerable<TypeDef> Layout(Interpreter interpreter, KClassType @class)
+	internal static IEnumerable<TypeDef> Layout(Interpreter interpreter, KClassType @class)
 	{
 		var visited = new HashSet<string>(StringComparer.Ordinal);
 		var result = new List<TypeDef>();

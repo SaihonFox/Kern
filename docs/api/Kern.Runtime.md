@@ -9,14 +9,18 @@
 - [`kern.ansi`](#kernansi)
 - [`kern.auth`](#kernauth)
 - [`kern.cli`](#kerncli)
+- [`kern.color`](#kerncolor)
 - [`kern.config`](#kernconfig)
 - [`kern.core`](#kerncore)
 - [`kern.crypto`](#kerncrypto)
+- [`kern.diff`](#kerndiff)
 - [`kern.env`](#kernenv)
+- [`kern.image`](#kernimage)
 - [`kern.ini`](#kernini)
 - [`kern.io`](#kernio)
 - [`kern.json`](#kernjson)
 - [`kern.log`](#kernlog)
+- [`kern.markdown`](#kernmarkdown)
 - [`kern.math`](#kernmath)
 - [`kern.net`](#kernnet)
 - [`kern.num`](#kernnum)
@@ -25,20 +29,25 @@
 - [`kern.process`](#kernprocess)
 - [`kern.random`](#kernrandom)
 - [`kern.regex`](#kernregex)
+- [`kern.schedule`](#kernschedule)
 - [`kern.security`](#kernsecurity)
 - [`kern.test`](#kerntest)
 - [`kern.text`](#kerntext)
 - [`kern.time`](#kerntime)
 - [`kern.toml`](#kerntoml)
 - [`kern.uuid`](#kernuuid)
+- [`kern.validation`](#kernvalidation)
 - [`kern.xml`](#kernxml)
 - [`kern.yaml`](#kernyaml)
 - [`amutex`](#amutex)
 - [`array`](#array)
 - [`atomic`](#atomic)
 - [`attribute_info`](#attribute_info)
+- [`benchmark_result`](#benchmark_result)
 - [`bigint`](#bigint)
+- [`bitmap`](#bitmap)
 - [`bitset`](#bitset)
+- [`cache`](#cache)
 - [`cancel_token`](#cancel_token)
 - [`channel`](#channel)
 - [`char`](#char)
@@ -52,12 +61,15 @@
 - [`conc_queue`](#conc_queue)
 - [`config`](#config)
 - [`datetime`](#datetime)
+- [`debounce_gate`](#debounce_gate)
 - [`decimal`](#decimal)
 - [`deque`](#deque)
 - [`dict`](#dict)
 - [`duration`](#duration)
 - [`eigen_result`](#eigen_result)
 - [`event`](#event)
+- [`expression_node`](#expression_node)
+- [`field_change`](#field_change)
 - [`field_info`](#field_info)
 - [`file`](#file)
 - [`frozen_dict`](#frozen_dict)
@@ -67,6 +79,7 @@
 - [`http_client`](#http_client)
 - [`http_reply`](#http_reply)
 - [`lazy`](#lazy)
+- [`line_diff`](#line_diff)
 - [`list`](#list)
 - [`local_date`](#local_date)
 - [`local_time`](#local_time)
@@ -77,6 +90,7 @@
 - [`macro_field_info`](#macro_field_info)
 - [`macro_method_info`](#macro_method_info)
 - [`macro_param_info`](#macro_param_info)
+- [`markdown_document`](#markdown_document)
 - [`method_info`](#method_info)
 - [`mock`](#mock)
 - [`mutex`](#mutex)
@@ -84,6 +98,7 @@
 - [`observable`](#observable)
 - [`parallel`](#parallel)
 - [`param_info`](#param_info)
+- [`pca_result`](#pca_result)
 - [`pipe`](#pipe)
 - [`pipe_stream`](#pipe_stream)
 - [`pool`](#pool)
@@ -92,13 +107,16 @@
 - [`process_output`](#process_output)
 - [`property_info`](#property_info)
 - [`queue`](#queue)
+- [`rate_limiter`](#rate_limiter)
 - [`rational`](#rational)
 - [`reflect`](#reflect)
 - [`regex`](#regex)
 - [`regex_match`](#regex_match)
+- [`rgba_color`](#rgba_color)
 - [`ring_buffer`](#ring_buffer)
 - [`rng`](#rng)
 - [`rw_lock`](#rw_lock)
+- [`scheduled_job`](#scheduled_job)
 - [`secret`](#secret)
 - [`semaphore`](#semaphore)
 - [`seq`](#seq)
@@ -116,14 +134,18 @@
 - [`streamreader`](#streamreader)
 - [`streamwriter`](#streamwriter)
 - [`string_builder`](#string_builder)
+- [`svd_result`](#svd_result)
 - [`task`](#task)
 - [`task_group`](#task_group)
+- [`task_queue`](#task_queue)
 - [`tasks`](#tasks)
 - [`test_generator`](#test_generator)
 - [`thread`](#thread)
 - [`time_zone`](#time_zone)
 - [`type`](#type)
 - [`type_builder`](#type_builder)
+- [`validation_error`](#validation_error)
+- [`validation_result`](#validation_result)
 - [`vec2`](#vec2)
 - [`vec3`](#vec3)
 - [`vec4`](#vec4)
@@ -401,6 +423,45 @@
 [Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L299)
 
 
+## kern.color
+
+### `kern.color.hex(str text) -> rgba_color`
+
+Функция.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L20)
+
+### `kern.color.hsl(f64 hue, f64 saturation, f64 lightness) -> rgba_color`
+
+Функция.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L60)
+
+### `kern.color.hsv(f64 hue, f64 saturation, f64 value) -> rgba_color`
+
+Функция.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L67)
+
+### `kern.color.oklch(f64 lightness, f64 chroma, f64 hue) -> rgba_color`
+
+Функция.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L74)
+
+### `kern.color.rgb(i32 red, i32 green, i32 blue) -> rgba_color`
+
+Функция.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L31)
+
+### `kern.color.rgba(i32 red, i32 green, i32 blue, i32 alpha) -> rgba_color`
+
+Функция.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L35)
+
+
 ## kern.config
 
 Модуль `kern.config`: загрузка и разбор (spec §16).
@@ -465,6 +526,15 @@
 Загружает файл с переопределениями из окружения.
 
 [Реализация](../../src/Kern.Runtime/Config/ConfigApi.Typed.cs#L27)
+
+### `kern.config.reload_if_changed(str path, config current) -> result<bool,str>`
+
+Функция.
+Разрешения: `fs.read`.
+
+`config.reload_if_changed(path, current)` перечитывает файл и обновляет текущий объект только при изменении ключей, их порядка или значений. При ошибке оставляет прежние настройки. Вызывайте периодически для отслеживания изменений.
+
+[Реализация](../../src/Kern.Runtime/Config/ConfigApi.Reload.cs#L18)
 
 
 ## kern.core
@@ -641,6 +711,23 @@
 [Реализация](../../src/Kern.Runtime/Crypto/CryptoApi.cs#L131)
 
 
+## kern.diff
+
+### `kern.diff.lines(str before, str after) -> line_diff`
+
+Функция.
+
+[Реализация](../../src/Kern.Runtime/Diff/DiffApi.cs#L52)
+
+### `kern.diff.objects(object before, object after) -> list<field_change>`
+
+Функция.
+
+Сравнивает поля сериализуемых значений. Значения представлены JSON, отсутствующее поле — пустой строкой.
+
+[Реализация](../../src/Kern.Runtime/Diff/DiffApi.cs#L57)
+
+
 ## kern.env
 
 Модуль `kern.env` (spec §16, раунд 4): переменные окружения, имя ОС и текущий каталог. `env.os`/`env.cwd` — свойства (короткие имена, spec §16), а не функции; `env.get` возвращает `str?`, чтобы отсутствие переменной было видно явно.
@@ -692,6 +779,31 @@
 `env.set(name, value)`: записать переменную; `nil` удаляет её (`str?` в параметре, spec §3).
 
 [Реализация](../../src/Kern.Runtime/Env/EnvApi.cs#L30)
+
+
+## kern.image
+
+### `kern.image.create(i32 width, i32 height, rgba_color background) -> bitmap`
+
+Функция.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L28)
+
+### `kern.image.exif(str path) -> result<list<str>,str>`
+
+Функция.
+Разрешения: `fs.read`.
+
+Теги EXIF из файла в виде строк с именем секции и тега.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L38)
+
+### `kern.image.open(str path) -> result<bitmap,str>`
+
+Функция.
+Разрешения: `fs.read`.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L55)
 
 
 ## kern.ini
@@ -782,6 +894,22 @@
 
 [Реализация](../../src/Kern.Runtime/Json/JsonApi.cs#L52)
 
+### `kern.json.patch(str document, str operations) -> result<str,str>`
+
+Функция.
+
+Применить RFC 6902 к копии документа.
+
+[Реализация](../../src/Kern.Runtime/Json/JsonApi.Tools.cs#L23)
+
+### `kern.json.query(str document, str path) -> result<str,str>`
+
+Функция.
+
+JSONPath по тексту документа. Результат — текст массива всех совпадений.
+
+[Реализация](../../src/Kern.Runtime/Json/JsonApi.Tools.cs#L15)
+
 ### `kern.json.to_str(object value) -> str`
 
 Функция.
@@ -797,6 +925,14 @@
 `json.to_str_pretty(value)`: JSON с отступами.
 
 [Реализация](../../src/Kern.Runtime/Json/JsonApi.cs#L44)
+
+### `kern.json.validate_schema(str document, str schema) -> result<bool,str>`
+
+Функция.
+
+Проверить документ по JSON Schema. Несоответствие даёт Ok(false), ошибки чтения — Err.
+
+[Реализация](../../src/Kern.Runtime/Json/JsonApi.Tools.cs#L33)
 
 
 ## kern.log
@@ -907,6 +1043,27 @@
 `log.warn(msg)`.
 
 [Реализация](../../src/Kern.Runtime/Logging/LogApi.cs#L175)
+
+
+## kern.markdown
+
+### `kern.markdown.parse(str text) -> markdown_document`
+
+Функция.
+
+[Реализация](../../src/Kern.Runtime/Markdown/MarkdownApi.cs#L19)
+
+### `kern.markdown.to_html(str text) -> str`
+
+Функция.
+
+[Реализация](../../src/Kern.Runtime/Markdown/MarkdownApi.cs#L22)
+
+### `kern.markdown.to_text(str text) -> str`
+
+Функция.
+
+[Реализация](../../src/Kern.Runtime/Markdown/MarkdownApi.cs#L25)
 
 
 ## kern.math
@@ -1358,6 +1515,22 @@
 
 [Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L30)
 
+### `kern.num.minimize(fun(f64)->f64 function, f64 left, f64 right) -> f64`
+
+Функция.
+
+Аргумент минимума унимодальной функции на отрезке. Метод золотого сечения.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L50)
+
+### `kern.num.pca(object matrix, i32 count) -> pca_result`
+
+Функция.
+
+Метод главных компонент. Строки — наблюдения, столбцы — признаки. Центрирование без масштабирования.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L102)
+
 ### `kern.num.qr(object matrix) -> list<list<list<f64>>>`
 
 Функция.
@@ -1413,6 +1586,14 @@ QR-разложение отражениями Хаусхолдера. Для м
 `stdev(xs)`: выборочное стандартное отклонение.
 
 [Реализация](../../src/Kern.Runtime/Num/NumApi.cs#L57)
+
+### `kern.num.svd(object matrix) -> svd_result`
+
+Функция.
+
+Экономичное SVD. Столбцы U и строки Vt соответствуют сингулярным числам по убыванию.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L85)
 
 ### `kern.num.transpose(object matrix) -> list<list<f64>>`
 
@@ -1779,6 +1960,43 @@ QR-разложение отражениями Хаусхолдера. Для м
 `try_new(pattern, flags)`: `nil` при неверном шаблоне или флаге.
 
 [Реализация](../../src/Kern.Runtime/Regex/RegexApi.cs#L236)
+
+
+## kern.schedule
+
+Периодические вызовы в цикле событий VM. Календарное время задаётся в UTC.
+
+### `kern.schedule.cron(str expression, fun()->void callback) -> scheduled_job`
+
+Функция.
+
+Повторяет вызов по пяти полям Cronos (минута, час, день, месяц, день недели) в UTC.
+
+[Реализация](../../src/Kern.Runtime/Schedule/ScheduleApi.cs#L37)
+
+### `kern.schedule.daily(str time, fun()->void callback) -> scheduled_job`
+
+Функция.
+
+Вызывает функцию ежедневно по времени UTC в формате ЧЧ:ММ.
+
+[Реализация](../../src/Kern.Runtime/Schedule/ScheduleApi.cs#L27)
+
+### `kern.schedule.every(duration interval, fun()->void callback) -> scheduled_job`
+
+Функция.
+
+Повторяет вызов через заданный интервал после завершения предыдущего. Первый запуск после интервала.
+
+[Реализация](../../src/Kern.Runtime/Schedule/ScheduleApi.cs#L18)
+
+### `kern.schedule.next_cron(str expression, datetime after) -> datetime`
+
+Функция.
+
+Ближайшее совпадение UTC строго после указанного момента. Не запускает задание.
+
+[Реализация](../../src/Kern.Runtime/Schedule/ScheduleApi.cs#L42)
 
 
 ## kern.security
@@ -2344,6 +2562,31 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 [Реализация](../../src/Kern.Runtime/Test/TestModule.cs#L109)
 
+### `kern.test.assert_snapshot(str path, object value) -> void`
+
+Функция.
+Разрешения: `fs.read`.
+
+Сравнить с сохранённым эталоном и вывести различия. Файл остаётся неизменным.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Extras.cs#L60)
+
+### `kern.test.benchmark(i32 iterations, fun()->void action) -> benchmark_result`
+
+Функция.
+
+Измерить заданное число вызовов синхронной функции без разогрева.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Extras.cs#L188)
+
+### `kern.test.benchmark(i32 iterations, i32 warmup, fun()->void action) -> benchmark_result`
+
+Функция.
+
+Перед измерением выполнить warmup вызовов, не включая их в статистику.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Extras.cs#L194)
+
 ### `kern.test.fail(str message) -> never`
 
 Функция.
@@ -2376,6 +2619,15 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 [Реализация](../../src/Kern.Runtime/Test/TestModule.Properties.cs#L54)
 
+### `kern.test.for_cases<T>(str path, fun(T)->void check) -> void`
+
+Функция.
+Разрешения: `fs.read`.
+
+Проверить все элементы JSON-массива до первой ошибки. В сообщении указывается номер с единицы.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Extras.cs#L118)
+
 ### `kern.test.gen_bool() -> test_generator<bool>`
 
 Функция.
@@ -2407,6 +2659,24 @@ QR-разложение отражениями Хаусхолдера. Для м
 Генератор строк из печатных ASCII-символов длиной до max_length.
 
 [Реализация](../../src/Kern.Runtime/Test/TestModule.Properties.cs#L29)
+
+### `kern.test.save_snapshot(str path, object value) -> void`
+
+Функция.
+Разрешения: `fs.write`.
+
+Явно создать или заменить эталон в существующем каталоге. Строки пишутся как текст, прочие значения как JSON.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Extras.cs#L45)
+
+### `kern.test.test_cases<T>(str path) -> list<T>`
+
+Функция.
+Разрешения: `fs.read`.
+
+Прочитать непустой JSON-массив, разбирая каждый элемент как T.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Extras.cs#L112)
 
 
 ## kern.text
@@ -2447,7 +2717,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `text.escape_html(text)`: экранировать `& < > " '`.
 
-[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L112)
+[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L129)
 
 ### `kern.text.from_chars(list<char> chars) -> str`
 
@@ -2471,7 +2741,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `text.from_utf8(bytes)`: строка из UTF-8 или `Err`.
 
-[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L140)
+[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L157)
 
 ### `kern.text.fuzzy_contains(str text, str part, i32 max_distance) -> bool`
 
@@ -2481,13 +2751,21 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 [Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L43)
 
+### `kern.text.fuzzy_distance(str text, str part) -> i32`
+
+Функция.
+
+Минимальное расстояние Левенштейна от образца до подстроки любой длины.
+
+[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L52)
+
 ### `kern.text.graphemes(str text) -> list<str>`
 
 Функция.
 
 `text.graphemes(text)`: кластеры графем (пользовательские символы).
 
-[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L100)
+[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L117)
 
 ### `kern.text.is_empty(str text) -> bool`
 
@@ -2543,7 +2821,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `text.markdown_to_html(text)`: заголовки, списки, цитаты, блоки кода, `**жирный**`, `*курсив*`, ``код`` и ссылки `[текст](url)`.
 
-[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L165)
+[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L182)
 
 ### `kern.text.normalize(str text, str form) -> str`
 
@@ -2551,7 +2829,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `text.normalize(text, form)`: Unicode NFC/NFD/NFKC/NFKD.
 
-[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L88)
+[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L105)
 
 ### `kern.text.pad_left(str text, i32 width, char fill) -> str`
 
@@ -2615,7 +2893,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `text.slug(text)`: URL-безопасный slug в нижнем регистре.
 
-[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L67)
+[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L84)
 
 ### `kern.text.split(str text, str separator) -> list<str>`
 
@@ -2639,7 +2917,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `text.template_render(template, values)`: заменить `{{key}}` значениями словаря (значения экранируются как HTML). Отсутствующий ключ остаётся как есть.
 
-[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L122)
+[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L139)
 
 ### `kern.text.template_render_with(str template, object values, object partials) -> str`
 
@@ -2653,7 +2931,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `text.to_utf8(text)`: UTF-8 байты строки.
 
-[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L129)
+[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L146)
 
 ### `kern.text.transliterate(str text) -> str`
 
@@ -2661,7 +2939,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `text.transliterate(text)`: кириллица → латиница (остальное без изменений).
 
-[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L57)
+[Реализация](../../src/Kern.Runtime/Text/TextExtras.cs#L74)
 
 ### `kern.text.trim(str text) -> str`
 
@@ -2773,6 +3051,19 @@ QR-разложение отражениями Хаусхолдера. Для м
 `uuid.new()`: новый UUID v4 в нижнем регистре с дефисами (36 символов).
 
 [Реализация](../../src/Kern.Runtime/Uuid/UuidApi.cs#L12)
+
+
+## kern.validation
+
+Проверка экземпляров по атрибутам полей и свойств.
+
+### `kern.validation.validate(object value) -> validation_result`
+
+Функция.
+
+Возвращает все ошибки помеченных членов. Необязательные пустые ссылки пропускаются.
+
+[Реализация](../../src/Kern.Runtime/Validation/ValidationApi.cs#L56)
 
 
 ## kern.xml
@@ -3021,6 +3312,43 @@ QR-разложение отражениями Хаусхолдера. Для м
 [Реализация](../../src/Kern.Runtime/Reflection/ReflectionAttributeApi.cs#L63)
 
 
+## benchmark_result
+
+Тип `benchmark_result`.
+
+Результат измерения синхронного кода. Разогрев в результаты не входит.
+
+### `iterations -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Extras.cs#L23)
+
+### `max_ns -> f64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Extras.cs#L35)
+
+### `mean_ns -> f64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Extras.cs#L29)
+
+### `min_ns -> f64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Extras.cs#L32)
+
+### `total_ms -> f64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Test/TestModule.Extras.cs#L26)
+
+
 ## bigint
 
 Тип `bigint`.
@@ -3138,6 +3466,90 @@ QR-разложение отражениями Хаусхолдера. Для м
 [Реализация](../../src/Kern.Runtime/Numerics/NumericsApi.cs#L116)
 
 
+## bitmap
+
+Тип `bitmap`.
+
+### `blur(i32 radius) -> bitmap`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L192)
+
+### `crop(i32 x, i32 y, i32 width, i32 height) -> bitmap`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L149)
+
+### `flip(bool horizontal) -> bitmap`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L157)
+
+### `grayscale() -> bitmap`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L181)
+
+### `height -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L80)
+
+### `pixel(i32 x, i32 y) -> rgba_color`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L84)
+
+### `rect(i32 x, i32 y, i32 width, i32 height, rgba_color color) -> bitmap`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L205)
+
+### `resize(i32 width, i32 height) -> bitmap`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L130)
+
+### `rotate(f64 degrees) -> bitmap`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L165)
+
+### `save(str path) -> result<bool,str>`
+
+Метод.
+Разрешения: `fs.write`.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L93)
+
+### `text(str text, i32 x, i32 y, i32 size, rgba_color color) -> bitmap`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L214)
+
+### `thumbnail(i32 max_width, i32 max_height) -> bitmap`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L139)
+
+### `width -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Image/ImageApi.cs#L79)
+
+
 ## bitset
 
 Тип `bitset`.
@@ -3241,6 +3653,163 @@ QR-разложение отражениями Хаусхолдера. Для м
 `xor(other) -> bitset`: побитовое исключающее «или».
 
 [Реализация](../../src/Kern.Runtime/Collections/BitSetApi.cs#L197)
+
+
+## cache
+
+Тип `cache<T1, T2>`.
+
+Кеш `cache<K,V>`. По умолчанию вытесняется давно не использованная запись (LRU).
+
+Ограниченный кеш с общим для всех записей сроком хранения с момента записи.
+
+### `cache<T1, T2>(i32 capacity) -> cache<T1, T2>`
+
+Конструктор.
+
+Без ограничения срока хранения.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L15)
+
+### `cache<T1, T2>(i32 capacity, duration ttl) -> cache<T1, T2>`
+
+Конструктор.
+
+Срок хранения отсчитывается от записи, чтение не продлевает его.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L23)
+
+### `cache<T1, T2>(i32 capacity, duration ttl, str policy) -> cache<T1, T2>`
+
+Конструктор.
+
+Положительные вместимость и срок хранения, стратегия `lru` или `lfu`.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L27)
+
+### `cache<T1, T2>(i32 capacity, str policy) -> cache<T1, T2>`
+
+Конструктор.
+
+Без ограничения срока хранения, стратегия `lru` или `lfu`.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L19)
+
+### `capacity -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L37)
+
+### `clear() -> void`
+
+Метод.
+
+Очистить кеш с сохранением накопленной статистики.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L83)
+
+### `evictions -> i64 (get)`
+
+Свойство.
+
+Число вытеснений из-за нехватки места.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L52)
+
+### `expired -> i64 (get)`
+
+Свойство.
+
+Число записей, удалённых по истечении срока хранения.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L56)
+
+### `get(T1 key) -> T2?`
+
+Метод.
+
+При отсутствии вернуть nil.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L66)
+
+### `get_or(T1 key, T2 fallback) -> T2`
+
+Метод.
+
+Запасное значение не записывается в кеш.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L71)
+
+### `get_or_add(T1 key, fun(T1)->T2 factory) -> T2`
+
+Метод.
+
+Получить значение или вычислить и записать его. При одновременных запросах фабрика может вызываться несколько раз.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L89)
+
+### `get_or_add_async(T1 key, fun(T1)->task<T2> factory) -> task<T2>`
+
+Метод.
+
+Записать только успешный результат асинхронной фабрики. Срок хранения начинается после завершения.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L109)
+
+### `has(T1 key) -> bool`
+
+Метод.
+
+Проверить наличие без изменения статистики и приоритета.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L75)
+
+### `hits -> i64 (get)`
+
+Свойство.
+
+Успешные обращения через get, get_or, get_or_add и get_or_add_async.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L44)
+
+### `len -> i32 (get)`
+
+Свойство.
+
+Число актуальных записей.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L34)
+
+### `misses -> i64 (get)`
+
+Свойство.
+
+Обращения, для которых не нашлось актуальной записи.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L48)
+
+### `policy -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L40)
+
+### `remove(T1 key) -> bool`
+
+Метод.
+
+Удалить запись. Возвращает true, если запись ещё действовала.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L79)
+
+### `set(T1 key, T2 value) -> void`
+
+Метод.
+
+Записать значение, обновив срок хранения.
+
+[Реализация](../../src/Kern.Runtime/Cache/CacheApi.cs#L61)
 
 
 ## cancel_token
@@ -4252,6 +4821,25 @@ QR-разложение отражениями Хаусхолдера. Для м
 [Реализация](../../src/Kern.Runtime/Time/TimeApi.cs#L281)
 
 
+## debounce_gate
+
+Тип `debounce_gate`.
+
+### `cancel() -> void`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Rate.cs#L80)
+
+### `trigger() -> task<bool>`
+
+Метод.
+
+Возвращает true после интервала тишины. Повторный запуск или cancel завершают предыдущее ожидание с false.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Rate.cs#L77)
+
+
 ## decimal
 
 Тип `decimal`.
@@ -4770,6 +5358,64 @@ QR-разложение отражениями Хаусхолдера. Для м
 [Реализация](../../src/Kern.Runtime/Events/EventApi.cs#L94)
 
 
+## expression_node
+
+Тип `expression_node`.
+
+### `children -> list<expression_node> (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L20)
+
+### `kind -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L15)
+
+### `line -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L17)
+
+### `value -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L16)
+
+
+## field_change
+
+Тип `field_change`.
+
+### `after -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Diff/DiffApi.cs#L23)
+
+### `before -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Diff/DiffApi.cs#L22)
+
+### `kind -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Diff/DiffApi.cs#L21)
+
+### `name -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Diff/DiffApi.cs#L20)
+
+
 ## field_info
 
 Тип `field_info`.
@@ -5179,7 +5825,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `await http.delete(url)`.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L96)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L94)
 
 ### `http.get(str url) -> task<result<http_reply, str>>`
 
@@ -5188,7 +5834,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `await http.get(url)`: `result<http_reply, str>`.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L78)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L76)
 
 ### `http.post(str url, str body) -> task<result<http_reply, str>>`
 
@@ -5197,7 +5843,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `await http.post(url, body)`: текст уходит как есть.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L84)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L82)
 
 ### `http.post_json(str url, object value) -> task<result<http_reply, str>>`
 
@@ -5206,7 +5852,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `await http.post_json(url, value)`: тело — JSON значения.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L103)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L101)
 
 ### `http.put(str url, str body) -> task<result<http_reply, str>>`
 
@@ -5215,7 +5861,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `await http.put(url, body)`.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L90)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L88)
 
 ### `http.request(str method, str url, str body) -> task<result<http_reply, str>>`
 
@@ -5224,7 +5870,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `await http.request(method, url[, body])`: произвольный метод; тело — текст.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L111)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L109)
 
 
 ## http_client
@@ -5235,13 +5881,45 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Фабрика и члены `http_client` (вариант A).
 
+### `after_receive(fun(http_reply)->str callback) -> void`
+
+Метод.
+
+Преобразовать тело ответа до разбора. Обработчики вызываются в порядке регистрации.
+
+[Реализация](../../src/Kern.Runtime/Http/HttpClientPolicies.cs#L192)
+
 ### `bearer(str token) -> void`
 
 Метод.
 
 `bearer(token)`: заголовок `Authorization: Bearer …`.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L243)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L227)
+
+### `before_send(fun(str,str,dict<str,str>)->void callback) -> void`
+
+Метод.
+
+Перед отправкой обработчик получает метод, URL и изменяемый словарь заголовков одного запроса.
+
+[Реализация](../../src/Kern.Runtime/Http/HttpClientPolicies.cs#L187)
+
+### `cache_responses(i32 capacity, duration ttl) -> void`
+
+Метод.
+
+Кеш GET без пользовательских заголовков. Нужен ответ 200 с public и max-age без Vary и Set-Cookie.
+
+[Реализация](../../src/Kern.Runtime/Http/HttpClientPolicies.cs#L197)
+
+### `clear_cache() -> void`
+
+Метод.
+
+Сбросить сохранённые ответы этого клиента.
+
+[Реализация](../../src/Kern.Runtime/Http/HttpClientPolicies.cs#L201)
 
 ### `delete<T>(str path) -> task<result<T, str>>`
 
@@ -5249,7 +5927,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `await api.delete<T>(path)`.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L296)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L280)
 
 ### `get<T>(str path) -> task<result<T, str>>`
 
@@ -5257,7 +5935,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `await api.get<T>(path)`.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L290)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L274)
 
 ### `header(str name, str value) -> void`
 
@@ -5265,13 +5943,13 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `header(name, value)`: добавить заголовок запросов.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L239)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L223)
 
 ### `http_client(str base_url) -> http_client`
 
 Конструктор.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L235)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L219)
 
 ### `patch<T>(str path, object body) -> task<result<T, str>>`
 
@@ -5279,7 +5957,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `await api.patch<T>(path, body)`.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L314)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L298)
 
 ### `post<T>(str path, object body) -> task<result<T, str>>`
 
@@ -5287,7 +5965,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `await api.post<T>(path, body)`.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L302)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L286)
 
 ### `http_client.proxy<T>(str base_url) -> T`
 
@@ -5295,7 +5973,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `http_client.proxy<Api>(base)`: типизированный клиент по атрибутам.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L250)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L234)
 
 ### `http_client.proxy<T>(str base_url, object headers) -> T`
 
@@ -5303,7 +5981,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `http_client.proxy<Api>(base, headers)`: клиент с заголовками.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L261)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L245)
 
 ### `put<T>(str path, object body) -> task<result<T, str>>`
 
@@ -5311,7 +5989,15 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `await api.put<T>(path, body)`.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L308)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L292)
+
+### `retry(i32 attempts, duration delay) -> void`
+
+Метод.
+
+Число попыток GET с учётом первой и пауза между ними. Остальные методы не повторяются.
+
+[Реализация](../../src/Kern.Runtime/Http/HttpClientPolicies.cs#L182)
 
 
 ## http_reply
@@ -5326,7 +6012,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L36)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L34)
 
 ### `header(str name) -> str?`
 
@@ -5334,7 +6020,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `header(name) -> str?`: значение заголовка без учёта регистра.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L40)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L38)
 
 ### `headers -> object (get)`
 
@@ -5342,13 +6028,13 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `headers`: все заголовки ответа.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L45)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L43)
 
 ### `status -> i32 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L33)
+[Реализация](../../src/Kern.Runtime/Http/HttpApi.cs#L31)
 
 
 ## lazy
@@ -5382,6 +6068,29 @@ QR-разложение отражениями Хаусхолдера. Для м
 `value`: вычисленное (и закэшированное) значение.
 
 [Реализация](../../src/Kern.Runtime/Collections/LazyApi.cs#L75)
+
+
+## line_diff
+
+Тип `line_diff`.
+
+### `changed -> bool (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Diff/DiffApi.cs#L42)
+
+### `unified() -> str`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Diff/DiffApi.cs#L30)
+
+### `unified(str old_name, str new_name) -> str`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Diff/DiffApi.cs#L34)
 
 
 ## list
@@ -6008,15 +6717,38 @@ QR-разложение отражениями Хаусхолдера. Для м
 [Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L330)
 
 
+## markdown_document
+
+Тип `markdown_document`.
+
+### `block_count -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Markdown/MarkdownApi.cs#L38)
+
+### `to_html() -> str`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Markdown/MarkdownApi.cs#L32)
+
+### `to_text() -> str`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Markdown/MarkdownApi.cs#L35)
+
+
 ## method_info
 
 Тип `method_info`.
 
-Описание метода для `type.get_method`.
-
 Члены `method_info` (C#-стиль: `m.call(obj, [args])`).
 
 Свойства и вызовы `method_info` (spec round 18).
+
+Описание метода для `type.get_method`.
 
 ### `attributes -> list<attribute_info> (get)`
 
@@ -6039,6 +6771,14 @@ QR-разложение отражениями Хаусхолдера. Для м
 `call_static([args])`: вызвать статическую функцию без получателя.
 
 [Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L76)
+
+### `expression -> expression_node? (get)`
+
+Свойство.
+
+Дерево одного выражения после оптимизации. При ветвлениях и побочных эффектах возвращает nil.
+
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L32)
 
 ### `is_static -> bool (get)`
 
@@ -6071,6 +6811,18 @@ QR-разложение отражениями Хаусхолдера. Для м
 Свойство.
 
 [Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L43)
+
+### `source_file -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L26)
+
+### `source_line -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L27)
 
 
 ## mock
@@ -6441,6 +7193,35 @@ QR-разложение отражениями Хаусхолдера. Для м
 Свойство.
 
 [Реализация](../../src/Kern.Runtime/Reflection/ReflectionInfoApi.cs#L233)
+
+
+## pca_result
+
+Тип `pca_result`.
+
+### `components -> list<list<f64>> (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L35)
+
+### `explained_ratio -> list<f64> (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L41)
+
+### `mean -> list<f64> (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L38)
+
+### `scores -> list<list<f64>> (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L32)
 
 
 ## pipe
@@ -6880,6 +7661,27 @@ QR-разложение отражениями Хаусхолдера. Для м
 [Реализация](../../src/Kern.Runtime/Collections/ContainersApi.cs#L199)
 
 
+## rate_limiter
+
+Тип `rate_limiter`.
+
+### `try_acquire() -> bool`
+
+Метод.
+
+Немедленно резервирует место, если оно доступно.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Rate.cs#L154)
+
+### `wait() -> task<void>`
+
+Метод.
+
+Ожидает места без блокировки потока VM.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Rate.cs#L159)
+
+
 ## rational
 
 Тип `rational`.
@@ -7302,6 +8104,99 @@ QR-разложение отражениями Хаусхолдера. Для м
 [Реализация](../../src/Kern.Runtime/Regex/RegexMatchApi.cs#L64)
 
 
+## rgba_color
+
+Тип `rgba_color`.
+
+### `a -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L100)
+
+### `alpha(f64 opacity) -> rgba_color`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L146)
+
+### `b -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L99)
+
+### `contrast(rgba_color other) -> f64`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L139)
+
+### `darken(f64 amount) -> rgba_color`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L158)
+
+### `g -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L98)
+
+### `gradient(rgba_color other, i32 steps) -> list<rgba_color>`
+
+Метод.
+
+Линейный градиент в sRGB, включая оба конца.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L125)
+
+### `hex -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L96)
+
+### `hsl -> list<f64> (get)`
+
+Свойство.
+
+Тон в градусах, насыщенность и светлота от 0 до 1.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L105)
+
+### `hsv -> list<f64> (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L108)
+
+### `lighten(f64 amount) -> rgba_color`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L157)
+
+### `luminance -> f64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L101)
+
+### `mix(rgba_color other, f64 amount) -> rgba_color`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L150)
+
+### `r -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Color/ColorApi.cs#L97)
+
+
 ## ring_buffer
 
 Тип `ring_buffer<T>`.
@@ -7471,6 +8366,61 @@ QR-разложение отражениями Хаусхолдера. Для м
 Метод.
 
 [Реализация](../../src/Kern.Runtime/Threading/SyncApi.cs#L330)
+
+
+## scheduled_job
+
+Тип `scheduled_job`.
+
+### `cancel() -> void`
+
+Метод.
+
+Отменяет все последующие запуски. Повторный вызов безопасен.
+
+[Реализация](../../src/Kern.Runtime/Schedule/ScheduledJob.cs#L170)
+
+### `cancelled -> bool (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Schedule/ScheduledJob.cs#L155)
+
+### `pause() -> void`
+
+Метод.
+
+Останавливает таймер, пропуская запуски на время паузы.
+
+[Реализация](../../src/Kern.Runtime/Schedule/ScheduledJob.cs#L162)
+
+### `paused -> bool (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Schedule/ScheduledJob.cs#L152)
+
+### `resume() -> void`
+
+Метод.
+
+Возобновляет отсчёт с полного интервала либо следующего календарного события.
+
+[Реализация](../../src/Kern.Runtime/Schedule/ScheduledJob.cs#L166)
+
+### `runs -> i64 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Schedule/ScheduledJob.cs#L158)
+
+### `wait() -> task<void>`
+
+Метод.
+
+Завершается при отмене задания или передаёт панику обработчика.
+
+[Реализация](../../src/Kern.Runtime/Schedule/ScheduledJob.cs#L175)
 
 
 ## secret
@@ -8633,6 +9583,29 @@ QR-разложение отражениями Хаусхолдера. Для м
 [Реализация](../../src/Kern.Runtime/Text/StringBuilderApi.cs#L123)
 
 
+## svd_result
+
+Тип `svd_result`.
+
+### `u -> list<list<f64>> (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L16)
+
+### `values -> list<f64> (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L19)
+
+### `vt -> list<list<f64>> (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L22)
+
+
 ## task
 
 Тип `task<T>`.
@@ -8707,6 +9680,41 @@ QR-разложение отражениями Хаусхолдера. Для м
 [Реализация](../../src/Kern.Runtime/Tasks/TaskGroup.cs#L126)
 
 
+## task_queue
+
+Тип `task_queue`.
+
+### `count -> i32 (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Priority.cs#L83)
+
+### `enqueue(i32 priority, fun()->void callback) -> void`
+
+Метод.
+
+Добавляет функцию в очередь. При одинаковом приоритете сохраняется порядок добавления.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Priority.cs#L88)
+
+### `enqueue_async(i32 priority, fun()->task<void> callback) -> void`
+
+Метод.
+
+Добавляет асинхронную функцию, завершения которой очередь дождётся перед следующим вызовом.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Priority.cs#L93)
+
+### `run() -> task<void>`
+
+Метод.
+
+Последовательно опустошает очередь. При панике оставшиеся задания сохраняются до следующего запуска.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Priority.cs#L98)
+
+
 ## tasks
 
 Тип `tasks`.
@@ -8724,6 +9732,14 @@ QR-разложение отражениями Хаусхолдера. Для м
 Статический метод.
 
 [Реализация](../../src/Kern.Runtime/Tasks/TasksApi.cs#L59)
+
+### `tasks.debounce(duration interval) -> debounce_gate`
+
+Статический метод.
+
+Пропускает последнее событие после периода тишины.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Rate.cs#L13)
 
 ### `tasks.delay(i32 milliseconds) -> task<void>`
 
@@ -8745,11 +9761,27 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 [Реализация](../../src/Kern.Runtime/Tasks/TasksApi.cs#L231)
 
+### `tasks.priority_queue() -> task_queue`
+
+Статический метод.
+
+Создаёт очередь отложенных вызовов. Больший приоритет выполняется первым.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Priority.cs#L12)
+
 ### `tasks.race<T>(list<task<T>> tasks) -> task<T>`
 
 Статический метод.
 
 [Реализация](../../src/Kern.Runtime/Tasks/TasksApi.cs#L92)
+
+### `tasks.rate_limit(i32 count, duration interval) -> rate_limiter`
+
+Статический метод.
+
+Ограничивает число событий в скользящем окне. Ожидающие обслуживаются в порядке поступления.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Rate.cs#L22)
 
 ### `tasks.retry<T>(fun()->task<T> function, i32 attempts, i32 delay_milliseconds) -> task<T>`
 
@@ -8794,6 +9826,14 @@ QR-разложение отражениями Хаусхолдера. Для м
 Статический метод.
 
 [Реализация](../../src/Kern.Runtime/Tasks/TasksApi.cs#L120)
+
+### `tasks.throttle(duration interval) -> rate_limiter`
+
+Статический метод.
+
+Пропускает одно событие за интервал, начиная с первого.
+
+[Реализация](../../src/Kern.Runtime/Tasks/TasksApi.Rate.cs#L17)
 
 ### `tasks.timeout<T>(task<T> pending, i32 milliseconds) -> task<result<T, str>>`
 
@@ -9201,6 +10241,46 @@ QR-разложение отражениями Хаусхолдера. Для м
 `static_method(name, params, return_type, function)`.
 
 [Реализация](../../src/Kern.Runtime/Reflection/TypeBuilderApi.cs#L245)
+
+
+## validation_error
+
+Тип `validation_error`.
+
+### `field -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Validation/ValidationApi.cs#L20)
+
+### `message -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Validation/ValidationApi.cs#L26)
+
+### `rule -> str (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Validation/ValidationApi.cs#L23)
+
+
+## validation_result
+
+Тип `validation_result`.
+
+### `errors -> list<validation_error> (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Validation/ValidationApi.cs#L42)
+
+### `is_valid -> bool (get)`
+
+Свойство.
+
+[Реализация](../../src/Kern.Runtime/Validation/ValidationApi.cs#L37)
 
 
 ## vec2

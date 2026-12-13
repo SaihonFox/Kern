@@ -55,10 +55,12 @@ public sealed partial class KernApp
 				verb,
 				RoutePattern.Join(prefix, path),
 				ctx => InvokeController(interpreter, classType, method, ctx));
+			route.Controller = new ControllerRoute(interpreter.Module, definition, method, ParameterNames(method),
+				[.. classRoles, .. RolesOf(method.Attributes, "roles")]);
 			if (classAuth || HasAttribute(method.Attributes, "auth") ||
 				classRoles.Count > 0 || HasAttribute(method.Attributes, "roles"))
 			{
-				route.Extra.Add(Guarded([.. classRoles, .. RolesOf(method.Attributes, "roles")]));
+				route.Extra.Add(Guarded(route.Controller.Roles));
 			}
 		}
 	}
@@ -252,7 +254,7 @@ public sealed partial class KernApp
 		return attribute.Args[0].AsStr.Split(',', StringSplitOptions.RemoveEmptyEntries);
 	}
 
-	private static bool IsNativeType(TypeSig sig, string name) =>
+	internal static bool IsNativeType(TypeSig sig, string name) =>
 		sig is TypeSig.NamedSig named &&
 		(named.FullName == name || named.FullName.EndsWith("." + name, StringComparison.Ordinal));
 

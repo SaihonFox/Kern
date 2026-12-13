@@ -13,12 +13,13 @@ namespace Kern.Compiler.Optimization;
 /// смещение пересчитывается вместе с остальными целями; таблица строк перестраивается по
 /// сохранившимся инструкциям. Модуль меняется на месте и возвращается для удобства цепочек.
 /// </summary>
-public static class ConstantFolder
+public static partial class ConstantFolder
 {
 	public static KbcModule Fold(KbcModule module)
 	{
 		ArgumentNullException.ThrowIfNull(module);
 
+		var evaluator = new CallEvaluator(module);
 		foreach (FunctionDef function in module.FunctionPool)
 		{
 			if (function.IsNative || function.Code.Length == 0)
@@ -27,7 +28,7 @@ public static class ConstantFolder
 			var instructions = Decode(function);
 			if (instructions is null)
 				continue;
-			if (FoldFunction(module, instructions))
+			if (FoldFunction(module, instructions, evaluator))
 				Rebuild(function, instructions);
 		}
 
@@ -74,7 +75,7 @@ public static class ConstantFolder
 		return instructions;
 	}
 
-	private static bool FoldFunction(KbcModule module, List<Instruction> instructions)
+	private static bool FoldFunction(KbcModule module, List<Instruction> instructions, CallEvaluator evaluator)
 	{
 		var targets = new HashSet<int>();
 		foreach (Instruction instruction in instructions)
@@ -85,6 +86,12 @@ public static class ConstantFolder
 		int index = 0;
 		while (index < instructions.Count)
 		{
+			if (instructions[index].Op == OpCode.Call && evaluator.TryFold(instructions, targets, ref index))
+			{
+				folded = true;
+				continue;
+			}
+
 			// Одно значение может состоять из литерала и цепочки его преобразований.
 			if (!TryReadConstant(module, instructions, index, out var left, out int afterLeft))
 			{
@@ -480,7 +487,8 @@ public static class ConstantFolder
 			return true;
 		}
 
-		if (op is OpCode.Div or OpCode.Mod && right.AsU64 == 0)
+		if (op is OpCode.Div or OpCode.Mod && (right.AsU64 == 0 ||
+			(ConstantValue.IsSigned(left.Kind) && left.Bits == long.MinValue && right.Bits == -1)))
 			return false;
 
 		if (ConstantValue.IsSigned(left.Kind))

@@ -1,0 +1,31 @@
+use kern.units.*
+use kern.json.*
+use kern.num.*
+use kern.text.*
+
+fun square(i32 n) -> i32 n * n
+
+fun main {
+	println(32.fahrenheit.celsius)
+	println((2.kw * 3.hours).kwh)
+	println((2.m * 3.m * 4.m).liters)
+	println(1.atm.pa)
+	println(2.mhz.hz)
+	println(text.fuzzy_distance("abcde", "abde"))
+
+	var matrix = [[3.0, 0.0], [0.0, 2.0]]
+	println(num.svd(matrix).values)
+	println(num.pca(matrix, 1).explained_ratio)
+
+	match json.query("[1,2,3]", "$[1]") {
+		Ok(value) => println(value)
+		Err(error) => println(error)
+	}
+	match reflect.find_function("square") {
+		nil => println("нет функции")
+		info => {
+			println(info.source_line)
+			println(info.expression?.value)
+		}
+	}
+}

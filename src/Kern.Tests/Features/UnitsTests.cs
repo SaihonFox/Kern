@@ -27,6 +27,9 @@ public sealed class UnitsTests
 			fun binary() -> f64 1.5.gib.mib
 			fun fraction() -> f64 75.percent
 			fun layout() -> f64 16.dp.px(2.0) + 14.sp.px(2.0, 1.25)
+			fun work() -> f64 (2.kw * 3.hours).kwh
+			fun volume_test() -> f64 (2.m * 3.m * 4.m).liters
+			fun freezing() -> f64 32.fahrenheit.celsius
 			fun invalid() -> f64 (route() / 0.ms).kmh
 			""");
 		Assert.True(result.Success, result.FailureMessage ?? string.Join("\n", result.ProjectMessages));
@@ -40,6 +43,9 @@ public sealed class UnitsTests
 		Assert.Equal(1536, vm.Run("binary", []).AsF64);
 		Assert.Equal(0.75, vm.Run("fraction", []).AsF64);
 		Assert.Equal(67, vm.Run("layout", []).AsF64);
+		Assert.Equal(6, vm.Run("work").AsF64);
+		Assert.Equal(24000, vm.Run("volume_test").AsF64);
+		Assert.Equal(0, vm.Run("freezing").AsF64, 10);
 		Assert.Throws<KernPanic>(() => vm.Run("invalid", []));
 	}
 

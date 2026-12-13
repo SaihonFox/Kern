@@ -15,6 +15,7 @@
 - [`migrator`](#migrator)
 - [`mysql`](#mysql)
 - [`orm`](#orm)
+- [`orm_query`](#orm_query)
 - [`postgres`](#postgres)
 - [`relation`](#relation)
 - [`sqlite`](#sqlite)
@@ -381,19 +382,88 @@
 
 Статический метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L467)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L472)
 
 ### `orm.has_many<T1, T2>(object source, object target, str field) -> relation`
 
 Статический метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L474)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L479)
 
 ### `orm.table<T>(object database) -> table<T>`
 
 Статический метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L453)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L458)
+
+
+## orm_query
+
+Тип `orm_query<T>`.
+
+Каждый шаг возвращает собственный план запроса. В SQL попадают только проверенные имена и операции.
+
+### `all() -> result<list<T>, str>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L115)
+
+### `count() -> result<i64, str>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L123)
+
+### `first() -> result<T?, str>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L119)
+
+### `limit(i32 count) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L107)
+
+### `offset(i32 count) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L111)
+
+### `order_by(str field) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L99)
+
+### `order_by_desc(str field) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L103)
+
+### `where(fun(T)->bool predicate) -> orm_query<T>`
+
+Метод.
+
+Сравнение поля с литералом или захваченным значением. Тело функции не выполняется.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L28)
+
+### `where(str field, object value) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L17)
+
+### `where(str field, str comparison, object value) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L22)
 
 
 ## postgres
@@ -694,64 +764,72 @@
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L423)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L428)
 
 ### `count() -> result<i64, str>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L436)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L441)
 
 ### `create() -> result<i64, str>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L399)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L404)
 
 ### `delete(i64 id) -> result<i64, str>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L419)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L424)
 
 ### `drop() -> result<i64, str>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L407)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L412)
 
 ### `find(i64 id) -> result<T?, str>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L432)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L437)
 
 ### `insert(object item) -> result<i64, str>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L411)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L416)
 
 ### `migrate() -> result<i64, str>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L403)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L408)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L395)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L400)
+
+### `query() -> orm_query<T>`
+
+Метод.
+
+Создаёт независимый запрос к таблице без выполнения SQL.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L397)
 
 ### `update(object item) -> result<i64, str>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L415)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L420)
 
 ### `where(str condition, object args) -> result<list<T>, str>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L428)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmApi.cs#L433)

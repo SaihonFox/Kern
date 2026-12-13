@@ -32,7 +32,9 @@ public static class StaticNativeTableGenerator
 		new Dictionary<string, NativeTableGenerationResult>
 		{
 			["CoreNativeTable"] = Generate(catalog, d => d.Owner == "kern.core", "Kern.Runtime.Core", "CoreNativeTable"),
-			["StdNativeTable"] = Generate(catalog, d => d.Owner is
+			["StdNativeTable"] = Generate(catalog, d =>
+				// Эти функции определены только в профиле с MathNet.
+				!(d.Owner == "kern.num" && d.Name is "svd" or "pca" or "minimize") && d.Owner is
 				"kern.math" or "kern.uuid" or "kern.num" or "kern.text" or "str" or "char" or
 				"list" or "array" or "dict" or "kern.time" or "duration" or "datetime" or
 				"local_date" or "local_time" or "time_zone" or "stopwatch" or "kern.random" or "rng",

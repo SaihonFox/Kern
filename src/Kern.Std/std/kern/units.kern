@@ -9,6 +9,7 @@ pub unit! distance(f64 meters) {
 	f64 cm => $meters * 100.0
 	f64 mm => $meters * 1000.0
 
+	op *(distance other) -> area area($meters * other.meters)
 	op +(distance other) -> distance distance($meters + other.meters)
 	op -(distance other) -> distance distance($meters - other.meters)
 	op *(f64 factor) -> distance distance($meters * factor)
@@ -322,3 +323,199 @@ data_size f32.mib
 	($:>f64).mib
 data_size f32.gib
 	($:>f64).gib
+
+/// Температура в кельвинах. Абсолютные температуры можно сравнивать.
+pub unit! temperature(f64 kelvin) {
+	f64 celsius => $kelvin - 273.15
+	f64 fahrenheit => $celsius * 1.8 + 32.0
+	op <(temperature other) -> bool $kelvin < other.kelvin
+	op >(temperature other) -> bool $kelvin > other.kelvin
+	op <=(temperature other) -> bool $kelvin <= other.kelvin
+	op >=(temperature other) -> bool $kelvin >= other.kelvin
+}
+
+pub unit! area(f64 square_meters) {
+	f64 m2 => $square_meters
+	f64 cm2 => $square_meters / 0.0001
+	f64 km2 => $square_meters / 1000000.0
+	f64 ha => $square_meters / 10000.0
+	op +(area other) -> area area($square_meters + other.square_meters)
+	op -(area other) -> area area($square_meters - other.square_meters)
+	op <(area other) -> bool $square_meters < other.square_meters
+	op >(area other) -> bool $square_meters > other.square_meters
+	op <=(area other) -> bool $square_meters <= other.square_meters
+	op >=(area other) -> bool $square_meters >= other.square_meters
+	op *(distance length) -> volume volume($square_meters * length.meters)
+}
+
+pub unit! volume(f64 cubic_meters) {
+	f64 m3 => $cubic_meters
+	f64 liters => $cubic_meters / 0.001
+	f64 ml => $cubic_meters / 0.000001
+	op +(volume other) -> volume volume($cubic_meters + other.cubic_meters)
+	op -(volume other) -> volume volume($cubic_meters - other.cubic_meters)
+	op <(volume other) -> bool $cubic_meters < other.cubic_meters
+	op >(volume other) -> bool $cubic_meters > other.cubic_meters
+	op <=(volume other) -> bool $cubic_meters <= other.cubic_meters
+	op >=(volume other) -> bool $cubic_meters >= other.cubic_meters
+}
+
+pub unit! pressure(f64 pascals) {
+	f64 pa => $pascals
+	f64 kpa => $pascals / 1000.0
+	f64 bar => $pascals / 100000.0
+	f64 atm => $pascals / 101325.0
+	op +(pressure other) -> pressure pressure($pascals + other.pascals)
+	op -(pressure other) -> pressure pressure($pascals - other.pascals)
+	op <(pressure other) -> bool $pascals < other.pascals
+	op >(pressure other) -> bool $pascals > other.pascals
+	op <=(pressure other) -> bool $pascals <= other.pascals
+	op >=(pressure other) -> bool $pascals >= other.pascals
+}
+
+pub unit! energy(f64 joules) {
+	f64 j => $joules
+	f64 kj => $joules / 1000.0
+	f64 wh => $joules / 3600.0
+	f64 kwh => $joules / 3600000.0
+	op +(energy other) -> energy energy($joules + other.joules)
+	op -(energy other) -> energy energy($joules - other.joules)
+	op <(energy other) -> bool $joules < other.joules
+	op >(energy other) -> bool $joules > other.joules
+	op <=(energy other) -> bool $joules <= other.joules
+	op >=(energy other) -> bool $joules >= other.joules
+	op /(duration elapsed) -> power {
+		if elapsed.total_ms == 0 { panic("для расчёта мощности нужно ненулевое время") }
+		power($joules * 1000.0 / elapsed.total_ms)
+	}
+}
+
+pub unit! power(f64 watts) {
+	f64 w => $watts
+	f64 kw => $watts / 1000.0
+	f64 mw => $watts / 1000000.0
+	op +(power other) -> power power($watts + other.watts)
+	op -(power other) -> power power($watts - other.watts)
+	op <(power other) -> bool $watts < other.watts
+	op >(power other) -> bool $watts > other.watts
+	op <=(power other) -> bool $watts <= other.watts
+	op >=(power other) -> bool $watts >= other.watts
+	op *(duration elapsed) -> energy energy($watts * elapsed.total_ms / 1000.0)
+}
+
+pub unit! frequency(f64 hertz) {
+	f64 hz => $hertz
+	f64 khz => $hertz / 1000.0
+	f64 mhz => $hertz / 1000000.0
+	f64 ghz => $hertz / 1000000000.0
+	op +(frequency other) -> frequency frequency($hertz + other.hertz)
+	op -(frequency other) -> frequency frequency($hertz - other.hertz)
+	op <(frequency other) -> bool $hertz < other.hertz
+	op >(frequency other) -> bool $hertz > other.hertz
+	op <=(frequency other) -> bool $hertz <= other.hertz
+	op >=(frequency other) -> bool $hertz >= other.hertz
+}
+
+temperature f64.kelvin temperature($)
+temperature f64.celsius temperature($ + 273.15)
+temperature f64.fahrenheit temperature(($ - 32.0) / 1.8 + 273.15)
+area f64.m2 area($)
+area f64.cm2 area($ * 0.0001)
+area f64.km2 area($ * 1000000.0)
+area f64.ha area($ * 10000.0)
+volume f64.m3 volume($)
+volume f64.liters volume($ * 0.001)
+volume f64.ml volume($ * 0.000001)
+pressure f64.pa pressure($)
+pressure f64.kpa pressure($ * 1000.0)
+pressure f64.bar pressure($ * 100000.0)
+pressure f64.atm pressure($ * 101325.0)
+energy f64.j energy($)
+energy f64.kj energy($ * 1000.0)
+energy f64.wh energy($ * 3600.0)
+energy f64.kwh energy($ * 3600000.0)
+power f64.w power($)
+power f64.kw power($ * 1000.0)
+power f64.mw power($ * 1000000.0)
+frequency f64.hz frequency($)
+frequency f64.khz frequency($ * 1000.0)
+frequency f64.mhz frequency($ * 1000000.0)
+frequency f64.ghz frequency($ * 1000000000.0)
+
+temperature i32.kelvin ($:>f64).kelvin
+temperature i32.celsius ($:>f64).celsius
+temperature i32.fahrenheit ($:>f64).fahrenheit
+area i32.m2 ($:>f64).m2
+area i32.cm2 ($:>f64).cm2
+area i32.km2 ($:>f64).km2
+area i32.ha ($:>f64).ha
+volume i32.m3 ($:>f64).m3
+volume i32.liters ($:>f64).liters
+volume i32.ml ($:>f64).ml
+pressure i32.pa ($:>f64).pa
+pressure i32.kpa ($:>f64).kpa
+pressure i32.bar ($:>f64).bar
+pressure i32.atm ($:>f64).atm
+energy i32.j ($:>f64).j
+energy i32.kj ($:>f64).kj
+energy i32.wh ($:>f64).wh
+energy i32.kwh ($:>f64).kwh
+power i32.w ($:>f64).w
+power i32.kw ($:>f64).kw
+power i32.mw ($:>f64).mw
+frequency i32.hz ($:>f64).hz
+frequency i32.khz ($:>f64).khz
+frequency i32.mhz ($:>f64).mhz
+frequency i32.ghz ($:>f64).ghz
+
+temperature i64.kelvin ($:>f64).kelvin
+temperature i64.celsius ($:>f64).celsius
+temperature i64.fahrenheit ($:>f64).fahrenheit
+area i64.m2 ($:>f64).m2
+area i64.cm2 ($:>f64).cm2
+area i64.km2 ($:>f64).km2
+area i64.ha ($:>f64).ha
+volume i64.m3 ($:>f64).m3
+volume i64.liters ($:>f64).liters
+volume i64.ml ($:>f64).ml
+pressure i64.pa ($:>f64).pa
+pressure i64.kpa ($:>f64).kpa
+pressure i64.bar ($:>f64).bar
+pressure i64.atm ($:>f64).atm
+energy i64.j ($:>f64).j
+energy i64.kj ($:>f64).kj
+energy i64.wh ($:>f64).wh
+energy i64.kwh ($:>f64).kwh
+power i64.w ($:>f64).w
+power i64.kw ($:>f64).kw
+power i64.mw ($:>f64).mw
+frequency i64.hz ($:>f64).hz
+frequency i64.khz ($:>f64).khz
+frequency i64.mhz ($:>f64).mhz
+frequency i64.ghz ($:>f64).ghz
+
+temperature f32.kelvin ($:>f64).kelvin
+temperature f32.celsius ($:>f64).celsius
+temperature f32.fahrenheit ($:>f64).fahrenheit
+area f32.m2 ($:>f64).m2
+area f32.cm2 ($:>f64).cm2
+area f32.km2 ($:>f64).km2
+area f32.ha ($:>f64).ha
+volume f32.m3 ($:>f64).m3
+volume f32.liters ($:>f64).liters
+volume f32.ml ($:>f64).ml
+pressure f32.pa ($:>f64).pa
+pressure f32.kpa ($:>f64).kpa
+pressure f32.bar ($:>f64).bar
+pressure f32.atm ($:>f64).atm
+energy f32.j ($:>f64).j
+energy f32.kj ($:>f64).kj
+energy f32.wh ($:>f64).wh
+energy f32.kwh ($:>f64).kwh
+power f32.w ($:>f64).w
+power f32.kw ($:>f64).kw
+power f32.mw ($:>f64).mw
+frequency f32.hz ($:>f64).hz
+frequency f32.khz ($:>f64).khz
+frequency f32.mhz ($:>f64).mhz
+frequency f32.ghz ($:>f64).ghz

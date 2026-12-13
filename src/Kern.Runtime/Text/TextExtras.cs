@@ -43,12 +43,29 @@ public static partial class TextModule
 	{
 		if (maxDistance < 0)
 			throw new KernPanic("text.fuzzy_contains: расстояние не может быть отрицательным");
-		if (part.Length == 0) return true;
-		if (part.Length > text.Length) return Levenshtein(text, part) <= maxDistance;
-		for (int start = 0; start + part.Length <= text.Length; start++)
-			if (Levenshtein(text.Substring(start, part.Length), part) <= maxDistance)
-				return true;
-		return false;
+		return FuzzyDistance(text, part) <= maxDistance;
+	}
+
+	/// <summary>Минимальное расстояние Левенштейна от образца до подстроки любой длины.</summary>
+	[KernMember]
+	public static int FuzzyDistance(string text, string part)
+	{
+		int[] row = Enumerable.Range(0, part.Length + 1).ToArray();
+		int best = part.Length;
+		foreach (char c in text)
+		{
+			int diagonal = 0;
+			for (int i = 1; i <= part.Length; i++)
+			{
+				int previous = row[i];
+				row[i] = System.Math.Min(System.Math.Min(previous, row[i - 1]) + 1,
+					diagonal + (part[i - 1] == c ? 0 : 1));
+				diagonal = previous;
+			}
+			best = System.Math.Min(best, row[^1]);
+			if (best == 0) break;
+		}
+		return best;
 	}
 
 	/// <summary><c>text.transliterate(text)</c>: кириллица → латиница (остальное без изменений).</summary>

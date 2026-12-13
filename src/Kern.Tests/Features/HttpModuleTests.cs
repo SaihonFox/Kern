@@ -89,6 +89,82 @@ public sealed class HttpModuleTests
 		Assert.Equal(KValue.Bool(true), StdPipeline.RunAsync(source, "run"));
 	}
 
+	[Fact]
+	public void Retry_and_middleware_work_before_typed_decoding()
+	{
+		using var server = Loopback.Start("/retry", "body", respond: (request, index) =>
+		{
+			if (request.Request.Headers["X-Method"] != "GET")
+				request.Response.StatusCode = 400;
+			else if (index == 1)
+				request.Response.StatusCode = 503;
+		});
+		string source = $$"""
+			async fun run() -> str {
+				http_client api("{{server.BaseUrl}}")
+				api.retry(2, duration.from_ms(1))
+				api.before_send(fun(str verb, str url, dict<str, str> headers) {
+					headers["X-Method"] = verb
+				})
+				api.after_receive(fun(http_reply reply) -> str f"${reply.status} ${reply.body}")
+				api.after_receive(fun(http_reply reply) -> str f"received ${reply.body}")
+				match await api.get<str>("/retry") {
+					Ok(text) => text
+					Err(message) => message
+				}
+			}
+			""";
+
+		Assert.Equal(KValue.Str("received 200 body"), StdPipeline.RunAsync(source, "run"));
+		Assert.Equal(2, server.RequestCount);
+	}
+
+	[Fact]
+	public void Post_is_not_automatically_retried()
+	{
+		using var server = Loopback.Start("/post", "busy", 503);
+		string source = $$"""
+			async fun run() -> str {
+				http_client api("{{server.BaseUrl}}")
+				api.retry(3, duration.from_ms(0))
+				match await api.post<str>("/post", "value") {
+					Ok(text) => text
+					Err(message) => message
+				}
+			}
+			""";
+
+		Assert.Equal(KValue.Str("HTTP 503: busy"), StdPipeline.RunAsync(source, "run"));
+		Assert.Equal(1, server.RequestCount);
+	}
+
+	[Theory]
+	[InlineData("public, max-age=120", 2)]
+	[InlineData("no-store", 3)]
+	[InlineData("private, max-age=120", 3)]
+	[InlineData("public, max-age=0", 3)]
+	public void Response_cache_respects_server_limits_and_manual_invalidation(string control, int expected)
+	{
+		using var server = Loopback.Start("/cache", "body", respond: (request, _) =>
+			request.Response.Headers["Cache-Control"] = control);
+		string source = $$"""
+			async fun run() -> str {
+				http_client api("{{server.BaseUrl}}")
+				api.cache_responses(2, duration.from_seconds(60))
+				var first = await api.get<str>("/cache")
+				var second = await api.get<str>("/cache")
+				api.clear_cache()
+				match await api.get<str>("/cache") {
+					Ok(text) => text
+					Err(message) => message
+				}
+			}
+			""";
+
+		Assert.Equal(KValue.Str("body"), StdPipeline.RunAsync(source, "run"));
+		Assert.Equal(expected, server.RequestCount);
+	}
+
 	/// <summary>Минимальный HTTP-сервер на <see cref="HttpListener"/> для одного пути.</summary>
 	private sealed class Loopback : IDisposable
 	{
@@ -103,7 +179,11 @@ public sealed class HttpModuleTests
 
 		public string BaseUrl { get; }
 
-		public static Loopback Start(string path, string body, int status = 200)
+		private int _requestCount;
+
+		public int RequestCount => Volatile.Read(ref _requestCount);
+
+		public static Loopback Start(string path, string body, int status = 200, Action<HttpListenerContext, int>? respond = null)
 		{
 			int port = FreePort();
 			string prefix = $"http://127.0.0.1:{port}/";
@@ -128,6 +208,8 @@ public sealed class HttpModuleTests
 					byte[] payload = Encoding.UTF8.GetBytes(
 						context.Request.Url?.AbsolutePath == path ? body : "not found");
 					context.Response.StatusCode = context.Request.Url?.AbsolutePath == path ? status : 404;
+					int index = Interlocked.Increment(ref loopback._requestCount);
+					respond?.Invoke(context, index);
 					context.Response.ContentType = "application/json";
 					context.Response.ContentLength64 = payload.Length;
 					await context.Response.OutputStream.WriteAsync(payload);

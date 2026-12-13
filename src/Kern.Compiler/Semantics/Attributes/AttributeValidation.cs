@@ -112,7 +112,8 @@ public static class AttributeValidation
 		"auth" or "roles" => target is AttributeTarget.Type or AttributeTarget.Function,
 		"derive" => target is AttributeTarget.Type or AttributeTarget.Unit,
 		"controller" or "singleton" or "transient" or "scoped" => target == AttributeTarget.Type,
-		"inject" => target is AttributeTarget.Field or AttributeTarget.Property,
+		"required" or "email" or "url" or "range" or "length" or "pattern" or
+			"positive" or "negative" or "not_empty" or "one_of" or "inject" => target is AttributeTarget.Field or AttributeTarget.Property,
 		"module" => target == AttributeTarget.Module,
 		_ => true,
 	};
@@ -124,7 +125,8 @@ public static class AttributeValidation
 		"auth" or "roles" => "у type или функции",
 		"derive" => "у type или unit",
 		"controller" or "singleton" or "transient" or "scoped" => "у type",
-		"inject" => "у поля или свойства",
+		"required" or "email" or "url" or "range" or "length" or "pattern" or
+			"positive" or "negative" or "not_empty" or "one_of" or "inject" => "у поля или свойства",
 		_ => "у этого объявления",
 	};
 
@@ -143,6 +145,17 @@ public static class AttributeValidation
 			case "delete":
 			case "macro":
 				return TryOptionalString(attribute, out error);
+			case "range":
+			case "length":
+			case "pattern":
+			case "one_of":
+				return ValidationAttributes.Check(attribute, out error);
+			case "required":
+			case "email":
+			case "url":
+			case "positive":
+			case "negative":
+			case "not_empty":
 			case "must_use":
 			case "inline":
 			case "no_inline":

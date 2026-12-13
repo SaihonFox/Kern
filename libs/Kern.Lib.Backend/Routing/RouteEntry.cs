@@ -1,3 +1,4 @@
+using Kern.Bytecode;
 using Kern.Binding.Attributes;
 using Kern.Binding.Values;
 using Kern.Lib.Backend.Http;
@@ -5,6 +6,8 @@ using Kern.Lib.Backend.Middleware;
 using Kern.Lib.Backend.Realtime;
 
 namespace Kern.Lib.Backend.Routing;
+
+internal sealed record ControllerRoute(KbcModule Module, TypeDef Owner, FunctionDef Method, string[] Names, List<string> Roles);
 
 internal enum RouteKind
 {
@@ -21,6 +24,7 @@ internal sealed class RouteEntry(
 	KernGroup group,
 	Terminal terminal)
 {
+	public ControllerRoute? Controller { get; set; }
 	public RouteKind Kind { get; } = kind;
 	public string Method { get; } = method;
 	public string Template { get; } = template;

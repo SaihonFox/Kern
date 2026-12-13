@@ -340,6 +340,8 @@ public static class StdNativeTable
 			KMarshal.FromKResult<string, string>(global::Kern.Runtime.Text.TextModule.FromUtf8(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])), interpreter));
 		table.Add("kern.text|fuzzy_contains|m|1|str,str,i32", 3, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<bool>(global::Kern.Runtime.Text.TextModule.FuzzyContains(KMarshal.To<string>(arguments[0]), KMarshal.To<string>(arguments[1]), KMarshal.To<int>(arguments[2]))));
+		table.Add("kern.text|fuzzy_distance|m|1|str,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Text.TextModule.FuzzyDistance(KMarshal.To<string>(arguments[0]), KMarshal.To<string>(arguments[1]))));
 		table.Add("kern.text|graphemes|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<global::Kern.Binding.Values.KList<string>>(global::Kern.Runtime.Text.TextModule.Graphemes(KMarshal.To<string>(arguments[0]))));
 		table.Add("kern.text|is_empty|m|1|str", 1, static (interpreter, arguments, typeArguments) =>

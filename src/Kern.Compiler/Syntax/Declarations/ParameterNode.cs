@@ -10,5 +10,7 @@ public sealed record ParameterNode(
 	ExpressionNode? DefaultValue = null,
 	bool IsAutoInit = false) : SyntaxNode(Span)
 {
+	public IReadOnlyList<AttributeNode> FieldAttributes { get; init; } = [];
+
 	public string? DefaultText { get; init; }
 }

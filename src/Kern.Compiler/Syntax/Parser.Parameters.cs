@@ -5,14 +5,15 @@ namespace Kern.Compiler.Syntax;
 
 public sealed partial class Parser
 {
-	private IReadOnlyList<ParameterNode> ParseParameters()
+	private IReadOnlyList<ParameterNode> ParseParameters(bool primary = false)
 	{
 		var parameters = new List<ParameterNode>();
 		if (!Match(TokenKind.LeftParen))
 			return parameters;
 		while (!AtEnd && Current.Kind != TokenKind.RightParen)
 		{
-			var parameter = ParseParameter();
+			var attributes = primary ? ParseAttributes() : [];
+			var parameter = ParseParameter() with { FieldAttributes = attributes };
 			if (parameter.DefaultValue?.Span is { Length: > 0 } span && span.End <= _source.Length)
 				parameter = parameter with { DefaultText = _source[span.Start..span.End] };
 			parameters.Add(parameter);

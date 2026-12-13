@@ -63,6 +63,10 @@ internal static class RunCommand
 					$"подключение: kernc debug --attach {Environment.ProcessId}");
 			}
 
+			// При пошаговой отладке и профилировании сохраняем вызовы, если уровень не задан явно.
+			if ((debugger is not null || options.RunProfile) && options.Optimize is null)
+				options = options with { Optimize = 0 };
+
 			if (kind == SourceKind.Project && File.Exists(Path.Combine(path, BuildSession.ScriptName)))
 				return exitCode = RunProject(path, programArguments, options, stdout, stderr, debugger, Policy(options));
 

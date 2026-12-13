@@ -2,6 +2,11 @@
 
 ## Now
 
+### Compile-time calls and standard library expansion (2026-12-13)
+
+- Fold eligible scalar calls at -O1/-O2. Debug and profiling sessions preserve calls by default. Added validation attributes on primary fields, cache, color, image, schedule, Markdown, diff, and extensions to existing libraries. See [the API guide](docs/api/std-guide.md).
+- Build 0 errors / 0 warnings, 1170/1170 tests passed, style clean. Examples 44 and 45 checked and executed. Generated API reference covers 1667 signatures. Next stage remains the deferred UI.
+
 ### Units and CLI help (2026-12-12)
 
 - Added kern.units, example 43 and API documentation. Source-backed kern.* types now resolve in signatures. Grouped all 21 CLI topics with width-aware output and per-command -h/--help.

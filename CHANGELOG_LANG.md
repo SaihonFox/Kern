@@ -1,3 +1,7 @@
+## 2026-12-13 — compile-time calls and validation attributes
+
+Optimized builds evaluate eligible scalar Kern calls with constant arguments, including loops and recursion, without a keyword. Debugging and profiling default to -O0 unless overridden explicitly. Primary constructor fields now retain validation attributes. The contextual member name `open` is accepted in calls such as `image.open(path)`. Added validation, cache, color, image, schedule, Markdown and diff APIs. See [the guide](docs/api/std-guide.md) for additional std changes and limitations.
+
 ## 2026-12-12 — measurement units and source module imports
 
 `use kern.units.*` enables numeric extension properties for measurements, durations, storage, percentages and display sizes. Existing member syntax is unchanged. Types from source-backed `kern.*` modules now resolve in signatures for both wildcard and selective imports.

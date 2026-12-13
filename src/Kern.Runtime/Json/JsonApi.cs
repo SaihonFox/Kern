@@ -20,7 +20,7 @@ namespace Kern.Runtime.Json;
 /// с русским текстом, а не паника.
 /// </summary>
 [KernModule("kern.json")]
-public static class JsonApi
+public static partial class JsonApi
 {
 	private static readonly JsonSerializerOptions Compact = new()
 	{
@@ -150,8 +150,9 @@ public static class JsonApi
 		return KValue.Obj(new KObject(resultType, fields));
 	}
 
-	private static JsonNode? ToNode(KValue value)
+	internal static JsonNode? ToNode(KValue value, int depth = 0)
 	{
+		if (depth > 64) throw new KernPanic("json: циклическая ссылка или глубина вложенности больше 64");
 		switch (value.Kind)
 		{
 			case ValueKind.None:
@@ -179,20 +180,20 @@ public static class JsonApi
 				return JsonValue.Create(value.AsF64);
 			case ValueKind.Ref:
 				return value.Ref is { } reference
-					? ReferenceToNode(reference)
+					? ReferenceToNode(reference, depth + 1)
 					: null;
 			default:
 				throw new KernPanic($"json: значение типа {value.Kind} нельзя сериализовать");
 		}
 	}
 
-	private static JsonNode? ReferenceToNode(object reference) => reference switch
+	private static JsonNode? ReferenceToNode(object reference, int depth) => reference switch
 	{
-		KList list => ListToNode(list.Items),
-		KArray array => ListToNode(array.Items.ToArray()),
-		KDict dict => DictionaryToNode(dict),
-		KTuple tuple => ListToNode(tuple.Items.ToArray()),
-		KObject value => ObjectToNode(value),
+		KList list => ListToNode(list.Items, depth),
+		KArray array => ListToNode(array.Items.ToArray(), depth),
+		KDict dict => DictionaryToNode(dict, depth),
+		KTuple tuple => ListToNode(tuple.Items.ToArray(), depth),
+		KObject value => ObjectToNode(value, depth),
 		KNativeBox box => NativeToNode(box),
 		_ => throw new KernPanic($"json: значение типа {reference.GetType().Name} нельзя сериализовать"),
 	};
@@ -206,30 +207,30 @@ public static class JsonApi
 		_ => throw new KernPanic($"json: значение типа {box.Value.GetType().Name} нельзя сериализовать"),
 	};
 
-	private static JsonArray ListToNode(IEnumerable<KValue> items)
+	private static JsonArray ListToNode(IEnumerable<KValue> items, int depth)
 	{
 		var array = new JsonArray();
 		foreach (KValue item in items)
-			array.Add(ToNode(item));
+			array.Add(ToNode(item, depth));
 		return array;
 	}
 
-	private static JsonObject DictionaryToNode(KDict dict)
+	private static JsonObject DictionaryToNode(KDict dict, int depth)
 	{
 		var result = new JsonObject();
 		foreach (var (key, value) in dict.Items)
-			result[KeyText(key)] = ToNode(value);
+			result[KeyText(key)] = ToNode(value, depth);
 		return result;
 	}
 
-	private static JsonObject ObjectToNode(KObject value)
+	private static JsonObject ObjectToNode(KObject value, int depth)
 	{
 		var result = new JsonObject();
 		foreach (FieldDef field in value.Type.Definition.Fields)
 		{
 			if ((field.Flags & MemberFlags.Static) != 0 || IsPadding(field.Name))
 				continue;
-			result[field.Name] = ToNode(value.GetField(field.Slot));
+			result[field.Name] = ToNode(value.GetField(field.Slot), depth);
 		}
 
 		return result;

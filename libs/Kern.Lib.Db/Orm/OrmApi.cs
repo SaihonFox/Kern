@@ -13,7 +13,7 @@ namespace Kern.Lib.Db.Orm;
 
 /// <summary>Тип-описание таблицы <c>table&lt;T&gt;</c>: колонки соответствуют экземплярным полям T.</summary>
 [KernType("table", GenericArity = 1)]
-public sealed class OrmTable
+public sealed partial class OrmTable
 {
 	private sealed record Column(string Name, int Slot, KType Type, bool IsKey);
 
@@ -391,6 +391,11 @@ public static class RelationApi
 [KernType("table", GenericArity = 1)]
 public static class TableApi
 {
+	/// <summary>Создаёт независимый запрос к таблице без выполнения SQL.</summary>
+	[KernMember]
+	[KernReturn("orm_query<T>")]
+	public static KValue Query(KNativeBox self) => new OrmQuery(Require(self)).Box();
+
 	[KernProperty]
 	public static string Name(KNativeBox self) => Require(self).Name;
 

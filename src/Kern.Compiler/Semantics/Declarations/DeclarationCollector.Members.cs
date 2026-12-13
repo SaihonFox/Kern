@@ -366,7 +366,7 @@ public sealed partial class DeclarationCollector
 					"KRN2101",
 					$"параметр основного конструктора '{parameter.Name}' не может быть '&' или '*'",
 					parameter.Span));
-		LinkPrimaryParameters(resolved, fields, owner);
+		LinkPrimaryParameters(resolved, fields, owner, parameters);
 		var constructor = new FunctionSymbol("ctor", FunctionKind.Constructor)
 		{
 			Parameters = resolved,
@@ -546,7 +546,8 @@ public sealed partial class DeclarationCollector
 	/// Если поле уже объявлено в теле типа, параметр связывается с ним. Видимость созданных
 	/// полей — <c>pub</c> (см. DECISIONS_NEEDED Q11).
 	/// </summary>
-	private static void LinkPrimaryParameters(List<ParameterSymbol> parameters, List<FieldSymbol> fields, TypeSymbol owner)
+	private void LinkPrimaryParameters(List<ParameterSymbol> parameters, List<FieldSymbol> fields, TypeSymbol owner,
+		IReadOnlyList<ParameterNode> nodes)
 	{
 		for (var index = 0; index < parameters.Count; index++)
 		{
@@ -567,6 +568,13 @@ public sealed partial class DeclarationCollector
 					IsAutoInit = true
 				};
 				fields.Add(field);
+			}
+			if (nodes[index].FieldAttributes is { Count: > 0 } attributes)
+			{
+				ValidateAttributeList(attributes, AttributeTarget.Field, $"полю '{parameter.Name}'");
+				int slot = fields.IndexOf(field);
+				field = field with { Attributes = [.. field.Attributes, .. AttributeValues.Build(attributes)] };
+				fields[slot] = field;
 			}
 			parameters[index] = parameter with { Field = field };
 		}

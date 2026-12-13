@@ -1,5 +1,3 @@
-using System.Net.Http.Headers;
-using System.Text;
 using Kern.Binding.Attributes;
 using Kern.Bytecode;
 using Kern.Runtime.Core;
@@ -120,8 +118,10 @@ public static class HttpApi
 		string url,
 		string? body,
 		IReadOnlyDictionary<string, string>? headers,
-		KType? target)
+		KType? target,
+		HttpClientPolicy? policy = null)
 	{
+		policy ??= HttpClientPolicy.Default;
 		var task = new KTask();
 		KType valueType = target ?? ReplyType(interpreter);
 		KType errorType = interpreter.Types.Prim(PrimKind.Str);
@@ -132,38 +132,22 @@ public static class HttpApi
 		{
 			try
 			{
-				using var request = new HttpRequestMessage(new HttpMethod(method), url);
-				if (body is not null)
-					request.Content = new StringContent(body, Encoding.UTF8, "application/json");
-				if (headers is not null)
-					foreach (var (name, value) in headers)
-						request.Headers.TryAddWithoutValidation(name, value);
-
-				using HttpResponseMessage response = await Shared.SendAsync(request).ConfigureAwait(false);
-				string text = await response.Content.ReadAsStringAsync().ConfigureAwait(false);
-				var reply = new KernHttpReply(
-					(int)response.StatusCode,
-					text,
-					response.Headers.Concat(response.Content.Headers)
-						.ToDictionary(pair => pair.Key, pair => string.Join(", ", pair.Value), StringComparer.OrdinalIgnoreCase));
-
-				if (!response.IsSuccessStatusCode)
-				{
-					var failure = KernResults.Err(
-						interpreter,
-						errorType,
-						KValue.Str($"HTTP {(int)response.StatusCode}: {text}"));
-					interpreter.Scheduler.EndExternal(() => task.Complete(failure));
-					return;
-				}
-
+				var reply = await policy.Send(method, url, body, headers, () => task.IsCanceled).ConfigureAwait(false);
 				interpreter.Scheduler.EndExternal(() =>
 				{
+					if (task.IsCanceled)
+						return;
 					try
 					{
+						var transformed = policy.Transform(interpreter, reply);
+						if (reply.Status is < 200 or >= 300)
+						{
+							task.Complete(KernResults.Make(errType, KValue.Str($"HTTP {reply.Status}: {transformed.Body}")));
+							return;
+						}
 						KValue payload = target is null
-							? KValue.Obj(new KNativeBox(reply))
-							: ParseBody(text, target, interpreter);
+							? KValue.Obj(new KNativeBox(transformed))
+							: ParseBody(transformed.Body, target, interpreter);
 						task.Complete(KernResults.Make(okType, payload));
 					}
 					catch (KernPanic panic)
@@ -172,7 +156,7 @@ public static class HttpApi
 					}
 				});
 			}
-			catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidOperationException or UriFormatException)
+			catch (Exception exception) when (exception is HttpRequestException or TaskCanceledException or InvalidOperationException or FormatException or ArgumentException or IOException)
 			{
 				interpreter.Scheduler.EndExternal(() =>
 					task.Complete(KernResults.Make(errType, KValue.Str($"http: {exception.Message}"))));
@@ -198,7 +182,7 @@ public static class HttpApi
 
 /// <summary>Типизированный HTTP-клиент с базовым адресом (spec round 10, вариант A).</summary>
 [KernType("http_client")]
-public sealed class KernHttpClient(string baseUrl)
+public sealed partial class KernHttpClient(string baseUrl)
 {
 	private readonly Dictionary<string, string> _headers = new(StringComparer.OrdinalIgnoreCase);
 
@@ -226,7 +210,7 @@ public sealed class KernHttpClient(string baseUrl)
 
 /// <summary>Фабрика и члены <c>http_client</c> (вариант A).</summary>
 [KernType("http_client")]
-public static class HttpClientApi
+public static partial class HttpClientApi
 {
 	[KernCtor]
 	[KernName("http_client")]
@@ -323,13 +307,16 @@ public static class HttpClientApi
 	{
 		KernHttpClient client = Require(self);
 		KType target = typeArguments.Length > 0 ? typeArguments[0] : interpreter.Types.Prim(PrimKind.Object);
+		string url = client.Url(path);
+		var (headers, policy) = client.Prepare(interpreter, method, url);
 		return HttpApi.Start(
 			interpreter,
 			method,
-			client.Url(path),
+			url,
 			body.IsNilOrNone ? null : client.Body(body),
-			client.Headers,
-			target);
+			headers,
+			target,
+			policy);
 	}
 
 	private static KernHttpClient Require(KNativeBox self) => self.Value switch

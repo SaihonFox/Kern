@@ -377,7 +377,7 @@ public sealed partial class Parser
 					}
 					Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка после типов теста");
 				}
-				else if (name.Text == "test_case" && Match(TokenKind.LeftParen))
+				else if ((name.Text is "test_case" or "range" or "length" or "one_of") && Match(TokenKind.LeftParen))
 				{
 					while (!AtEnd && Current.Kind != TokenKind.RightParen)
 					{
@@ -386,14 +386,14 @@ public sealed partial class Parser
 						if (!number && (sign.Length != 0 || (Current.Kind is not (TokenKind.StringLiteral or TokenKind.CharLiteral)
 							&& Current.Text is not ("true" or "false" or "nil" or "none"))))
 						{
-							Report("PAR010", "В #[test_case] ожидается литерал");
+							Report("PAR010", $"В #[{name.Text}] ожидается литерал");
 							break;
 						}
 						arguments.Add(sign + Advance().Text);
 						if (!Match(TokenKind.Comma))
 							break;
 					}
-					Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка после значений теста");
+					Consume(TokenKind.RightParen, $"Ожидалась закрывающая скобка после аргументов #[{name.Text}]");
 				}
 				else if (Match(TokenKind.LeftParen))
 				{
@@ -466,7 +466,7 @@ public sealed partial class Parser
 				GenericParameters = genericParameters
 			};
 		}
-		var primaryParameters = Current.Kind == TokenKind.LeftParen ? ParseParameters() : [];
+		var primaryParameters = Current.Kind == TokenKind.LeftParen ? ParseParameters(primary: true) : [];
 		var parents = Current.Kind == TokenKind.LeftBracket ? ParseParentList() : [];
 		var members = ParseTypeMembers();
 		var end = Previous.Span.End;
@@ -487,7 +487,7 @@ public sealed partial class Parser
 			Advance();
 		var name = Consume(TokenKind.Identifier, "Ожидалось имя unit");
 		var genericParameters = IsOperator("<") ? ParseGenericParameterList() : [];
-		var parameters = Current.Kind == TokenKind.LeftParen ? ParseParameters() : [];
+		var parameters = Current.Kind == TokenKind.LeftParen ? ParseParameters(primary: true) : [];
 		if (Current.Kind == TokenKind.LeftBracket)
 		{
 			// unit не поддерживает наследование (spec §9): сообщаем и пропускаем список для восстановления.

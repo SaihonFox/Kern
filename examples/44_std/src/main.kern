@@ -1,0 +1,46 @@
+use kern.units.*
+use kern.validation.*
+use kern.cache.*
+use kern.schedule.*
+use kern.color.*
+use kern.image.*
+use kern.markdown.*
+use kern.diff.*
+
+unit account(#[email] str email, #[range(18, 120)] i32 age)
+
+fun factorial(i32 n) -> i32 {
+	if n <= 1 { ret 1 }
+	n * factorial(n - 1)
+}
+
+fun main {
+	println(factorial(6))
+	var profile = account("user@example.org", 25)
+	println(validate(profile).is_valid)
+	println(validate(account("bad", 10)).errors.len)
+
+	var users = cache<i32, account>(capacity: 20, ttl: 5.minutes)
+	users.set(1, profile)
+	println(users.has(1))
+
+	var white = color.hex("#fff")
+	var black = color.rgb(0, 0, 0)
+	println(white.contrast(black))
+	var logo = image.create(64, 32, white).rect(0, 0, 16, 16, black)
+	println(logo.pixel(0, 0).hex)
+	println(logo.rotate(90.0).width)
+
+	var doc = markdown.parse("**Kern**")
+	println(doc.to_html().trim())
+	println(diff.lines("old", "new").changed)
+	var changes = diff.objects(profile, account(profile.email, 26))
+	loop var change in changes {
+		println(f"${change.name}: ${change.before} -> ${change.after}")
+	}
+
+	var job = schedule.every(10.seconds, fun() { println("tick") })
+	job.pause()
+	println(job.paused)
+	job.cancel()
+}

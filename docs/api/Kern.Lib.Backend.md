@@ -265,6 +265,30 @@ OpenAPI: документ по маршрутам, HTTP-маршрут доку�
 
 [Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L544)
 
+### `swagger_ui(str path) -> void`
+
+Метод.
+
+Страница Swagger UI для /openapi.json. Браузер загружает ресурсы с jsDelivr.
+
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.Swagger.cs#L17)
+
+### `swagger_ui(str path, str json_path) -> void`
+
+Метод.
+
+Страница Swagger UI для указанного документа OpenAPI.
+
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.Swagger.cs#L22)
+
+### `swagger_ui(str path, str json_path, str assets) -> void`
+
+Метод.
+
+Укажите каталог swagger-ui-dist своего сайта для работы без CDN.
+
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.Swagger.cs#L28)
+
 ### `use(fun(ctx,chain)->res middleware) -> void`
 
 Метод.

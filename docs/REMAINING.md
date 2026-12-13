@@ -1,9 +1,11 @@
-# REMAINING — что сделано и что осталось (2026-12-12)
+# REMAINING — что сделано и что осталось (2026-12-13)
 
 Короткая сводка для owner. Подробности ограничений — `docs/KNOWN_ISSUES.md` §E,
 открытые решения — `DECISIONS_NEEDED.md`, свежие изменения — `CHANGELOG_LANG.md`.
 
 ## Сделано
+
+- [Вычисление функций при компиляции и расширение std](api/std-guide.md), [запросы ORM](api/orm-query.md), [Swagger UI](api/backend-openapi.md), [тестовые данные и снимки](api/test-extras.md).
 
 - Комбинаторы `kern.parse`, `num.least_squares` и сохранение декларативных типов в `.kbc`. [Пример 41](../examples/41_parsers_and_fit/src/main.kern)
 - Статические привязки ядра и части std применяются в `kernc run` и в упакованных программах. [Генерация](ARCHITECTURE.md#статические-таблицы-нативных-функций)

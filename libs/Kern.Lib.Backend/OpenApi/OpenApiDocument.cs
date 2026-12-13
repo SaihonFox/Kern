@@ -7,7 +7,7 @@ namespace Kern.Lib.Backend.OpenApi;
 
 /// <summary>
 /// Построение OpenAPI 3.1 JSON по зарегистрированным HTTP-маршрутам.
-/// WebSocket/SSE пропускаются; path-параметры описываются как обязательные строки.
+/// WebSocket/SSE пропускаются. Сигнатуры контроллеров определяют типы параметров.
 /// </summary>
 internal static class OpenApiDocument
 {
@@ -15,6 +15,8 @@ internal static class OpenApiDocument
 	public static string Build(IReadOnlyList<RouteEntry> routes, string title, string version)
 	{
 		var paths = new JsonObject();
+		var types = new ControllerSchemas();
+		var used = new HashSet<string>(StringComparer.Ordinal);
 		foreach (IGrouping<string, RouteEntry> group in routes
 			.Where(route => route.Kind == RouteKind.Http)
 			.GroupBy(route => route.Template, StringComparer.Ordinal)
@@ -26,7 +28,14 @@ internal static class OpenApiDocument
 				string method = route.Method.ToLowerInvariant();
 				if (operations.ContainsKey(method))
 					continue;
-				operations[method] = Operation(route, method);
+				string prefix = Sanitize(method + "_" + route.Template);
+				string id = prefix;
+				for (int suffix = 2; !used.Add(id); suffix++)
+					id = prefix + "_" + suffix;
+				var operation = Operation(route, id);
+				if (route.Controller is { } controller)
+					types.Describe(operation, route, controller);
+				operations[method] = operation;
 			}
 
 			if (operations.Count > 0)
@@ -42,16 +51,16 @@ internal static class OpenApiDocument
 				["version"] = version,
 			},
 			["paths"] = paths,
-			["components"] = new JsonObject(),
+			["components"] = types.Components,
 		};
 		return document.ToJsonString(new JsonSerializerOptions { WriteIndented = true });
 	}
 
-	private static JsonObject Operation(RouteEntry route, string method)
+	private static JsonObject Operation(RouteEntry route, string id)
 	{
 		var operation = new JsonObject
 		{
-			["operationId"] = Sanitize(method + "_" + route.Template),
+			["operationId"] = id,
 			["summary"] = route.Method + " " + route.Template,
 			["tags"] = new JsonArray(Tag(route.Template)),
 			["parameters"] = Parameters(route.Pattern),

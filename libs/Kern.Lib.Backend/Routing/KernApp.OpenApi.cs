@@ -32,7 +32,7 @@ public sealed partial class KernApp
 
 /// <summary>Члены типа <c>app</c> для OpenAPI.</summary>
 [KernType("app", Parent = "route_group")]
-public static class AppOpenApiApi
+public static partial class AppOpenApiApi
 {
 	/// <summary><c>a.openapi(path)</c>: отдаёт OpenAPI 3.1 JSON по HTTP-маршрутам.</summary>
 	[KernMember]
@@ -80,7 +80,7 @@ public static class AppOpenApiApi
 			throw new KernPanic("app.openapi_ui: json_path не может быть пустым");
 		KernApp app = KernApp.Unwrap(self);
 		string template = RoutePattern.Join(app.FullPrefix, path);
-		app.AddHttp("GET", template, _ => KernRes.Make(200, Page(jsonPath), "text/html; charset=utf-8"));
+		app.MarkOpenApiRoute(app.AddHttp("GET", template, _ => KernRes.Make(200, Page(jsonPath), "text/html; charset=utf-8")));
 	}
 
 	private static string Page(string jsonPath)
