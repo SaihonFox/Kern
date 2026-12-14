@@ -1,0 +1,169 @@
+import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { cn } from "../../lib/cn";
+import { docPages, docsNav, type DocPage } from "../../content/docs";
+import { Badge } from "../ui/badge";
+import { Breadcrumbs } from "../ui/breadcrumbs";
+
+function useActiveHeading(ids: string[]) {
+	const [active, setActive] = useState(ids[0] ?? "");
+	const key = ids.join(",");
+
+	useEffect(() => {
+		const observer = new IntersectionObserver(
+			(entries) => {
+				const visible = entries
+					.filter((entry) => entry.isIntersecting)
+					.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+				if (visible[0]) setActive(visible[0].target.id);
+			},
+			{ rootMargin: "-90px 0px -70% 0px", threshold: [0, 1] },
+		);
+		for (const id of ids) {
+			const element = document.getElementById(id);
+			if (element) observer.observe(element);
+		}
+		return () => observer.disconnect();
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [key]);
+
+	return active;
+}
+
+function Sidebar({ activeSlug }: { activeSlug: string }) {
+	return (
+		<nav aria-label="Documentation" className="space-y-6">
+			{docsNav.map((group) => (
+				<div key={group.title}>
+					<p className="mb-2 px-2 text-[10px] font-semibold uppercase tracking-wider text-muted">{group.title}</p>
+					<ul className="space-y-0.5 border-l border-line">
+						{group.items.map((item) => {
+							if (item.soon || item.slug === undefined) {
+								return (
+									<li key={item.label} className="flex items-center justify-between gap-2 py-1.5 pl-3 pr-1 text-[13px] text-muted/60">
+										{item.label}
+										<Badge size="sm" className="bg-transparent text-[9px] text-muted/70">
+											soon
+										</Badge>
+									</li>
+								);
+							}
+							const active = item.slug === activeSlug;
+							return (
+								<li key={item.label}>
+									<Link
+										to={item.slug ? `/docs/${item.slug}` : "/docs"}
+										aria-current={active ? "page" : undefined}
+										className={cn(
+											"-ml-px flex border-l-2 py-1.5 pl-3 pr-1 text-[13px] transition-colors",
+											active
+												? "border-brand font-medium text-ink"
+												: "border-transparent text-muted hover:border-line-strong hover:text-ink",
+										)}
+									>
+										{item.label}
+									</Link>
+								</li>
+							);
+						})}
+					</ul>
+				</div>
+			))}
+		</nav>
+	);
+}
+
+function Toc({ page, active }: { page: DocPage; active: string }) {
+	return (
+		<div className="sticky top-20">
+			<p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted">On this page</p>
+			<ul className="space-y-1 border-l border-line">
+				{page.toc.map((item) => (
+					<li key={item.id}>
+						<a
+							href={`#${item.id}`}
+							className={cn(
+								"-ml-px block border-l-2 py-1 pl-3 text-[12px] transition-colors",
+								active === item.id
+									? "border-brand text-ink"
+									: "border-transparent text-muted hover:border-line-strong hover:text-ink",
+							)}
+						>
+							{item.label}
+						</a>
+					</li>
+				))}
+			</ul>
+		</div>
+	);
+}
+
+export function DocsLayout({ page }: { page: DocPage }) {
+	const active = useActiveHeading(page.toc.map((item) => item.id));
+	const index = docPages.findIndex((item) => item.slug === page.slug);
+	const previous = index > 0 ? docPages[index - 1] : undefined;
+	const next = index >= 0 && index < docPages.length - 1 ? docPages[index + 1] : undefined;
+
+	return (
+		<div className="container-page">
+			<div className="gap-10 py-10 lg:grid lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_190px]">
+				<aside className="hidden lg:block">
+					<div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pb-10 pr-2">
+						<Sidebar activeSlug={page.slug} />
+					</div>
+				</aside>
+
+				<main className="min-w-0">
+					<details className="group mb-6 rounded-xl border border-line bg-surface lg:hidden">
+						<summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-ink">
+							Documentation menu
+							<ChevronDown className="size-4 text-muted transition-transform group-open:rotate-180" />
+						</summary>
+						<div className="border-t border-line p-3">
+							<Sidebar activeSlug={page.slug} />
+						</div>
+					</details>
+
+					<Breadcrumbs items={[{ label: "Docs", href: "/docs" }, { label: page.eyebrow }, { label: page.title }]} />
+					<p className="mt-6 text-[11px] font-semibold uppercase tracking-[0.14em] text-brand">{page.eyebrow}</p>
+					<h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{page.title}</h1>
+					<p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted">{page.description}</p>
+
+					<div className="prose-kern mt-8">{page.body}</div>
+
+					<div className="mt-14 grid gap-3 border-t border-line pt-6 sm:grid-cols-2">
+						{previous ? (
+							<Link
+								to={previous.slug ? `/docs/${previous.slug}` : "/docs"}
+								className="group rounded-xl border border-line bg-surface p-4 transition-colors hover:border-line-strong"
+							>
+								<span className="flex items-center gap-1.5 text-[11px] text-muted">
+									<ArrowLeft className="size-3.5" /> Previous
+								</span>
+								<span className="mt-1 block text-[13px] font-medium text-ink group-hover:text-brand">{previous.title}</span>
+							</Link>
+						) : (
+							<span />
+						)}
+						{next && (
+							<Link
+								to={next.slug ? `/docs/${next.slug}` : "/docs"}
+								className="group rounded-xl border border-line bg-surface p-4 text-right transition-colors hover:border-line-strong sm:text-right"
+							>
+								<span className="flex items-center justify-end gap-1.5 text-[11px] text-muted">
+									Next <ArrowRight className="size-3.5" />
+								</span>
+								<span className="mt-1 block text-[13px] font-medium text-ink group-hover:text-brand">{next.title}</span>
+							</Link>
+						)}
+					</div>
+				</main>
+
+				<aside className="hidden xl:block">
+					<Toc page={page} active={active} />
+				</aside>
+			</div>
+		</div>
+	);
+}

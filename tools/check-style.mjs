@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const fix = process.argv.includes("--fix");
-const SKIP = new Set(["reference", "logs", "bin", "obj", "node_modules", ".git", ".vs", "out", "dist", "_out"]);
+const SKIP = new Set(["reference", "logs", "bin", "obj", "node_modules", ".git", ".vs", "out", "dist", "_out", "docs-site"]);
 const TEXT = new Set([".cs", ".csproj", ".props", ".targets", ".slnx", ".kern", ".md", ".json", ".jsonc", ".mjs", ".yml", ".yaml", ".editorconfig"]);
 const TABBED = new Set([".cs", ".csproj", ".props", ".targets", ".kern"]);
 const MAX_LINES = 800;

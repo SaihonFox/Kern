@@ -2,6 +2,12 @@
 
 ## Now
 
+### Documentation site (2026-12-14)
+
+- Added `docs-site/`: Vite + React + TypeScript + Tailwind CSS 4 documentation site, dark-first with a light theme. Home page, documentation shell (sidebar, TOC, command palette, theme toggle) and a data-driven gallery of 29 components with live examples, source and props tables.
+- `npm run build` green (type-check + bundle); root build 0 errors / 0 warnings, 1171/1171 tests passed, style clean (`docs-site` skipped by the style checker).
+- Next: language guide pages (types, units, patterns, async) and a static-host rewrite note.
+
 ### nameof (2026-12-13)
 
 - Renamed the type intrinsic to `nameof<T>()`. Added `nameof(variable)` for locals and parameters without a read or capture. Updated LSP hover, specs and example 24.
