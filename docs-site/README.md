@@ -51,3 +51,7 @@ and friends to restyle the whole site. Components never hard-code colours.
 - Motion respects `prefers-reduced-motion`.
 - The Kern tokenizer is local (`src/lib/highlight.ts`); no heavy highlighter is
   bundled.
+- Routing is client-side. On a static host, rewrite unknown paths to
+  `index.html` (SPA fallback), otherwise a hard refresh on `/docs/types` returns
+  404. GitHub Pages needs a `404.html` copy of `index.html`; Netlify and Vercel
+  do this with a single rewrite rule.

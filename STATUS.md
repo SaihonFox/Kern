@@ -5,8 +5,9 @@
 ### Documentation site (2026-12-14)
 
 - Added `docs-site/`: Vite + React + TypeScript + Tailwind CSS 4 documentation site, dark-first with a light theme. Home page, documentation shell (sidebar, TOC, command palette, theme toggle) and a data-driven gallery of 29 components with live examples, source and props tables.
+- Added language guide pages for types, units, pattern matching and async/errors, sourced from the spec; every snippet was compiled and run with `kernc` so examples match the implementation. Wired them into the docs navigation and the introduction links.
 - `npm run build` green (type-check + bundle); root build 0 errors / 0 warnings, 1171/1171 tests passed, style clean (`docs-site` skipped by the style checker).
-- Next: language guide pages (types, units, patterns, async) and a static-host rewrite note.
+- Next: standard library and CLI reference pages (still marked "soon").
 
 ### nameof (2026-12-13)
 
