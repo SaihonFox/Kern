@@ -1013,6 +1013,1162 @@ _ = checked_div(10, 2)   // explicit discard`}
 			</>
 		),
 	},
+	{
+		slug: "stdlib",
+		title: "Standard library",
+		eyebrow: "Reference",
+		description: "Built-in types, kern.* modules and the libraries that ship with the toolchain.",
+		toc: [
+			{ id: "layers", label: "Two layers" },
+			{ id: "imports", label: "Importing" },
+			{ id: "core", label: "Core types" },
+			{ id: "data", label: "Data and text" },
+			{ id: "system", label: "System" },
+			{ id: "async", label: "Tasks and concurrency" },
+			{ id: "numbers", label: "Numbers and media" },
+			{ id: "tooling", label: "Tooling" },
+			{ id: "libraries", label: "Bundled libraries" },
+			{ id: "compile-time", label: "Compile-time calls" },
+		],
+		body: (
+			<>
+				<h2 id="layers">Two layers</h2>
+				<p>
+					The standard library has two layers. Built-in types — <code>list</code>, <code>array</code>,{" "}
+					<code>dict</code>, <code>str</code>, <code>datetime</code>, <code>task&lt;T&gt;</code> and friends — are
+					implemented by the VM and need no import. Most additional functionality lives in <code>kern.*</code>{" "}
+					modules imported with <code>use</code>; a few global types such as <code>file</code>, <code>http</code>,{" "}
+					<code>bitmap</code> and <code>cache</code> are used directly.
+				</p>
+				<p>
+					A few modules (<code>kern.units</code>, <code>kern.parse</code>, <code>kern.csv</code>) are ordinary Kern
+					source shipped with the toolchain, so they can be read and stepped through like your own code. The
+					generated <code>docs/api/Kern.Runtime.md</code> in the repository lists every signature, overload and
+					required permission.
+				</p>
+
+				<h2 id="imports">Importing</h2>
+				<p>
+					A wildcard import brings a whole module into scope; a bracketed list imports named exports only, which
+					keeps collisions out of the way:
+				</p>
+				<CodeBlock
+					code={`use kern.text.*
+use kern.text[parse_i32, slug]
+use kern.units.*`}
+				/>
+				<p>
+					Modules that touch the outside world are guarded by capabilities. A denied call panics at the call site
+					before the function body runs, so <code>kernc run --deny net,fs.write .</code> runs a program with
+					networking and file writes blocked.
+				</p>
+				<Alert variant="info" title="CLR imports are a separate layer">
+					<code>use dotnet</code> binds CLR types from referenced assemblies. It is explicit interop, not part of
+					the Kern standard library, and the available members depend on the assembly.
+				</Alert>
+
+				<h2 id="core">Core types</h2>
+				<p>The core covers collections, text, time and the primitives of asynchronous code:</p>
+				<ul>
+					<li>
+						<strong>Collections:</strong> <code>list&lt;T&gt;</code>, <code>array&lt;T&gt;</code>,{" "}
+						<code>dict&lt;K, V&gt;</code>, <code>set&lt;T&gt;</code>, <code>queue&lt;T&gt;</code>,{" "}
+						<code>stack&lt;T&gt;</code>, <code>bitset</code>.
+					</li>
+					<li>
+						<strong>Views and streams:</strong> <code>seq&lt;T&gt;</code> (lazy, produced by <code>yield</code>),{" "}
+						<code>span&lt;T&gt;</code> (a stack-only view), and the <code>iter&lt;T&gt;</code> /{" "}
+						<code>async_iter&lt;T&gt;</code> protocols.
+					</li>
+					<li>
+						<strong>Text:</strong> <code>str</code> and <code>char</code>, with indexing, slicing,{" "}
+						<code>upper()</code> / <code>lower()</code>, <code>split</code>, <code>join</code>,{" "}
+						<code>pad_left</code> / <code>pad_right</code> and interpolation.
+					</li>
+					<li>
+						<strong>Time:</strong> <code>datetime</code>, <code>duration</code>, <code>local_date</code> and{" "}
+						<code>local_time</code>.
+					</li>
+					<li>
+						<strong>Numbers:</strong> fixed-width integers and floats, <code>bigint</code>, <code>decimal</code>,{" "}
+						<code>rational</code>, <code>complex</code>, <code>vec2</code> / <code>vec3</code> / <code>vec4</code>.
+					</li>
+					<li>
+						<strong>Async:</strong> <code>task&lt;T&gt;</code>, <code>channel&lt;T&gt;</code>,{" "}
+						<code>shared&lt;T&gt;</code>, <code>event&lt;T&gt;</code>, <code>lazy&lt;T&gt;</code>.
+					</li>
+					<li>
+						<strong>Reflection:</strong> <code>type</code>, <code>field_info</code>, <code>property_info</code>,{" "}
+						<code>method_info</code>, plus the <code>typeof</code> and <code>nameof</code> intrinsics.
+					</li>
+				</ul>
+				<CodeBlock
+					code={`fun main {
+	list<str> names = ["ada", "lin", "grace"]
+	dict<str, i32> scores = <str: i32>["ada": 10, "lin": 7]
+	println(names[-1])                 // grace
+	println(names[0..2])               // ["ada", "lin"]
+	println(scores.get_or("lin", 0))   // 7
+	println("lin" in scores)           // true
+	println(names.map(fun(str s) -> str s.upper()))
+}`}
+				/>
+
+				<h2 id="data">Data and text</h2>
+				<p>
+					Serialisation, parsing and string work share one namespace family, so a program can read JSON, query it
+					and render Markdown without extra dependencies:
+				</p>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Module</th>
+								<th>What it covers</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>
+									<code>kern.json</code>
+								</td>
+								<td>
+									JSON to and from Kern values, JSONPath queries, RFC 6902 patches and JSON Schema checks.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.yaml</code>
+								</td>
+								<td>YAML mappings, sequences, scalars, anchors, tags and multi-document streams.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.toml</code>
+								</td>
+								<td>TOML tables, arrays of tables, inline tables, dates and times.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.ini</code>
+								</td>
+								<td>
+									INI sections and <code>key = value</code> pairs with <code>;</code> and <code>#</code> comments.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.xml</code>
+								</td>
+								<td>Parse and build XML documents.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.csv</code>
+								</td>
+								<td>Rows, header-based dictionaries, quoting and serialisation.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.regex</code>
+								</td>
+								<td>
+									<code>regex</code> and <code>try_new</code>; the latter reports a bad pattern as <code>nil</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.markdown</code>
+								</td>
+								<td>
+									Markdown documents with <code>block_count</code>, <code>to_html()</code> and <code>to_text()</code>;
+									tables and task lists included.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.text</code>
+								</td>
+								<td>
+									Fuzzy distance, slug, transliteration, Unicode normalisation, Markdown to HTML,{" "}
+									<code>{"{{key}}"}</code> templates and HTML escaping.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.diff</code>
+								</td>
+								<td>
+									Line diffs with <code>unified()</code>, and object diffs by field and index.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.ansi</code>
+								</td>
+								<td>SGR colours and styles, <code>strip()</code> and support detection.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<CodeBlock
+					code={`use kern.json.*
+
+unit User(str name, i32 age)
+
+fun main {
+	User user("ada", 36)
+	str text = json.to_str(user)
+	println(text)
+	match json.from_str<User>(text) {
+		Ok(parsed) => println(parsed.name)
+		Err(reason) => println(reason)
+	}
+	println(json.to_str_pretty(user))
+}`}
+				/>
+
+				<h2 id="system">System</h2>
+				<p>
+					File access, processes and the network return <code>result</code> values instead of throwing; permissions
+					are checked per call.
+				</p>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Module</th>
+								<th>What it covers</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>
+									<code>kern.file</code>
+								</td>
+								<td>
+									File system operations returning <code>result&lt;T, str&gt;</code>; <code>exists</code> is a plain{" "}
+									<code>bool</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.path</code>
+								</td>
+								<td>Path manipulation that does not depend on the host separator.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.io</code>
+								</td>
+								<td>Streams, readers, writers and console input and output.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.env</code>
+								</td>
+								<td>
+									Environment variables, <code>env.os</code> and <code>env.cwd</code>; <code>env.get</code> returns{" "}
+									<code>str?</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.process</code>
+								</td>
+								<td>
+									Run processes, capture output and spawn handles; a non-zero exit code is data, not an error.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.net</code>
+								</td>
+								<td>
+									TCP sockets and host name lookup; HTTP lives in <code>kern.http</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.http</code>
+								</td>
+								<td>
+									HTTP server and client; client calls return <code>Err</code> for non-2xx responses.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.time</code>
+								</td>
+								<td>
+									Clocks, <code>measure()</code> and the time types.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.random</code>
+								</td>
+								<td>
+									Seeded <code>rng</code>; not suitable for cryptography.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.uuid</code>
+								</td>
+								<td>UUID version 4.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.log</code>
+								</td>
+								<td>
+									Process-wide logger writing to stderr at <code>info</code> and above.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.config</code>
+								</td>
+								<td>Configuration objects, typed snapshots and reload-on-change.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h2 id="async">Tasks and concurrency</h2>
+				<p>
+					<code>async fun</code> returns <code>task&lt;T&gt;</code>; the modules below supply the scheduling,
+					synchronisation and iteration around it.
+				</p>
+				<ul>
+					<li>
+						<code>kern.tasks</code> — <code>all</code>, <code>any</code>, <code>race</code>,{" "}
+						<code>settled</code>, <code>select</code>, <code>timeout</code>, <code>delay</code>,{" "}
+						<code>run</code>, <code>retry</code>, <code>with_cancel</code>.
+					</li>
+					<li>
+						<code>kern.threading</code> — <code>thread</code>, <code>worker</code>, <code>mutex</code>,{" "}
+						<code>amutex</code>, <code>rw_lock</code>, <code>semaphore</code>, <code>atomic</code> and
+						concurrent collections.
+					</li>
+					<li>
+						<code>kern.parallel</code> — <code>map</code>, <code>each</code>, <code>for_range</code>,{" "}
+						<code>reduce</code> and a worker <code>pool</code>.
+					</li>
+					<li>
+						<code>kern.schedule</code> — <code>every</code>, <code>daily</code> and <code>cron</code> jobs with
+						<code>pause</code>, <code>resume</code>, <code>cancel</code> and <code>wait</code>; times are UTC.
+					</li>
+					<li>
+						Types: <code>channel&lt;T&gt;</code>, <code>pipe&lt;T&gt;</code>, <code>shared&lt;T&gt;</code> and{" "}
+						<code>event&lt;T&gt;</code>.
+					</li>
+				</ul>
+
+				<h2 id="numbers">Numbers and media</h2>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Module</th>
+								<th>What it covers</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>
+									<code>kern.math</code>
+								</td>
+								<td>Scalar math: absolute values, trigonometry, powers and rounding.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.num</code>
+								</td>
+								<td>
+									Matrices and linear algebra (<code>solve</code>, <code>det</code>, <code>inverse</code>,{" "}
+									<code>rank</code>, QR, eigen), FFT and <code>complex</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.numerics</code>
+								</td>
+								<td>
+									Factories for <code>decimal</code> and <code>bigint</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.color</code>
+								</td>
+								<td>
+									<code>rgba_color</code> from hex, RGB, HSL, HSV or OKLCH; alpha, lighten, mix, gradient,
+									luminance and contrast.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.image</code>
+								</td>
+								<td>
+									<code>bitmap</code> operations: resize, thumbnail, crop, flip, rotate, grayscale, blur, rect,
+									text, open and save.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.units</code>
+								</td>
+								<td>
+									Typed quantities: distance, speed, mass, duration, data size, temperature, area, volume,
+									pressure, energy, power, frequency, percent and dp/sp.
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<CodeBlock
+					code={`use kern.units.*
+
+fun route() -> distance 50.km + 1.5.km
+
+fun main {
+	var minutes_on_road = 30
+	var average = route() / minutes_on_road.minutes
+	println(average.kmh)            // 103
+	println((90.kmh * 2.hours).km)  // 180
+	println(1.5.gib.mib)            // 1536
+}`}
+				/>
+
+				<h2 id="tooling">Tooling</h2>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Module</th>
+								<th>What it covers</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>
+									<code>kern.validation</code>
+								</td>
+								<td>
+									<code>validate(value)</code> with rules on fields: <code>required</code>,{" "}
+									<code>not_empty</code>, <code>length</code>, <code>range</code>, <code>positive</code>,{" "}
+									<code>negative</code>, <code>email</code>, <code>url</code>, <code>one_of</code> and{" "}
+									<code>pattern</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.cache</code>
+								</td>
+								<td>
+									Bounded <code>cache&lt;K, V&gt;</code> with a required capacity, optional <code>ttl</code>, LRU or
+									LFU eviction, <code>get_or</code> and <code>get_or_add</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.security</code>
+								</td>
+								<td>
+									SHA-2, SHA-3, BLAKE2b, BLAKE3, HMAC, AES-GCM, ChaCha20-Poly1305, RSA, Ed25519, JWT, TOTP,
+									PBKDF2, Argon2id, bcrypt and <code>secret&lt;str&gt;</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.crypto</code>
+								</td>
+								<td>
+									Hashes, HMAC, Base64, hex, PBKDF2 and <code>hash_password</code> / <code>verify_password</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.auth</code>
+								</td>
+								<td>TOTP and HOTP codes (RFC 6238 and 4226) and Base32 secrets.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.test</code>
+								</td>
+								<td>
+									<code>assert</code>, <code>assert_eq</code>, <code>assert_near</code> and benchmarks for{" "}
+									<code>#[test]</code> functions.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>kern.cli</code>
+								</td>
+								<td>Argument parser and parsed values.</td>
+							</tr>
+							<tr>
+								<td>Reflection</td>
+								<td>
+									<code>typeof</code>, <code>nameof</code>, <code>field_names</code>,{" "}
+									<code>property_names</code>, <code>method_names</code>, <code>parent_names</code>,{" "}
+									<code>attribute_names</code>.
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<CodeBlock
+					code={`use kern.validation.*
+use kern.units.*
+use kern.cache.*
+
+unit account(#[email] str email, #[range(18, 120)] i32 age)
+
+fun main {
+	var users = cache<i32, account>(capacity: 20, ttl: 5.minutes)
+	var person = account("bad", 10)
+	var report = validate(person)
+	if report.is_valid {
+		users.set(1, person)
+	}
+	loop var error in report.errors {
+		println(f"\${error.field} — \${error.message}")
+	}
+}`}
+				/>
+
+				<h2 id="libraries">Bundled libraries</h2>
+				<p>
+					Five larger libraries ship in the repository but are built and linked separately. Build them once with{" "}
+					<code>dotnet build libs/Kern.Libs.slnx</code>, then add the ones a target needs with{" "}
+					<code>t.lib("kern.db")</code> in <code>build.kern</code> or as a package in <code>kern.toml</code>.
+					Using a module that is not linked is compile error <code>KRN1101</code>.
+				</p>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Library</th>
+								<th>Modules</th>
+								<th>Purpose</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Kern.Lib.Backend</td>
+								<td>
+									<code>kern.backend</code>
+								</td>
+								<td>HTTP services, middleware, JWT, WebSocket and SSE, OpenAPI.</td>
+							</tr>
+							<tr>
+								<td>Kern.Lib.Db</td>
+								<td>
+									<code>kern.db</code>
+								</td>
+								<td>ORM and SQLite, PostgreSQL and MySQL providers.</td>
+							</tr>
+							<tr>
+								<td>Kern.Lib.Di</td>
+								<td>
+									<code>kern.di</code>
+								</td>
+								<td>Dependency injection container.</td>
+							</tr>
+							<tr>
+								<td>Kern.Lib.Ffi</td>
+								<td>
+									<code>kern.ffi</code>
+								</td>
+								<td>Call C and C++ DLLs.</td>
+							</tr>
+							<tr>
+								<td>Kern.Lib.Transpile</td>
+								<td>
+									<code>kern.transpile</code>
+								</td>
+								<td>Translate Kern to C# or Kotlin.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p>
+					Modules implemented inside the runtime — <code>kern.security</code>, <code>kern.text</code>,{" "}
+					<code>kern.parse</code>, <code>kern.num</code> and the rest of this page — need no linking.
+				</p>
+
+				<h2 id="compile-time">Compile-time calls</h2>
+				<p>
+					At <code>-O1</code> and <code>-O2</code> the compiler evaluates direct calls to top-level functions with
+					constant arguments. Primitives, locals, conditions, loops and recursion are supported, and the result
+					replaces the call in the emitted bytecode.
+				</p>
+				<CodeBlock
+					code={`fun factorial(i32 n) -> i32 {
+	if n <= 1 { ret 1 }
+	n * factorial(n - 1)
+}
+
+fun main -> i32 factorial(5)`}
+				/>
+				<p>
+					A single call is limited to 10 000 instructions and 64 levels of nesting. Anything the evaluator cannot
+					prove — native calls, external state, an unsupported operation — is left to the VM. <code>-O0</code>,
+					debug sessions and <code>run --profile</code> default to keeping calls, though an explicit optimisation
+					flag still wins.
+				</p>
+				<p>
+					Build the file and inspect the result with <code>kernc dis</code>; the CLI page shows the command.
+				</p>
+
+				<div className="mt-6 grid gap-3 sm:grid-cols-2">
+					<CardLink to="/docs/cli" title="CLI" description="Run, test, build and inspect programs with kernc." icon={<Terminal className="size-4" />} />
+					<CardLink to="/docs/async" title="Async and errors" description="Tasks, await, result and panic without hidden control flow." icon={<Zap className="size-4" />} />
+				</div>
+			</>
+		),
+	},
+	{
+		slug: "cli",
+		title: "CLI",
+		eyebrow: "Reference",
+		description: "kernc: scaffold, run, test, build, publish and inspect Kern programs.",
+		toc: [
+			{ id: "overview", label: "Overview" },
+			{ id: "quickstart", label: "Quick start" },
+			{ id: "commands", label: "Commands" },
+			{ id: "options", label: "Compiler options" },
+			{ id: "running", label: "Running and arguments" },
+			{ id: "tests", label: "Tests" },
+			{ id: "outputs", label: "Build outputs" },
+			{ id: "exit-codes", label: "Exit codes" },
+			{ id: "tools", label: "Tools" },
+		],
+		body: (
+			<>
+				<h2 id="overview">Overview</h2>
+				<p>
+					One executable drives the whole toolchain: <code>kernc</code>. Commands that compile or run code take a
+					path to a <code>.kern</code> file or to a project folder; a project may contain a <code>build.kern</code>{" "}
+					script, otherwise the CLI follows conventions (<code>src/</code> or the root).
+				</p>
+				<p>
+					<code>kernc help</code> prints the command list, and <code>kernc help run</code> or{" "}
+					<code>kernc run --help</code> prints the details of one command.
+				</p>
+
+				<h2 id="quickstart">Quick start</h2>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc new app hello
+cd hello
+kernc run .
+kernc test .`}
+				/>
+				<p>
+					<code>new</code> writes <code>src/main.kern</code> and a <code>build.kern</code>; the folder must be new or
+					empty. <code>run</code> and <code>test</code> accept either the folder or a single file.
+				</p>
+
+				<h2 id="commands">Commands</h2>
+				<h3>Run and check</h3>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Command</th>
+								<th>What it does</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>
+									<code>new &lt;app|lib|service&gt; &lt;folder&gt;</code>
+								</td>
+								<td>Scaffold a project with <code>build.kern</code>; <code>app</code>, <code>lib</code> and{" "}
+									<code>service</code> templates.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>run [options] &lt;path&gt; [args…]</code>
+								</td>
+								<td>Compile and execute <code>main</code>.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>check [options] &lt;path&gt;</code>
+								</td>
+								<td>Check a file or every target without writing bytecode.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>test [options] &lt;path&gt;</code>
+								</td>
+								<td>Run <code>#[test]</code> functions and methods.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>repl</code>
+								</td>
+								<td>
+									Interactive console with <code>:help</code>, <code>:cancel</code> and <code>:quit</code>.
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3>Build and publish</h3>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Command</th>
+								<th>What it does</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>
+									<code>build [options] &lt;path&gt;</code>
+								</td>
+								<td>
+									Compile to <code>.kbc</code>, or to a standalone executable with <code>--native</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>wasm [--target wasi|browser] [-o path] &lt;source&gt;</code>
+								</td>
+								<td>Build a WebAssembly component or a browser site.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>dll &lt;folder&gt;</code>
+								</td>
+								<td>Build a library target into <code>out/&lt;name&gt;.kbc</code>.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>exe &lt;folder&gt;</code>
+								</td>
+								<td>Build the host and <code>program.kbc</code>.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>dist &lt;folder&gt; [--native]</code>
+								</td>
+								<td>Prepare a distribution folder with the host, bytecode and libraries.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3>Project and sources</h3>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Command</th>
+								<th>What it does</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>
+									<code>tasks [folder]</code>
+								</td>
+								<td>List targets, dependencies, tasks and their order.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>do &lt;task&gt; [folder]</code>
+								</td>
+								<td>
+									Run a task by name, <code>&lt;target&gt;:&lt;task&gt;</code>, or a built-in such as{" "}
+									<code>:compile</code> and <code>:clean</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>clean &lt;folder&gt;</code>
+								</td>
+								<td>
+									Delete <code>out/</code> and <code>dist/</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>fmt [paths…] [--check] [--stdout]</code>
+								</td>
+								<td>Normalise indentation and line endings.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>doc &lt;path&gt; [-o folder]</code>
+								</td>
+								<td>
+									Generate Markdown from <code>///</code> comments.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>help [command]</code>
+								</td>
+								<td>Show the command list or one command's help.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h3>Debug and tools</h3>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Command</th>
+								<th>What it does</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>
+									<code>debug &lt;path&gt;</code>
+								</td>
+								<td>
+									Debugger with <code>--attach &lt;pid&gt;</code>, <code>--dap &lt;port&gt;</code> and{" "}
+									<code>--dap-stdio</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>dis &lt;file.kbc&gt;</code>
+								</td>
+								<td>Dump pools, functions, instructions and line bindings.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>explain-type &lt;file.kern&gt; "&lt;expression&gt;"</code>
+								</td>
+								<td>Show the inferred type, chosen overload and generic arguments.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>lsp [--execute-project-code]</code>
+								</td>
+								<td>Language server over stdin and stdout.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>version</code>
+								</td>
+								<td>
+									Print the compiler version; <code>-v</code> and <code>--version</code> are short forms.
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h2 id="options">Compiler options</h2>
+				<p>
+					These flags apply to <code>run</code>, <code>check</code>, <code>test</code>, <code>build</code> and{" "}
+					<code>wasm</code>:
+				</p>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Option</th>
+								<th>Meaning</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>
+									<code>-O0</code>, <code>-O1</code>, <code>-O2</code>
+								</td>
+								<td>Optimisation level; <code>-O1</code> is the default and <code>-O0</code> keeps calls for debugging.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>-p &lt;profile&gt;</code>
+								</td>
+								<td>Named profile from <code>build.kern</code>.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>--deny-warnings</code>
+								</td>
+								<td>Treat warnings as errors.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>--verbose</code>
+								</td>
+								<td>
+									Report skipped signatures for <code>use dotnet</code>.
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>--time</code>
+								</td>
+								<td>Print the command duration to stderr.</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h2 id="running">Running and arguments</h2>
+				<p>
+					<code>kernc run</code> compiles and executes <code>main</code>. Arguments after the path go to{" "}
+					<code>main(list&lt;str&gt; args)</code>; put <code>--</code> before flags that belong to the program so
+					the CLI stops parsing them.
+				</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc run .
+kernc run src/main.kern -- --verbose input.txt
+kernc run --watch .
+kernc run --deny net,fs.write .`}
+				/>
+				<ul>
+					<li>
+						<code>--watch</code> restarts the program when sources change; it cannot be combined with debugging.
+					</li>
+					<li>
+						<code>--profile</code> reports function time and hot source lines.
+					</li>
+					<li>
+						<code>--deny net,fs.write</code> blocks capabilities for this run.
+					</li>
+					<li>
+						<code>--debug</code>, <code>--debug-wait</code> and <code>--debug-port &lt;port&gt;</code> start the
+						debug server.
+					</li>
+				</ul>
+				<p>
+					When <code>main</code> returns <code>i32</code>, that value becomes the process exit code.
+				</p>
+
+				<h2 id="tests">Tests</h2>
+				<p>
+					<code>kernc test</code> runs functions and methods marked <code>#[test]</code>. Each case gets a fresh VM
+					and, when needed, a fresh instance of the owning type, so tests cannot leak state into each other.
+				</p>
+				<CodeBlock
+					code={`use kern.test[assert_eq]
+
+fun clamp(i32 value, i32 min, i32 max) -> i32 {
+	if value < min { ret min }
+	if value > max { ret max }
+	value
+}
+
+#[test]
+#[test_case(-3, 0, 10, 0)]
+#[test_case(5, 0, 10, 5)]
+fun clamp_cases(i32 value, i32 min, i32 max, i32 expected) {
+	assert_eq(expected, clamp(value, min, max))
+}`}
+				/>
+				<ul>
+					<li>
+						<code>#[test]</code> marks a function or method as a test.
+					</li>
+					<li>
+						<code>#[test(i32, str)]</code> supplies owner types, then method parameter types.
+					</li>
+					<li>
+						<code>#[test_case(1, 2)]</code> supplies parameter values; repeat the attribute for more cases.
+					</li>
+				</ul>
+				<p>
+					A panic fails the current test and the run continues. A project with no tests still succeeds.
+				</p>
+
+				<h2 id="outputs">Build outputs</h2>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Command</th>
+								<th>Default output</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>Single file</td>
+								<td>
+									<code>&lt;name&gt;.kbc</code> next to the source
+								</td>
+							</tr>
+							<tr>
+								<td>Project</td>
+								<td>
+									<code>out/&lt;target&gt;.kbc</code>
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>build --native</code>
+								</td>
+								<td>
+									<code>dist/native/&lt;name&gt;</code> (<code>.exe</code> on Windows)
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>dll</code>
+								</td>
+								<td>
+									<code>out/&lt;name&gt;.kbc</code> with interface sources
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>exe</code>
+								</td>
+								<td>
+									<code>dist/&lt;name&gt;</code> and <code>program.kbc</code>; ship both together
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>dist</code>
+								</td>
+								<td>
+									<code>dist/&lt;name&gt;/</code> with the host, <code>program.kbc</code> and <code>libs/</code>
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>wasm --target wasi</code>
+								</td>
+								<td>
+									<code>dist/wasm/&lt;name&gt;.wasm</code>
+								</td>
+							</tr>
+							<tr>
+								<td>
+									<code>wasm --target browser</code>
+								</td>
+								<td>
+									<code>dist/wasm/&lt;name&gt;/</code> site directory
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+				<p>
+					<code>--native</code> embeds the bytecode and the VM into one executable through NativeAOT. If a program
+					needs generic CLR calls, delegates, external DLLs, Kern reflection or another RID, the command falls back
+					to a self-contained single-file build and reports the reason on stderr.
+				</p>
+				<Alert variant="warning" title="Build scripts are code">
+					<code>build.kern</code> runs as a program during <code>build</code>. Only build trusted projects, and use{" "}
+					<code>kernc check</code> when you only need diagnostics.
+				</Alert>
+
+				<h2 id="exit-codes">Exit codes</h2>
+				<div className="mt-4 overflow-x-auto">
+					<table>
+						<thead>
+							<tr>
+								<th>Code</th>
+								<th>Meaning</th>
+							</tr>
+						</thead>
+						<tbody>
+							<tr>
+								<td>
+									<code>0</code>
+								</td>
+								<td>Success.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>1</code>
+								</td>
+								<td>Compile error, failed build or runtime panic.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>2</code>
+								</td>
+								<td>Bad arguments, unknown command or a missing path.</td>
+							</tr>
+							<tr>
+								<td>
+									<code>130</code>
+								</td>
+								<td>Debugger interrupted the program.</td>
+							</tr>
+							<tr>
+								<td>other</td>
+								<td>
+									The value returned by <code>main -&gt; i32</code>.
+								</td>
+							</tr>
+						</tbody>
+					</table>
+				</div>
+
+				<h2 id="tools">Tools</h2>
+				<p>Formatting, documentation, bytecode inspection and the language server are separate commands:</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc fmt --check .
+kernc doc . -o docs/api
+kernc dis out/hello.kbc
+kernc explain-type src/main.kern "1 + 2"
+kernc lsp`}
+				/>
+				<ul>
+					<li>
+						<code>fmt</code> normalises indentation and CRLF line endings, keeps comments and literals, and leaves
+						a file untouched on syntax errors. <code>--check</code> exits 1 when changes are needed;{" "}
+						<code>--stdout</code> prints one file.
+					</li>
+					<li>
+						<code>doc</code> turns <code>///</code> comments into Markdown, compiles code blocks and runs{" "}
+						<code>main</code> examples, checking <code>// expect:</code> lines.
+					</li>
+					<li>
+						<code>dis</code> dumps string, constant and type pools, functions, instructions and line bindings.
+					</li>
+					<li>
+						<code>explain-type</code> prints the inferred type, the chosen overload and generic arguments for an
+						expression in a file's module.
+					</li>
+					<li>
+						<code>debug</code> attaches by PID, serves DAP or speaks it over stdio; commands include{" "}
+						<code>continue</code>, <code>step</code>, <code>break</code>, <code>locals</code>,{" "}
+						<code>stack</code> and <code>print(expr)</code>.
+					</li>
+					<li>
+						<code>lsp</code> speaks the language server protocol over stdio.{" "}
+						<code>--execute-project-code</code> allows <code>build.kern</code> and macros to run during analysis;
+						use it only for trusted projects.
+					</li>
+				</ul>
+
+				<div className="mt-6 grid gap-3 sm:grid-cols-2">
+					<CardLink to="/docs/quickstart" title="Quick start" description="Create, run and test your first Kern program." icon={<Rocket className="size-4" />} />
+					<CardLink to="/docs/stdlib" title="Standard library" description="Built-in types and the kern.* modules." icon={<Layers className="size-4" />} />
+				</div>
+			</>
+		),
+	},
 ];
 
 export const docsBySlug = new Map(docPages.map((page) => [page.slug, page]));
@@ -1046,8 +2202,8 @@ export const docsNav: { title: string; items: { label: string; slug?: string; so
 	{
 		title: "Reference",
 		items: [
-			{ label: "Standard library", soon: true },
-			{ label: "CLI", soon: true },
+			{ label: "Standard library", slug: "stdlib" },
+			{ label: "CLI", slug: "cli" },
 			{ label: "Debugger and LSP", soon: true },
 		],
 	},

@@ -24,8 +24,8 @@ const groups = [
 		title: "Reference",
 		links: [
 			{ label: "Language spec", to: "/docs/types" },
-			{ label: "Standard library", to: "/docs" },
-			{ label: "CLI", to: "/docs/quickstart" },
+			{ label: "Standard library", to: "/docs/stdlib" },
+			{ label: "CLI", to: "/docs/cli" },
 			{ label: "Changelog", to: "/docs" },
 		],
 	},
