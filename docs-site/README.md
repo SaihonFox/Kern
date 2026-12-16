@@ -1,8 +1,9 @@
 # Kern docs site
 
 A Vite + React + TypeScript + Tailwind CSS 4 documentation site for Kern.
-The first milestone is the component gallery: every UI surface used by the
-site is rendered, documented and shipped with copyable examples.
+It ships the component gallery, the language guides, the standard library, CLI
+and debugger reference, and the changelog. Every UI surface used by the site is
+rendered, documented and shipped with copyable examples.
 
 ## Run
 
@@ -25,6 +26,7 @@ src/
   components/docs/     documentation layout and table of contents
   gallery/entries/     gallery data: examples + props per component
   content/docs.tsx     documentation pages
+  content/changelog.tsx curated changelog page (data + rendering)
   pages/               route components
   styles/index.css     design tokens, keyframes, code theme
   lib/                 cn(), theme, i18n, highlighter, dismiss hooks

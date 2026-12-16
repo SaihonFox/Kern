@@ -2,6 +2,13 @@
 
 ## Now
 
+### Documentation site: changelog page (2026-12-16)
+
+- Added a curated `Changelog` page to `docs-site` (`src/content/changelog.tsx`): release and versioning rules from `kern-version` and the release workflow, 27 dated entries grouped by month with category tags, the milestone history table ending with the open `kern.ui` item, and where the canonical records live. Wired into the docs sidebar, the header navigation, the footer and the command palette.
+- Fixed stale site claims: the introduction no longer says macros are missing and now names `kern.ui` as the remaining stage-2 item; two pages stopped listing `kern.toml` as a library/package channel; the footer now shows the `kern-version` value and its Changelog link opens the new page.
+- `docs/KNOWN_ISSUES.md` §E re-synced: typed parser combinators in `kern.parse` and the `kernc wasm` target are recorded as shipped instead of missing.
+- `npm run build` green (type-check + bundle, viewed in the browser); root build 0 errors / 0 warnings, 1171/1171 tests passed, style clean.
+
 ### Documentation site (2026-12-14)
 
 - Added `docs-site/`: Vite + React + TypeScript + Tailwind CSS 4 documentation site, dark-first with a light theme. Home page, documentation shell (sidebar, TOC, command palette, theme toggle) and a data-driven gallery of 29 components with live examples, source and props tables.
@@ -10,7 +17,6 @@
 - Expanded every docs page with deeper sections (strings, function types, aliases, formatting, identity, results, cancellation, channels, theming, permissions, project discovery, profiles, debugging) and gave the table of contents nested third-level entries.
 - The "On this page" rail now matches the Supabase pattern: a short white marker slides to the active heading with a spring instead of filling the whole rail, and the active label keeps its brand glow.
 - `npm run build` green (type-check + bundle); root build 0 errors / 0 warnings, 1171/1171 tests passed, style clean (`docs-site` skipped by the style checker).
-- Next: a changelog page.
 
 ### nameof (2026-12-13)
 

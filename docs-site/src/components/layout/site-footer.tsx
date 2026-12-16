@@ -26,7 +26,7 @@ const groups = [
 			{ label: "Language spec", to: "/docs/types" },
 			{ label: "Standard library", to: "/docs/stdlib" },
 			{ label: "CLI", to: "/docs/cli" },
-			{ label: "Changelog", to: "/docs" },
+			{ label: "Changelog", to: "/docs/changelog" },
 		],
 	},
 ];
@@ -43,7 +43,7 @@ export function SiteFooter() {
 						</p>
 						<p className="mt-4 inline-flex items-center gap-2 rounded-full border border-line bg-surface px-2.5 py-1 text-[11px] text-muted">
 							<span className="size-1.5 animate-pulse rounded-full bg-brand" />
-							v0.2.0 · docs preview
+							v0.1.0 · docs preview
 						</p>
 					</div>
 					{groups.map((group) => (

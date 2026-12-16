@@ -6,6 +6,7 @@ import { Badge } from "../components/ui/badge";
 import { CodeBlock } from "../components/ui/code-block";
 import { Kbd } from "../components/ui/kbd";
 import { registry } from "../gallery/registry";
+import { changelogPage } from "./changelog";
 
 export type DocPage = {
 	slug: string;
@@ -83,7 +84,11 @@ export const docPages: DocPage[] = [
 					<Link to="/components" className="underline">
 						component gallery
 					</Link>{" "}
-					is already complete; language guides are next.
+					and the language guides are already complete; recent changes are recorded in the{" "}
+					<Link to="/docs/changelog" className="underline">
+						changelog
+					</Link>
+					.
 				</Alert>
 
 				<h2 id="pipeline">How it runs</h2>
@@ -177,8 +182,9 @@ kernc fmt --check .           # formatting gate`}
 				<p>
 					The language is at specification version 0.1 and is still moving. The compiler, the VM, the core runtime
 					and the tooling are implemented and covered by <strong>1,171 tests</strong>; the bundled libraries are
-					built and linked separately. Some planned areas — a GUI toolkit, macros for end users and a few stage-2
-					features — are not available yet.
+					built and linked separately. Macros, the debugger, the language server and the WebAssembly targets all
+					work; a Compose-style GUI toolkit (<code>kern.ui</code>) is the remaining stage-2 area and needs an owner
+					decision before work starts.
 				</p>
 				<ul>
 					<li>
@@ -209,6 +215,7 @@ kernc fmt --check .           # formatting gate`}
 					<CardLink to="/docs/units" title="Units" description="Value types with computed properties, operators and patterns." icon={<Layers className="size-4" />} />
 					<CardLink to="/docs/patterns" title="Pattern matching" description="match, guards, ranges, list and structural patterns." icon={<Workflow className="size-4" />} />
 					<CardLink to="/docs/async" title="Async and errors" description="Tasks, await, result and panic without hidden control flow." icon={<Zap className="size-4" />} />
+					<CardLink to="/docs/changelog" title="Changelog" description="Language, std and tooling changes, newest first." icon={<Compass className="size-4" />} />
 				</div>
 			</>
 		),
@@ -315,8 +322,8 @@ kernc fmt --check .           # formatting gate`}
 					</li>
 					<li>
 						<strong><code>KRN1101</code> when using a library.</strong> The module is not linked into the target.
-						Build <code>libs/Kern.Libs.slnx</code> once and add the library with <code>t.lib("kern.db")</code> or a
-						package entry in <code>kern.toml</code>.
+						Build <code>libs/Kern.Libs.slnx</code> once and add the library with <code>t.lib("kern.db")</code> in{" "}
+						<code>build.kern</code>.
 					</li>
 				</ul>
 			</>
@@ -2139,8 +2146,9 @@ fun main {
 				<p>
 					Five larger libraries ship in the repository but are built and linked separately. Build them once with{" "}
 					<code>dotnet build libs/Kern.Libs.slnx</code>, then add the ones a target needs with{" "}
-					<code>t.lib("kern.db")</code> in <code>build.kern</code> or as a package in <code>kern.toml</code>.
-					Using a module that is not linked is compile error <code>KRN1101</code>.
+					<code>t.lib("kern.db")</code> in <code>build.kern</code>. Discovery also checks{" "}
+					<code>libs/</code> next to the project, <code>~/.kern/libs</code> and <code>KERN_LIBS</code>. Using a
+					module that is not linked is compile error <code>KRN1101</code>.
 				</p>
 				<div className="mt-4 overflow-x-auto">
 					<table>
@@ -3149,6 +3157,7 @@ kernc lsp --execute-project-code`}
 			</>
 		),
 	},
+	changelogPage,
 ];
 
 export const docsBySlug = new Map(docPages.map((page) => [page.slug, page]));
@@ -3185,6 +3194,7 @@ export const docsNav: { title: string; items: { label: string; slug?: string; so
 			{ label: "Standard library", slug: "stdlib" },
 			{ label: "CLI", slug: "cli" },
 			{ label: "Debugger and LSP", slug: "debugger" },
+			{ label: "Changelog", slug: "changelog" },
 		],
 	},
 ];

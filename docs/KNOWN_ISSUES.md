@@ -41,7 +41,7 @@ Treat reference as a source of *ideas and structure*, not as truth. Below: every
 ## D. Things that were only designed (never run): treat with extra care
 Threads/`conc_*`/`parallel.*`, `.kbc` stubs+linker, macros, compile-time reflection, `define_type`, typed HTTP proxy, mocks, builder hash-skip, formatter token verification, `-O2`.
 
-## E. Current open gaps (updated 2026-12-01)
+## E. Current open gaps (updated 2026-12-16)
 
 This section lists only **current** gaps. Items that were fixed earlier are recorded in
 `CHANGELOG_LANG.md` / `STATUS.md` and are not repeated here.
@@ -73,7 +73,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - **`kern.security`:** BLAKE3, Ed25519, Argon2id and bcrypt use Bouncy Castle. An internal review of the Kern integration (malformed input, algorithm choice, DoS bounds, buffer zeroing) is complete and its findings are fixed; an external independent audit is still recommended. [Review](CRYPTO_REVIEW.md) · [Cryptography API](api/security.md)
 - **`kern.num`:** `eigen_symmetric` handles real symmetric matrices (Jacobi), `eigen` covers general matrices (complex QR), and `qr` supports wide and rank-deficient matrices. Only `least_squares` requires full column rank and at least as many rows as columns. The reduced numerator and denominator of `rational` must fit in `i64`. Fixed-size vectors store `f64` coordinates.
 - **`kern.toml`:** dates and times are typed (`datetime`, `local_date`, `local_time`). Local date-times map to UTC `datetime` because Kern has no zone-less date-time type; sub-100 ns fractional seconds are truncated, and `toml.to_str` writes a `datetime` back as an offset date-time in UTC.
-- **`kern.parse`:** only the basic builders/diagnostics listed in spec; no parser-combinator/PEG API.
+- **`kern.parse`:** the builders and diagnostics from the spec, plus the typed parser combinators added 2026-12-12: `parser<T>` with `literal`, `char`, `digit`, `letter`, `then`, `or`, `map`, `many`, `sep_by`, `optional` and `run`. There is no PEG grammar loader. [Contract](api/kern-modules.md#комбинаторы)
 - **`kern.regex`:** no named-group/backreference-specific API beyond `groups`/`group`; replacement strings use `$1`.
 - **`kern.reflection` / `define_type`:** dynamic types support fields, parents, methods and properties (`method`, `static_method`, `property`); `type.methods`/`properties`/`get_method`/`get_property` include inherited and dynamic members. Dynamic members live only in the current process and are not serialized to `.kbc`. `reflect.functions()`/`find_function` expose native functions referenced by the module's bytecode (not the whole imported catalog); `type.methods` and `type.properties` include native members from the bytecode catalog. Native methods with additional type parameters can be closed with `make_generic_method([typeof<T>()])` before invocation.
 - **M7 runtime limits:** ordinary `list`/`dict` are not thread-safe (use `conc_*`/`mutex`); a blocking `worker.join()` inside async stops the event loop; proxies (`mock`, `http_client.proxy`) cover abstract `@fun`s only; `mock` matches arguments by value equality (no matchers).
@@ -81,7 +81,7 @@ This section lists only **current** gaps. Items that were fixed earlier are reco
 - **DB/DI:** ORM stores non-primitive fields as JSON; `migrate()` and `belongs_to`/`has_many` relations are supported; PostgreSQL placeholders differ; `Kern.Lib.Di` factories need explicit lambda result types.
 - **Backend:** `HttpListener`-based; rate limits/SSE replay are in memory; no static-file compression; controllers bind primitive parameters by `kern.param_names`.
 - **`kern.ui` (Avalonia)** is absent — stage 2, needs owner approval and an external dependency.
-- **`kernc wasm` (NetWasm)** is not implemented — stage 2, plan in `DECISIONS_NEEDED.md`.
+- **`kernc wasm` (NetWasm)** is implemented since 2026-12-12 for both targets: WASI Preview 2 and the browser. `#[if(target = "wasm")]` selects declarations, native calls are checked statically and publications are cached. Remaining limits are in [WASM](WASM.md).
 
 ### Tools / runtime
 - **Intermittent test-host crash (FFI, monitoring):** on 2026-12-09/10 the full xUnit run twice ended with a native `0xC0000005` in a `qsort` callback (and `0xC0000374` heap corruption under parallel runs). The exact trigger was never proven; two real defects were found and fixed on 2026-12-12: UTF-8 arguments were allocated with `StringToCoTaskMemUTF8` but freed with `Marshal.FreeHGlobal` (allocator mismatch, now `AllocHGlobal` on both sides), and forward native calls used hand-emitted `calli` IL instead of the runtime P/Invoke marshaler (`GetDelegateForFunctionPointer` on a cached cdecl delegate type). After both fixes the `~Ffi` filter passed 550/550 consecutive runs (`-maxThreads 1`) and the full suite is green. If it ever reappears, capture a dump (`DOTNET_DbgEnableMiniDump=1`) and treat the run as inconclusive.

@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from "motion/react";
-import { BookOpen, Boxes, Menu, Search, X } from "lucide-react";
+import { BookOpen, Boxes, History, Menu, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { cn } from "../../lib/cn";
@@ -11,6 +11,7 @@ import { Kbd } from "../ui/kbd";
 const links = [
 	{ to: "/docs", label: "Docs", icon: BookOpen },
 	{ to: "/components", label: "Components", icon: Boxes },
+	{ to: "/docs/changelog", label: "Changelog", icon: History },
 ];
 
 function isMac() {
@@ -52,6 +53,7 @@ export function SiteHeader() {
 							<NavLink
 								key={link.to}
 								to={link.to}
+								end={link.to === "/docs"}
 								className={({ isActive }) =>
 									cn(
 										"relative rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors",
