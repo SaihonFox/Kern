@@ -30,6 +30,7 @@ case "$os" in
 esac
 
 version=
+tag=
 sha_any=
 sha_rid=
 while IFS= read -r raw || [ -n "$raw" ]; do
@@ -45,6 +46,7 @@ while IFS= read -r raw || [ -n "$raw" ]; do
 			value=$(printf '%s' "${line#*=}" | tr -d '[:space:]')
 			case "$key" in
 				version) version=$value ;;
+				tag) tag=$value ;;
 				sha256) sha_any=$value ;;
 				sha256-*) [ "$key" = "sha256-$rid" ] && sha_rid=$value ;;
 			esac
@@ -59,16 +61,19 @@ if [ -z "$version" ]; then
 	echo "kernw: в kern-version не указана версия" >&2
 	exit 1
 fi
+# tag= закрепляет точный тег релиза (например v0.1.0-build.54); без него — v<версия>.
+tag=${tag#v}
+ref=${tag:-$version}
 
 home=${KERN_HOME:-$HOME/.kern}
-cache="$home/dist/$version/kern-$rid"
+cache="$home/dist/$ref/kern-$rid"
 exe="$cache/kernc"
 if [ ! -x "$exe" ]; then
 	mkdir -p "$cache"
 	tmp=$(mktemp "${TMPDIR:-/tmp}/kernw.XXXXXX.zip")
 	trap 'rm -f "$tmp"' EXIT HUP INT TERM
 	base=${KERNW_BASE_URL:-https://github.com/SaihonFox/Kern/releases/download}
-	url="$base/v$version/kern-$rid.zip"
+	url="$base/v$ref/kern-$rid.zip"
 	case "$url" in
 		https://*) ;;
 		http://*)

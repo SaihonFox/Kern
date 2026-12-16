@@ -1,77 +1,95 @@
-# WISHLIST — remaining stage 2+ (do NOT start without the owner's explicit go-ahead)
+# WISHLIST — stage 2+ (do NOT start without the owner's explicit go-ahead)
 
-Order is a suggestion; ask the owner which first. Implemented items are marked below. Round 27 additions are **not** stage 2: they are scheduled as M14 in `docs/ROADMAP.md`.
-1. **External libraries** (separate projects in `libs/`, built with `libs/Kern.Libs.slnx` to `libs/_out/<name>/`, attributes identical to std, discovered by the builder):
-   `kern.db` (+ `.sqlite/.postgres/.mysql`, mini-ORM `orm.table<T>`), `kern.ffi` (C/C++ DLLs: `native_lib`, `fn("strlen", "i64(str)")`), `kern.transpile` (Kern → C#/Kotlin, user mapping scripts), `kern.di` (both variants), `kern.backend` (router, middleware, controllers, JWT/sessions, WebSocket, SSE; needs `kern.di`).
-   **Implemented 2026-11-02:** `kern.db*`, `kern.di`, `kern.backend*`, `kern.ffi`, `kern.transpile` (see `docs/LIBRARIES.md`). Only `kern.ui` remains from this list.
-   Designs are in `docs/spec/kern.en.md` rounds 13–21 and `docs/LIBRARIES.md`; the old attempt is in `reference/libs/` (read-only).
-2. **UI** (own, not tied to Avalonia): desktop/mobile/web, React-like routing, widget hierarchy (`button/label/…` with a common base — native inheritance exists), Compose-style `state<T>` recomposition, images, grid, dialogs. Avalonia may be one backend. Needs a design round with the owner. **Owner (2026-12-01): defer UI until after WASM.**
-   - Compose-style components, state and recomposition.
-   - React-style browser navigation without full-page reloads. Preserve browser history, support direct URLs, and keep the shared layout mounted when navigating.
-   - Use eQuantic.UI as a reference for route declarations, typed route parameters, links and programmatic navigation. See [eQuantic.UI architecture](https://ui.equantic.tech/docs/Architecture). The browser integration and rendering backend are design choices for the UI milestone.
-3. **Architecture examples**: mvvm, mvc, mvp, mvi, viper, state-machine — as `examples/arch_*`. **Implemented 2026-11-03** (golden examples).
-4. **Tooling**: debugger hooks — **implemented 2026-11-03** (`kernc debug`, `docs/DEBUGGER.md`). Package fetching + `kernw` wrapper (M13) implemented 2026-11-03. LSP MVP is implemented 2026-11-02 (`docs/LSP.md`). (`kernc test` is implemented 2026-11-01; `kernc wasm`, `kernc new`, `kernc doc`, `kernc run --watch` are M14, not stage 2.) `kernc wasm` is decided (2026-11-03) to target WASI P2 via **NetWasm**.
-5. **Language**: `in`/`ref` implemented 2026-11-03; `unit` identity (`===`/`!==`) implemented 2026-11-03; inlining and dead-function elimination implemented at `-O2`; exact `MaxStack` implemented 2026-11-03. (Generic unions are answered in round 27 / M14.)
+**Status 2026-12-16: every item below is closed except `kern.ui`.** Each closed item was checked
+against the implementation, tests and `docs/spec/kern.en.md`; the evidence is linked. The open
+item needs an explicit owner decision before any work starts.
 
-## Future language and compiler proposals
+## Open — needs the owner's go-ahead
 
-Recorded at the owner's request on 2026-12-02. Examples describe the proposed behavior.
+1. **`kern.ui`** — the only library from the stage-2 list that is not implemented. It is not tied
+   to Avalonia; Avalonia may be one rendering backend. Requirements recorded with the owner:
+   - desktop, mobile and web targets; widget hierarchy (`button/label/…` with a common base — native
+     inheritance already exists), images, grid, dialogs;
+   - Compose-style components, `state<T>` and recomposition;
+   - React-style browser navigation without full-page reloads: preserve browser history, support
+     direct URLs, and keep the shared layout mounted while navigating;
+   - use [eQuantic.UI architecture](https://ui.equantic.tech/docs/Architecture) as a reference for
+     route declarations, typed route parameters, links and programmatic navigation;
+   - the browser integration and the rendering backend are design choices for this milestone.
 
-### Bindings in or-patterns — **implemented 2026-12-02**
+   `examples/19_gui` waits for this library; every other example passes `kernc check` (16, 17 and
+   `31-mathx` are compile-only by design). WebAssembly was the owner-confirmed prerequisite and
+   shipped on 2026-12-12, so the UI is the next stage-2 item.
+   Status: deferred until the owner starts a design round.
 
-Allow every alternative in a `|` pattern to bind the same names with the same types. The selected alternative supplies the values to the shared guard and arm body. Different bindings or types produce a diagnostic.
+## Closed — external libraries and examples
 
-```kern
-unit width(i32 value)
-unit height(i32 value)
-type dimension = [width, height]
+- **`kern.db`** (+ `.sqlite/.postgres/.mysql`, mini-ORM `orm.table<T>`, migrations, `belongs_to`/
+  `has_many`) — implemented 2026-11-02, live tests for all three engines. [Libraries](LIBRARIES.md)
+- **`kern.ffi`** — cdecl, structures, arrays and callbacks, `shared<T>` pointer arguments —
+  implemented 2026-11-02, extended 2026-12-09. [FFI reference](api/Kern.Lib.Ffi.md)
+- **`kern.transpile`** — Kern → C#/Kotlin with user mapping scripts — implemented 2026-11-02.
+  Example 25 runs through `kern.transpile`.
+- **`kern.di`** — singleton/transient/scoped, factories, scan/inject, scopes and dispose —
+  implemented 2026-11-02. Factories need an explicit lambda result type.
+- **`kern.backend`** — router, middleware, controllers, JWT/sessions, WebSocket, SSE, streaming —
+  implemented 2026-11-02, extended 2026-12-13. [Backend](api/Kern.Lib.Backend.md)
+- **Architecture examples** `arch_mvvm`, `arch_mvc`, `arch_mvp`, `arch_mvi`, `arch_viper`,
+  `arch_state_machine` — implemented 2026-11-03 as golden examples.
 
-fun size(dimension d) -> i32 {
-	match d {
-		width(var n) | height(var n) => n
-	}
-}
-```
+## Closed — tooling
 
-Implemented as proposed: the first alternative declares the shared slots, later alternatives reuse them, and a mismatch reports `KRN2115`. Or-patterns also work after `is`. See `OrPatternBindingTests`.
+- **Debugger hooks** — `kernc debug`, DAP server, attach by PID, `--debug-wait`, `print` with
+  `match`/lambdas/native calls — implemented 2026-11-03 and extended through 2026-12-10.
+  [Debugger](DEBUGGER.md)
+- **Package fetching + pinned `kernw` launcher (M13)** — implemented 2026-11-03; the launcher now
+  also honours an explicit `tag=` pin and per-platform checksums (2026-12-16).
+  [Distribution](DISTRIBUTION.md)
+- **LSP** — hover, definition, inlay hints, signature help, references, rename, workspace folders,
+  project-aware analysis, match quick fix — MVP 2026-11-02, extended through 2026-12-10.
+  [LSP](LSP.md)
+- **`kernc test`** (2026-11-01), **`kernc new`**, **`kernc doc`**, **`kernc run --watch`**,
+  **`kernc wasm`** (WASI Preview 2 and browser via NetWasm, 2026-12-12) — all shipped.
+  [WASM](WASM.md)
 
-### Named tuple literals — **implemented 2026-12-02**
+## Closed — language
 
-Infer member names directly from a literal such as `var bounds = (lo = 1, hi = 10)` and allow access through `bounds.hi`. Require a comma to distinguish the literal from a parenthesized assignment. Keep the existing interpretation of `(x = 1)` and named call arguments. A single-member literal `(x = 1,)` is an open design question.
+- **`in` / `ref`** (`&T` / `*T`), including fields, statics and captures — implemented 2026-11-03
+  (`ReferenceParameterTests`, examples 33/34).
+- **`unit` identity** `===` / `!==` — implemented 2026-11-03.
+- **Inlining and dead-function elimination at `-O2`** — implemented 2026-11-03.
+- **Exact `MaxStack`** — implemented 2026-11-03.
+- **Generic unions** — `type Option<T> = [Some<T>, Nothing]` and labelled `result<T[ok], E[error]>`
+  from round 27 (M14).
 
-Implemented as proposed: names come from the literal (they must match a named expected type, `KRN2102`; duplicates are `KRN2101`), and a single member requires the trailing comma (`(x = 1)` is `PAR021`). See `NamedArgumentsAndTuplesTests`.
+## Closed — language and compiler proposals (2026-12-02)
 
-### Structured concurrency — implemented
+- **Bindings in or-patterns** — every alternative binds the same names and types; mismatch is
+  `KRN2115`; or-patterns also work after `is`. Implemented 2026-12-02
+  (`OrPatternBindingTests`).
+- **Named tuple literals** — `(lo = 1, hi = 10)` with `bounds.hi`; names must match a named expected
+  type (`KRN2102`), duplicates are `KRN2101`, a single member needs the trailing comma (`PAR021`).
+  Implemented 2026-12-02 (`NamedArgumentsAndTuplesTests`).
+- **Structured concurrency** — `tasks.scope` owns child tasks, signals cooperative cancellation on
+  the first failure and rethrows it after cleanup. Implemented 2026-12-09.
+- **Match semantics and lexer diagnostics** — literal-valued constants as range bounds, unreachable
+  arm detection, and precise `LEX005` spans with the rule name. Implemented 2026-12-02
+  (`NumericDiagnosticTests`).
+- **Named argument shorthand** — `connect(host:, port:)`; an unresolved name reports `KRN2103` on
+  `host:`. Implemented 2026-12-02 (`NamedArgumentsAndTuplesTests`).
+- **Match editor actions and shadowing diagnostics** — the `KRN2110` quick fix inserts missing arms
+  (union variants, nullable cases, booleans, wildcard); a local that hides an imported module
+  warns. Implemented (`KnownIssues` re-audited 2026-12-05, `LSP.md`).
 
-A scope owns its child tasks and waits for them to finish. The first failure
-signals cooperative cancellation and is propagated after the group completes.
+## Closed — extensions to standard modules
 
-```kern
-await tasks.scope(async fun(task_group group) {
-	group.start(load_profile)
-	group.start(load_settings)
-})
-```
+- **`kern.config`** — `config.load<T>(path[, env_prefix])` binds defaults, file values and
+  environment overrides to declared fields; errors name the field. Implemented 2026-12-09.
+- **`kern.test`** — `for_all` runs properties with built-in generators, a reproducible seed and
+  shrinking of failing inputs. Implemented 2026-12-09.
+  [Property-based testing](TESTING.md)
+- **`kern.path`** — `relative(base, target)` and `with_extension(path, extension)` (plus `ext`)
+  implemented 2026-12-05. [API reference](api/Kern.Runtime.md)
 
-### Match semantics and lexer diagnostics
-
-- **Implemented for literal-valued constants.** Allow immutable values known at compile time as range-pattern endpoints. For example, after `i32! max_retries = 3`, a match arm may use `1..=max_retries => retry()`.
-- **Implemented.** Report an unreachable match arm when an earlier unguarded range fully covers it. For example, flag `3 => ...` after `1..=5 => ...`. An earlier guard can fail, so that arm cannot establish coverage.
-- ~~Make `LEX005` point to the offending part of a malformed number and explain the rule. In `0b102`, highlight `2` and list the valid binary digits. For `1e+`, report that a digit is required after the exponent sign.~~ — **implemented 2026-12-02**: the span covers the bad character (or the prefix/sign), and messages name the rule and the allowed digits. See `NumericDiagnosticTests`.
-
-### Named argument shorthand — **implemented 2026-12-02**
-
-Allow `connect(host:, port:)` as shorthand for `connect(host: host, port: port)`. Resolve each value as an unqualified name at the call site. Apply the usual named-argument ordering, duplicate-name and type checks. If the value name is unresolved, point the diagnostic at the shorthand.
-
-Implemented as proposed; an unresolved name reports `KRN2103` with the span of `host:`. See `NamedArgumentsAndTuplesTests`.
-
-### Match editor actions and shadowing diagnostics — **implemented**
-
-- The `KRN2110` editor quick fix inserts arm stubs for missing union variants, nullable cases and booleans. It offers a wildcard arm when coverage analysis suggests one. [LSP guide](LSP.md)
-- A local declaration that hides an imported module's short name gets a warning on the declaration, such as `var config = ...` after importing `kern.config`. Local-name precedence still applies.
-
-## Extensions to existing standard modules
-
-- **`kern.config` (implemented).** `config.load<app_settings>("app.json", env_prefix: "APP_")` binds to fields of a declared type. The layers are explicit defaults, file values and environment overrides. Errors identify the invalid field.
-- **`kern.test` (implemented).** `for_all` runs properties with built-in generators, a reproducible seed and shrinking of failing inputs. [Property-based testing](TESTING.md#проверки-свойств)
-- **`kern.path` (implemented).** `relative(base, target)` computes the relative path and returns the resolved target when the paths have different roots. `with_extension(path, extension)` changes the extension or removes it when given an empty string. `ext(path)` reads the extension. [API reference](api/Kern.Runtime.md)
+See also `docs/REMAINING.md` for current limitations and the root `DECISIONS_NEEDED.md` for
+questions that are still open.

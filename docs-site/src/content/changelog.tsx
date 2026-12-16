@@ -273,7 +273,9 @@ function ChangeCard({ change }: { change: Change }) {
 
 const months = [...new Set(changes.map((change) => change.date.slice(0, 7)))];
 
-const versionCode = `0.1.0`;
+const versionCode = `0.1.0
+tag=v0.1.0-build.54
+sha256-win-x64=…`;
 
 const tagCode = `v0.1.0-build.7   # prerelease from every push to master
 v0.2.0           # tagged release, published as latest`;
@@ -319,7 +321,8 @@ export const changelogPage: DocPage = {
 					<strong>Archives, not an installer.</strong> Each build attaches <code>kern-win-x64.zip</code>,{" "}
 					<code>kern-linux-x64.zip</code>, <code>kern-osx-x64.zip</code> and <code>kern-osx-arm64.zip</code> plus{" "}
 					<code>SHA256SUMS.txt</code>. The pinned <code>kernw</code> launcher downloads, verifies and caches the
-					archive for the current platform.
+					archive for the current platform; the optional <code>tag=</code> line in <code>kern-version</code> pins an
+					exact release (for example a <code>-build.&lt;run&gt;</code> prerelease).
 				</li>
 			</ul>
 			<CodeBlock language="bash" filename="tags" showLineNumbers={false} code={tagCode} />

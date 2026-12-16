@@ -14,6 +14,7 @@ if (-not (Test-Path -LiteralPath $versionFile)) {
 $rid = "win-x64"
 
 $version = ""
+$tag = ""
 $shaAny = ""
 $shaRid = ""
 foreach ($raw in Get-Content -LiteralPath $versionFile) {
@@ -27,19 +28,23 @@ foreach ($raw in Get-Content -LiteralPath $versionFile) {
     $key = $line.Substring(0, $equals).Trim().ToLowerInvariant()
     $value = $line.Substring($equals + 1).Trim()
     if ($key -eq "version") { $version = $value }
+    elseif ($key -eq "tag") { $tag = $value }
     elseif ($key -eq "sha256") { $shaAny = $value }
     elseif ($key -eq "sha256-$rid") { $shaRid = $value }
 }
 if ($version.StartsWith("v")) { $version = $version.Substring(1) }
 if ($version.Length -eq 0) { throw "kernw: в kern-version не указана версия" }
+# tag= закрепляет точный тег релиза (например v0.1.0-build.54); без него — v<версия>.
+if ($tag.StartsWith("v")) { $tag = $tag.Substring(1) }
+$ref = if ($tag.Length -gt 0) { $tag } else { $version }
 
 $homeDir = if ($env:KERN_HOME) { $env:KERN_HOME } else { Join-Path $env:USERPROFILE ".kern" }
-$cache = Join-Path $homeDir "dist\$version\kern-$rid"
+$cache = Join-Path $homeDir "dist\$ref\kern-$rid"
 $exe = Join-Path $cache "kernc.exe"
 if (-not (Test-Path -LiteralPath $exe)) {
     New-Item -ItemType Directory -Force -Path $cache | Out-Null
     $base = if ($env:KERNW_BASE_URL) { $env:KERNW_BASE_URL.TrimEnd("/") } else { "https://github.com/SaihonFox/Kern/releases/download" }
-    $url = "$base/v$version/kern-$rid.zip"
+    $url = "$base/v$ref/kern-$rid.zip"
     if ($url -notmatch "^https://") {
         if ($url -notmatch "^http://" -or $env:KERNW_ALLOW_HTTP -ne "1") {
             throw "kernw: http разрешён только при KERNW_ALLOW_HTTP=1 (для локальных тестов/зеркал)"

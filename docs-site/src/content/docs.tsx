@@ -298,7 +298,8 @@ kernc fmt --check .           # formatting gate`}
 				<h2 id="wrapper">Release wrapper</h2>
 				<p>
 					Prebuilt archives are published on GitHub Releases. The <code>kernw</code> script downloads the archive for
-					the current platform, verifies its checksum and unpacks it into a local cache:
+					the current platform, verifies its checksum and unpacks it into a local cache. An optional{" "}
+					<code>tag=</code> line in <code>kern-version</code> pins an exact release tag:
 				</p>
 				<CodeBlock language="bash" showLineNumbers={false} code={`./kernw --help\n./kernw run examples/01_basics`} />
 

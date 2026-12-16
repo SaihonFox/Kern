@@ -1,6 +1,8 @@
 0.1.0
-# Optional per-platform checksums of kern-<rid>.zip (release assets):
-# sha256-win-x64=<hex>
-# sha256-linux-x64=<hex>
-# sha256-osx-x64=<hex>
-# sha256-osx-arm64=<hex>
+# tag= закрепляет конкретный тег релиза; по умолчанию берётся v<версия>.
+tag=v0.1.0-build.54
+# Контрольные суммы архивов kern-<rid>.zip (ассеты релиза):
+sha256-win-x64=162e10516bdd2d207291323ae9db72e473ee0d1fc5bc6c61f5e3c5078956f358
+sha256-linux-x64=4d54d3e2e9c98686fa15e21d16a37692349b13e8b2befb4d1d594053d4cc744e
+sha256-osx-x64=c8329057bb80dbcbfdb359be32ad71138d72fd5415b37c67fa88952df9e3ff36
+sha256-osx-arm64=b68f0657c969a39fd6f1b76b210d868dce1816d81a544fa546c1317fa8bde08b

@@ -2,6 +2,25 @@
 
 ## Now
 
+### Release pin and wishlist closure (2026-12-16)
+
+- Audited `docs/WISHLIST.md` against the implementation: every recorded item is closed except
+  `kern.ui`. The file now separates the open UI milestone (design requirements, the `19_gui`
+  dependency, the eQuantic.UI reference) from the closed library, tooling, language and std items,
+  each with its implementation date and evidence link.
+- Checked the published release list: the newest build is the prerelease `v0.1.0-build.54`
+  (2026-12-16); the current repository has no normal release and no `v0.1.3`, so the earlier note
+  about `0.1.3` was stale. `kern-version` keeps the base version `0.1.0` that the release workflow
+  uses for `v<version>-build.<run>` tags.
+- `kernw`/`kernw.cmd` now honour an optional `tag=` line in `kern-version` (default `v<version>`),
+  so the pinned launcher can fetch an exact `-build.<run>` release; the download URL and the cache
+  key use the pinned tag. `kern-version` pins `v0.1.0-build.54` plus all four archive SHA-256 values
+  from that release, so the wrapper verifies what it downloads.
+- `KernwTests` +1: the sh and PowerShell wrappers request `/v9.9.9-build.7/kern-<rid>.zip` and cache
+  under `dist/9.9.9-build.7/`.
+- Build 0 errors / 0 warnings, **1172/1172** tests passed, style clean; docs-site `npm run build`
+  green.
+
 ### Documentation site: changelog page (2026-12-16)
 
 - Added a curated `Changelog` page to `docs-site` (`src/content/changelog.tsx`): release and versioning rules from `kern-version` and the release workflow, 27 dated entries grouped by month with category tags, the milestone history table ending with the open `kern.ui` item, and where the canonical records live. Wired into the docs sidebar, the header navigation, the footer and the command palette.
@@ -528,7 +547,10 @@
   `v0.1.0-build.6` linux-архив завис из-за сбоя GitHub (этот prerelease можно
   удалить вручную).
 - Осталось: при желании авто-подъём версии и обновление `kern-version` с
-  checksums; `kern-version` сейчас `0.1.0`, хотя последний обычный релиз — `0.1.3`.
+  checksums. ~~`kern-version` сейчас `0.1.0`, хотя последний обычный релиз — `0.1.3`.~~
+  Устарело: в текущем репозитории обычного релиза `v0.1.3` нет, последняя опубликованная
+  сборка — prerelease `v0.1.0-build.54`; `kern-version` закрепляет её через `tag=` и
+  контрольные суммы (см. запись от 2026-12-16 выше).
 
 ### Батч 2026-11-04 (owner request): закрытие известных ограничений
 

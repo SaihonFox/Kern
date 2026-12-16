@@ -88,10 +88,16 @@ passes all arguments through. `KERN_HOME` defaults to `~/.kern`. HTTPS is requir
 archive is verified before extraction:
 
     0.1.0
+    tag=v0.1.0-build.54
     sha256-win-x64=...
     sha256-linux-x64=...
     sha256-osx-x64=...
     sha256-osx-arm64=...
+
+The optional `tag=` line pins an exact release tag instead of the default `v<version>`; that is
+how a prerelease build such as `v0.1.0-build.54` is selected without changing the base version.
+The download URL and the cache directory both use the pinned tag, so two pins never share a cache
+entry. Lines starting with `#` are comments.
 
 `KERNW_BASE_URL` overrides the release base URL (mirrors/tests); plain HTTP is allowed only
 with `KERNW_ALLOW_HTTP=1`.
@@ -114,11 +120,12 @@ Triggers:
 Версия берётся из первой строки `kern-version`; чтобы выпустить новую версию,
 поднимите её там (например `0.2.0`) и создайте тег `v0.2.0`. Обычный push версию
 не меняет: сборки получают суффикс `-build.<run>`, поэтому теги уникальны и не
-перезаписывают друг друга. Перед упаковкой workflow запускает
-`tools/check-style.mjs`, `dotnet build` и `dotnet test` на Ubuntu, поэтому
+перезаписывают друг друга. Строка `tag=` на версию релиза не влияет: она нужна
+только `kernw`, чтобы закрепить точную опубликованную сборку. Перед упаковкой workflow
+запускает `tools/check-style.mjs`, `dotnet build` и `dotnet test` на Ubuntu, поэтому
 сломанный коммит релиз не публикует.
 
 Архивы автоматических сборок доступны по адресу
 `https://github.com/SaihonFox/Kern/releases/download/v<версия>-build.<run>/kern-<rid>.zip`;
-`kernw` по-прежнему скачивает закреплённую версию из `kern-version`.
+`kernw` по-прежнему скачивает закреплённый тег из `kern-version`.
 

@@ -55,6 +55,36 @@ public sealed class KernwTests
 	}
 
 	[Fact]
+	public void Kernw_downloads_the_pinned_release_tag()
+	{
+		string root = NewDirectory("kernw-tag");
+		string home = Path.Combine(root, "home");
+		try
+		{
+			CopyWrapper(root);
+			byte[] archive = ReleaseArchive();
+			string hash = Convert.ToHexString(SHA256.HashData(archive));
+			string rid = Rid();
+			WriteVersionWithTag(root, "9.9.9", "v9.9.9-build.7", rid, hash);
+
+			using var server = new ZipServer(archive);
+			ProcessResult result = RunWrapper(root, home, server.BaseUri);
+
+			Assert.True(result.ExitCode == 0, result.Error);
+			string executable = Path.Combine(
+				home, "dist", "9.9.9-build.7", "kern-" + rid,
+				OperatingSystem.IsWindows() ? "kernc.exe" : "kernc");
+			Assert.True(File.Exists(executable), $"нет {executable}");
+			Assert.Single(server.Requests);
+			Assert.Contains("/v9.9.9-build.7/", server.Requests[0]);
+		}
+		finally
+		{
+			Delete(root);
+		}
+	}
+
+	[Fact]
 	public void Kernw_rejects_a_wrong_checksum()
 	{
 		string root = NewDirectory("kernw-bad-hash");
@@ -125,6 +155,12 @@ public sealed class KernwTests
 		File.WriteAllText(
 			Path.Combine(root, "kern-version"),
 			$"{version}\nsha256-{rid}={sha256}\n");
+
+	private static void WriteVersionWithTag(
+		string root, string version, string tag, string rid, string sha256) =>
+		File.WriteAllText(
+			Path.Combine(root, "kern-version"),
+			$"{version}\n# закреплённая сборка\ntag={tag}\nsha256-{rid}={sha256}\n");
 
 	/// <summary>Фальшивый релиз: <c>where.exe</c> на Windows и печатающий аргументы sh-скрипт.</summary>
 	private static byte[] ReleaseArchive()
@@ -214,6 +250,9 @@ public sealed class KernwTests
 
 		public string BaseUri { get; }
 
+		/// <summary>Строки запроса (метод + путь) в порядке поступления.</summary>
+		public List<string> Requests { get; } = [];
+
 		private async Task AcceptAsync(CancellationToken token)
 		{
 			while (!token.IsCancellationRequested)
@@ -243,7 +282,10 @@ public sealed class KernwTests
 				using (client)
 				using (NetworkStream stream = client.GetStream())
 				{
-					await ReadHeadersAsync(stream, token);
+					string request = await ReadHeadersAsync(stream, token);
+					string firstLine = request.Split("\r\n")[0];
+					lock (Requests)
+						Requests.Add(firstLine);
 					string headers =
 						$"HTTP/1.1 200 OK\r\n" +
 						$"Content-Length: {_payload.Length}\r\n" +
@@ -259,7 +301,7 @@ public sealed class KernwTests
 			}
 		}
 
-		private static async Task ReadHeadersAsync(NetworkStream stream, CancellationToken token)
+		private static async Task<string> ReadHeadersAsync(NetworkStream stream, CancellationToken token)
 		{
 			var buffer = new byte[2048];
 			var received = new List<byte>(buffer.Length);
@@ -267,12 +309,12 @@ public sealed class KernwTests
 			{
 				int read = await stream.ReadAsync(buffer, token);
 				if (read == 0)
-					return;
+					return Encoding.ASCII.GetString(received.ToArray());
 				received.AddRange(buffer.AsSpan(0, read).ToArray());
 				if (received.Count >= 4 &&
 					received[^4] == '\r' && received[^3] == '\n' &&
 					received[^2] == '\r' && received[^1] == '\n')
-					return;
+					return Encoding.ASCII.GetString(received.ToArray());
 			}
 		}
 
