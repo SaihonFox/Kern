@@ -1,5 +1,6 @@
 import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
-import { useEffect, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "../../lib/cn";
 import { docPages, docsNav, type DocPage } from "../../content/docs";
@@ -11,20 +12,29 @@ function useActiveHeading(ids: string[]) {
 	const key = ids.join(",");
 
 	useEffect(() => {
-		const observer = new IntersectionObserver(
-			(entries) => {
-				const visible = entries
-					.filter((entry) => entry.isIntersecting)
-					.sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
-				if (visible[0]) setActive(visible[0].target.id);
-			},
-			{ rootMargin: "-90px 0px -70% 0px", threshold: [0, 1] },
-		);
-		for (const id of ids) {
-			const element = document.getElementById(id);
-			if (element) observer.observe(element);
-		}
-		return () => observer.disconnect();
+		let frame = 0;
+		const update = () => {
+			frame = 0;
+			let current = ids[0] ?? "";
+			for (const id of ids) {
+				const element = document.getElementById(id);
+				if (!element) continue;
+				if (element.getBoundingClientRect().top <= 130) current = id;
+				else break;
+			}
+			setActive(current);
+		};
+		const schedule = () => {
+			if (frame === 0) frame = window.requestAnimationFrame(update);
+		};
+		update();
+		window.addEventListener("scroll", schedule, { passive: true });
+		window.addEventListener("resize", schedule);
+		return () => {
+			window.removeEventListener("scroll", schedule);
+			window.removeEventListener("resize", schedule);
+			if (frame !== 0) window.cancelAnimationFrame(frame);
+		};
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [key]);
 
@@ -75,26 +85,92 @@ function Sidebar({ activeSlug }: { activeSlug: string }) {
 }
 
 function Toc({ page, active }: { page: DocPage; active: string }) {
+	const containerRef = useRef<HTMLDivElement>(null);
+	const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+	const reduceMotion = useReducedMotion();
+	const [marker, setMarker] = useState<{ top: number; height: number } | null>(null);
+	const [settled, setSettled] = useState(false);
+
+	useEffect(() => {
+		const measure = () => {
+			const link = linkRefs.current[active];
+			if (!link) {
+				setMarker(null);
+				return;
+			}
+			const top = link.offsetTop;
+			const height = link.offsetHeight;
+			setMarker((previous) =>
+				previous && previous.top === top && previous.height === height ? previous : { top, height },
+			);
+		};
+		measure();
+		window.addEventListener("resize", measure);
+		const container = containerRef.current;
+		if (!container || typeof ResizeObserver === "undefined") {
+			return () => window.removeEventListener("resize", measure);
+		}
+		const observer = new ResizeObserver(measure);
+		observer.observe(container);
+		return () => {
+			window.removeEventListener("resize", measure);
+			observer.disconnect();
+		};
+	}, [active, page.slug]);
+
+	useEffect(() => {
+		if (settled || !marker) return;
+		const frame = window.requestAnimationFrame(() => setSettled(true));
+		return () => window.cancelAnimationFrame(frame);
+	}, [settled, marker]);
+
+	useEffect(() => {
+		setSettled(false);
+	}, [page.slug]);
+
+	const transition =
+		!settled || reduceMotion ? { duration: 0 } : { type: "spring" as const, stiffness: 380, damping: 38, mass: 0.6 };
+
 	return (
-		<div className="sticky top-20">
-			<p className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-muted">On this page</p>
-			<ul className="space-y-1 border-l border-line">
-				{page.toc.map((item) => (
-					<li key={item.id}>
-						<a
-							href={`#${item.id}`}
-							className={cn(
-								"-ml-px block border-l-2 py-1 pl-3 text-[12px] transition-colors",
-								active === item.id
-									? "border-brand text-ink"
-									: "border-transparent text-muted hover:border-line-strong hover:text-ink",
-							)}
-						>
-							{item.label}
-						</a>
-					</li>
-				))}
-			</ul>
+		<div className="sticky top-20 max-h-[calc(100vh-7rem)] overflow-y-auto pb-6">
+			<p className="mb-3 text-[10px] font-semibold uppercase tracking-wider text-muted">On this page</p>
+			<div ref={containerRef} className="relative border-l border-line">
+				<motion.span
+					aria-hidden
+					initial={false}
+					animate={marker ? { y: marker.top, height: marker.height, opacity: 1 } : { opacity: 0 }}
+					transition={transition}
+					className="absolute -left-px top-0 w-[2px] rounded-full bg-ink shadow-[0_0_8px_rgba(11,16,21,0.45)] dark:bg-white dark:shadow-[0_0_10px_rgba(255,255,255,0.7)]"
+				/>
+				<ul className="py-0.5">
+					{page.toc.map((item) => {
+						const isActive = active === item.id;
+						const nested = item.level === 3;
+						return (
+							<li key={item.id}>
+								<a
+									ref={(node) => {
+										linkRefs.current[item.id] = node;
+									}}
+									href={`#${item.id}`}
+									aria-current={isActive ? "location" : undefined}
+									className={cn(
+										"block leading-snug transition-colors",
+										nested ? "py-0.5 pl-6 text-[11.5px]" : "py-1 pl-3 text-[12px]",
+										isActive
+											? nested
+												? "text-brand"
+												: "font-medium text-brand [text-shadow:0_0_10px_color-mix(in_oklab,var(--brand)_45%,transparent)]"
+											: "text-muted hover:text-ink",
+									)}
+								>
+									{item.label}
+								</a>
+							</li>
+						);
+					})}
+				</ul>
+			</div>
 		</div>
 	);
 }

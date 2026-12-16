@@ -12,7 +12,7 @@ export type DocPage = {
 	title: string;
 	description: string;
 	eyebrow: string;
-	toc: { id: string; label: string }[];
+	toc: { id: string; label: string; level?: 2 | 3 }[];
 	body: ReactNode;
 };
 
@@ -60,6 +60,8 @@ export const docPages: DocPage[] = [
 			{ id: "what", label: "What is Kern?" },
 			{ id: "pipeline", label: "How it runs" },
 			{ id: "principles", label: "Design principles" },
+			{ id: "toolchain", label: "Toolchain" },
+			{ id: "status", label: "Project status" },
 			{ id: "next", label: "Where to next" },
 		],
 		body: (
@@ -128,6 +130,75 @@ export const docPages: DocPage[] = [
 					</li>
 				</ul>
 
+				<h2 id="toolchain">Toolchain</h2>
+				<p>
+					Kern is not just a compiler. The repository builds one command-line program, <code>kernc</code>, that
+					wraps every tool the language needs:
+				</p>
+				<ul>
+					<li>
+						<strong>Compiler and VM.</strong> <code>kernc build</code> writes <code>.kbc</code> bytecode;
+						<code>kernc run</code> compiles and executes it in one step.
+					</li>
+					<li>
+						<strong>Type checker.</strong> <code>kernc check</code> reports errors and warnings without producing
+						an artifact, which makes it the right command for editors and CI.
+					</li>
+					<li>
+						<strong>Test runner.</strong> <code>kernc test</code> collects <code>#[test]</code> functions and
+						<code>#[test_case]</code> data sets, each in a fresh VM.
+					</li>
+					<li>
+						<strong>REPL.</strong> <code>kernc repl</code> evaluates expressions and statements interactively.
+					</li>
+					<li>
+						<strong>Formatter and docs.</strong> <code>kernc fmt</code> normalises sources;
+						<code>kernc doc</code> turns <code>///</code> comments into Markdown and checks the examples.
+					</li>
+					<li>
+						<strong>Debugger and LSP.</strong> <code>kernc debug</code> speaks DAP or attaches to a running
+						program; <code>kernc lsp</code> serves completion, diagnostics and navigation over stdio.
+					</li>
+					<li>
+						<strong>Inspectors.</strong> <code>kernc dis</code> disassembles bytecode and
+						<code>kernc explain-type</code> shows how one expression was typed.
+					</li>
+				</ul>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc check .                 # diagnostics only
+kernc run --watch .           # restart on change
+kernc test .                  # #[test] functions
+kernc fmt --check .           # formatting gate`}
+				/>
+
+				<h2 id="status">Project status</h2>
+				<p>
+					The language is at specification version 0.1 and is still moving. The compiler, the VM, the core runtime
+					and the tooling are implemented and covered by <strong>1,171 tests</strong>; the bundled libraries are
+					built and linked separately. Some planned areas — a GUI toolkit, macros for end users and a few stage-2
+					features — are not available yet.
+				</p>
+				<ul>
+					<li>
+						<strong>Stable enough to write programs.</strong> Types, units, pattern matching, generics, async,
+						collections, JSON, files, HTTP and testing all work end to end.
+					</li>
+					<li>
+						<strong>Changing by design.</strong> The spec is the source of truth, and every syntax or semantic
+						change lands in the spec and the changelog together.
+					</li>
+					<li>
+						<strong>Honest diagnostics.</strong> Unsupported constructs fail to compile instead of silently
+						producing different behaviour.
+					</li>
+				</ul>
+				<Alert variant="info" title="What to trust">
+					Examples on this site are compiled with the current <code>kernc</code> before they are published. If a
+					snippet and the specification ever disagree, the specification wins — and the implementation is fixed.
+				</Alert>
+
 				<h2 id="next">Where to next</h2>
 				<div className="mt-4 grid gap-3 sm:grid-cols-2">
 					<CardLink to="/docs/installation" title="Installation" description="Build the toolchain from source in a few commands." icon={<Terminal className="size-4" />} />
@@ -151,7 +222,9 @@ export const docPages: DocPage[] = [
 			{ id: "requirements", label: "Requirements" },
 			{ id: "build", label: "Build the toolchain" },
 			{ id: "verify", label: "Verify" },
+			{ id: "editor", label: "Editor setup" },
 			{ id: "wrapper", label: "Release wrapper" },
+			{ id: "troubleshoot", label: "Troubleshooting" },
 		],
 		body: (
 			<>
@@ -192,12 +265,60 @@ export const docPages: DocPage[] = [
 					If the suite is green and <code>kernc help</code> prints grouped commands, the toolchain works.
 				</p>
 
+				<h2 id="editor">Editor setup</h2>
+				<p>
+					The VS Code extension talks to <code>kernc lsp</code>, which speaks the language server protocol over
+					stdin and stdout. Point the extension at the built binary or make sure <code>kernc</code> is on
+					<code>PATH</code>; it then provides diagnostics, completion, hover, go to definition and semantic
+					highlighting.
+				</p>
+				<ul>
+					<li>
+						<strong>Diagnostics</strong> come from the same checker as <code>kernc check</code>, so editor and CI
+						agree.
+					</li>
+					<li>
+						<strong>Debugging</strong> uses the built-in debug server: launch, attach by PID or DAP, with
+						breakpoints, stepping, locals and expression evaluation.
+					</li>
+					<li>
+						<strong>Project code</strong> — <code>build.kern</code> and macros — is not executed during analysis
+						unless you pass <code>--execute-project-code</code>. Only do that for projects you trust.
+					</li>
+				</ul>
+				<CodeBlock language="bash" showLineNumbers={false} code={`kernc lsp\nkernc debug --dap 5678 src/main.kern`} />
+
 				<h2 id="wrapper">Release wrapper</h2>
 				<p>
 					Prebuilt archives are published on GitHub Releases. The <code>kernw</code> script downloads the archive for
 					the current platform, verifies its checksum and unpacks it into a local cache:
 				</p>
 				<CodeBlock language="bash" showLineNumbers={false} code={`./kernw --help\n./kernw run examples/01_basics`} />
+
+				<h2 id="troubleshoot">Troubleshooting</h2>
+				<ul>
+					<li>
+						<strong>The wrong SDK is selected.</strong> <code>global.json</code> pins the .NET 11 baseline; run
+						<code>dotnet --version</code> and install the matching SDK rather than overriding the pin.
+					</li>
+					<li>
+						<strong>The style checker fails on a clean checkout.</strong> <code>tools/check-style.mjs</code> needs
+						Node; it is a repository tool and never required to compile Kern programs.
+					</li>
+					<li>
+						<strong>Text is garbled in the console.</strong> Kern writes UTF-8. On Windows, use Windows Terminal
+						or set the code page to 65001.
+					</li>
+					<li>
+						<strong>Stale output after a failed build.</strong> <code>kernc clean .</code> removes <code>out/</code>
+						and <code>dist/</code>; incremental builds then start from scratch.
+					</li>
+					<li>
+						<strong><code>KRN1101</code> when using a library.</strong> The module is not linked into the target.
+						Build <code>libs/Kern.Libs.slnx</code> once and add the library with <code>t.lib("kern.db")</code> or a
+						package entry in <code>kern.toml</code>.
+					</li>
+				</ul>
 			</>
 		),
 	},
@@ -209,8 +330,10 @@ export const docPages: DocPage[] = [
 		toc: [
 			{ id: "create", label: "Create a project" },
 			{ id: "first-program", label: "First program" },
+			{ id: "args", label: "Pass arguments" },
 			{ id: "types", label: "Add a unit" },
 			{ id: "tests", label: "Write a test" },
+			{ id: "repl", label: "Try the REPL" },
 			{ id: "release", label: "Build a release" },
 		],
 		body: (
@@ -231,6 +354,30 @@ export const docPages: DocPage[] = [
 				<p>
 					<code>fun main</code> is the entry point. String interpolation uses <code>f"…"</code>; the format after{" "}
 					<code>:</code> follows .NET format strings, so <code>{"${value:.2f}"}</code> prints two decimals.
+				</p>
+
+				<h2 id="args">Pass arguments</h2>
+				<p>
+					A program that needs command-line input declares <code>main(list&lt;str&gt; args)</code>. The list holds
+					only the program's own arguments, not the compiler flags:
+				</p>
+				<CodeBlock
+					filename="src/main.kern"
+					code={`fun main(list<str> args) {
+	loop var arg in args {
+		println(f"arg = \${arg}")
+	}
+}`}
+				/>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc run . -- --verbose input.txt`}
+				/>
+				<p>
+					Everything after <code>--</code> is forwarded untouched, so flags that belong to the program are never
+					parsed by <code>kernc</code>. Without an explicit <code>--</code>, the CLI would treat
+					<code>--verbose</code> as one of its own options.
 				</p>
 
 				<h2 id="types">Add a unit</h2>
@@ -270,6 +417,33 @@ fun point_length() {
 					<code>kern.test.for_all</code>.
 				</p>
 
+				<h2 id="repl">Try the REPL</h2>
+				<p>
+					<code>kernc repl</code> starts an interactive console for quick experiments. Expressions print their
+					value, statements are remembered, and the usual compiler diagnostics appear immediately:
+				</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`$ kernc repl
+kern> 6 * 7
+42
+kern> 42 + 1
+43
+kern> :quit`}
+				/>
+				<ul>
+					<li>
+						<code>:help</code> prints the list of REPL commands.
+					</li>
+					<li>
+						<code>:cancel</code> interrupts a long-running evaluation without losing the session.
+					</li>
+					<li>
+						<code>:quit</code> (or Ctrl+D) leaves the REPL.
+					</li>
+				</ul>
+
 				<h2 id="release">Build a release</h2>
 				<CodeBlock
 					language="bash"
@@ -293,6 +467,8 @@ fun point_length() {
 			{ id: "build-kern", label: "build.kern" },
 			{ id: "targets", label: "Targets and kinds" },
 			{ id: "workspaces", label: "Workspaces" },
+			{ id: "packages", label: "Packages and libraries" },
+			{ id: "profiles", label: "Profiles and environment" },
 			{ id: "tasks", label: "Tasks" },
 		],
 		body: (
@@ -347,6 +523,78 @@ fun point_length() {
 					root.
 				</p>
 
+				<h2 id="packages">Packages and libraries</h2>
+				<p>
+					Dependencies come in three shapes. Source and target dependencies are compiled together;
+					<code>.kbc</code> files are linked through interface stubs; external <code>Kern.Lib.*</code> libraries are
+					loaded by module name:
+				</p>
+				<CodeBlock
+					filename="build.kern"
+					code={`fun build(workspace w) {
+\tw.target("app", fun(target t) {
+\t\tt.kind = "app"
+\t\tt.deps = ["core"]                          // source dependency
+\t\tt.kbc("../mathx/out/mathx.kbc")            // compiled dependency
+\t\tt.lib("kern.db")                           // external library
+\t\tt.pkg("tiny-json", url: "https://…/tiny-json.zip", sha256: "…")
+\t})
+}`}
+				/>
+				<ul>
+					<li>
+						<strong><code>t.deps</code></strong> references another target, locally or as{" "}
+						<code>project:target</code>. A <code>lib</code> dependency contributes its modules to the consumer.
+					</li>
+					<li>
+						<strong><code>t.kbc</code></strong> links a bytecode library through interface stubs, so library types
+						are checked like source types.
+					</li>
+					<li>
+						<strong><code>t.lib</code></strong> loads a bundled library such as <code>kern.db</code>. The loader
+						searches <code>KERN_LIBS</code>, <code>libs/</code>, <code>libs/_out/</code>,{" "}
+						<code>~/.kern/libs</code>, the project libraries and any <code>w.lib_path</code> or{" "}
+						<code>t.lib_path</code> in order.
+					</li>
+					<li>
+						<strong><code>t.pkg</code></strong> downloads a zip over HTTPS, verifies its SHA-256 and caches it under{" "}
+						<code>~/.kern/pkgs/&lt;sha256&gt;</code>. There is no registry and no version solving: the package is
+						pinned by its hash.
+					</li>
+				</ul>
+				<p>
+					If a module is used without being linked, the build fails with <code>KRN1101</code> — a missing dependency
+					is a compile error, not a surprise at runtime.
+				</p>
+
+				<h2 id="profiles">Profiles and environment</h2>
+				<p>
+					Workspace and per-target compiler settings have defaults; profiles override them for one build. Two
+					profiles are built in: <code>debug</code> (<code>-O1</code>, the default) and <code>release</code>{" "}
+					(<code>-O2</code>).
+				</p>
+				<CodeBlock
+					filename="build.kern"
+					code={`fun build(workspace w) {
+\tw.compiler.optimize = 1
+\tw.profile("release", fun(profile p) {
+\t\tp.optimize = 2
+\t\tp.warnings_as_errors = true
+\t\tp.env["MODE"] = "prod"
+\t})
+}`}
+				/>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc build -p release .\nkernc run   -p release .`}
+				/>
+				<p>
+					Environment variables declared on a profile or a target are exported to the program process and to build
+					tasks, where the program can read them with <code>env.get("MODE")</code>. Inside <code>build.kern</code>{" "}
+					itself, <code>w.env("NAME")</code> reads the current process environment.
+				</p>
+
 				<h2 id="tasks">Tasks</h2>
 				<p>
 					Targets can define tasks; the CLI exposes them through <code>kernc build -p release</code>,{" "}
@@ -367,11 +615,14 @@ fun point_length() {
 		description: "Primitives, collections, tuples, unions and null safety — every type is checked before anything runs.",
 		toc: [
 			{ id: "primitives", label: "Primitives" },
+			{ id: "strings", label: "Strings and text" },
 			{ id: "collections", label: "Collections" },
 			{ id: "tuples", label: "Tuples" },
 			{ id: "unions", label: "Union types" },
+			{ id: "aliases", label: "Union aliases" },
 			{ id: "null", label: "Null safety" },
 			{ id: "conversions", label: "Conversions" },
+			{ id: "functions", label: "Functions and lambdas" },
 		],
 		body: (
 			<>
@@ -408,6 +659,28 @@ bool ready = true`}
 						type.
 					</li>
 				</ul>
+
+				<h2 id="strings">Strings and text</h2>
+				<p>
+					<code>str</code> is a sequence of UTF-16 code units with a rich method set: indexing, slicing, case
+					conversion, splitting, joining, padding and searching. Indices count code units; use the grapheme helpers
+					when a character may be composed of several units.
+				</p>
+				<CodeBlock
+					filename="strings.kern"
+					code={`str title = "Kern Language"
+println(title.len)                  // 13
+println(title[0..4])                // Kern
+println(title.split(" "))           // ["Kern", "Language"]
+println(["a", "b"].join("-"))       // a-b
+println("Kern" in title)            // true
+println(title.pad_left(16, '.'))    // ...Kern Language`}
+				/>
+				<p>
+					Slices with <code>..</code> are half-open, negative indices count from the end, and every value has{" "}
+					<code>to_str()</code> plus <code>to_debug()</code>, which quotes strings. String literals support
+					interpolation with <code>f"…"</code> and .NET-style formats after a colon.
+				</p>
 
 				<h2 id="collections">Collections</h2>
 				<p>
@@ -466,6 +739,35 @@ match shape {
 					patterns use the variant names.
 				</p>
 
+				<h2 id="aliases">Union aliases</h2>
+				<p>
+					<code>type</code> names a union of already declared types — most often <code>unit</code> variants.
+					The alias adds no constructor and no new identity: the variants stay ordinary types and are created
+					through their own names.
+				</p>
+				<CodeBlock
+					code={`unit Circle(f64 radius)
+unit Rect(f64 w, f64 h)
+
+type Shape = [Circle, Rect]
+
+fun area(Shape shape) -> f64
+	match shape {
+		Circle c => 3.14159 * c.radius ** 2
+		Rect r => r.w * r.h
+	}
+
+fun main {
+	println(area(Rect(2.0, 3.0)))     // 6
+}`}
+				/>
+				<p>
+					A generic alias works the same way: <code>type Option&lt;T&gt; = [Some&lt;T&gt;, Nothing]</code>{" "}
+					lists units declared separately and passes <code>T</code> through, so <code>Option&lt;i32&gt;</code>{" "}
+					works everywhere the alias is expected. <code>type</code> only names unions; it cannot rename a
+					primitive. To create a distinct type with its own fields and methods, declare a <code>unit</code>.
+				</p>
+
 				<h2 id="null">Null safety</h2>
 				<p>
 					<code>T?</code> is the nullable form of <code>T</code>. <code>nil</code> is an explicit nullable value,
@@ -513,6 +815,28 @@ str label = f"pi = \${3.14159:.2f}"`}
 					Interpolation uses <code>f"…"</code> with .NET-style formats, and a literal <code>${"{"}</code> in text
 					is escaped as <code>\${"{"}</code>.
 				</p>
+
+				<h2 id="functions">Functions and lambdas</h2>
+				<p>
+					Functions are values. A function type is written <code>fun(A) -&gt; B</code>, and a lambda is{" "}
+					<code>fun(A a) -&gt; B expr</code>. Both can be passed as arguments, stored in variables and returned from
+					other functions.
+				</p>
+				<CodeBlock
+					code={`fun apply(fun(i32) -> i32 f, i32 value) -> i32
+	f(value)
+
+fun main {
+	fun(i32) -> i32 double = fun(i32 n) -> i32 n * 2
+	println(apply(double, 21))        // 42
+	println([1, 2, 3].map(double))    // [2, 4, 6]
+}`}
+				/>
+				<p>
+					Collection methods such as <code>map</code> take a function, so lambdas compose with lists, arrays,
+					dictionaries and sequences. Overloads are resolved by the argument types, and a function can call itself
+					recursively by name.
+				</p>
 			</>
 		),
 	},
@@ -528,6 +852,8 @@ str label = f"pi = \${3.14159:.2f}"`}
 			{ id: "operators", label: "Operators" },
 			{ id: "generics", label: "Generics and immutability" },
 			{ id: "matching", label: "Matching" },
+			{ id: "formatting", label: "Printing and formatting" },
+			{ id: "identity", label: "Equality and identity" },
 		],
 		body: (
 			<>
@@ -621,6 +947,47 @@ unit! FrozenPoint(i32 x, i32 y)`}
 					<code>===</code> compares identity, while <code>==</code> compares field values. A copy is structurally
 					equal but not identical.
 				</p>
+
+				<h2 id="formatting">Printing and formatting</h2>
+				<p>
+					A unit receives <code>to_str()</code> automatically. It prints the type name and the fields in declaration
+					order, which makes logs readable without hand-written formatting. Interpolation uses the same output.
+				</p>
+				<CodeBlock
+					code={`unit Point(f64 x, f64 y)
+
+fun main {
+	Point a(1.0, 2.0)
+	println(a)                 // Point(x=1, y=2)
+	println(f"p = \${a}")      // p = Point(x=1, y=2)
+	println(a.to_debug())      // Point(x=1, y=2)
+}`}
+				/>
+				<p>
+					<code>to_str()</code> leaves top-level strings and characters unquoted, while <code>to_debug()</code>{" "}
+					quotes them. Inside fields, lists, tuples and dictionaries nested strings are always quoted.
+				</p>
+
+				<h2 id="identity">Equality and identity</h2>
+				<p>
+					<code>==</code> compares the fields. <code>===</code> compares identity: it is true only for the same value,
+					so a copy is equal but not identical. The distinction becomes visible as soon as a unit is copied,
+					passed to a function or stored next to its original.
+				</p>
+				<CodeBlock
+					code={`unit Point(f64 x, f64 y)
+
+fun main {
+	Point a(1.0, 2.0)
+	Point b = a
+	println(a == b)    // true
+	println(a === b)   // false
+}`}
+				/>
+				<p>
+					<code>unit!</code> keeps structural equality and patterns while making the value immutable, so equality and
+					identity behave the same way for the frozen form.
+				</p>
 			</>
 		),
 	},
@@ -638,6 +1005,7 @@ unit! FrozenPoint(i32 x, i32 y)`}
 			{ id: "lists", label: "List patterns" },
 			{ id: "tuples", label: "Tuple patterns" },
 			{ id: "structural", label: "Structural patterns" },
+			{ id: "results", label: "Results and options" },
 			{ id: "coverage", label: "Coverage" },
 		],
 		body: (
@@ -780,6 +1148,34 @@ if value is Point(x: var x, y: var y) {
 					fully covered union.
 				</p>
 
+				<h2 id="results">Results and options</h2>
+				<p>
+					<code>result&lt;T, E&gt;</code> is an ordinary union of <code>Ok&lt;T&gt;</code> and{" "}
+					<code>Err&lt;E&gt;</code>, so a result is matched like any other value and the compiler checks that both
+					sides are handled. A nullable <code>T?</code> is covered by a <code>nil</code> branch plus a type branch.
+				</p>
+				<CodeBlock
+					code={`fun parse(i32 n) -> result<i32, str> {
+	if n < 0 { ret Err("negative") }
+	Ok(n * 2)
+}
+
+match parse(-1) {
+	Ok(value) => println(f"value = \${value}")
+	Err(reason) => println(f"error = \${reason}")
+}
+
+str? nickname = nil
+match nickname {
+	nil => println("anonymous")
+	str name => println(name)
+}`}
+				/>
+				<p>
+					Because the subject is fully covered, neither match needs a <code>_</code> branch. A union with only some
+					variants handled, or a single unit or list pattern, still requires one.
+				</p>
+
 				<h2 id="coverage">Coverage</h2>
 				<p>
 					The compiler checks that a match with a subject covers every value and reports unreachable branches.
@@ -813,6 +1209,9 @@ if value is Point(x: var x, y: var y) {
 		toc: [
 			{ id: "tasks", label: "Tasks" },
 			{ id: "await", label: "await" },
+			{ id: "combinators", label: "Combinators" },
+			{ id: "cancellation", label: "Cancellation" },
+			{ id: "channels", label: "Channels and pipes" },
 			{ id: "main", label: "Async main" },
 			{ id: "result", label: "result" },
 			{ id: "panic", label: "panic and never" },
@@ -849,6 +1248,90 @@ if value is Point(x: var x, y: var y) {
 					<code>async loop</code> iterates <code>async_iter&lt;T&gt;</code>. Combinators such as{" "}
 					<code>all</code>, <code>race</code>, <code>timeout</code> and <code>retry</code> live in{" "}
 					<code>kern.tasks</code>.
+				</p>
+
+				<h2 id="combinators">Combinators</h2>
+				<p>
+					<code>kern.tasks</code> supplies the usual ways to combine tasks. <code>all</code> waits for every task
+					and returns the results in order, <code>any</code> returns the first success, <code>race</code> the first
+					completion, <code>settled</code> the outcomes of all, and <code>select</code> the first finished among
+					several. <code>timeout</code> and <code>retry</code> wrap a task factory.
+				</p>
+				<CodeBlock
+					code={`use kern.tasks[tasks]
+
+async fun work(i32 ms, i32 value) -> i32 {
+	await delay(ms)
+	value
+}
+
+async fun main {
+	println(await tasks.all([work(10, 1), work(5, 2)]))   // [1, 2]
+	match await tasks.timeout(work(500, 9), 10) {
+		Ok(value) => println(f"value = \${value}")
+		Err(reason) => println(f"timeout: \${reason}")
+	}
+}`}
+				/>
+				<p>
+					A timeout surfaces as <code>Err</code>, so the caller decides whether to retry, report or ignore.{" "}
+					<code>tasks.run</code> starts a task without awaiting it.
+				</p>
+
+				<h2 id="cancellation">Cancellation</h2>
+				<p>
+					A <code>cancel_token</code> is passed explicitly into a task. <code>check()</code> stops the task if
+					cancellation was requested, <code>delay(ms)</code> waits cooperatively, and <code>cancel_after(ms)</code>{" "}
+					cancels on a timer. Nothing is cancelled behind the program's back.
+				</p>
+				<CodeBlock
+					code={`use kern.tasks[cancel_token]
+
+async fun ticker(cancel_token tok) {
+	loop {
+		tok.check()
+		await tok.delay(10)
+	}
+}
+
+async fun main {
+	var tok = cancel_token()
+	var t = ticker(tok)
+	tok.cancel_after(20)
+	await delay(60)
+	println(f"cancelled = \${tok.cancelled}, failed = \${t.failed}")
+}`}
+				/>
+				<p>
+					<code>tok.cancelled</code> reports the request; <code>t.failed</code> reports that the task ended
+					abnormally, and cancellation counts as a failure. A parent can therefore await a task and inspect the
+					outcome without exceptions.
+				</p>
+
+				<h2 id="channels">Channels and pipes</h2>
+				<p>
+					<code>channel&lt;T&gt;</code>, <code>pipe&lt;T&gt;</code> and <code>shared&lt;T&gt;</code> move values or
+					share state between tasks. A pipe has a capacity, <code>send</code> blocks when it is full, and{" "}
+					<code>close()</code> ends the stream so consumers finish.
+				</p>
+				<CodeBlock
+					code={`use kern.tasks[tasks, pipe]
+use kern.pipes[pipe_stream]
+
+async fun main {
+	var p = pipe<i32>(2)
+	_ = tasks.run(async fun {
+		loop i32 i in 0..3 await p.send(i)
+		p.close()
+	})
+	async loop var x in pipe_stream(p)
+		println(x)              // 0, 1, 2
+}`}
+				/>
+				<p>
+					<code>async loop</code> consumes an <code>async_iter&lt;T&gt;</code>; <code>pipe_stream</code> adapts a
+					pipe to one. <code>shared&lt;T&gt;</code> holds a value behind a lock, and <code>event&lt;T&gt;</code>{" "}
+					notifies subscribers.
 				</p>
 
 				<h2 id="main">Async main</h2>
@@ -928,6 +1411,7 @@ _ = checked_div(10, 2)   // explicit discard`}
 		description: "The site's component system: tokens, motion rules and the live gallery.",
 		toc: [
 			{ id: "tokens", label: "Design tokens" },
+			{ id: "theming", label: "Theming" },
 			{ id: "motion", label: "Motion" },
 			{ id: "gallery", label: "Gallery" },
 			{ id: "adding", label: "Adding a component" },
@@ -964,6 +1448,42 @@ _ = checked_div(10, 2)   // explicit discard`}
 \t--line: #1c2226;
 }`}
 				/>
+
+				<h2 id="theming">Theming</h2>
+				<p>
+					Restyling the site means editing tokens, not components. Change <code>--brand</code> in{" "}
+					<code>:root</code> for the light theme and again in <code>.dark</code> for the dark one; every{" "}
+					<code>bg-brand</code>, <code>text-brand</code> and <code>border-brand</code> utility follows.
+				</p>
+				<CodeBlock
+					filename="src/styles/index.css"
+					code={`:root {
+\t--brand: #0fa968;
+\t--brand-soft: #e4f7ee;
+}
+
+.dark {
+\t--brand: #3ecf8e;
+\t--brand-soft: #0c2a1c;
+}`}
+				/>
+				<p>
+					To add a token, declare it in both palettes and map it in <code>@theme inline</code> so Tailwind can see
+					it:
+				</p>
+				<CodeBlock
+					filename="src/styles/index.css"
+					code={`:root { --ocean: #0284c7; }
+.dark { --ocean: #38bdf8; }
+
+@theme inline {
+\t--color-ocean: var(--ocean);
+}`}
+				/>
+				<p>
+					After that <code>text-ocean</code>, <code>bg-ocean/10</code> and <code>ring-ocean</code> exist. Derived
+					surfaces use <code>color-mix(in oklab, …)</code>, so a new accent blends correctly in both themes.
+				</p>
 
 				<h2 id="motion">Motion</h2>
 				<p>
@@ -1021,7 +1541,9 @@ _ = checked_div(10, 2)   // explicit discard`}
 		toc: [
 			{ id: "layers", label: "Two layers" },
 			{ id: "imports", label: "Importing" },
+			{ id: "permissions", label: "Permissions" },
 			{ id: "core", label: "Core types" },
+			{ id: "results", label: "Results and errors" },
 			{ id: "data", label: "Data and text" },
 			{ id: "system", label: "System" },
 			{ id: "async", label: "Tasks and concurrency" },
@@ -1058,13 +1580,50 @@ use kern.text[parse_i32, slug]
 use kern.units.*`}
 				/>
 				<p>
-					Modules that touch the outside world are guarded by capabilities. A denied call panics at the call site
-					before the function body runs, so <code>kernc run --deny net,fs.write .</code> runs a program with
-					networking and file writes blocked.
+					Modules that touch the outside world are guarded by capabilities. The next section explains how they are
+					declared and enforced.
 				</p>
 				<Alert variant="info" title="CLR imports are a separate layer">
 					<code>use dotnet</code> binds CLR types from referenced assemblies. It is explicit interop, not part of
 					the Kern standard library, and the available members depend on the assembly.
+				</Alert>
+
+				<h2 id="permissions">Permissions</h2>
+				<p>
+					I/O modules declare the capability they need, and the VM checks it at every call. A denied call panics at
+					the call site before the function body runs, so a program cannot work around a restriction by catching an
+					error — there is no error to catch.
+				</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc run --deny net,fs.write .
+kernc run --deny fs.write src/main.kern`}
+				/>
+				<ul>
+					<li>
+						<code>net</code> covers sockets, HTTP clients and servers and host name lookups.
+					</li>
+					<li>
+						<code>fs.read</code> and <code>fs.write</code> separate reading from modifying the file system. Both
+						accept a scope: <code>fs.write("data/")</code> allows writes under that directory only.
+					</li>
+					<li>
+						<code>process</code>, <code>db</code> and <code>env</code> gate process control, database access and
+						environment variables.
+					</li>
+					<li>
+						Capabilities are attached to native calls, so <code>kern.file</code>, <code>kern.io</code> and{" "}
+						<code>kern.http</code> are all covered by the same policy.
+					</li>
+					<li>
+						Linking a bundled library does not grant capabilities by itself: the same checks apply to library
+						code.
+					</li>
+				</ul>
+				<Alert variant="warning" title="Deny lists are explicit">
+					Capabilities are checked at runtime, not statically. A program that never calls a restricted module runs
+					unchanged under <code>--deny</code>.
 				</Alert>
 
 				<h2 id="core">Core types</h2>
@@ -1113,6 +1672,40 @@ use kern.units.*`}
 	println(names.map(fun(str s) -> str s.upper()))
 }`}
 				/>
+
+				<h2 id="results">Results and errors</h2>
+				<p>
+					The library does not throw. Operations that can fail return <code>result&lt;T, E&gt;</code>, a union of{" "}
+					<code>Ok&lt;T&gt;</code> and <code>Err&lt;E&gt;</code>. The caller matches both sides, so an ignored
+					failure does not slip through:
+				</p>
+				<CodeBlock
+					code={`fun main {
+	var entries = match file.list_dir(".") {
+		Ok(items) => items
+		Err(reason) => panic(reason)
+	}
+	println(entries.len)
+}`}
+				/>
+				<ul>
+					<li>
+						<strong><code>Ok</code> and <code>Err</code></strong> are ordinary constructors; they carry{" "}
+						<code>value</code> and <code>error</code> fields and work in patterns and type patterns.
+					</li>
+					<li>
+						<strong>Propagate or handle.</strong> Return the result unchanged, match it, or store it for the caller
+						— there is no implicit unwrapping.
+					</li>
+					<li>
+						<strong>Discard explicitly.</strong> Using a result as a statement warns (<code>KRN2305</code>);{" "}
+						<code>_ = expr</code> states that the outcome is intentionally ignored.
+					</li>
+					<li>
+						<strong>Panic is for bugs.</strong> <code>panic(message)</code> aborts with exit code 1; it is not a
+						substitute for returning an error.
+					</li>
+				</ul>
 
 				<h2 id="data">Data and text</h2>
 				<p>
@@ -1642,12 +2235,19 @@ fun main -> i32 factorial(5)`}
 			{ id: "overview", label: "Overview" },
 			{ id: "quickstart", label: "Quick start" },
 			{ id: "commands", label: "Commands" },
+			{ id: "commands-run", label: "Run and check", level: 3 },
+			{ id: "commands-build", label: "Build and publish", level: 3 },
+			{ id: "commands-project", label: "Project and sources", level: 3 },
+			{ id: "commands-tools", label: "Debug and tools", level: 3 },
+			{ id: "discovery", label: "Project discovery" },
 			{ id: "options", label: "Compiler options" },
+			{ id: "profiles", label: "Profiles and environment" },
 			{ id: "running", label: "Running and arguments" },
 			{ id: "tests", label: "Tests" },
 			{ id: "outputs", label: "Build outputs" },
 			{ id: "exit-codes", label: "Exit codes" },
 			{ id: "tools", label: "Tools" },
+			{ id: "debugging", label: "Debugging" },
 		],
 		body: (
 			<>
@@ -1677,7 +2277,7 @@ kernc test .`}
 				</p>
 
 				<h2 id="commands">Commands</h2>
-				<h3>Run and check</h3>
+				<h3 id="commands-run">Run and check</h3>
 				<div className="mt-4 overflow-x-auto">
 					<table>
 						<thead>
@@ -1724,7 +2324,7 @@ kernc test .`}
 					</table>
 				</div>
 
-				<h3>Build and publish</h3>
+				<h3 id="commands-build">Build and publish</h3>
 				<div className="mt-4 overflow-x-auto">
 					<table>
 						<thead>
@@ -1770,7 +2370,7 @@ kernc test .`}
 					</table>
 				</div>
 
-				<h3>Project and sources</h3>
+				<h3 id="commands-project">Project and sources</h3>
 				<div className="mt-4 overflow-x-auto">
 					<table>
 						<thead>
@@ -1827,7 +2427,7 @@ kernc test .`}
 					</table>
 				</div>
 
-				<h3>Debug and tools</h3>
+				<h3 id="commands-tools">Debug and tools</h3>
 				<div className="mt-4 overflow-x-auto">
 					<table>
 						<thead>
@@ -1875,6 +2475,42 @@ kernc test .`}
 						</tbody>
 					</table>
 				</div>
+
+				<h2 id="discovery">Project discovery</h2>
+				<p>
+					Commands that compile take a path. It may point at a single <code>.kern</code> file or at a project
+					folder. A folder with <code>build.kern</code> is described by that script; without one, the CLI follows
+					conventions and reads <code>src/**/*.kern</code>, or the folder root when there is no <code>src/</code>.
+				</p>
+				<ul>
+					<li>
+						<strong>A single file</strong> compiles on its own, with module imports resolved relative to it.
+					</li>
+					<li>
+						<strong>A project folder</strong> compiles every source of its chosen target.
+					</li>
+					<li>
+						<strong>A workspace root</strong> builds every reachable target through <code>w.include</code>; pass a
+						nested folder to build just that project.
+					</li>
+					<li>
+						<strong>No build script</strong> still works: a folder with <code>src/main.kern</code> runs without any
+						configuration.
+					</li>
+				</ul>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc run examples/01_basics
+kernc run examples/01_basics/src/main.kern
+kernc build examples/11_workspace
+kernc do app:exe examples/11_workspace
+kernc tasks examples/11_workspace`}
+				/>
+				<p>
+					<code>kernc tasks</code> prints how a folder was interpreted: included projects, targets, their
+					dependencies and the order tasks will run in. Run it first when a build does something unexpected.
+				</p>
 
 				<h2 id="options">Compiler options</h2>
 				<p>
@@ -1925,6 +2561,25 @@ kernc test .`}
 						</tbody>
 					</table>
 				</div>
+
+				<h2 id="profiles">Profiles and environment</h2>
+				<p>
+					<code>-p &lt;profile&gt;</code> selects a named profile from <code>build.kern</code>. Two are built in:{" "}
+					<code>debug</code> (<code>-O1</code>, the default) and <code>release</code> (<code>-O2</code>). A profile
+					can change the optimisation level, turn warnings into errors and declare environment variables.
+				</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc run   -p release .
+kernc build -p release .
+kernc test  -p release .`}
+				/>
+				<p>
+					Environment variables from the selected profile and from the target are exported to the program process
+					and to build tasks, where <code>env.get("MODE")</code> reads them. A profile changes compiler settings, not
+					the set of targets being built.
+				</p>
 
 				<h2 id="running">Running and arguments</h2>
 				<p>
@@ -2162,9 +2817,334 @@ kernc lsp`}
 					</li>
 				</ul>
 
+				<h2 id="debugging">Debugging</h2>
+				<p>
+					There are three ways to debug. <code>kernc debug</code> opens an interactive console,{" "}
+					<code>--attach &lt;pid&gt;</code> connects to a program already started with{" "}
+					<code>run --debug</code> or <code>run --debug-wait</code>, and <code>--dap</code> serves the debug adapter
+					protocol for editors.
+				</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc debug src/main.kern
+kernc debug --attach 1234
+kernc debug --dap 5678 src/main.kern
+kernc run --debug --debug-port 5678 .`}
+				/>
+				<ul>
+					<li>
+						<code>--debug</code> starts the debug server and prints its PID; <code>--debug-wait</code> stops before
+						<code>main</code> and waits for a client. Neither can be combined with <code>--watch</code>.
+					</li>
+					<li>
+						Console commands: <code>continue</code>, <code>step</code>, <code>next</code>, <code>finish</code>;{" "}
+						<code>break</code>, <code>delete</code>, <code>info</code>; <code>locals</code>, <code>stack</code>,{" "}
+						<code>print(expr)</code>; <code>detach</code>, <code>terminate</code> and <code>quit</code>.
+					</li>
+					<li>
+						<code>--dap-stdio</code> speaks DAP over stdin and stdout instead of a port, which is how editors launch
+						the server.
+					</li>
+					<li>
+						When the debugger interrupts the program, the command exits with code <code>130</code>.
+					</li>
+				</ul>
+
 				<div className="mt-6 grid gap-3 sm:grid-cols-2">
 					<CardLink to="/docs/quickstart" title="Quick start" description="Create, run and test your first Kern program." icon={<Rocket className="size-4" />} />
 					<CardLink to="/docs/stdlib" title="Standard library" description="Built-in types and the kern.* modules." icon={<Layers className="size-4" />} />
+				</div>
+			</>
+		),
+	},
+	{
+		slug: "debugger",
+		title: "Debugger and LSP",
+		eyebrow: "Reference",
+		description: "Step through programs with kernc debug and get editor support from the Kern language server.",
+		toc: [
+			{ id: "overview", label: "Overview" },
+			{ id: "console", label: "Interactive debugger" },
+			{ id: "breakpoints", label: "Breakpoints" },
+			{ id: "stepping", label: "Stepping and inspection" },
+			{ id: "attach", label: "Attach and DAP" },
+			{ id: "vscode-debug", label: "Debugging in VS Code" },
+			{ id: "lsp", label: "Language server" },
+			{ id: "lsp-features", label: "Editor features" },
+			{ id: "lsp-project", label: "Project analysis" },
+			{ id: "lsp-security", label: "Trust and project code" },
+		],
+		body: (
+			<>
+				<h2 id="overview">Overview</h2>
+				<p>
+					Two tools connect Kern to an editor. <code>kernc debug</code> runs a program under a debugger — in the
+					terminal, in VS Code or through the Debug Adapter Protocol. <code>kernc lsp</code> is the language server:
+					it answers editor requests over stdin and stdout using the same compiler as <code>kernc check</code>, so
+					diagnostics never disagree with a build.
+				</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc debug src/main.kern
+kernc debug --dap 5678 src/main.kern
+kernc lsp`}
+				/>
+
+				<h2 id="console">Interactive debugger</h2>
+				<p>
+					<code>kernc debug</code> compiles the file or project exactly like <code>kernc run</code> and starts{" "}
+					<code>main</code> under a console debugger. Arguments after the source path are passed to{" "}
+					<code>main(list&lt;str&gt; args)</code>, so a program can be debugged with real input:
+				</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc debug src/main.kern -- --verbose input.txt
+kernc debug . input.txt`}
+				/>
+				<p>
+					The session shows the current pause reason, source position, locals and bytecode context. <code>help</code>{" "}
+					lists every command, and <code>quit</code> interrupts the program with exit code <code>130</code>.
+				</p>
+
+				<h2 id="breakpoints">Breakpoints</h2>
+				<p>
+					Breakpoints can target a line, a file and line, or a function entry. They are resolved against the
+					compiled program, so a breakpoint on a line that produced no instruction moves to the next executable
+					line.
+				</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`break 42                 # current file
+break src/main.kern:42   # file and line
+break load_user          # stop when the function is entered
+info                     # list breakpoints
+delete 1                 # remove one
+delete all`}
+				/>
+				<table>
+					<thead>
+						<tr>
+							<th>Command</th>
+							<th>Action</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>
+								<code>continue</code>, <code>c</code>
+							</td>
+							<td>Run to the next breakpoint.</td>
+						</tr>
+						<tr>
+							<td>
+								<code>step</code>, <code>s</code>
+							</td>
+							<td>Next executable line, entering calls.</td>
+						</tr>
+						<tr>
+							<td>
+								<code>next</code>, <code>n</code>
+							</td>
+							<td>Next executable line in the current frame.</td>
+						</tr>
+						<tr>
+							<td>
+								<code>finish</code>, <code>f</code>
+							</td>
+							<td>Run until the current frame returns.</td>
+						</tr>
+						<tr>
+							<td>
+								<code>quit</code>, <code>q</code>
+							</td>
+							<td>Interrupt the program; exit code 130.</td>
+						</tr>
+					</tbody>
+				</table>
+
+				<h2 id="stepping">Stepping and inspection</h2>
+				<p>
+					Stopping on a <code>match</code> branch means the pattern and its guard already succeeded. The frame view
+					lists local slots by name, and <code>print</code> evaluates more than a variable: arithmetic, comparisons,
+					fields, indices, calls, <code>match</code> and lambdas.
+				</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`locals                   # local slots of the current frame
+stack                    # call stack (bt, where)
+print(user.name)
+print(scores["ada"] + 1)
+print(items.len)`}
+				/>
+				<p>
+					<code>print</code> is an ordinary call: parentheses are required. A name that is not a local is resolved
+					through the current frame and its modules, and failures are reported without changing program state.
+				</p>
+
+				<h2 id="attach">Attach and DAP</h2>
+				<p>
+					A program started with <code>run --debug</code> keeps running while exposing a loopback debug server;{" "}
+					<code>run --debug-wait</code> stops before <code>main</code> until a client connects. Use{" "}
+					<code>--debug-port</code> to choose the port and <code>debug --attach &lt;pid&gt;</code> to connect.
+				</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc run --debug --debug-port 5678 .
+kernc debug --attach 1234
+kernc debug --dap 5678 src/main.kern
+kernc debug --dap-stdio --attach 1234`}
+				/>
+				<p>
+					<code>--dap &lt;port&gt;</code> serves the Debug Adapter Protocol instead of the console. A client must
+					connect before <code>configurationDone</code>; the program starts right after it, and the client receives
+					breakpoints, stack frames, locals and <code>evaluate</code> results. <code>--dap-stdio</code> speaks the
+					protocol over stdin and stdout, which is how editors launch the server.
+				</p>
+				<Alert variant="info" title="Watch mode and debugging">
+					<code>--watch</code> restarts the program on every change, so it cannot be combined with{" "}
+					<code>--debug</code> or <code>--debug-wait</code>. Use one at a time.
+				</Alert>
+
+				<h2 id="vscode-debug">Debugging in VS Code</h2>
+				<p>
+					Open a saved <code>.kern</code> file in a trusted workspace and press <strong>F5</strong>. The extension
+					launches the nearest project with <code>build.kern</code>, <code>main.kern</code> or{" "}
+					<code>src/main.kern</code>; for a standalone file it runs that file. Output goes to the Debug Console —
+					programs that read keyboard input should be run in the integrated terminal instead.
+				</p>
+				<CodeBlock
+					language="json"
+					filename=".vscode/launch.json"
+					code={`{
+	"version": "0.2.0",
+	"configurations": [
+		{
+			"type": "kern",
+			"request": "launch",
+			"name": "Kern: Run project",
+			"program": "\${workspaceFolder}",
+			"args": [],
+			"stopOnEntry": false
+		}
+	]
+}`}
+				/>
+				<p>
+					<strong>F10</strong> steps over, <strong>F11</strong> steps into, <strong>Shift+F11</strong> steps out.
+					The Variables panel shows locals, arguments and an execution section with the current function, line,
+					bytecode offset and next instruction.
+				</p>
+
+				<h2 id="lsp">Language server</h2>
+				<p>
+					<code>kernc lsp</code> speaks JSON-RPC 2.0 over stdin and stdout with <code>Content-Length</code> framing,
+					so it can be launched by any editor. It prints nothing except the protocol; helper flags from language
+					clients (<code>--stdio</code>, <code>--clientProcessId=…</code>) are ignored.
+				</p>
+				<CodeBlock
+					language="bash"
+					showLineNumbers={false}
+					code={`kernc lsp
+kernc lsp --execute-project-code`}
+				/>
+				<p>
+					The VS Code extension lives in <code>editors/vscode</code>. It looks for a built <code>kernc</code> in{" "}
+					<code>src/Kern.Cli/bin/&#123;Release,Debug&#125;/net11.0</code> and then on <code>PATH</code>. Override
+					it when needed:
+				</p>
+				<CodeBlock
+					language="json"
+					filename="settings.json"
+					code={`{
+	"kern.lsp.command": "C:/tools/kern/kernc.exe",
+	"kern.lsp.args": ["lsp"]
+}`}
+				/>
+
+				<h2 id="lsp-features">Editor features</h2>
+				<ul>
+					<li>
+						<strong>Diagnostics.</strong> The server publishes compiler errors and warnings for open documents plus
+						the unopened <code>.kern</code> files of the project, so cross-file <code>use</code> resolves.
+					</li>
+					<li>
+						<strong>Completion and signature help.</strong> Keywords, functions, types and globals; members after{" "}
+						<code>.</code> from the receiver type, including member chains; module names and exports inside{" "}
+						<code>use</code>. Signature help shows the chosen overload and the active parameter.
+					</li>
+					<li>
+						<strong>Hover and inlay hints.</strong> Hover renders parameter names, types and defaults; inlay hints
+						name positional arguments in calls.
+					</li>
+					<li>
+						<strong>Navigation.</strong> Definition, references, rename and document symbols work on bound symbols
+						across files. Rename is applied only if the edited project still compiles.
+					</li>
+					<li>
+						<strong>Semantic tokens.</strong> Keywords, types, calls, properties, variables, literals and operators,
+						including expressions embedded in interpolated strings.
+					</li>
+					<li>
+						<strong>Formatting and code actions.</strong> Formatting applies <code>kernc fmt</code> rules; a quick
+						fix for <code>KRN2110</code> inserts missing <code>match</code> branches.
+					</li>
+				</ul>
+				<p>
+					After changing the TextMate grammar in <code>editors/vscode/syntaxes</code>, restart the editor window.
+					The <strong>Kern: Restart Language Server</strong> command reloads the server and the saved settings.
+				</p>
+
+				<h2 id="lsp-project">Project analysis</h2>
+				<p>
+					Each workspace folder gets its own index. Inside a folder the server checks every nested project
+					separately, reading targets and dependencies from <code>build.kern</code> — <code>src</code>,{" "}
+					<code>deps</code>, <code>lib</code>, <code>lib_path</code> and <code>kbc</code> — and falls back to{" "}
+					<code>src/**/*.kern</code> or the folder root. External <code>Kern.Lib.*.dll</code> files are discovered in{" "}
+					<code>libs/**</code> and <code>libs/_out/**</code>.
+				</p>
+				<ul>
+					<li>
+						<code>build.kern</code> is analysed with a prelude, so <code>workspace</code>, <code>target</code>,{" "}
+						<code>profile</code> and their members are available while editing.
+					</li>
+					<li>
+						When a file belongs to several targets, the server prefers the first matching <code>app</code> target,
+						then a <code>lib</code> target.
+					</li>
+					<li>
+						If a library fails to load, analysis continues with the core; the failure is reported instead of
+						breaking the session.
+					</li>
+				</ul>
+
+				<h2 id="lsp-security">Trust and project code</h2>
+				<p>
+					By default the server never executes project code: <code>build.kern</code> is read as data and macros are
+					not expanded. Passing <code>--execute-project-code</code> runs both during analysis, which is required for
+					accurate results in projects that generate sources or configure targets dynamically.
+				</p>
+				<CodeBlock
+					language="json"
+					filename="settings.json"
+					code={`{
+	"kern.lsp.executeProjectCode": true
+}`}
+				/>
+				<Alert variant="warning" title="Only for trusted projects">
+					<code>build.kern</code> and macros are ordinary Kern code with file and network access. Enable project
+					execution only in a workspace you would also build. The same rule applies to{" "}
+					<code>kernc lsp --execute-project-code</code> and to any task runner.
+				</Alert>
+
+				<div className="mt-6 grid gap-3 sm:grid-cols-2">
+					<CardLink to="/docs/cli" title="CLI" description="Every command, flag and exit code." icon={<Terminal className="size-4" />} />
+					<CardLink to="/docs/quickstart" title="Quick start" description="Create, run and test your first Kern program." icon={<Rocket className="size-4" />} />
 				</div>
 			</>
 		),
@@ -2204,7 +3184,7 @@ export const docsNav: { title: string; items: { label: string; slug?: string; so
 		items: [
 			{ label: "Standard library", slug: "stdlib" },
 			{ label: "CLI", slug: "cli" },
-			{ label: "Debugger and LSP", soon: true },
+			{ label: "Debugger and LSP", slug: "debugger" },
 		],
 	},
 ];

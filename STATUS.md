@@ -6,9 +6,11 @@
 
 - Added `docs-site/`: Vite + React + TypeScript + Tailwind CSS 4 documentation site, dark-first with a light theme. Home page, documentation shell (sidebar, TOC, command palette, theme toggle) and a data-driven gallery of 29 components with live examples, source and props tables.
 - Added language guide pages for types, units, pattern matching and async/errors, sourced from the spec; every snippet was compiled and run with `kernc` so examples match the implementation. Wired them into the docs navigation and the introduction links.
-- Added reference pages for the standard library (core types, `kern.*` modules, bundled libraries, compile-time calls) and the CLI (commands, options, tests, build outputs, exit codes), plus prose table styles. All code samples were executed with `kernc`; exit codes and output paths were verified against the CLI.
+- Added reference pages for the standard library (core types, `kern.*` modules, bundled libraries, compile-time calls), the CLI (commands, options, tests, build outputs, exit codes) and the debugger/LSP (console debugger, breakpoints, DAP attach, editor features, project analysis, trust). All code samples were executed with `kernc`; exit codes and output paths were verified against the CLI.
+- Expanded every docs page with deeper sections (strings, function types, aliases, formatting, identity, results, cancellation, channels, theming, permissions, project discovery, profiles, debugging) and gave the table of contents nested third-level entries.
+- The "On this page" rail now matches the Supabase pattern: a short white marker slides to the active heading with a spring instead of filling the whole rail, and the active label keeps its brand glow.
 - `npm run build` green (type-check + bundle); root build 0 errors / 0 warnings, 1171/1171 tests passed, style clean (`docs-site` skipped by the style checker).
-- Next: a debugger and LSP reference page (still marked "soon"), then a changelog page.
+- Next: a changelog page.
 
 ### nameof (2026-12-13)
 
