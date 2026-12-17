@@ -479,9 +479,11 @@ assert_eq(expected, clamp(value, min, max))
 				</table>
 			</div>
 			<p>
-				<code>--native</code> embeds the bytecode and the VM into one executable through NativeAOT. If a program
-				needs generic CLR calls, delegates, external DLLs, Kern reflection or another RID, the command falls back
-				to a self-contained single-file build and reports the reason on stderr.
+				<code>--native</code> embeds the bytecode and the VM into one executable through NativeAOT. It pre-binds
+				used CLR calls, delegate wrappers, native generic specializations, reflection descriptors from bytecode
+				and resolved <code>Kern.Lib.*</code> libraries. Programs that need dynamic specialization, the Skia codec
+				in <code>kern.image</code>, an unresolved library or another RID fall back to a self-contained single-file
+				build and report the reason on stderr.
 			</p>
 			<Alert variant="warning" title="Build scripts are code">
 				<code>build.kern</code> runs as a program during <code>build</code>. Only build trusted projects, and use{" "}

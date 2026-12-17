@@ -12,6 +12,19 @@ export type Change = {
 export const changes: Change[] = [
 	{
 		date: "2026-12-16",
+		title: "NativeAOT bindings, FFI lifetime and multi-client debugger",
+		tags: ["runtime", "tooling", "stdlib"],
+		summary:
+			"NativeAOT publication pre-binds known CLR, delegate, generic native and reflection specializations and links resolved Kern libraries; FFI gained explicit stdcall/winapi conventions and persistent ffi.callback handles; debugger attach supports several clients on one PID.",
+		items: [
+			"method_info.expression reconstructs control flow from bytecode without executing calls.",
+			"nameof(owner.member) checks field, property, method, extension and module function names without evaluating the receiver.",
+			"ORM queries support join, left_join, group_by and projections; static files in the backend negotiate Brotli/gzip with Vary and ETag suffixes.",
+			"CLR imports preserve literal optional parameter defaults and cross-type generic arguments; worker.join() in async code uses await.",
+		],
+	},
+	{
+		date: "2026-12-16",
 		title: "Documentation split into topic pages",
 		tags: ["site"],
 		summary:

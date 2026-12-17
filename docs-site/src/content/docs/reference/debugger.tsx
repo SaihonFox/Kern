@@ -135,6 +135,13 @@ kernc debug --dap-stdio --attach 1234`}
 				breakpoints, stack frames, locals and <code>evaluate</code> results. <code>--dap-stdio</code> speaks the
 				protocol over stdin and stdout, which is how editors launch the server.
 			</p>
+			<p>
+				A process started with <code>run --debug</code> accepts several clients at once, mixing{" "}
+				<code>debug --attach</code> consoles and DAP sessions (for example VS Code by PID). Breakpoints are kept
+				per client; a stop is shared, and the first continue or step resumes the VM for everyone while the other
+				DAP clients receive <code>continued</code>. Detaching one client keeps the VM paused while another active
+				debugger remains attached.
+			</p>
 			<Alert variant="info" title="Watch mode and debugging">
 				<code>--watch</code> restarts the program on every change, so it cannot be combined with{" "}
 				<code>--debug</code> or <code>--debug-wait</code>. Use one at a time.
