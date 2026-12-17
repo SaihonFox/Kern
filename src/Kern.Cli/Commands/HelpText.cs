@@ -78,9 +78,9 @@ internal static class HelpText
 				  Проект           out/<цель>.kbc
 				  --native         dist/native/<имя>[.exe]
 
-				Для совместимых программ используется NativeAOT. Если нужны обобщённые
-				CLR-вызовы, делегаты, внешние DLL, рефлексия Kern или другой RID, команда
-				собирает автономный single-file и сообщает причину в stderr.
+				Для текущей платформы используется NativeAOT. При необходимости
+				динамической специализации или при ошибке публикации собирается
+				автономный single-file. Причина выводится в stderr.
 				""", "build main.kern -o app.kbc", "build --native --verbose ."),
 			new("wasm", "Собрать WebAssembly", "[--target wasi|browser] [-o <путь>] <исходник>", """
 				Принимает файл .kern или папку приложения. Для публикации нужен .NET SDK,

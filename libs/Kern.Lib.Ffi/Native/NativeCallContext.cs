@@ -13,6 +13,7 @@ namespace Kern.Lib.Ffi.Native;
 internal sealed class NativeCallContext(Interpreter? interpreter)
 {
 	private readonly List<nint> _allocations = [];
+	private readonly List<CallbackState> _leases = [];
 	private readonly List<Delegate> _callbacks = [];
 	private readonly List<CallbackState> _callbackStates = [];
 	private readonly Dictionary<KernShared, NativeReference> _references =
@@ -54,10 +55,7 @@ internal sealed class NativeCallContext(Interpreter? interpreter)
 	public void ThrowCallbackError()
 	{
 		foreach (CallbackState state in _callbackStates)
-			if (state.Error is { } error)
-				throw error is KernPanic panic
-					? panic
-					: new KernPanic($"ffi: обратный вызов завершился ошибкой: {error.Message}", error);
+			state.Check();
 	}
 
 	public void WriteBack()
@@ -90,6 +88,8 @@ internal sealed class NativeCallContext(Interpreter? interpreter)
 			Marshal.FreeHGlobal(pointer);
 		_allocations.Clear();
 		_callbacks.Clear();
+		foreach (var state in _leases) state.Release();
+		_leases.Clear();
 	}
 
 	private object MarshalStructReference(KValue value, KernNativeStruct layout)
@@ -124,6 +124,17 @@ internal sealed class NativeCallContext(Interpreter? interpreter)
 
 	private object MarshalCallback(KValue value, NativeSignature signature)
 	{
+		if (value.Ref is KNativeBox { Value: KernNativeCallback handle })
+		{
+			if (handle.Signature != signature.ToString())
+				throw new KernPanic($"ffi: ожидается callback {signature}, получен {handle.Signature}");
+			handle.State.Acquire();
+			_leases.Add(handle.State);
+			handle.State.Check();
+			_callbackStates.Add(handle.State);
+			return handle.Pointer;
+		}
+
 		if (value.Ref is not (KClosure or FunctionDef or KClrDelegate))
 			throw new KernPanic(
 				$"ffi: обратный вызов ожидает функцию, получено {value.TypeName}");

@@ -10,6 +10,11 @@
 		<WasmSource Include="../Kern.Binding/Resolution/StaticNativeResolver.cs" />
 		<WasmSource Include="../Kern.Binding/Values/**/*.cs" Exclude="../Kern.Binding/Values/obj/**" />
 		<WasmSource Include="../Kern.Runtime/Core/**/*.cs" Exclude="../Kern.Runtime/Core/obj/**" />
+		<WasmSource Include="../Kern.Runtime/Test/TestModule.cs" />
+		<WasmSource Include="../Kern.Runtime/Ansi/**/*.cs" />
+		<WasmSource Include="../Kern.Runtime/Regex/**/*.cs" />
+		<WasmSource Include="../Kern.Runtime/Xml/**/*.cs" />
+		<WasmSource Include="../Kern.Runtime/Color/**/*.cs" />
 		<WasmSource Include="../Kern.Runtime/Math/**/*.cs" Exclude="../Kern.Runtime/Math/obj/**" />
 		<WasmSource Include="../Kern.Runtime/Num/**/*.cs" Exclude="../Kern.Runtime/Num/obj/**" />
 		<WasmSource Include="../Kern.Runtime/Uuid/**/*.cs" Exclude="../Kern.Runtime/Uuid/obj/**" />

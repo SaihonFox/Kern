@@ -186,8 +186,8 @@ internal sealed class NativeType
 		NativeSignature signature = CallbackSignature!;
 		string parameters = string.Join(", ", signature.Params.Select(parameter => parameter.Describe()));
 		return signature.Return.Kind == NativeKind.Void
-			? $"fn({parameters})"
-			: $"fn({parameters})->{signature.Return.Describe()}";
+			? $"{signature.Prefix}fn({parameters})"
+			: $"{signature.Prefix}fn({parameters})->{signature.Return.Describe()}";
 	}
 }
 

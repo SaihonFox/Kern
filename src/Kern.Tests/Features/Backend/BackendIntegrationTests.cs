@@ -452,6 +452,7 @@ public sealed class BackendIntegrationTests
 		Directory.CreateDirectory(root);
 		System.IO.File.WriteAllText(Path.Combine(root, "index.html"), "index", new UTF8Encoding(false));
 		System.IO.File.WriteAllText(Path.Combine(root, "app.js"), "js", new UTF8Encoding(false));
+		System.IO.File.WriteAllText(Path.Combine(root, "large.js"), new string('x', 2048));
 		string kernRoot = root.Replace('\\', '/');
 		try
 		{
@@ -468,6 +469,15 @@ public sealed class BackendIntegrationTests
 				}
 				""");
 			using HttpClient client = server.CreateClient();
+
+			using var compressed = new HttpRequestMessage(HttpMethod.Get, "/assets/large.js");
+			compressed.Headers.TryAddWithoutValidation("Accept-Encoding", "gzip;q=0.4, br");
+			using var payload = await client.SendAsync(compressed, TestCancellation);
+			Assert.Contains("br", payload.Content.Headers.ContentEncoding);
+			Assert.Contains("Accept-Encoding", payload.Headers.Vary);
+			Assert.True(payload.Content.Headers.ContentLength < 2048);
+			using var original = await client.GetAsync("/assets/large.js", TestCancellation);
+			Assert.NotEqual(original.Headers.ETag, payload.Headers.ETag);
 
 			using HttpResponseMessage index = await client.GetAsync("/assets/", TestCancellation);
 			Assert.Equal("index", await index.Content.ReadAsStringAsync(TestCancellation));

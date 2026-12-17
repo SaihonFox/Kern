@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Globalization;
+using Kern.Compiler.Syntax;
 using Kern.Binding.Attributes;
 using Kern.Binding.Catalog;
 using Kern.Compiler.Semantics.Declarations;
@@ -296,13 +298,16 @@ public static class NativeSymbolBuilder
 				owner = new ClassType(ownerSymbol, []);
 			}
 
+			var clrParameters = descriptor.NativeKey.StartsWith("dotnet:", StringComparison.Ordinal)
+				? ((MethodBase?)descriptor.Method ?? descriptor.Constructor)?.GetParameters() : null;
 			var parameters = new List<ParameterSymbol>(descriptor.Parameters.Count);
 			foreach (NativeParameterDescriptor parameter in descriptor.Parameters)
 			{
 				parameters.Add(new ParameterSymbol(
 					parameter.Name,
 					Parse(parameter.Type),
-					DefaultValue: null,
+					DefaultValue: clrParameters is not null && parameters.Count < clrParameters.Length
+						? ClrDefault(clrParameters[parameters.Count]) : null,
 					IsAutoInit: false,
 					IsVararg: parameter.IsVararg,
 					Span: default)
@@ -366,5 +371,28 @@ public static class NativeSymbolBuilder
 			error = exception.Message;
 			return false;
 		}
+	}
+	private static ExpressionNode? ClrDefault(ParameterInfo parameter)
+	{
+		if (!parameter.IsOptional || !parameter.HasDefaultValue || parameter.ParameterType.IsByRef)
+			return null;
+		object? value = parameter.DefaultValue;
+		if (value is null) return new IdentifierExpression("nil", default);
+		if (value is bool flag) return new IdentifierExpression(flag ? "true" : "false", default);
+		if (value is string text)
+			return new StringLiteralExpression(System.Text.Json.JsonSerializer.Serialize(text,
+				new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }), default);
+		if (value is char c) return new CharLiteralExpression("'" + (c switch
+		{
+			'\n' => "\\n", '\r' => "\\r", '\t' => "\\t", '\0' => "\\0",
+			'\\' => "\\\\", '\'' => "\\'", _ => c.ToString()
+		}) + "'", default);
+		if (value is not (byte or sbyte or short or ushort or int or uint or long or ulong or float or double))
+			return null;
+		if (value is double d && !double.IsFinite(d) || value is float f && !float.IsFinite(f)) return null;
+		string number = Convert.ToString(value, CultureInfo.InvariantCulture)!;
+		if (value is float or double && !number.Contains('.') && !number.Contains('E')) number += ".0";
+		var parsed = Parser.ParseExpression(number);
+		return parsed.Diagnostics.Count == 0 ? parsed.Expression : null;
 	}
 }

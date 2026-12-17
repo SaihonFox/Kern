@@ -140,7 +140,7 @@ public sealed class StdExpansionTests
 	}
 
 	[Fact]
-	public void Reflection_describes_simple_expression_but_skips_branches()
+	public void Reflection_describes_simple_expression_and_branches()
 	{
 		const string source = """
 			fun square(i32 n) -> i32 n * n
@@ -149,7 +149,7 @@ public sealed class StdExpansionTests
 				var a = reflect.find_function("square") ?: ret false
 				var b = reflect.find_function("conditional") ?: ret false
 				var root = a.expression ?: ret false
-				root.value == "Mul" && root.children.len == 2 && b.expression == nil && a.source_line == 1 && a.source_file.ends_with("info.kern")
+				root.value == "Mul" && root.children.len == 2 && (b.expression?.kind ?: "") == "if" && a.source_line == 1 && a.source_file.ends_with("info.kern")
 			}
 			""";
 		var result = SourceCompiler.Compile(new ProjectSources("app", ".", [("src/info.kern", source)]));

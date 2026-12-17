@@ -1,7 +1,9 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using Kern.Binding.Attributes;
+using Kern.Lib.Ffi.Native;
 using Kern.Vm.Execution;
+using Kern.Vm.Values;
 
 namespace Kern.Lib.Ffi;
 
@@ -11,6 +13,11 @@ public static unsafe class FfiModule
 {
 	[KernMember]
 	public static string Version() => "0.2.0";
+
+	/// <summary>Сохранить обратный вызов до явного close() после снятия регистрации у C-библиотеки.</summary>
+	[KernMember]
+	public static KernNativeCallback Callback(Interpreter interpreter, string signature, KValue function) =>
+		new(interpreter, signature, function);
 
 	/// <summary>Выделить обнулённый буфер; освобождается <c>ffi.free</c>.</summary>
 	[KernMember]

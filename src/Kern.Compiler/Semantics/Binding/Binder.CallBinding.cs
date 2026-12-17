@@ -274,6 +274,11 @@ public sealed partial class Binder
 		IReadOnlyList<TypeSyntax> typeArguments,
 		TextSpan span)
 	{
+		// В async ожидание потока приостанавливает только текущую задачу.
+		if (_isAsyncFunction && member.Member == "join" && arguments.Count == 0 && typeArguments.Count == 0 &&
+			receiver.Type is ClassType { Symbol.Name: "worker", Symbol.Kind: Semantics.Types.SymbolKind.Native })
+			return BindAwait(BindMemberCallOn(receiver, member with { Member = "wait" }, arguments, typeArguments, span), span);
+
 		var owner = OwnerOf(receiver.Type);
 		var candidates = new List<FunctionSymbol>();
 		var fromNative = false;

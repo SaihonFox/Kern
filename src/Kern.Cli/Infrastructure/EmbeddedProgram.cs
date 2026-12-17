@@ -14,7 +14,7 @@ namespace Kern.Cli.Infrastructure;
 /// Запуск <c>program.kbc</c>, лежащего рядом с хостом <c>kernc</c>: так работает
 /// <c>kernc exe</c> (docs/BUILDER.md §2 — хост + байткод).
 /// </summary>
-internal static class EmbeddedProgram
+internal static partial class EmbeddedProgram
 {
 	public const string FileName = "program.kbc";
 
@@ -87,9 +87,13 @@ internal static class EmbeddedProgram
 	/// Ядро + внешние <c>Kern.Lib.*.dll</c> из <c>libs/</c> рядом с хостом. Без этого
 	/// программа, собранная <c>exe</c>/<c>dist</c>, не видела библиотеки (kern.db и др.).
 	/// </summary>
+	static partial void AddLinkedLibraries(List<Assembly> assemblies);
+
 	private static Assembly[] RuntimeAssemblies()
 	{
 		var assemblies = new List<Assembly> { typeof(CoreModule).Assembly };
+		AddLinkedLibraries(assemblies);
+		if (assemblies.Count > 1) return [.. assemblies];
 		string libraries = Path.Combine(AppContext.BaseDirectory, "libs");
 		if (!Directory.Exists(libraries))
 			return [.. assemblies];

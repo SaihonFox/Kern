@@ -39,6 +39,10 @@
 	<ItemGroup Condition="'$(KernAotRoots)' != ''">
 		<Compile Include="$(KernAotRoots)" Link="KernAotRoots.g.cs" />
 	</ItemGroup>
+	<Import Project="$(KernLinkedLibraries)" Condition="'$(KernLinkedLibraries)' != ''" />
+	<ItemGroup Condition="'$(KernDirectBindings)' != ''">
+		<Compile Include="$(KernDirectBindings)" Link="KernDirectBindings.g.cs" />
+	</ItemGroup>
 	<Import Project="../Kern.WasmHost/Sources.props" />
 	<ItemGroup>
 		<WasmSource Include="../Kern.WasmHost/Sources.props;../Kern.WasmHost/Kern.WasmHost.csproj;../Kern.WasmHost/index.html" />

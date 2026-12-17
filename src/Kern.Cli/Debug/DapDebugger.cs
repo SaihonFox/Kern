@@ -31,6 +31,8 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 	private volatile bool _abort;
 	private readonly bool _attached;
 	private readonly Action? _onConfigured;
+	private readonly object? _coordination;
+	private readonly Action? _onResumed;
 	private volatile bool _terminateTarget;
 	private DebugStep? _step;
 	private bool _stopOnEntry;
@@ -54,10 +56,13 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 	}
 
 	public DapDebugger(Stream input, Stream output, bool attached = false,
-		IReadOnlyDictionary<string, string>? sourcePaths = null, Action? onConfigured = null)
+		IReadOnlyDictionary<string, string>? sourcePaths = null, Action? onConfigured = null,
+		object? coordination = null, Action? onResumed = null)
 	{
 		_attached = attached;
 		_onConfigured = onConfigured;
+		_coordination = coordination;
+		_onResumed = onResumed;
 		if (sourcePaths is not null)
 			SourcePaths = sourcePaths;
 		StartReader(input, output);
@@ -154,6 +159,22 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 	{
 		if (_abort)
 			return _attached && !_terminateTarget;
+		if (!_clientReady.Wait(TimeSpan.FromSeconds(30)) || _output is null)
+			return !_abort;
+		_resume.Reset();
+		NotifyStopped(pause);
+		while (!_resume.IsSet && !_abort)
+			_resume.Wait(100);
+		_resume.Reset();
+		lock (_stateLock)
+			_current = null;
+		return !_abort || _attached && !_terminateTarget;
+	}
+
+	internal bool Configured => _configured.IsSet && !_abort && !_noDebug;
+
+	internal void NotifyStopped(DebugPauseInfo pause, bool shared = false)
+	{
 		bool entry = _entryStop;
 		bool requested = _pauseStop;
 		bool stepped = _stepStop;
@@ -163,29 +184,26 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 		_entry = false;
 		_step = null;
 		_resumed = null;
-		if (!_clientReady.Wait(TimeSpan.FromSeconds(30)) || _output is null)
-			return !_abort;
-
-		_resume.Reset();
+		Interlocked.Exchange(ref _pauseRequested, 0);
 		lock (_stateLock)
 			_current = pause;
 		SendEvent("stopped", new JsonObject
 		{
-			["reason"] = entry ? "entry" : requested ? "pause" : stepped ? "step" : "breakpoint",
+			["reason"] = entry ? "entry" : requested ? "pause" : stepped ? "step" : shared ? "pause" : "breakpoint",
 			["description"] = DebugSession.Location(pause),
 			["threadId"] = 1,
 			["allThreadsStopped"] = true,
 		});
-		while (!_resume.IsSet)
-		{
-			if (_abort)
-				break;
-			_resume.Wait(100);
-		}
-		_resume.Reset();
-		lock (_stateLock)
-			_current = null;
-		return !_abort || _attached && !_terminateTarget;
+	}
+
+	internal void NotifyContinued(bool initiator)
+	{
+		if (_current is not { } pause) return;
+		_current = null;
+		if (initiator) return;
+		_step = null;
+		_resumed = (pause.Function, pause.SourceFile, pause.Line, pause.Offset, pause.FrameCount);
+		SendEvent("continued", new JsonObject { ["threadId"] = 1, ["allThreadsContinued"] = true });
 	}
 
 	private void AcceptClient()
@@ -227,7 +245,11 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 					break;
 				if (!string.Equals((string?)message["type"], "request", StringComparison.Ordinal))
 					continue;
-				HandleRequest(message);
+				if (_coordination is null)
+					HandleRequest(message);
+				else
+					lock (_coordination)
+						HandleRequest(message);
 			}
 		}
 		catch (IOException)
@@ -236,8 +258,9 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 		catch (ObjectDisposedException)
 		{
 		}
-		catch (JsonException)
+		catch (Exception error) when (error is JsonException or InvalidOperationException or FormatException or ArgumentException)
 		{
+			// Некорректный запрос отключает только его отправителя.
 		}
 		finally
 		{
@@ -389,6 +412,11 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 
 	private void Resume(DebugStepMode? mode, int sequence, string command, string? granularity = null)
 	{
+		if (_coordination is not null && _current is null)
+		{
+			Respond(sequence, command, success: false, message: "программа уже выполняется");
+			return;
+		}
 		// Снять возможный устаревший запрос паузы: он относится к текущей остановке,
 		// а не к следующей (иначе continue сразу же останавливался бы снова).
 		Interlocked.Exchange(ref _pauseRequested, 0);
@@ -400,6 +428,7 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 				? (pause.Function, pause.SourceFile, pause.Line, pause.Offset, pause.FrameCount) : null;
 		}
 		Respond(sequence, command);
+		_onResumed?.Invoke();
 		_resume.Set();
 	}
 
@@ -515,6 +544,7 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 			catch (IOException)
 			{
 				_abort = true;
+				if (_attached) _input?.Dispose();
 			}
 			catch (ObjectDisposedException)
 			{

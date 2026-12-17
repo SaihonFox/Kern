@@ -24,11 +24,23 @@ public static partial class DotnetCatalog
 	/// <summary>CLR-определения импортированных типов: отличают handle от перечисления в Kern.</summary>
 	private static readonly ConcurrentDictionary<Type, byte> ImportedClr = new();
 
+	// Разрешать ссылки только между типами текущего импорта, без утечки между проектами.
+	[ThreadStatic] private static HashSet<Type>? _importing;
+
 	public static NativeCatalog Import(NativeCatalog catalog, IEnumerable<Type> types)
 	{
 		ArgumentNullException.ThrowIfNull(catalog);
 		ArgumentNullException.ThrowIfNull(types);
 
+		var previous = _importing;
+		var batch = types.Distinct().ToArray();
+		_importing = [.. batch, .. catalog.Types.Select(t => t.ClrType).Where(t => t != null && IsImportedClr(t))!];
+		try { return ImportBatch(catalog, batch); }
+		finally { _importing = previous; }
+	}
+
+	private static NativeCatalog ImportBatch(NativeCatalog catalog, Type[] types)
+	{
 		var extraTypes = new List<NativeTypeDescriptor>();
 		var extraFunctions = new List<NativeFunctionDescriptor>();
 
@@ -442,7 +454,8 @@ public static partial class DotnetCatalog
 		// Открытый generic-тип, который импортируется этим же `use dotnet` (`List<T>`).
 		if (ownerName is not null &&
 			type.IsGenericType && !type.IsGenericTypeDefinition &&
-			type.GetGenericTypeDefinition().Name.StartsWith(ownerName + "`", StringComparison.Ordinal))
+			(type.GetGenericTypeDefinition().Name.StartsWith(ownerName + "`", StringComparison.Ordinal) ||
+				_importing?.Contains(type.GetGenericTypeDefinition()) == true))
 		{
 			Type[] arguments = type.GetGenericArguments();
 			var mapped = new string[arguments.Length];
@@ -452,12 +465,12 @@ public static partial class DotnetCatalog
 					return false;
 			}
 
-			name = $"{ownerName}<{string.Join(",", mapped)}>";
+			name = $"{SimpleName(type.GetGenericTypeDefinition())}<{string.Join(",", mapped)}>";
 			return true;
 		}
 
 		if (!type.IsGenericType && !type.IsGenericParameter &&
-			(type.IsClass || type.IsValueType) && type != typeof(void) && type.Name == ownerName)
+			(type.IsClass || type.IsValueType) && type != typeof(void) && (type.Name == ownerName || _importing?.Contains(type) == true))
 		{
 			name = type.Name;
 			return true;

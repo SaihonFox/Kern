@@ -59,38 +59,83 @@ internal static class RemoteDebugClient
 		TextWriter error,
 		int processId)
 	{
-		while (true)
+		bool interactive = ReferenceEquals(input, Console.In) && !Console.IsInputRedirected;
+		using var done = new CancellationTokenSource();
+		bool reading = false;
+		try
 		{
-			JsonObject? message = ReadMessage(reader);
-			if (message is null)
-			{
-				output.WriteLine("соединение с процессом закрыто");
-				return 0;
-			}
+			return Listen();
+		}
+		finally { done.Cancel(); }
 
-			switch ((string?)message["type"])
+		// В интерактивном режиме другой клиент может снять паузу в любой момент.
+		// Обрабатываем уведомления независимо от ввода команд, включая pause на ходу.
+		void ReadInput()
+		{
+			try
 			{
-				case "welcome":
-					output.WriteLine($"подключено к процессу {processId} ({message["program"]})");
-					break;
-				case "paused":
-					output.WriteLine($"остановлено: {Describe(message["body"])}");
-					if (!Interaction(reader, writer, input, output))
+				while (!done.IsCancellationRequested)
+				{
+					string? line = input.ReadLine();
+					if (done.IsCancellationRequested) return;
+					writer.WriteLine(new JsonObject { ["type"] = "command", ["text"] = line ?? "quit" }.ToJsonString());
+					if (line is null) return;
+				}
+			}
+			catch (Exception error) when (error is IOException or ObjectDisposedException) { }
+		}
+
+		int Listen()
+		{
+			while (true)
+			{
+				JsonObject? message = ReadMessage(reader);
+				if (message is null)
+				{
+					output.WriteLine("соединение с процессом закрыто");
+					return 0;
+				}
+
+				switch ((string?)message["type"])
+				{
+					case "welcome":
+						output.WriteLine($"подключено к процессу {processId} ({message["program"]})");
+						break;
+					case "paused":
+						output.WriteLine($"остановлено: {Describe(message["body"])}");
+						if (interactive)
+						{
+							if (!reading)
+							{
+								reading = true;
+								new Thread(ReadInput) { IsBackground = true, Name = "kern-debug-input" }.Start();
+							}
+							goto case "prompt";
+						}
+						if (!Interaction(reader, writer, input, output))
+							return 0;
+						break;
+					case "resumed":
+						output.WriteLine("выполнение продолжено, команда pause для остановки");
+						break;
+					case "prompt":
+						output.Write("(dbg) ");
+						output.Flush();
+						break;
+					case "output":
+						output.Write((string?)message["text"]);
+						output.Flush();
+						break;
+					case "ended":
+						output.WriteLine("программа завершена");
 						return 0;
-					break;
-				case "output":
-					output.Write((string?)message["text"]);
-					output.Flush();
-					break;
-				case "ended":
-					output.WriteLine("программа завершена");
-					return 0;
-				case "detached":
-					output.WriteLine("отладчик отключён, программа продолжает работу");
-					return 0;
-				case "error":
-					error.WriteLine($"ошибка отладки: {message["message"]}");
-					return 1;
+					case "detached":
+						output.WriteLine("отладчик отключён");
+						return 0;
+					case "error":
+						error.WriteLine($"ошибка отладки: {message["message"]}");
+						return 1;
+				}
 			}
 		}
 	}
@@ -136,7 +181,7 @@ internal static class RemoteDebugClient
 					case "resumed":
 						return true;
 					case "detached":
-						output.WriteLine("отладчик отключён, программа продолжает работу");
+						output.WriteLine("отладчик отключён");
 						return false;
 					case "ended":
 						output.WriteLine("программа завершена");

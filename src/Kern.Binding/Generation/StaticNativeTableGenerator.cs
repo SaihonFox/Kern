@@ -34,8 +34,10 @@ public static class StaticNativeTableGenerator
 			["CoreNativeTable"] = Generate(catalog, d => d.Owner == "kern.core", "Kern.Runtime.Core", "CoreNativeTable"),
 			["StdNativeTable"] = Generate(catalog, d =>
 				// Эти функции определены только в профиле с MathNet.
+				(d.Owner == "kern.test" && d.Name is "assert" or "assert_eq" or "assert_ne" or "assert_near" or "fail") ||
 				!(d.Owner == "kern.num" && d.Name is "svd" or "pca" or "minimize") && d.Owner is
-				"kern.math" or "kern.uuid" or "kern.num" or "kern.text" or "str" or "char" or
+				"string_builder" or "kern.ansi" or "kern.xml" or "xml_node" or "kern.regex" or "regex" or "regex_match" or
+				"kern.color" or "rgba_color" or "kern.math" or "kern.uuid" or "kern.num" or "kern.text" or "str" or "char" or
 				"list" or "array" or "dict" or "kern.time" or "duration" or "datetime" or
 				"local_date" or "local_time" or "time_zone" or "stopwatch" or "kern.random" or "rng",
 				"Kern.Runtime.Core", "StdNativeTable"),
@@ -244,9 +246,11 @@ public static class StaticNativeTableGenerator
 				continue;
 			}
 
-			callArguments.Add(
-				"KMarshal.To<" + TypeName(parameter.ParameterType) + ">(arguments[" +
-				argumentIndex++.ToString(System.Globalization.CultureInfo.InvariantCulture) + "])");
+			string argument = "arguments[" + argumentIndex++.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]";
+			Type type = parameter.ParameterType;
+			callArguments.Add(type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KFunc<,>)
+				? $"new {TypeName(type)}({argument})"
+				: $"KMarshal.To<{TypeName(type)}>({argument})");
 		}
 
 		string target = instance

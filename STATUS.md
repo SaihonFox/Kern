@@ -2,6 +2,16 @@
 
 ## Now
 
+### NativeAOT bindings, FFI lifetime, multi-client debugger and tooling batch (2026-12-16)
+
+- NativeAOT builds now pre-bind used CLR/Kern specializations (`NativeCompiler.Bindings.cs`/`.Clr.cs`), so generic natives, reflection descriptors and ordinary `use dotnet` calls can be statically linked when compatible; `kern.image` stays excluded. Added `docs/api/native-aot.md`.
+- FFI adds explicit `stdcall`/`winapi` calling conventions (including nested callback signatures), persistent reusable `ffi.callback` values with idempotent `close()`, and raw-pointer lifetime safety; documented in `docs/api/ffi-extensions.md`.
+- Debugger attach accepts multiple DAP/console clients for one PID with shared pause/resume and independent detach; `docs/DEBUGGER.md` updated.
+- Reflection `method_info.expression` reads bytecode control flow/branches without executing calls (`ExpressionReader.cs`); `nameof(owner.member)` resolves member names without reading the receiver; spec and `CHANGELOG_LANG.md` updated.
+- ORM queries gained joins, grouping and projections (`OrmProjection.cs`, `docs/api/orm-query.md`); backend static files support Brotli/gzip negotiation with `Vary`/ETag; CLR imports keep optional default arguments and cross-type generic parameters; async `worker.join()` uses `await`.
+- docs-site documentation split into lazily loaded per-page modules (`content/docs/`) with changelog data separated; `npm run build` green.
+- Build 0 errors / 0 warnings, **1196/1196** tests passed, style clean.
+
 ### Release pin and wishlist closure (2026-12-16)
 
 - Audited `docs/WISHLIST.md` against the implementation: every recorded item is closed except

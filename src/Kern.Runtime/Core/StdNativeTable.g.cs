@@ -160,6 +160,52 @@ public static class StdNativeTable
 			KMarshal.From<long>(global::Kern.Runtime.Time.DurationApi.TotalMs(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("duration|total_seconds|g|1|duration", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<long>(global::Kern.Runtime.Time.DurationApi.TotalSeconds(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("kern.ansi|blue|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Blue(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|bold|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Bold(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|color256|m|1|i32,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Color256(KMarshal.To<int>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("kern.ansi|cyan|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Cyan(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|dim|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Dim(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|gray|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Gray(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|green|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Green(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|italic|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Italic(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|magenta|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Magenta(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|red|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Red(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|reset|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Reset(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|rgb|m|1|i32,i32,i32,str", 4, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Rgb(KMarshal.To<int>(arguments[0]), KMarshal.To<int>(arguments[1]), KMarshal.To<int>(arguments[2]), KMarshal.To<string>(arguments[3]))));
+		table.Add("kern.ansi|strip|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Strip(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|supports|g|1|", 0, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<bool>(global::Kern.Runtime.Ansi.AnsiApi.Supports()));
+		table.Add("kern.ansi|underline|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Underline(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|white|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.White(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.ansi|yellow|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ansi.AnsiApi.Yellow(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.color|hex|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorApi.Hex(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.color|hsl|m|1|f64,f64,f64", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorApi.Hsl(KMarshal.To<double>(arguments[0]), KMarshal.To<double>(arguments[1]), KMarshal.To<double>(arguments[2]))));
+		table.Add("kern.color|hsv|m|1|f64,f64,f64", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorApi.Hsv(KMarshal.To<double>(arguments[0]), KMarshal.To<double>(arguments[1]), KMarshal.To<double>(arguments[2]))));
+		table.Add("kern.color|oklch|m|1|f64,f64,f64", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorApi.Oklch(KMarshal.To<double>(arguments[0]), KMarshal.To<double>(arguments[1]), KMarshal.To<double>(arguments[2]))));
+		table.Add("kern.color|rgba|m|1|i32,i32,i32,i32", 4, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorApi.Rgba(KMarshal.To<int>(arguments[0]), KMarshal.To<int>(arguments[1]), KMarshal.To<int>(arguments[2]), KMarshal.To<int>(arguments[3]))));
+		table.Add("kern.color|rgb|m|1|i32,i32,i32", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorApi.Rgb(KMarshal.To<int>(arguments[0]), KMarshal.To<int>(arguments[1]), KMarshal.To<int>(arguments[2]))));
 		table.Add("kern.math|abs|m|1|f64", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<double>(global::Kern.Runtime.Math.MathModule.Abs(KMarshal.To<double>(arguments[0]))));
 		table.Add("kern.math|abs|m|1|i32", 1, static (interpreter, arguments, typeArguments) =>
@@ -324,6 +370,30 @@ public static class StdNativeTable
 			global::Kern.Runtime.Random.RandomApi.Sample<object>(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1])));
 		table.Add("kern.random|shuffle|m|1|list<T>", 1, static (interpreter, arguments, typeArguments) =>
 			global::Kern.Runtime.Random.RandomApi.Shuffle<object>(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])));
+		table.Add("kern.regex|escape|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Regex.RegexModule.Escape(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.regex|regex|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Regex.KernRegex>(global::Kern.Runtime.Regex.RegexModule.New(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.regex|regex|m|1|str,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Regex.KernRegex>(global::Kern.Runtime.Regex.RegexModule.New(KMarshal.To<string>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("kern.regex|try_new|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Regex.KernRegex>(global::Kern.Runtime.Regex.RegexModule.TryNew(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.regex|try_new|m|1|str,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Regex.KernRegex>(global::Kern.Runtime.Regex.RegexModule.TryNew(KMarshal.To<string>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("kern.test|assert_eq|m|1|object,object", 2, static (interpreter, arguments, typeArguments) =>
+			{ global::Kern.Runtime.Test.TestModule.AssertEq(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])); return KValue.Void; });
+		table.Add("kern.test|assert_near|m|1|f64,f64", 2, static (interpreter, arguments, typeArguments) =>
+			{ global::Kern.Runtime.Test.TestModule.AssertNear(KMarshal.To<double>(arguments[0]), KMarshal.To<double>(arguments[1])); return KValue.Void; });
+		table.Add("kern.test|assert_near|m|1|f64,f64,f64", 3, static (interpreter, arguments, typeArguments) =>
+			{ global::Kern.Runtime.Test.TestModule.AssertNear(KMarshal.To<double>(arguments[0]), KMarshal.To<double>(arguments[1]), KMarshal.To<double>(arguments[2])); return KValue.Void; });
+		table.Add("kern.test|assert_ne|m|1|object,object", 2, static (interpreter, arguments, typeArguments) =>
+			{ global::Kern.Runtime.Test.TestModule.AssertNe(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])); return KValue.Void; });
+		table.Add("kern.test|assert|m|1|bool", 1, static (interpreter, arguments, typeArguments) =>
+			{ global::Kern.Runtime.Test.TestModule.Assert(KMarshal.To<bool>(arguments[0])); return KValue.Void; });
+		table.Add("kern.test|assert|m|1|bool,str", 2, static (interpreter, arguments, typeArguments) =>
+			{ global::Kern.Runtime.Test.TestModule.Assert(KMarshal.To<bool>(arguments[0]), KMarshal.To<string>(arguments[1])); return KValue.Void; });
+		table.Add("kern.test|fail|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			{ global::Kern.Runtime.Test.TestModule.Fail(KMarshal.To<string>(arguments[0])); return KValue.Void; });
 		table.Add("kern.text|chars|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<global::Kern.Binding.Values.KList<char>>(global::Kern.Runtime.Text.TextModule.Chars(KMarshal.To<string>(arguments[0]))));
 		table.Add("kern.text|contains|m|1|str,str", 2, static (interpreter, arguments, typeArguments) =>
@@ -410,6 +480,12 @@ public static class StdNativeTable
 			KMarshal.From<global::Kern.Runtime.Time.KernTimeZone>(global::Kern.Runtime.Time.TimeModule.Zone(KMarshal.To<string>(arguments[0]))));
 		table.Add("kern.uuid|new|m|1|", 0, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<string>(global::Kern.Runtime.Uuid.UuidApi.New()));
+		table.Add("kern.xml|new_ns|m|1|str,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Xml.KernXmlNode>(global::Kern.Runtime.Xml.XmlModule.NewNs(KMarshal.To<string>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("kern.xml|new|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Xml.KernXmlNode>(global::Kern.Runtime.Xml.XmlModule.New(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.xml|parse|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.FromKResult<global::Kern.Runtime.Xml.KernXmlNode, string>(global::Kern.Runtime.Xml.XmlModule.Parse(KMarshal.To<string>(arguments[0])), interpreter));
 		table.Add("list|add|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>
 			{ global::Kern.Runtime.Collections.ListApi.Add(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])); return KValue.Void; });
 		table.Add("list|clear|m|1|list<object>", 1, static (interpreter, arguments, typeArguments) =>
@@ -496,6 +572,76 @@ public static class StdNativeTable
 			KMarshal.From<long>(global::Kern.Runtime.Time.LocalTimeApi.Second(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("local_time|to_str|m|1|local_time", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<string>(global::Kern.Runtime.Time.LocalTimeApi.ToStr(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("regex_match|end|g|1|regex_match", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Regex.RegexMatchMembers.End(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("regex_match|groups|g|1|regex_match", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Binding.Values.KList<string>>(global::Kern.Runtime.Regex.RegexMatchMembers.Groups(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("regex_match|group|m|1|regex_match,i32", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Regex.RegexMatchMembers.Group(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<int>(arguments[1]))));
+		table.Add("regex_match|group|m|1|regex_match,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Regex.RegexMatchMembers.Group(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("regex_match|len|g|1|regex_match", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Regex.RegexMatchMembers.Len(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("regex_match|start|g|1|regex_match", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Regex.RegexMatchMembers.Start(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("regex_match|text|g|1|regex_match", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Regex.RegexMatchMembers.Text(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("regex|escape|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Regex.RegexStaticApi.Escape(KMarshal.To<string>(arguments[0]))));
+		table.Add("regex|find_all|m|1|regex,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Binding.Values.KList<string>>(global::Kern.Runtime.Regex.RegexMembers.FindAll(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("regex|find_match|m|1|regex,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Regex.KernRegexMatch>(global::Kern.Runtime.Regex.RegexMembers.Match(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("regex|find|m|1|regex,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Regex.RegexMembers.Find(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("regex|is_match|m|1|regex,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<bool>(global::Kern.Runtime.Regex.RegexMembers.IsMatch(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("regex|match|m|1|regex,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Regex.KernRegexMatch>(global::Kern.Runtime.Regex.RegexMembers.MatchResult(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("regex|options|g|1|regex", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Regex.RegexMembers.Options(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("regex|pattern|g|1|regex", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Regex.RegexMembers.Pattern(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("regex|replace_with|m|1|regex,str,fun(regex_match)->str", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Regex.RegexMembers.ReplaceWith(interpreter, KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]), new global::Kern.Binding.Values.KFunc<global::Kern.Runtime.Regex.KernRegexMatch, string>(arguments[2]))));
+		table.Add("regex|replace|m|1|regex,str,fun(str)->str", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Regex.RegexMembers.Replace(interpreter, KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]), new global::Kern.Binding.Values.KFunc<string, string>(arguments[2]))));
+		table.Add("regex|replace|m|1|regex,str,str", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Regex.RegexMembers.Replace(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]), KMarshal.To<string>(arguments[2]))));
+		table.Add("regex|split|m|1|regex,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Binding.Values.KList<string>>(global::Kern.Runtime.Regex.RegexMembers.Split(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("regex|try_new|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Regex.KernRegex>(global::Kern.Runtime.Regex.RegexStaticApi.TryNew(KMarshal.To<string>(arguments[0]))));
+		table.Add("regex|try_new|m|1|str,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Regex.KernRegex>(global::Kern.Runtime.Regex.RegexStaticApi.TryNew(KMarshal.To<string>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("rgba_color|alpha|m|1|rgba_color,f64", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorMembers.Alpha(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<double>(arguments[1]))));
+		table.Add("rgba_color|a|g|1|rgba_color", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Color.ColorMembers.A(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("rgba_color|b|g|1|rgba_color", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Color.ColorMembers.B(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("rgba_color|contrast|m|1|rgba_color,rgba_color", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<double>(global::Kern.Runtime.Color.ColorMembers.Contrast(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<global::Kern.Runtime.Color.Rgba>(arguments[1]))));
+		table.Add("rgba_color|darken|m|1|rgba_color,f64", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorMembers.Darken(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<double>(arguments[1]))));
+		table.Add("rgba_color|gradient|m|1|rgba_color,rgba_color,i32", 3, static (interpreter, arguments, typeArguments) =>
+			global::Kern.Runtime.Color.ColorMembers.Gradient(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<global::Kern.Runtime.Color.Rgba>(arguments[1]), KMarshal.To<int>(arguments[2])));
+		table.Add("rgba_color|g|g|1|rgba_color", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Color.ColorMembers.G(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("rgba_color|hex|g|1|rgba_color", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Color.ColorMembers.Hex(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("rgba_color|hsl|g|1|rgba_color", 1, static (interpreter, arguments, typeArguments) =>
+			global::Kern.Runtime.Color.ColorMembers.Hsl(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0])));
+		table.Add("rgba_color|hsv|g|1|rgba_color", 1, static (interpreter, arguments, typeArguments) =>
+			global::Kern.Runtime.Color.ColorMembers.Hsv(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0])));
+		table.Add("rgba_color|lighten|m|1|rgba_color,f64", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorMembers.Lighten(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<double>(arguments[1]))));
+		table.Add("rgba_color|luminance|g|1|rgba_color", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<double>(global::Kern.Runtime.Color.ColorMembers.Luminance(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("rgba_color|mix|m|1|rgba_color,rgba_color,f64", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorMembers.Mix(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<global::Kern.Runtime.Color.Rgba>(arguments[1]), KMarshal.To<double>(arguments[2]))));
+		table.Add("rgba_color|r|g|1|rgba_color", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Color.ColorMembers.R(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("rng|choice|m|1|rng,list<object>", 2, static (interpreter, arguments, typeArguments) =>
 			global::Kern.Runtime.Random.RngApi.Choice<object>(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])));
 		table.Add("rng|next_bool|m|1|rng", 1, static (interpreter, arguments, typeArguments) =>
@@ -524,6 +670,34 @@ public static class StdNativeTable
 			global::Kern.Runtime.Time.StopwatchApi.Create());
 		table.Add("stopwatch|stop|m|1|stopwatch", 1, static (interpreter, arguments, typeArguments) =>
 			{ global::Kern.Runtime.Time.StopwatchApi.Stop(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0])); return KValue.Void; });
+		table.Add("string_builder|append_line|m|1|string_builder", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Text.KernStringBuilder>(global::Kern.Runtime.Text.StringBuilderApi.AppendLine(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("string_builder|append_line|m|1|string_builder,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Text.KernStringBuilder>(global::Kern.Runtime.Text.StringBuilderApi.AppendLine(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("string_builder|append|m|1|string_builder,bool", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Text.KernStringBuilder>(global::Kern.Runtime.Text.StringBuilderApi.Append(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<bool>(arguments[1]))));
+		table.Add("string_builder|append|m|1|string_builder,char", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Text.KernStringBuilder>(global::Kern.Runtime.Text.StringBuilderApi.Append(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<char>(arguments[1]))));
+		table.Add("string_builder|append|m|1|string_builder,f64", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Text.KernStringBuilder>(global::Kern.Runtime.Text.StringBuilderApi.Append(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<double>(arguments[1]))));
+		table.Add("string_builder|append|m|1|string_builder,i32", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Text.KernStringBuilder>(global::Kern.Runtime.Text.StringBuilderApi.Append(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<int>(arguments[1]))));
+		table.Add("string_builder|append|m|1|string_builder,i64", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Text.KernStringBuilder>(global::Kern.Runtime.Text.StringBuilderApi.Append(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<long>(arguments[1]))));
+		table.Add("string_builder|append|m|1|string_builder,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Text.KernStringBuilder>(global::Kern.Runtime.Text.StringBuilderApi.Append(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("string_builder|clear|m|1|string_builder", 1, static (interpreter, arguments, typeArguments) =>
+			{ global::Kern.Runtime.Text.StringBuilderApi.Clear(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0])); return KValue.Void; });
+		table.Add("string_builder|is_empty|g|1|string_builder", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<bool>(global::Kern.Runtime.Text.StringBuilderApi.IsEmpty(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("string_builder|len|g|1|string_builder", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Text.StringBuilderApi.Len(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("string_builder|string_builder|c|1|", 0, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Text.KernStringBuilder>(global::Kern.Runtime.Text.StringBuilderApi.Create()));
+		table.Add("string_builder|string_builder|c|1|i32", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Text.KernStringBuilder>(global::Kern.Runtime.Text.StringBuilderApi.Create(KMarshal.To<int>(arguments[0]))));
+		table.Add("string_builder|to_str|m|1|string_builder", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Text.StringBuilderApi.ToStr(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("str|chars|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<global::Kern.Binding.Values.KList<char>>(global::Kern.Runtime.Text.StringApi.Chars(KMarshal.To<string>(arguments[0]))));
 		table.Add("str|contains|m|1|str,str", 2, static (interpreter, arguments, typeArguments) =>
@@ -590,6 +764,36 @@ public static class StdNativeTable
 			KMarshal.From<string>(global::Kern.Runtime.Time.TimeZoneApi.Name(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("time_zone|offset_minutes|g|1|time_zone", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<int>(global::Kern.Runtime.Time.TimeZoneApi.OffsetMinutes(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("xml_node|add|m|1|xml_node,xml_node", 2, static (interpreter, arguments, typeArguments) =>
+			{ global::Kern.Runtime.Xml.XmlNodeMembers.Add(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<global::Kern.Runtime.Xml.KernXmlNode>(arguments[1])); return KValue.Void; });
+		table.Add("xml_node|attr_ns|m|1|xml_node,str,str", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Xml.XmlNodeMembers.AttrNs(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]), KMarshal.To<string>(arguments[2]))));
+		table.Add("xml_node|attr|m|1|xml_node,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Xml.XmlNodeMembers.Attr(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("xml_node|cdata|g|1|xml_node", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Xml.XmlNodeMembers.Cdata(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("xml_node|children|g|1|xml_node", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Binding.Values.KList<global::Kern.Runtime.Xml.KernXmlNode>>(global::Kern.Runtime.Xml.XmlNodeMembers.Children(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("xml_node|child|m|1|xml_node,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Runtime.Xml.KernXmlNode>(global::Kern.Runtime.Xml.XmlNodeMembers.Child(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("xml_node|comments|g|1|xml_node", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Binding.Values.KList<string>>(global::Kern.Runtime.Xml.XmlNodeMembers.Comments(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("xml_node|find_all_ns|m|1|xml_node,str,str", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Binding.Values.KList<global::Kern.Runtime.Xml.KernXmlNode>>(global::Kern.Runtime.Xml.XmlNodeMembers.FindAllNs(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]), KMarshal.To<string>(arguments[2]))));
+		table.Add("xml_node|find_all|m|1|xml_node,str", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Binding.Values.KList<global::Kern.Runtime.Xml.KernXmlNode>>(global::Kern.Runtime.Xml.XmlNodeMembers.FindAll(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]))));
+		table.Add("xml_node|full_name|g|1|xml_node", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Xml.XmlNodeMembers.FullName(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("xml_node|namespace|g|1|xml_node", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Xml.XmlNodeMembers.Namespace(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("xml_node|name|g|1|xml_node", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Xml.XmlNodeMembers.Name(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("xml_node|prefix|g|1|xml_node", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Xml.XmlNodeMembers.Prefix(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("xml_node|text|g|1|xml_node", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Xml.XmlNodeMembers.Text(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("xml_node|to_str|m|1|xml_node", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Xml.XmlNodeMembers.ToStr(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		return table;
 	}
 }

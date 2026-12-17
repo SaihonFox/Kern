@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices;
 using Kern.Vm.Execution;
 
 namespace Kern.Lib.Ffi.Native;
@@ -9,11 +10,22 @@ namespace Kern.Lib.Ffi.Native;
 /// </summary>
 internal sealed class NativeSignature
 {
-	public NativeSignature(NativeType returnType, NativeParameter[] parameters)
+	public NativeSignature(NativeType returnType, NativeParameter[] parameters,
+		CallingConvention convention = CallingConvention.Cdecl)
 	{
+		Convention = convention;
 		Return = returnType ?? throw new ArgumentNullException(nameof(returnType));
 		Params = parameters ?? throw new ArgumentNullException(nameof(parameters));
 	}
+
+	public CallingConvention Convention { get; }
+
+	internal string Prefix => Convention switch
+	{
+		CallingConvention.StdCall => "stdcall ",
+		CallingConvention.Winapi => "winapi ",
+		_ => "",
+	};
 
 	public NativeType Return { get; }
 
@@ -29,8 +41,10 @@ internal sealed class NativeSignature
 		return parser.ParseSignature();
 	}
 
+	public static NativeSignature ParseCallback(string text) => new Parser(text, null).ParseSignature(callback: true);
+
 	public override string ToString() =>
-		$"{Return.Describe()}({string.Join(", ", Params.Select(parameter => parameter.Describe()))})";
+		$"{Prefix}{Return.Describe()}({string.Join(", ", Params.Select(parameter => parameter.Describe()))})";
 
 	private sealed class Parser(string text, IReadOnlyDictionary<string, KernNativeStruct>? structures)
 	{
@@ -38,8 +52,26 @@ internal sealed class NativeSignature
 		private readonly IReadOnlyDictionary<string, KernNativeStruct>? _structures = structures;
 		private int _position;
 
-		public NativeSignature ParseSignature()
+		private CallingConvention ReadConvention()
 		{
+			SkipSpace();
+			int start = _position;
+			while (_position < _text.Length && char.IsLetter(_text[_position]))
+				_position++;
+			if (_position < _text.Length && char.IsWhiteSpace(_text[_position]))
+			{
+				string prefix = _text[start.._position];
+				if (prefix == "cdecl") return CallingConvention.Cdecl;
+				if (prefix == "stdcall") return CallingConvention.StdCall;
+				if (prefix == "winapi") return CallingConvention.Winapi;
+			}
+			_position = start;
+			return CallingConvention.Cdecl;
+		}
+
+		public NativeSignature ParseSignature(bool callback = false)
+		{
+			CallingConvention convention = ReadConvention();
 			NativeType returnType = ParseType();
 			SkipSpace();
 			Expect('(');
@@ -47,8 +79,14 @@ internal sealed class NativeSignature
 			SkipSpace();
 			if (_position != _text.Length)
 				throw Error($"лишний текст после сигнатуры: '{_text[_position..]}'");
-			ValidateReturn(returnType);
-			return new NativeSignature(returnType, parameters);
+			if (callback)
+			{
+				ValidateCallbackParameters(parameters);
+				ValidateCallbackReturn(returnType);
+			}
+			else
+				ValidateReturn(returnType);
+			return new NativeSignature(returnType, parameters, convention);
 		}
 
 		private NativeParameter[] ParseParameters(char close)
@@ -97,9 +135,14 @@ internal sealed class NativeSignature
 				return NativeType.Array(element);
 			}
 
+			int start = _position;
+			CallingConvention convention = ReadConvention();
+			bool explicitConvention = start != _position;
 			string name = ParseIdentifier();
 			if (name == "fn")
-				return ParseCallback();
+				return ParseCallback(convention);
+			if (explicitConvention)
+				throw Error("соглашение вызова допустимо только перед функцией");
 
 			if (NativeType.TryPrimitive(name, out NativeKind kind))
 				return NativeType.Primitive(kind);
@@ -111,7 +154,7 @@ internal sealed class NativeSignature
 				$"неизвестный тип '{name}'; объявите структуру через native_lib.struct или используйте примитив");
 		}
 
-		private NativeType ParseCallback()
+		private NativeType ParseCallback(CallingConvention convention)
 		{
 			SkipSpace();
 			Expect('(');
@@ -122,7 +165,7 @@ internal sealed class NativeSignature
 				result = ParseType();
 			ValidateCallbackParameters(parameters);
 			ValidateCallbackReturn(result);
-			return NativeType.Callback(new NativeSignature(result, parameters));
+			return NativeType.Callback(new NativeSignature(result, parameters, convention));
 		}
 
 		private void ValidateCallbackParameters(NativeParameter[] parameters)

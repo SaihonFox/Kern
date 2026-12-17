@@ -19,7 +19,7 @@ public sealed class KernWorker
 	private readonly Thread _thread;
 	private KValue _result = KValue.None;
 	private string? _error;
-	private volatile bool _done;
+	private readonly TaskCompletionSource _completion = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
 	private KernWorker(Interpreter parent, KValue function, KValue[] arguments)
 	{
@@ -30,7 +30,7 @@ public sealed class KernWorker
 	}
 
 	/// <summary>Завершён ли поток.</summary>
-	public bool IsDone => _done;
+	public bool IsDone => _completion.Task.IsCompleted;
 
 	internal static KernWorker Start(Interpreter parent, KValue function, KValue[] arguments)
 	{
@@ -49,7 +49,7 @@ public sealed class KernWorker
 	/// <summary>Асинхронное ожидание (по завершении потока); типы вариантов посчитаны в VM.</summary>
 	internal async Task<KValue> WaitResult(KClassType okType, KClassType errType)
 	{
-		await Task.Run(() => _thread.Join()).ConfigureAwait(false);
+		await _completion.Task.ConfigureAwait(false);
 		return Outcome(okType, errType);
 	}
 
@@ -72,7 +72,7 @@ public sealed class KernWorker
 		}
 		finally
 		{
-			_done = true;
+			_completion.TrySetResult();
 		}
 	}
 }
@@ -85,7 +85,7 @@ public static class WorkerApi
 	[KernProperty]
 	public static bool IsDone(KNativeBox self) => Require(self).IsDone;
 
-	/// <summary>Блокирующее ожидание: поток останавливает цикл событий вызывающего.</summary>
+	/// <summary>Блокирующее ожидание в синхронном коде. В async компилятор подставляет await worker.wait().</summary>
 	[KernMember]
 	[KernReturn("result<T, str>")]
 	public static KValue Join(Interpreter interpreter, KNativeBox self, [KernTypeArgs] KType[] typeArguments)

@@ -5,7 +5,7 @@ using System.Runtime.InteropServices;
 namespace Kern.Lib.Ffi.Native;
 
 /// <summary>
-/// Создаёт канонический cdecl-делегат для сигнатуры. Одним и тем же типом
+/// Создаёт канонический делегат для сигнатуры. Одним и тем же типом
 /// вызывается нативная функция и создаётся обратный вызов, поэтому сигнатуры
 /// кэшируются по текстовому виду.
 /// </summary>
@@ -42,7 +42,7 @@ internal static class NativeDelegateType
 				TypeAttributes.AnsiClass,
 			typeof(MulticastDelegate));
 		builder.SetCustomAttribute(new CustomAttributeBuilder(
-			ConventionConstructor, [CallingConvention.Cdecl]));
+			ConventionConstructor, [signature.Convention]));
 
 		ConstructorBuilder constructor = builder.DefineConstructor(
 			MethodAttributes.Public | MethodAttributes.HideBySig |

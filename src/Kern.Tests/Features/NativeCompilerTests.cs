@@ -7,7 +7,7 @@ namespace Kern.Tests.Features;
 
 /// <summary>
 /// Выбор пути <c>kernc build --native</c>: NativeAOT для совместимых программ и
-/// single-file fallback для generic-нативов, внешних DLL, reflection и другого RID.
+/// резервный хост для неизвестных библиотек и другого RID.
 /// </summary>
 [Collection("timing")]
 public sealed class NativeCompilerTests
@@ -38,14 +38,18 @@ public sealed class NativeCompilerTests
 	[Theory]
 	[InlineData("use dotnet.System[Activator]\nfun main { println(Activator.CreateInstance<i32>()) }")]
 	[InlineData("use dotnet.System.Collections.Generic[List]\nfun main { List<i32> xs = List<i32>(); xs.Add(1) }")]
-	public void Generic_dotnet_members_use_single_file(string source)
+	[InlineData("use dotnet.System.Collections.Generic[List]\nfun main { var xs = List<i32>(); xs.ForEach(fun(i32 x) { println(x) }) }")]
+	public void Generic_dotnet_members_have_aot_specializations(string source)
 	{
-		Assert.False(NativeCompiler.AotCompatible(Compile(source), null, new CliOptions(), out string? reason));
-		Assert.Contains("generic", reason);
+		var program = Compile(source);
+		Assert.True(NativeCompiler.AotCompatible(program, null, new CliOptions(), out string? reason), reason);
+		Assert.True(NativeCompiler.TryGenerateBindings(program, out var code, out _));
+		Assert.Contains("global::System.Int32", code);
+		Assert.Contains("Canonical == \"i32\"", code);
 	}
 
 	[Fact]
-	public void Generic_native_falls_back_to_single_file()
+	public void Generic_native_is_compiled_with_reified_type_arguments()
 	{
 		CompiledProgram program = Compile(
 			"""
@@ -55,12 +59,25 @@ public sealed class NativeCompilerTests
 				json.from_str<Point>("{\"x\":1}")
 			}
 			""");
-		Assert.False(NativeCompiler.AotCompatible(program, null, new CliOptions(), out string? reason));
-		Assert.Contains("generic", reason);
+		Assert.True(NativeCompiler.AotCompatible(program, null, new CliOptions(), out string? reason), reason);
+		Assert.True(NativeCompiler.TryGenerateBindings(program, out var code, out _));
+		Assert.Contains("FromStr<object>", code);
+		Assert.Contains("typeArguments", code);
 	}
 
 	[Fact]
-	public void External_libraries_and_foreign_rid_fall_back()
+	public void Reflection_and_managed_library_are_available_to_aot()
+	{
+		var program = Compile("unit Point(i32 x)\nfun main { println(typeof<Point>().fields.len) }");
+		Assert.True(NativeCompiler.AotCompatible(program, null, new CliOptions(), out var reason), reason);
+		var withLibrary = program with { Catalog = Kern.Binding.Catalog.NativeCatalog.Scan(
+			typeof(Kern.Runtime.Core.CoreModule).Assembly, typeof(Kern.Lib.Di.DiModule).Assembly) };
+		Assert.True(NativeCompiler.AotCompatible(withLibrary, new TargetModel { Name = "app", Libs = ["kern.di"] },
+			new CliOptions(), out reason), reason);
+	}
+
+	[Fact]
+	public void Unresolved_libraries_and_foreign_rid_fall_back()
 	{
 		CompiledProgram program = Compile("fun main() { println(1) }");
 		var target = new TargetModel { Name = "app", Libs = ["kern.db"] };
@@ -88,9 +105,21 @@ public sealed class NativeCompilerTests
 		Directory.CreateDirectory(directory);
 		string source = Path.Combine(directory, "main.kern");
 		File.WriteAllText(source, """
-			use dotnet.System[Math]
+			use dotnet.System[Math, Activator]
 			use dotnet.System.Text[StringBuilder]
+			use dotnet.System.Collections.Generic[List]
+			unit Point(i32 x)
 			fun main {
+				var xs = List<i32>()
+				xs.Add(123)
+				xs.ForEach(fun(i32 x) { println(x) })
+				println(xs.Count)
+				println(Activator.CreateInstance<i32>())
+				println(typeof<Point>().fields.len)
+				match json.from_str<Point>("{\"x\":7}") {
+					Ok(point) => println(point.x)
+					Err(e) => panic(e)
+				}
 				var b = StringBuilder()
 				b.Append("aot")
 				println(b.ToString())
@@ -117,6 +146,7 @@ public sealed class NativeCompilerTests
 			process.WaitForExit();
 			Assert.Equal(0, process.ExitCode);
 			Assert.Contains("aot", output);
+			Assert.Equal(["123", "1", "0", "1", "7"], output.Split(Environment.NewLine)[..5]);
 			// Нативный вызов в AOT идёт через интерпретируемый делегат без MethodInfo.Invoke.
 			Assert.Contains("42", output);
 			Assert.Contains("2", output.Split(Environment.NewLine));

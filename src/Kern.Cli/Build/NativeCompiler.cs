@@ -11,7 +11,7 @@ namespace Kern.Cli.Build;
 /// <c>program.kbc</c> в самодостаточный однофайловый хост (VM + std), поэтому программа
 /// запускается на Windows/Linux/macOS без SDK и без соседних файлов.
 /// </summary>
-internal static class NativeCompiler
+internal static partial class NativeCompiler
 {
 	public static string BuildFile(string source, string? output, CliOptions options, TextWriter stderr)
 	{
@@ -128,8 +128,12 @@ internal static class NativeCompiler
 		start.ArgumentList.Add("--self-contained");
 		start.ArgumentList.Add("true");
 		start.ArgumentList.Add("-p:PublishTrimmed=true");
+		if (WriteReferences(program, scratch) is { } references)
+			start.ArgumentList.Add($"-p:KernLinkedLibraries={references}");
 		if (aot)
 		{
+			if (WriteBindings(program, scratch) is { } bindings)
+				start.ArgumentList.Add($"-p:KernDirectBindings={bindings}");
 			if (WriteRoots(program, scratch) is { } roots)
 				start.ArgumentList.Add($"-p:KernAotRoots={roots}");
 			start.ArgumentList.Add("-p:PublishAot=true");
@@ -183,8 +187,7 @@ internal static class NativeCompiler
 	}
 
 	/// <summary>
-	/// Можно ли использовать NativeAOT: только текущий RID, без внешних DLL
-	/// и generic-нативов (NativeAOT не умеет MakeGenericMethod).
+	/// Для текущего RID связываем известные специализации до запуска NativeAOT.
 	/// Обычные нативные вызовы в AOT идут через интерпретируемые expression-делегаты.
 	/// </summary>
 	internal static bool AotCompatible(CompiledProgram program, TargetModel? target, CliOptions options, out string? reason)
@@ -197,42 +200,19 @@ internal static class NativeCompiler
 			reason = $"NativeAOT доступен только для текущей платформы ({CurrentRid()})";
 			return false;
 		}
-		if (target is { Libs.Count: > 0 } || target is { LibPaths.Count: > 0 })
+		if (target is { Libs.Count: > 0 } && LinkedAssemblies(program).Length == 0)
 		{
-			reason = "NativeAOT не поддерживает внешние Kern.Lib.* DLL";
+			reason = "NativeAOT: внешние DLL не разрешены при сборке";
 			return false;
 		}
 
-		foreach (var (key, descriptor) in UsedDescriptors(program))
+		// Кодек Skia распространяется отдельной нативной библиотекой.
+		if (UsedDescriptors(program).Any(pair => pair.Descriptor?.Owner is "kern.image" or "bitmap"))
 		{
-			if (key.StartsWith("dotnet:", StringComparison.Ordinal))
-			{
-				var member = (System.Reflection.MethodBase?)descriptor?.Method ?? descriptor?.Constructor;
-				string? problem = member?.DeclaringType is null ? "нет описания CLR"
-					: member.ContainsGenericParameters || descriptor?.SelfClrType?.ContainsGenericParameters == true ? "generic-метод или тип"
-					: member.GetParameters().Any(p => typeof(Delegate).IsAssignableFrom(p.ParameterType)) ? "параметр-делегат"
-					: null;
-				if (problem is not null)
-				{
-					reason = $"NativeAOT: член use dotnet '{Kern.Vm.Native.NativeKey.Describe(key)}' требует динамического разрешения ({problem})";
-					return false;
-				}
-				continue;
-			}
-			if (key.StartsWith("kern.reflection", StringComparison.Ordinal) ||
-				key.StartsWith("type|", StringComparison.Ordinal))
-			{
-				reason = "NativeAOT не поддерживает kern.reflection/type";
-				return false;
-			}
-			if (descriptor?.Method?.IsGenericMethodDefinition == true)
-			{
-				reason = $"NativeAOT не поддерживает generic-натив '{Kern.Vm.Native.NativeKey.Describe(key)}'";
-				return false;
-			}
+			reason = "NativeAOT: для kern.image требуется упаковка нативной DLL Skia";
+			return false;
 		}
-
-		return true;
+		return TryGenerateBindings(program, out _, out reason);
 	}
 
 	private static IEnumerable<(string Key, NativeFunctionDescriptor? Descriptor)> UsedDescriptors(CompiledProgram program)

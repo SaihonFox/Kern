@@ -17,6 +17,10 @@ public sealed partial class Binder
 		if (parameter.DefaultValue is not { } defaultValue)
 			return null;
 
+		// null из метаданных CLR разрешён и для ссылочных параметров без аннотации ?.
+		if (defaultValue is Syntax.IdentifierExpression { Name: "nil", Span.Length: 0 })
+			return new BoundNilExpression(span);
+
 		var value = BindExpression(defaultValue, parameter.Type);
 		if (IsError(value.Type))
 			return null;

@@ -51,22 +51,7 @@ public sealed partial class Binder
 				return null;
 
 			if (name == NameOfName)
-			{
-				if (arguments is not [{ Name: null, Value: IdentifierExpression id }] ||
-					id.Name is "true" or "false" or "nil" or "none")
-				{
-					Report("KRN2101", "Ожидается nameof(переменная) или nameof<T>()", span);
-					return new BoundErrorExpression(span);
-				}
-
-				// Имя не требует чтения значения, проверки присваивания или захвата в замыкание.
-				if (_scope.Lookup(id.Name) is not { } variable)
-				{
-					Report("KRN2103", $"Неизвестная переменная '{id.Name}'", id.Span);
-					return new BoundErrorExpression(span);
-				}
-				return new BoundVariableNameExpression(variable.Name, span);
-			}
+				return BindSymbolName(arguments, span);
 
 			Report("KRN2101", $"'{form}' ожидает ровно один аргумент-тип: {form}<T>()", span);
 			return new BoundErrorExpression(span);
@@ -153,6 +138,43 @@ public sealed partial class Binder
 
 		bool found = MetaTypeSymbol(type)?.Attributes.Any(attribute => attribute.Name == name) == true;
 		return new BoundLiteralExpression(found, null, PrimitiveType.Bool, span);
+	}
+
+	private BoundExpression BindSymbolName(IReadOnlyList<CallArgumentNode> arguments, TextSpan span)
+	{
+		if (arguments is [{ Name: null, Value: IdentifierExpression id }] &&
+			id.Name is not ("true" or "false" or "nil" or "none"))
+		{
+			if (_scope.Lookup(id.Name) is not null || VisibleGlobal(id.Name) is not null ||
+				UserFunctionVisible(id.Name) || VisibleType(id.Name) is not null ||
+				_current?.Owner?.Members.FindField(id.Name) is not null ||
+				_current?.Owner?.Members.FindProperty(id.Name) is not null)
+				return new BoundVariableNameExpression(id.Name, span);
+			Report("KRN2103", $"Неизвестное имя '{id.Name}'", id.Span);
+			return new BoundErrorExpression(span);
+		}
+
+		// Разрешаем имя без чтения получателя и без выполнения геттера.
+		if (arguments is [{ Name: null, Value: MemberAccessExpression { Target: IdentifierExpression root } member }])
+		{
+			var variable = _scope.Lookup(root.Name);
+			var type = variable?.Type ?? VisibleGlobal(root.Name)?.Type;
+			if (type is NullableType nullable) type = nullable.Underlying;
+			var owner = type is null ? VisibleType(root.Name) : OwnerOf(type);
+			string name = member.Member;
+			if (owner?.Members.FindField(name) is not null || owner?.Members.FindProperty(name) is not null ||
+				owner?.Members.GetFunctions(name).Count > 0 ||
+				type is not null && (NativeMembers(type, name).Any() ||
+					_moduleScope.FindExtensionsFor(type).Any(group => group.GetFunctions(name).Count > 0)) ||
+				type is null && (QualifiedModule(root.Name)?.GetFunctions(name).Count > 0 ||
+					VisibleFunctions(name).Any(f => NativeModuleMatches(f.NativeModuleName, root.Name))))
+				return new BoundVariableNameExpression(name, span);
+			Report("KRN2103", $"Неизвестное имя '{root.Name}.{name}'", member.Span);
+			return new BoundErrorExpression(span);
+		}
+
+		Report("KRN2101", "Ожидается nameof(имя), nameof(объект.член) или nameof<T>()", span);
+		return new BoundErrorExpression(span);
 	}
 
 	private BoundExpression StringList(IReadOnlyList<string> values, TextSpan span)

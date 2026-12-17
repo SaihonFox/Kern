@@ -1,6 +1,6 @@
 import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { cn } from "../../lib/cn";
 import { docPages, docsNav, type DocPage } from "../../content/docs";
@@ -206,7 +206,11 @@ export function DocsLayout({ page }: { page: DocPage }) {
 					<h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{page.title}</h1>
 					<p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted">{page.description}</p>
 
-					<div className="prose-kern mt-8">{page.body}</div>
+					<div className="prose-kern mt-8">
+						<Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
+							<page.Body />
+						</Suspense>
+					</div>
 
 					<div className="mt-14 grid gap-3 border-t border-line pt-6 sm:grid-cols-2">
 						{previous ? (

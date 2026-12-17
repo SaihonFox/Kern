@@ -225,7 +225,7 @@ public sealed partial class OrmTable
 
 	private KResult<KValue, string> Select(string tail, KValue args)
 	{
-		KResult<KValue, string> rows = _db.Query($"SELECT * FROM {Quote(Name)}{tail}", args);
+		KResult<KValue, string> rows = _db.Query($"SELECT {Quote(Name)}.* FROM {Quote(Name)}{tail}", args);
 		if (!rows.IsOk)
 			return rows;
 		if (rows.Ok.Ref is not KList rowList)

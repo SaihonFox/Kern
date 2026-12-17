@@ -86,13 +86,21 @@ public class KernGroup
 		string etag = $"\"{info.Length:x}-{info.LastWriteTimeUtc.Ticks:x}\"";
 		string lastModified = info.LastWriteTimeUtc.ToString("R", System.Globalization.CultureInfo.InvariantCulture);
 		KernRes res = KernRes.File(full);
+		if (ctx.Header("Range") is null && res.Bytes.Length >= 512 &&
+			(res.ContentType.StartsWith("text/", StringComparison.OrdinalIgnoreCase) ||
+				res.ContentType.Split(';')[0] is "application/json" or "application/wasm" or "image/svg+xml" or "application/javascript"))
+		{
+			res.WithHeader("Vary", "Accept-Encoding");
+			if (StaticCompression.Encode(res, ctx.Header("Accept-Encoding")) is { } encoding)
+				etag = etag[..^1] + "-" + encoding + "\"";
+		}
 		res.WithHeader("ETag", etag)
 			.WithHeader("Last-Modified", lastModified)
 			.WithHeader("Accept-Ranges", "bytes");
 
 		if (string.Equals(ctx.Header("If-None-Match"), etag, StringComparison.Ordinal))
 			return NotModified(res);
-		if (DateTime.TryParse(
+		if (ctx.Header("If-None-Match") is null && DateTime.TryParse(
 				ctx.Header("If-Modified-Since"),
 				System.Globalization.CultureInfo.InvariantCulture,
 				System.Globalization.DateTimeStyles.AssumeUniversal | System.Globalization.DateTimeStyles.AdjustToUniversal,
@@ -141,7 +149,7 @@ public class KernGroup
 	}
 
 	private static KernRes NotModified(KernRes source) =>
-		KernRes.Make(304, "", "text/plain")
+		KernRes.Make(304, "", "text/plain").WithHeader("Vary", "Accept-Encoding")
 			.WithHeader("ETag", source.Headers["ETag"])
 			.WithHeader("Last-Modified", source.Headers["Last-Modified"])
 			.WithHeader("Accept-Ranges", "bytes");

@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Net;
 using System.Net.Sockets;
 using System.Security.Cryptography;
@@ -20,25 +19,58 @@ namespace Kern.Cli.Debug;
 internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 {
 	private readonly TcpListener _listener;
-	private readonly DebugSession _session = new(attached: true);
-	private readonly BlockingCollection<string> _commands = new();
-	private readonly ManualResetEventSlim _pauseFinished = new(true);
 	private readonly ManualResetEventSlim _readyToRun = new(false);
 	private readonly object _stateLock = new();
 	private readonly int _processId = Environment.ProcessId;
 	private readonly string _token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
 	private readonly string _program;
 	private readonly int _port;
-	private volatile NetworkStream? _stream;
-	private volatile DapDebugger? _dap;
-	private volatile bool _terminateDap;
 	private IReadOnlyDictionary<string, string> _sourcePaths = new Dictionary<string, string>();
-	private StreamWriter? _writer;
-	private volatile bool _abort;
-	private volatile bool _interrupt;
-	private volatile bool _clientDetached;
-	private volatile bool _endedSent;
+	private readonly HashSet<Client> _clients = [];
+	private DebugPauseInfo? _pause;
+	private volatile bool _terminate;
 	private volatile bool _disposed;
+
+	private sealed class Client(NetworkStream stream, StreamWriter writer)
+	{
+		public NetworkStream Stream { get; } = stream;
+		public DapDebugger? Dap { get; set; }
+		public DebugSession Session { get; } = new(attached: true);
+		public bool Interrupt { get; set; }
+		public bool CausedStop { get; set; }
+		public bool Ready => Dap?.Configured ?? true;
+
+		public void Send(string type, JsonObject? body = null, string? text = null)
+		{
+			try
+			{
+				writer.WriteLine(new JsonObject { ["type"] = type, ["body"] = body, ["text"] = text }.ToJsonString());
+			}
+			catch (Exception error) when (error is IOException or ObjectDisposedException)
+			{
+				Stream.Dispose();
+			}
+		}
+
+		public void Stopped(DebugPauseInfo pause)
+		{
+			Interrupt = false;
+			if (Dap is not null)
+				Dap.NotifyStopped(pause, shared: !CausedStop);
+			else
+			{
+				Session.ResetForPause();
+				Send("paused", new JsonObject
+				{
+					["function"] = pause.Function,
+					["file"] = pause.SourceFile is { } file ? Path.GetFileName(file) : null,
+					["path"] = pause.SourceFile,
+					["line"] = pause.Line,
+				});
+			}
+			CausedStop = false;
+		}
+	}
 
 	public RemoteDebugHost(int? port, string program, bool waitOnStart = false)
 	{
@@ -64,226 +96,174 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 	public bool WaitForDebugger(CancellationToken cancellation)
 	{
 		_readyToRun.Wait(cancellation);
-		return !_disposed && !_terminateDap;
+		return !_disposed && !_terminate;
 	}
 
-	/// <summary>Клиент подключён и приветствие отправлено (attach состоялся).</summary>
-	public bool IsAttached => (_interrupt || _dap is not null) && _stream is not null;
+	public bool IsAttached
+	{
+		get { lock (_stateLock) return _clients.Count != 0; }
+	}
 
 	public void SetSourcePaths(IReadOnlyDictionary<string, string> paths)
 	{
 		lock (_stateLock)
 		{
 			_sourcePaths = paths;
-			if (_dap is { } dap)
-				dap.SourcePaths = paths;
+			foreach (var client in _clients)
+				if (client.Dap is { } dap) dap.SourcePaths = paths;
 		}
 	}
 
-	public void Complete(int exitCode) => _dap?.Complete(exitCode);
-
-	public bool ShouldPause(FunctionDef function, int offset, int? line, int frameCount)
+	public void Complete(int exitCode)
 	{
-		if (_terminateDap)
-			return true;
-		if (_dap is { } dap)
-			return dap.ShouldPause(function, offset, line, frameCount);
-		if (_abort)
-			return false;
-		if (_interrupt)
-			return true;
-		if (_stream is null || _clientDetached)
-			return false;
-		return _session.ShouldPause(function, offset, line, frameCount);
+		lock (_stateLock)
+			foreach (var client in _clients)
+				client.Dap?.Complete(exitCode);
 	}
 
-	/// <summary>
-	/// Программа простаивает (обычно ждёт в <c>await</c>). В DAP-режиме решение принимает
-	/// <see cref="DapDebugger"/> (останавливает только явный <c>pause</c>); у консольного
-	/// attach команды паузы нет, поэтому просто&nbsp;— <c>false</c>. Запрошенное завершение
-	/// процесса останавливает VM и в простое.
-	/// </summary>
-	public bool ShouldPauseWhileIdle()
-	{
-		if (_terminateDap)
-			return true;
-		if (_dap is { } dap)
-			return dap.ShouldPauseWhileIdle();
-		return false;
-	}
+	public bool ShouldPause(FunctionDef function, int offset, int? line, int frameCount) =>
+		CheckStop(function, offset, line, frameCount);
 
-	public bool Pause(DebugPauseInfo pause)
+	public bool ShouldPauseWhileIdle() => CheckStop(null, 0, null, 0);
+
+	private bool CheckStop(FunctionDef? function, int offset, int? line, int frameCount)
 	{
-		if (_terminateDap)
-			return false;
-		if (_dap is { } dap)
-			return dap.Pause(pause);
-		_interrupt = false;
-		bool attached = false;
 		lock (_stateLock)
 		{
-			if (_stream is not null)
-				attached = true;
-		}
-		if (!attached)
-			return true;
-
-		_session.ResetForPause();
-		_pauseFinished.Reset();
-		try
-		{
-			SendEvent("paused", new JsonObject
+			bool stop = _terminate;
+			foreach (var client in _clients)
 			{
-				["function"] = pause.Function,
-				["file"] = pause.SourceFile is { } file ? Path.GetFileName(file) : null,
-				["path"] = pause.SourceFile,
-				["line"] = pause.Line,
-			});
-			while (!_abort && !_clientDetached)
-			{
-				if (!_commands.TryTake(out string? text, 100))
-					continue;
-				var output = new StringWriter();
-				DebugCommandResult result = _session.Execute(text, pause, output);
-				string written = output.ToString();
-				if (written.Length > 0)
-					SendText(written);
-				switch (result)
-				{
-					case DebugCommandResult.Continue:
-						SendEvent("resumed", new JsonObject());
-						return true;
-					case DebugCommandResult.Detach:
-						SendEvent("detached", new JsonObject());
-						return true;
-					case DebugCommandResult.Abort:
-						_abort = true;
-						SendEnded();
-						return false;
-					default:
-						SendEvent("prompt", new JsonObject());
-						break;
-				}
+				client.CausedStop = client.Interrupt || (function is null
+					? client.Dap?.ShouldPauseWhileIdle() == true
+					: client.Dap?.ShouldPause(function, offset, line, frameCount)
+						?? client.Session.ShouldPause(function, offset, line, frameCount));
+				stop |= client.CausedStop;
 			}
-
-			return true;
+			return stop;
 		}
-		finally
+	}
+
+	// Одна остановка VM для всех сессий. Чтение снимка и команды возобновления
+	// сериализуются тем же монитором, поэтому первая команда снимает паузу у всех.
+	public bool Pause(DebugPauseInfo pause)
+	{
+		lock (_stateLock)
 		{
-			_pauseFinished.Set();
+			if (_terminate) return false;
+			if (_disposed || !_clients.Any(c => c.Ready)) return true;
+			_pause = pause;
+			foreach (var client in _clients)
+				if (client.Ready) client.Stopped(pause);
+			while (_pause is not null && !_terminate && !_disposed)
+				Monitor.Wait(_stateLock);
+			_pause = null;
+			return !_terminate;
+		}
+	}
+
+	private void Resume(Client initiator)
+	{
+		if (_pause is not { } pause) return;
+		_pause = null;
+		Monitor.PulseAll(_stateLock);
+		foreach (var client in _clients)
+		{
+			if (client.Dap is { } dap)
+				dap.NotifyContinued(client == initiator);
+			else
+			{
+				if (client != initiator)
+					client.Session.Execute("continue", pause, TextWriter.Null);
+				client.Send("resumed");
+			}
 		}
 	}
 
 	private void AcceptLoop()
 	{
-		while (!_abort)
+		while (!_disposed && !_terminate)
 		{
-			TcpClient client;
 			try
 			{
-				client = _listener.AcceptTcpClient();
+				var socket = _listener.AcceptTcpClient();
+				new Thread(() => Serve(socket)) { IsBackground = true, Name = "kern-debug-peer" }.Start();
 			}
-			catch (SocketException)
+			catch (Exception error) when (error is SocketException or InvalidOperationException)
 			{
 				break;
-			}
-			catch (ObjectDisposedException)
-			{
-				break;
-			}
-			catch (InvalidOperationException)
-			{
-				break;
-			}
-
-			using (client)
-			{
-				client.NoDelay = true;
-				try
-				{
-					NetworkStream stream = client.GetStream();
-					stream.ReadTimeout = 10_000;
-					var reader = new StreamReader(stream, Encoding.UTF8);
-					var writer = new StreamWriter(stream, new UTF8Encoding(false))
-					{
-						AutoFlush = true,
-						NewLine = "\n",
-					};
-					if (!Handshake(reader, writer, out bool dapMode))
-						continue;
-					stream.ReadTimeout = Timeout.Infinite;
-					if (dapMode)
-					{
-						RunDap(stream, writer);
-						continue;
-					}
-					lock (_stateLock)
-					{
-						_stream = stream;
-						_writer = writer;
-					}
-					_clientDetached = false;
-					DrainCommands();
-					// Приветствие и включение остановки — под одним замком, чтобы отладчик
-					// не начал паузу раньше, чем клиент узнает, что подключился.
-					lock (_stateLock)
-					{
-						Send(new JsonObject
-						{
-							["type"] = "welcome",
-							["pid"] = _processId,
-							["program"] = _program,
-						});
-						_interrupt = true;
-						if (!_clientDetached)
-							_readyToRun.Set();
-					}
-					ReadCommands(reader);
-				}
-				catch (Exception exception) when (
-					exception is IOException or SocketException or ObjectDisposedException or InvalidOperationException)
-				{
-				}
-				finally
-				{
-					_clientDetached = true;
-					_pauseFinished.Wait(TimeSpan.FromSeconds(5));
-					lock (_stateLock)
-					{
-						_stream = null;
-						_writer = null;
-					}
-					_interrupt = false;
-					DrainCommands();
-					_session.ResetForPause();
-				}
 			}
 		}
 	}
 
-	private void RunDap(NetworkStream stream, StreamWriter writer)
+	private void Serve(TcpClient socket)
 	{
-		DapDebugger dap;
-		lock (_stateLock)
+		using var connection = socket;
+		Client? client = null;
+		try
 		{
-			if (_disposed)
-				return;
-			_stream = stream;
-			writer.WriteLine(new JsonObject { ["type"] = "welcome", ["protocol"] = "dap" }.ToJsonString());
-			dap = new DapDebugger(stream, stream, attached: true, sourcePaths: _sourcePaths,
-				onConfigured: _readyToRun.Set);
-			_dap = dap;
-		}
-		using (dap)
-		{
-			dap.WaitForDisconnect();
-			if (dap.TerminateTarget)
+			socket.NoDelay = true;
+			var stream = socket.GetStream();
+			stream.ReadTimeout = 10_000;
+			stream.WriteTimeout = 5_000;
+			var reader = new StreamReader(stream, Encoding.UTF8);
+			var writer = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+			if (!Handshake(reader, writer, out bool dapMode)) return;
+			stream.ReadTimeout = Timeout.Infinite;
+			lock (_stateLock)
 			{
-				_terminateDap = true;
-				_readyToRun.Set();
+				if (_disposed || _terminate) return;
+				client = new Client(stream, writer);
+				if (dapMode)
+				{
+					writer.WriteLine(new JsonObject { ["type"] = "welcome", ["protocol"] = "dap" }.ToJsonString());
+					client.Dap = new DapDebugger(stream, stream, attached: true, sourcePaths: _sourcePaths,
+						onConfigured: () => Configured(client), coordination: _stateLock, onResumed: () => Resume(client));
+					_clients.Add(client);
+				}
+				else
+				{
+					writer.WriteLine(new JsonObject
+					{
+						["type"] = "welcome", ["pid"] = _processId, ["program"] = _program,
+					}.ToJsonString());
+					_clients.Add(client);
+					Configured(client);
+				}
 			}
-			_dap = null;
+
+			if (client.Dap is { } dap)
+				dap.WaitForDisconnect();
+			else
+				ReadCommands(reader, client);
 		}
+		catch (Exception error) when (error is IOException or SocketException or InvalidOperationException or System.Text.Json.JsonException)
+		{
+			// Ошибка или обрыв соединения не останавливают другие сессии.
+		}
+		finally
+		{
+			if (client is not null)
+			{
+				lock (_stateLock)
+				{
+					_clients.Remove(client);
+					if (client.Dap?.TerminateTarget == true) _terminate = true;
+					if (_terminate) _readyToRun.Set();
+					if (!_clients.Any(c => c.Ready)) _pause = null;
+					Monitor.PulseAll(_stateLock);
+				}
+				client.Dap?.Dispose();
+			}
+		}
+	}
+
+	private void Configured(Client client)
+	{
+		if (_pause is { } pause && client.Ready)
+			client.Stopped(pause);
+		else if (client.Dap is null)
+			client.Interrupt = true;
+		_readyToRun.Set();
 	}
 
 	private bool Handshake(StreamReader reader, StreamWriter writer, out bool dapMode)
@@ -333,101 +313,75 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 		}
 	}
 
-	private void ReadCommands(StreamReader reader)
+	private void ReadCommands(StreamReader reader, Client client)
 	{
-		while (!_abort && !_clientDetached)
+		while (!_disposed && !_terminate && reader.ReadLine() is { } line)
 		{
-			string? line = reader.ReadLine();
-			if (line is null)
-				return;
-			try
+			var message = JsonNode.Parse(line);
+			if ((string?)message?["type"] != "command" || (string?)message["text"] is not { } text) continue;
+			lock (_stateLock)
 			{
-				JsonNode? message = JsonNode.Parse(line);
-				if ((string?)message?["type"] != "command")
+				string command = text.Trim().ToLowerInvariant();
+				if (command is "detach" or "disconnect" or "quit" or "exit" or "q")
+				{
+					client.Send("detached");
+					return;
+				}
+				if (command == "terminate")
+				{
+					_terminate = true;
+					client.Send("ended");
+					return;
+				}
+				if (_pause is not { } pause)
+				{
+					if (command == "pause") client.Interrupt = true;
+					else client.Send("output", text: "программа выполняется, остановите её командой pause\n");
 					continue;
-				if ((string?)message["text"] is { } text)
-					_commands.Add(text);
-			}
-			catch (Exception exception) when (exception is System.Text.Json.JsonException or InvalidOperationException)
-			{
-				// Битое сообщение клиента не должно ронять отлаживаемую программу.
-			}
-		}
-	}
-
-	private void DrainCommands()
-	{
-		while (_commands.TryTake(out _))
-		{
-		}
-	}
-
-	private void SendText(string text) =>
-		Send(new JsonObject
-		{
-			["type"] = "output",
-			["text"] = text,
-		});
-
-	private void SendEvent(string name, JsonObject body) =>
-		Send(new JsonObject
-		{
-			["type"] = name,
-			["body"] = body,
-		});
-
-	private void SendEnded()
-	{
-		if (_endedSent)
-			return;
-		_endedSent = true;
-		SendEvent("ended", new JsonObject());
-	}
-
-	private void Send(JsonObject message)
-	{
-		lock (_stateLock)
-		{
-			if (_writer is null)
-				return;
-			try
-			{
-				_writer.WriteLine(message.ToJsonString());
-			}
-			catch (IOException)
-			{
-				_clientDetached = true;
-			}
-			catch (ObjectDisposedException)
-			{
-				_clientDetached = true;
+				}
+				if (command == "pause")
+				{
+					client.Send("prompt");
+					continue;
+				}
+				var output = new StringWriter();
+				var result = client.Session.Execute(text, pause, output);
+				if (output.GetStringBuilder().Length > 0) client.Send("output", text: output.ToString());
+				switch (result)
+				{
+					case DebugCommandResult.Continue:
+						Resume(client);
+						break;
+					case DebugCommandResult.Detach:
+						client.Send("detached");
+						return;
+					case DebugCommandResult.Abort:
+						_terminate = true;
+						client.Send("ended");
+						return;
+					default:
+						client.Send("prompt");
+						break;
+				}
 			}
 		}
 	}
 
 	public void Dispose()
 	{
-		if (_disposed)
-			return;
-		_disposed = true;
-		_readyToRun.Set();
-		SendEnded();
-		_abort = true;
-		_pauseFinished.Set();
-		DebugDiscovery.Remove(_processId);
-		try
-		{
-			_listener.Stop();
-		}
-		catch (SocketException)
-		{
-		}
-
 		lock (_stateLock)
 		{
-			_writer = null;
-			_stream?.Dispose();
-			_stream = null;
+			if (_disposed) return;
+			_disposed = true;
+			_readyToRun.Set();
+			Monitor.PulseAll(_stateLock);
+			DebugDiscovery.Remove(_processId);
+			_listener.Stop();
+			foreach (var client in _clients)
+			{
+				if (client.Dap is null) client.Send("ended");
+				client.Stream.Dispose();
+			}
 		}
 	}
 }

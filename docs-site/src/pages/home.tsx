@@ -86,7 +86,7 @@ const marquee = [
 	"websocket ready",
 	"native aot",
 	"wasm target",
-	"1,171 tests green",
+	"1,172 tests green",
 	"spec first",
 	"deterministic builds",
 ];
@@ -120,7 +120,7 @@ function HeroTerminal() {
 					<span className="flex items-center gap-1.5">
 						<span className="size-1.5 animate-pulse rounded-full bg-brand" /> ready
 					</span>
-					<span>kernc 0.2.0</span>
+					<span>kernc 0.1.0</span>
 				</div>
 			</motion.div>
 
@@ -148,7 +148,7 @@ function HeroTerminal() {
 				<Badge variant="brand" dot>
 					tests green
 				</Badge>
-				<span className="font-mono text-[11px] text-muted">1171/1171</span>
+				<span className="font-mono text-[11px] text-muted">1172/1172</span>
 			</motion.div>
 		</div>
 	);
@@ -254,7 +254,7 @@ export function HomePage() {
 								transition={{ duration: 0.5 }}
 								className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-3 text-[11px] backdrop-blur"
 							>
-								<span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-brand-ink">v0.2</span>
+								<span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-brand-ink">v0.1</span>
 								<span className="text-muted">WebAssembly, parser combinators, typed reflection</span>
 								<ChevronRight className="size-3 text-muted" />
 							</motion.div>
@@ -304,7 +304,7 @@ export function HomePage() {
 								className="mt-10 grid max-w-lg grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4"
 							>
 								{[
-									{ value: <CountUp to={1171} />, label: "tests green" },
+									{ value: <CountUp to={1172} />, label: "tests green" },
 									{ value: <CountUp to={36} />, label: "stdlib modules" },
 									{ value: <CountUp to={1667} />, label: "signatures" },
 									{ value: <CountUp to={4} />, label: "targets" },

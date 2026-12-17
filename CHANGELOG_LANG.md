@@ -1,4 +1,8 @@
-## 2026-12-13 — nameof
+## 2026-12-16 - nameof member names
+
+`nameof(owner.member)` resolves field, property, method, extension and module function names at compile time without evaluating the receiver or invoking getters. Unknown members report `KRN2103`. All forms still emit string constants.
+
+## 2026-12-13 - nameof
 
 Renamed the compile-time intrinsic `name_of<T>()` to `nameof<T>()` without a compatibility alias. Added `nameof(variable)` for visible locals and parameters. Both forms emit string constants and return `str`.
 

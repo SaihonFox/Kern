@@ -1,4 +1,4 @@
-using System.Collections.Concurrent;
+using System.Runtime.CompilerServices;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -18,9 +18,51 @@ internal sealed class CallbackState
 	private readonly KValue _function;
 	private readonly NativeSignature _signature;
 	private readonly int _ownerThread = Environment.CurrentManagedThreadId;
-	private readonly ConcurrentDictionary<int, Interpreter> _forks = new();
+	private readonly ConditionalWeakTable<Thread, Interpreter> _forks = new();
 	private readonly Lock _gate = new();
 	private Exception? _error;
+	private int _active;
+	private bool _closed;
+
+	internal bool Closed
+	{
+		get { lock (_gate) return _closed; }
+	}
+
+	internal bool Close()
+	{
+		lock (_gate)
+		{
+			if (_closed) return false;
+			if (_active != 0)
+				throw new KernPanic("ffi: дождитесь окончания вызова перед закрытием callback");
+			_closed = true;
+			return true;
+		}
+	}
+
+	internal void Acquire()
+	{
+		lock (_gate)
+		{
+			if (_closed)
+				throw new KernPanic("ffi: обратный вызов уже закрыт");
+			_active++;
+		}
+	}
+
+	internal void Release()
+	{
+		lock (_gate) _active--;
+	}
+
+	internal void Check()
+	{
+		if (Error is { } error)
+			throw error is KernPanic panic
+				? panic
+				: new KernPanic($"ffi: обратный вызов завершился ошибкой: {error.Message}", error);
+	}
 
 	public CallbackState(Interpreter interpreter, KValue function, NativeSignature signature)
 	{
@@ -40,8 +82,12 @@ internal sealed class CallbackState
 
 	public object? Invoke(object?[] arguments)
 	{
-		if (Error is not null)
-			return DefaultReturn();
+		lock (_gate)
+		{
+			if (_closed || _error is not null)
+				return DefaultReturn();
+			_active++;
+		}
 
 		try
 		{
@@ -51,7 +97,7 @@ internal sealed class CallbackState
 
 			Interpreter interpreter = Environment.CurrentManagedThreadId == _ownerThread
 				? _interpreter
-				: _forks.GetOrAdd(Environment.CurrentManagedThreadId, _ => _interpreter.Fork());
+				: _forks.GetValue(Thread.CurrentThread, _ => _interpreter.Fork());
 			KValue result = interpreter.RunValue(_function, values);
 			return _signature.Return.Kind == NativeKind.Void
 				? null
@@ -63,6 +109,7 @@ internal sealed class CallbackState
 				_error ??= Unwrap(exception);
 			return DefaultReturn();
 		}
+		finally { Release(); }
 	}
 
 	private object? DefaultReturn()
@@ -77,7 +124,7 @@ internal sealed class CallbackState
 		exception is TargetInvocationException { InnerException: { } inner } ? inner : exception;
 }
 
-/// <summary>Создаёт cdecl-делегат и машинный указатель для Kern-функции.</summary>
+/// <summary>Создаёт делегат и машинный указатель для Kern-функции.</summary>
 internal static class NativeCallbackFactory
 {
 	public static (Delegate Delegate, nint Pointer) Create(

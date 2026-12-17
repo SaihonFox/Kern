@@ -10,7 +10,7 @@ namespace Kern.Lib.Ffi.Native;
 /// <summary>
 /// Найденная функция библиотеки: <c>f.call([...])</c>. Типы задаются сигнатурой
 /// <c>"i64(str)"</c>; вызов идёт через P/Invoke-переходник, построенный по сигнатуре,
-/// с соглашением <c>cdecl</c>.
+/// с соглашением из сигнатуры (по умолчанию <c>cdecl</c>).
 /// </summary>
 [KernType("native_fn")]
 public sealed class KernNativeFn
