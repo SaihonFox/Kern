@@ -42,7 +42,7 @@
 
 - `kern.ui` (Avalonia, `libs/Kern.Lib.Ui` отсутствует; `examples/19_gui` не запускается).
 
-- Инструменты: `kernc wasm` (решено: WASI P2 через NetWasm, не реализовано); package fetching (M13), архитектурные примеры и отладчик реализованы 2026-11-03. `kernc new`, `kernc doc` (doctest) и `kernc run --watch` реализованы 2026-11-02.
+- Инструменты: `kernc wasm` реализован 2026-12-12 (WASI Preview 2 и браузер через NetWasm, [WASM](WASM.md)); package fetching (M13), архитектурные примеры и отладчик реализованы 2026-11-03. `kernc new`, `kernc doc` (doctest) и `kernc run --watch` реализованы 2026-11-02.
 - Реализованы `use dotnet.X[...]` и пользовательский сеттер индексатора `op []=`. Для асинхронного обхода есть `async_iter<T>` и `async loop`. `in/ref` (`&T`/`*T`), `seq.len`/повторная итерация, identity для `unit` (`===`/`!==`), инлайнинг/удаление мёртвых функций и точный `MaxStack` реализованы 2026-11-03.
 
 M7 закрыт 2026-11-01: `kern.events`, `kern.compress`, `kern.http` (оба варианта), `kern.threading`,
