@@ -891,7 +891,7 @@ fun main {
 -   **Что вынесено из ядра:** БД (`kern.db`, `kern.db.sqlite|postgres|mysql`), UI (`kern.ui`) и FFI (`kern.ffi`) — отдельные C#-проекты в `libs/` со своим выводом `libs/_out/<имя>/`. kernc и тесты на них не ссылаются, лишних DLL (Npgsql, Avalonia…) в выводе ядра нет.
 -   **Подключение:** kernc сам находит `Kern.Lib.*.dll` в `KERN_LIBS`, `libs` рядом с kernc, `libs/_out` репозитория, `~/.kern/libs`, `libs` проекта и путях `w.lib_path("…")`/`t.lib_path("…")` из `build.kern` (см. `docs/BUILDER.md`). Дальше `use kern.db.sqlite[sqlite]` работает как раньше. Подробно: `docs/LIBRARIES.md`.
 -   **Своя C#-библиотека:** сборка `Kern.Lib.<имя>.dll` с `[assembly: KernModule("kern.имя", "Namespace")]` и классами с `[KernType]/[KernMember]/[KernProperty]` — ровно те же атрибуты, что в ядре.
--   **FFI (C/C++):** `use kern.ffi[native_lib]`; `native_lib c("msvcrt")`; `var f = c.fn("strlen", "i64(str)")`; `f.call(["abc"])`. Типы сигнатуры: void bool i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 ptr str; конвенция cdecl. Пример: `examples/20_ffi`.
+-   **FFI (C/C++):** `use kern.ffi[native_lib]`; `native_lib c("msvcrt")`; `var f = c.fn("strlen", "i64(str)")`; `f.call(["abc"])`. Типы сигнатуры: void bool i8 i16 i32 i64 u8 u16 u32 u64 f32 f64 ptr str; конвенция `cdecl` по умолчанию, также можно указать `stdcall` или `winapi`. Сохранённый обработчик регистрируется через `ffi.callback(...)` до `close()`. Пример: `examples/20_ffi`.
 -   **Пока нет:** Compose-стиль UI. (`.kbc` через `use` — с раунда 25.)
 
 ## Раунд 15 — синтаксис
