@@ -344,21 +344,29 @@ public static class KMarshal
 	/// поэтому <c>match Ok/Err</c> в Kern видит тот же тип, что выдал компилятор.
 	/// </summary>
 	public static KValue FromKResult<T, E>(KResult<T, E> result, Interpreter interpreter) =>
+		FromNamedKResult(result, interpreter, null, null);
+
+	public static KValue FromNamedKResult<T, E>(KResult<T, E> result, Interpreter interpreter,
+		string? successType, string? errorType) =>
 		FromNativeResult(
 			result.IsOk,
 			result.IsOk ? typeof(T) : typeof(E),
 			result.IsOk ? result.Ok : result.Err,
-			interpreter);
+			interpreter,
+			result.IsOk ? successType : errorType);
 
 	internal static KValue FromNativeResult(INativeResult result, Interpreter interpreter) =>
 		FromNativeResult(result.IsOk, result.PayloadType, result.Payload, interpreter);
 
-	private static KValue FromNativeResult(bool isOk, Type payloadType, object? payload, Interpreter interpreter)
+	private static KValue FromNativeResult(bool isOk, Type payloadType, object? payload, Interpreter interpreter,
+		string? name = null)
 	{
 		ArgumentNullException.ThrowIfNull(interpreter);
 		string variant = isOk ? "Ok" : "Err";
 		TypeDef definition = FindResultVariant(interpreter.Module, variant);
-		KType argument = KernTypeOf(interpreter, payloadType);
+		TypeDef? native = name is null ? null : interpreter.Module.TypePool.FirstOrDefault(type =>
+			type.Name == name && type.GenericParams.Count == 0);
+		KType argument = native is not null ? interpreter.Types.Named(native) : KernTypeOf(interpreter, payloadType);
 		KClassType objectType = interpreter.Types.Named(definition, argument);
 
 		KValue[] fields = new KValue[definition.Fields.Count];

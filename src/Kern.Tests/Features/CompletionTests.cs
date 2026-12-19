@@ -2,6 +2,8 @@ using Kern.Binding.Catalog;
 using Kern.Binding.Resolution;
 using Kern.Bytecode;
 using Kern.Cli.Build;
+using Kern.Cli.Infrastructure;
+using Kern.Runtime.Core;
 using Kern.Tests.Features.Support;
 using Kern.Vm.Execution;
 using Kern.Vm.Values;
@@ -49,19 +51,31 @@ public sealed class CompletionTests
 	[Fact]
 	public void Wasm_links_color_xml_ansi_and_regular_expressions()
 	{
-		var module = StdPipeline.Compile("""
+		const string source = """
 			use kern.color.*
 			use kern.xml.*
 			use kern.regex.*
 			use kern.ansi.*
+			fun parse_name() -> str {
+				match xml.parse("<demo/>") {
+					Ok(root) => root.name
+					Err(reason) => reason
+				}
+			}
 			fun main {
 				println(color.hex("#123").hex)
-				println(xml.new("demo").name)
-				println(regex("a").replace("abc", "A"))
+				println(parse_name())
+				println(regex("a").replace("abc", fun(str part) -> str part.upper()))
 				println(ansi.strip("Kern"))
 			}
-			""").Module;
+			""";
+		var result = SourceCompiler.Compile(new ProjectSources("wasm", ".", [("main.kern", source)]));
+		Assert.True(result.Success, result.FailureMessage ?? string.Join("\n", result.ProjectMessages));
+		var module = result.Program!.Module;
 		WasmCompiler.CheckProfile(module);
+		var table = CoreNativeTable.Create();
+		table.AddRange(StdNativeTable.Create());
+		Assert.Equal("demo", new Interpreter(module, new StaticNativeResolver(table)).Run("parse_name").AsStr);
 	}
 
 	public sealed class ExampleValue(int value = 40)

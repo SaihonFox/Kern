@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text;
 using Kern.Binding.Attributes;
 using Kern.Binding.Catalog;
+using Kern.Binding.Mapping;
 using Kern.Binding.Values;
 using Kern.Vm.Async;
 using Kern.Vm.Execution;
@@ -298,8 +299,14 @@ public static class StaticNativeTableGenerator
 		if (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(KResult<,>))
 		{
 			Type[] arguments = returnType.GetGenericArguments();
-			return "KMarshal.FromKResult<" + TypeName(arguments[0]) + ", " + TypeName(arguments[1]) +
-				">(" + call + ", interpreter)";
+			string? success = NativeResultTypeName(arguments[0]);
+			string? error = NativeResultTypeName(arguments[1]);
+			string metadata = success is null && error is null
+				? "" : ", " + (success is null ? "null" : Literal(success)) +
+					", " + (error is null ? "null" : Literal(error));
+			string marshal = metadata.Length == 0 ? "FromKResult" : "FromNamedKResult";
+			return "KMarshal." + marshal + "<" + TypeName(arguments[0]) + ", " + TypeName(arguments[1]) +
+				">(" + call + ", interpreter" + metadata + ")";
 		}
 
 		if (returnType == typeof(Task))
@@ -319,6 +326,10 @@ public static class StaticNativeTableGenerator
 		method.IsSpecialName &&
 		(method.Name.StartsWith("get_", StringComparison.Ordinal) ||
 		 method.Name.StartsWith("set_", StringComparison.Ordinal));
+
+	// Маршаллинг WASM не использует CLR-рефлексию во время выполнения.
+	private static string? NativeResultTypeName(Type type) =>
+		TypeMapping.NativeAttribute(type) is { GenericArity: 0 } attribute ? attribute.Name : null;
 
 	private static string Literal(string text) =>
 		"\"" + text.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";

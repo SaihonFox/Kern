@@ -41,15 +41,10 @@ internal static class DebugCommand
 		int? port = DapPort(args);
 		if (port is { } dapPort)
 		{
-			var debugger = new DapDebugger(dapPort);
-			try
-			{
-				return RunCommand.Run(args, stdout, stderr, debugger, "debug");
-			}
-			finally
-			{
-				debugger.Dispose();
-			}
+			using var debugger = RemoteDebugHost.LaunchDap(dapPort);
+			int code = RunCommand.Run(args, stdout, stderr, debugger, "debug");
+			debugger.Complete(code);
+			return code;
 		}
 
 		if (args.Contains("--dap"))

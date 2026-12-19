@@ -1,5 +1,3 @@
-using System.Net;
-using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -8,15 +6,9 @@ using Kern.Vm.Execution;
 
 namespace Kern.Cli.Debug;
 
-/// <summary>
-/// Отладчик по протоколу DAP (Debug Adapter Protocol) поверх TCP: <c>kernc debug --dap
-/// &lt;порт&gt; ...</c>. Клиент (VS Code, IDE или тест) подключается к loopback-порту и
-/// управляет точками останова, шагом, стеком, локальными и выражениями. Сервер живёт в
-/// фоновом потоке, поэтому вывод программы не смешивается с сообщениями DAP.
-/// </summary>
+/// <summary>Одна сессия DAP поверх переданного транспорта.</summary>
 internal sealed partial class DapDebugger : IDebugHook, IDisposable
 {
-	private readonly TcpListener? _listener;
 	private readonly ManualResetEventSlim _clientReady = new(false);
 	private readonly ManualResetEventSlim _configured = new(false);
 	private readonly ManualResetEventSlim _resume = new(false);
@@ -44,16 +36,6 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 	private bool _entry = true;
 	private (string Function, string? SourceFile, int Line, int Offset, int Depth)? _resumed;
 	private int _sequence;
-
-	public DapDebugger(int port)
-	{
-		_listener = new TcpListener(IPAddress.Loopback, port);
-		_listener.Start();
-		AcceptClient();
-		// Клиент DAP сначала присылает initialize/launch/setBreakpoints; программу
-		// запускаем только после configurationDone, иначе она успеет завершиться.
-		_configured.Wait(TimeSpan.FromSeconds(30));
-	}
 
 	public DapDebugger(Stream input, Stream output, bool attached = false,
 		IReadOnlyDictionary<string, string>? sourcePaths = null, Action? onConfigured = null,
@@ -206,25 +188,6 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 		SendEvent("continued", new JsonObject { ["threadId"] = 1, ["allThreadsContinued"] = true });
 	}
 
-	private void AcceptClient()
-	{
-		try
-		{
-			TcpClient client = _listener!.AcceptTcpClient();
-			client.NoDelay = true;
-			var stream = client.GetStream();
-			StartReader(stream, stream);
-		}
-		catch (SocketException)
-		{
-			_abort = true;
-		}
-		catch (ObjectDisposedException)
-		{
-			_abort = true;
-		}
-	}
-
 	private void StartReader(Stream input, Stream output)
 	{
 		_input = input;
@@ -286,8 +249,8 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 					["supportsSetVariable"] = false,
 					["supportsFunctionBreakpoints"] = true,
 					["supportsSteppingGranularity"] = true,
-					["supportTerminateDebuggee"] = _attached,
-					["supportsTerminateRequest"] = _attached,
+					["supportTerminateDebuggee"] = _attached || _coordination is not null,
+					["supportsTerminateRequest"] = _attached || _coordination is not null,
 				});
 				break;
 			case "launch":
@@ -607,7 +570,6 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 		_input?.Dispose();
 		if (!ReferenceEquals(_input, _output))
 			_output?.Dispose();
-		_listener?.Stop();
 		if (_reader?.Join(150) == false || _attached)
 			return;
 		_clientReady.Dispose();

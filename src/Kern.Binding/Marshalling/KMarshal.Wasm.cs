@@ -171,12 +171,20 @@ public static class KMarshal
 	/// Нативный <c>KResult&lt;T,E&gt;</c> → Kern <c>Ok&lt;T&gt;</c>/<c>Err&lt;E&gt;</c>
 	/// (spec §16). Wasm-вариант без reflection: ищет вариант в пуле модуля.
 	/// </summary>
-	public static KValue FromKResult<T, E>(KResult<T, E> result, Interpreter interpreter)
+	public static KValue FromKResult<T, E>(KResult<T, E> result, Interpreter interpreter) =>
+		FromNamedKResult(result, interpreter, null, null);
+
+	public static KValue FromNamedKResult<T, E>(KResult<T, E> result, Interpreter interpreter,
+		string? successType, string? errorType)
 	{
 		ArgumentNullException.ThrowIfNull(interpreter);
 		string variant = result.IsOk ? "Ok" : "Err";
 		TypeDef definition = FindResultVariant(interpreter.Module, variant);
-		KType argument = result.IsOk ? KernTypeOf<T>(interpreter) : KernTypeOf<E>(interpreter);
+		string? name = result.IsOk ? successType : errorType;
+		TypeDef? native = name is null ? null : interpreter.Module.TypePool.FirstOrDefault(type =>
+			type.Name == name && type.GenericParams.Count == 0);
+		KType argument = native is not null ? interpreter.Types.Named(native) :
+			result.IsOk ? KernTypeOf<T>(interpreter) : KernTypeOf<E>(interpreter);
 		KClassType objectType = interpreter.Types.Named(definition, argument);
 		KValue payload = result.IsOk ? FromObject(result.Ok) : FromObject(result.Err);
 

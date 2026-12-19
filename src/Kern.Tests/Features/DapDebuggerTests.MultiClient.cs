@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json.Nodes;
+using Kern.Bytecode;
 using Kern.Cli.Debug;
 using Kern.Vm.Execution;
 using Xunit;
@@ -49,6 +50,45 @@ public sealed partial class DapDebuggerTests
 		Command("quit");
 		Expect("detached");
 		Assert.True(await vm.WaitAsync(TimeSpan.FromSeconds(5), cancellation));
+	}
+
+	[Fact]
+	public async Task Tcp_launch_clients_share_the_vm_and_receive_the_exit()
+	{
+		using var host = RemoteDebugHost.LaunchDap(0);
+		using var first = Connect(host.Port);
+		using var second = Connect(host.Port);
+		first.ReceiveTimeout = second.ReceiveTimeout = 5000;
+		first.SendTimeout = second.SendTimeout = 5000;
+		var primary = first.GetStream();
+		var peer = second.GetStream();
+		Launch(primary, stopOnEntry: true);
+		Assert.True(host.WaitForDebugger(TestContext.Current.CancellationToken));
+
+		var entry = new FunctionDef { Name = "main" };
+		Assert.True(host.ShouldPause(entry, 0, 5, 1));
+		var pause = new DebugPauseInfo { Function = "main", Line = 5, Stack = [], Locals = [] };
+		var cancellation = TestContext.Current.CancellationToken;
+		var vm = Task.Run(() => host.Pause(pause), cancellation);
+		Assert.Equal("entry", (string?)ReadUntil(primary, "event", eventName: "stopped")["body"]?["reason"]);
+
+		Launch(peer, stopOnEntry: false);
+		ReadUntil(peer, "event", eventName: "stopped");
+		ReadUntil(peer, "response", Send(peer, "next", new JsonObject { ["threadId"] = 1 }));
+		ReadUntil(primary, "event", eventName: "continued");
+		Assert.True(await vm.WaitAsync(TimeSpan.FromSeconds(5), cancellation));
+		ReadUntil(primary, "response", Send(primary, "disconnect", new JsonObject()));
+		host.Complete(42);
+		Assert.Equal(42, (int?)ReadUntil(peer, "event", eventName: "exited")["body"]?["exitCode"]);
+		ReadUntil(peer, "event", eventName: "terminated");
+
+		static void Launch(NetworkStream stream, bool stopOnEntry)
+		{
+			ReadUntil(stream, "response", Send(stream, "initialize", new JsonObject()));
+			ReadUntil(stream, "response", Send(stream, "launch", new JsonObject { ["stopOnEntry"] = stopOnEntry }));
+			ReadUntil(stream, "event", eventName: "initialized");
+			ReadUntil(stream, "response", Send(stream, "configurationDone", new JsonObject()));
+		}
 	}
 
 	private static TcpClient Connect(RemoteDebugHost host, bool dap)

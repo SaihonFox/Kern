@@ -246,7 +246,8 @@ internal static class RunCommand
 		Console.CancelKeyPress += handler;
 		try
 		{
-			stderr.WriteLine("отладка: ожидание подключения перед запуском программы; Ctrl+C — отмена");
+			if (!remote.IsDapLaunch)
+				stderr.WriteLine("отладка: ожидание подключения перед запуском программы; Ctrl+C — отмена");
 			return remote.WaitForDebugger(cancellation.Token);
 		}
 		catch (OperationCanceledException)

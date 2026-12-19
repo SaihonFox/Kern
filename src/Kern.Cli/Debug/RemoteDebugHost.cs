@@ -9,12 +9,9 @@ using Kern.Vm.Execution;
 namespace Kern.Cli.Debug;
 
 /// <summary>
-/// Отладочный сервер внутри запущенной программы (<c>kernc run --debug</c>): слушает
-/// loopback-порт, пишет данные для обнаружения по PID и ждёт подключения
-/// <c>kernc debug --attach &lt;pid&gt;</c>. Пока клиент не подключён, программа работает
-/// обычным образом; при подключении останавливается на следующей инструкции.
-/// Протокол — JSON-строки: <c>hello</c>/<c>welcome</c>, команды, <c>paused</c>/<c>output</c>/
-/// <c>prompt</c>/<c>resumed</c>/<c>detached</c>/<c>ended</c>.
+/// Координирует несколько сеансов отладки одной VM через loopback.
+/// Отдельный сервер принимает DAP напрямую. Сервер attach публикует данные
+/// для обнаружения по PID, проверяет токен и принимает DAP и команды консоли.
 /// </summary>
 internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 {
@@ -23,7 +20,7 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 	private readonly object _stateLock = new();
 	private readonly int _processId = Environment.ProcessId;
 	private readonly string _token = Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
-	private readonly string _program;
+	private readonly string? _program;
 	private readonly int _port;
 	private IReadOnlyDictionary<string, string> _sourcePaths = new Dictionary<string, string>();
 	private readonly HashSet<Client> _clients = [];
@@ -31,7 +28,7 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 	private volatile bool _terminate;
 	private volatile bool _disposed;
 
-	private sealed class Client(NetworkStream stream, StreamWriter writer)
+	private sealed class Client(NetworkStream stream, StreamWriter? writer)
 	{
 		public NetworkStream Stream { get; } = stream;
 		public DapDebugger? Dap { get; set; }
@@ -44,7 +41,7 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 		{
 			try
 			{
-				writer.WriteLine(new JsonObject { ["type"] = type, ["body"] = body, ["text"] = text }.ToJsonString());
+				writer?.WriteLine(new JsonObject { ["type"] = type, ["body"] = body, ["text"] = text }.ToJsonString());
 			}
 			catch (Exception error) when (error is IOException or ObjectDisposedException)
 			{
@@ -73,6 +70,11 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 	}
 
 	public RemoteDebugHost(int? port, string program, bool waitOnStart = false)
+		: this(port, waitOnStart, program) { }
+
+	public static RemoteDebugHost LaunchDap(int port) => new(port, true, null);
+
+	private RemoteDebugHost(int? port, bool waitOnStart, string? program)
 	{
 		_program = program;
 		WaitOnStart = waitOnStart;
@@ -80,7 +82,8 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 		_listener.Start();
 		int boundPort = ((IPEndPoint)_listener.LocalEndpoint).Port;
 		_port = boundPort;
-		DebugDiscovery.Publish(_processId, boundPort, _token, program);
+		if (program is not null)
+			DebugDiscovery.Publish(_processId, boundPort, _token, program);
 		var accept = new Thread(AcceptLoop)
 		{
 			IsBackground = true,
@@ -92,6 +95,8 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 	public int Port => _port;
 
 	public bool WaitOnStart { get; }
+
+	internal bool IsDapLaunch => _program is null;
 
 	public bool WaitForDebugger(CancellationToken cancellation)
 	{
@@ -133,10 +138,10 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 			bool stop = _terminate;
 			foreach (var client in _clients)
 			{
-				client.CausedStop = client.Interrupt || (function is null
+				client.CausedStop = client.Ready && (client.Interrupt || (function is null
 					? client.Dap?.ShouldPauseWhileIdle() == true
 					: client.Dap?.ShouldPause(function, offset, line, frameCount)
-						?? client.Session.ShouldPause(function, offset, line, frameCount));
+						?? client.Session.ShouldPause(function, offset, line, frameCount)));
 				stop |= client.CausedStop;
 			}
 			return stop;
@@ -203,26 +208,31 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 		{
 			socket.NoDelay = true;
 			var stream = socket.GetStream();
-			stream.ReadTimeout = 10_000;
-			stream.WriteTimeout = 5_000;
-			var reader = new StreamReader(stream, Encoding.UTF8);
-			var writer = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
-			if (!Handshake(reader, writer, out bool dapMode)) return;
-			stream.ReadTimeout = Timeout.Infinite;
+			bool dapMode = true;
+			StreamReader? reader = null;
+			StreamWriter? writer = null;
+			if (_program is not null)
+			{
+				stream.ReadTimeout = 10_000;
+				reader = new StreamReader(stream, Encoding.UTF8);
+				writer = new StreamWriter(stream, new UTF8Encoding(false)) { AutoFlush = true, NewLine = "\n" };
+				if (!Handshake(reader, writer, out dapMode)) return;
+				stream.ReadTimeout = Timeout.Infinite;
+			}
 			lock (_stateLock)
 			{
 				if (_disposed || _terminate) return;
 				client = new Client(stream, writer);
 				if (dapMode)
 				{
-					writer.WriteLine(new JsonObject { ["type"] = "welcome", ["protocol"] = "dap" }.ToJsonString());
-					client.Dap = new DapDebugger(stream, stream, attached: true, sourcePaths: _sourcePaths,
+					writer?.WriteLine(new JsonObject { ["type"] = "welcome", ["protocol"] = "dap" }.ToJsonString());
+					client.Dap = new DapDebugger(stream, stream, attached: _program is not null, sourcePaths: _sourcePaths,
 						onConfigured: () => Configured(client), coordination: _stateLock, onResumed: () => Resume(client));
 					_clients.Add(client);
 				}
 				else
 				{
-					writer.WriteLine(new JsonObject
+					writer!.WriteLine(new JsonObject
 					{
 						["type"] = "welcome", ["pid"] = _processId, ["program"] = _program,
 					}.ToJsonString());
@@ -234,7 +244,7 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 			if (client.Dap is { } dap)
 				dap.WaitForDisconnect();
 			else
-				ReadCommands(reader, client);
+				ReadCommands(reader!, client);
 		}
 		catch (Exception error) when (error is IOException or SocketException or InvalidOperationException or System.Text.Json.JsonException)
 		{
@@ -375,7 +385,7 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 			_disposed = true;
 			_readyToRun.Set();
 			Monitor.PulseAll(_stateLock);
-			DebugDiscovery.Remove(_processId);
+			if (_program is not null) DebugDiscovery.Remove(_processId);
 			_listener.Stop();
 			foreach (var client in _clients)
 			{

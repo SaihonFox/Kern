@@ -2,6 +2,12 @@
 
 ## Now
 
+### Standalone DAP sessions and WASM result types
+
+- Standalone `kernc debug --dap <port>` now accepts concurrent TCP DAP clients with separate breakpoints and a shared VM stop. The launch waits for the first configured client.
+- Static bindings carry the name of a native result payload into WASM so `xml.parse` matches `Ok<xml_node>`. Added coverage through the project compiler and static resolver.
+- Build 0 errors / 0 warnings, 1197/1197 tests passed, style clean. Verified the browser-profile WASM artifact with XML matching, a regex callback, ANSI and color.
+
 ### NativeAOT bindings, FFI lifetime, multi-client debugger and tooling batch (2026-12-16)
 
 - NativeAOT builds now pre-bind used CLR/Kern specializations (`NativeCompiler.Bindings.cs`/`.Clr.cs`), so generic natives, reflection descriptors and ordinary `use dotnet` calls can be statically linked when compatible; `kern.image` stays excluded. Added `docs/api/native-aot.md`.

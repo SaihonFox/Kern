@@ -485,7 +485,7 @@ public static class StdNativeTable
 		table.Add("kern.xml|new|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<global::Kern.Runtime.Xml.KernXmlNode>(global::Kern.Runtime.Xml.XmlModule.New(KMarshal.To<string>(arguments[0]))));
 		table.Add("kern.xml|parse|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
-			KMarshal.FromKResult<global::Kern.Runtime.Xml.KernXmlNode, string>(global::Kern.Runtime.Xml.XmlModule.Parse(KMarshal.To<string>(arguments[0])), interpreter));
+			KMarshal.FromNamedKResult<global::Kern.Runtime.Xml.KernXmlNode, string>(global::Kern.Runtime.Xml.XmlModule.Parse(KMarshal.To<string>(arguments[0])), interpreter, "xml_node", null));
 		table.Add("list|add|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>
 			{ global::Kern.Runtime.Collections.ListApi.Add(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])); return KValue.Void; });
 		table.Add("list|clear|m|1|list<object>", 1, static (interpreter, arguments, typeArguments) =>
