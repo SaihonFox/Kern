@@ -144,6 +144,6 @@ Avalonia. Модель — один тип `widget` с фабриками `ui.la
 
 ## Статические таблицы нативных функций
 
-Генератор `StaticNativeTableGenerator` сканирует каталог на этапе генерации. Для обновления из корня проекта запусти `dotnet run --project tools/NativeTables/Kern.Tools.NativeTables.csproj -- src/Kern.Runtime/Core`. Тест `Generated_tables_match_the_runtime_catalog` сравнивает результат с файлами `CoreNativeTable.g.cs` и `StdNativeTable.g.cs`.
+Генератор `StaticNativeTableGenerator` сканирует каталог на этапе генерации. Для обновления из корня проекта запусти `dotnet run --project tools/NativeTables/Kern.Tools.NativeTables.csproj -- src/Kern.Runtime/Core`. Тест `Generated_tables_match_the_runtime_catalog` сравнивает результат с файлами `CoreNativeTable.g.cs`, `StdNativeTable.g.cs` и `StdCollectionsNativeTable.g.cs`.
 
 `StaticNativeResolver` ищет `NativeKey` в таблице прямых вызовов. Профиль охватывает ядро, математические и численные функции, UUID, текст, время, генератор случайных чисел и операции над строками и контейнерами. `ProgramNatives` в `kernc run` и упакованном хосте лениво подключает `NativeResolver` для остальных ключей. Проверки разрешений остаются в VM. Для профиля без резервного поиска `NativeLinkPolicy.Check` сообщает о непокрытых ключах и неподдерживаемых сигнатурах. Генератор не создаёт WASM-компонент.

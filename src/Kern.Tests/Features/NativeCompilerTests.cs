@@ -44,6 +44,10 @@ public sealed class NativeCompilerTests
 		var program = Compile(source);
 		Assert.True(NativeCompiler.AotCompatible(program, null, new CliOptions(), out string? reason), reason);
 		Assert.True(NativeCompiler.TryGenerateBindings(program, out var code, out _));
+		Assert.Contains("namespace Kern.Cli.Infrastructure;", code);
+		Assert.Contains("using Kern.Binding.Marshalling;", code);
+		Assert.Contains("using Kern.Vm.Values;", code);
+		Assert.DoesNotContain("KernDirectBindings.Create()", code);
 		Assert.Contains("global::System.Int32", code);
 		Assert.Contains("Canonical == \"i32\"", code);
 	}
@@ -56,12 +60,12 @@ public sealed class NativeCompilerTests
 			unit Point(i32 x)
 
 			fun main() {
-				json.from_str<Point>("{\"x\":1}")
+				config.load<Point>("settings.json")
 			}
 			""");
 		Assert.True(NativeCompiler.AotCompatible(program, null, new CliOptions(), out string? reason), reason);
 		Assert.True(NativeCompiler.TryGenerateBindings(program, out var code, out _));
-		Assert.Contains("FromStr<object>", code);
+		Assert.Contains("Load<object>", code);
 		Assert.Contains("typeArguments", code);
 	}
 

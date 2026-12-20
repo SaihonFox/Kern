@@ -89,20 +89,20 @@ internal static partial class NativeCompiler
 			return true;
 
 		var table = StaticNativeTableGenerator.Generate(program.Catalog, d => direct.Contains(d.NativeKey),
-			"Kern.Cli.Infrastructure", "KernDirectBindings");
+			"Kern.Cli.Infrastructure", "KernDirectBindings", emitEmpty: true);
 		if (table.Diagnostics.Count > 0)
 		{
 			reason = "NativeAOT: " + table.Diagnostics[0];
 			return false;
 		}
 
+		string addTable = table.Keys.Count > 0 ? "\t\ttable.AddRange(KernDirectBindings.Create());\n" : string.Empty;
 		source = table.Source + """
 			internal sealed partial class ProgramNatives
 			{
 				static partial void AddPublished(NativeTable table)
 				{
-					table.AddRange(KernDirectBindings.Create());
-			""" + Environment.NewLine + generated + "} }";
+			""" + Environment.NewLine + addTable + generated + "} }";
 		return true;
 	}
 }

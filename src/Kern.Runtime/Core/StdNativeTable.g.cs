@@ -8,24 +8,12 @@ using Kern.Vm.Values;
 namespace Kern.Runtime.Core;
 
 /// <summary>Статическая таблица нативов без reflection (W2).</summary>
-public static class StdNativeTable
+public static partial class StdNativeTable
 {
 	/// <summary>Создать таблицу.</summary>
-	public static NativeTable Create()
+	public static NativeTable CreateRuntime()
 	{
 		var table = new NativeTable();
-		table.Add("array|contains|m|1|array<object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<bool>(global::Kern.Runtime.Collections.ArrayApi.Contains(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1]))));
-		table.Add("array|get|m|1|array<object>,i32", 2, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.ArrayApi.Get(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1])));
-		table.Add("array|is_empty|g|1|array<object>", 1, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<bool>(global::Kern.Runtime.Collections.ArrayApi.IsEmpty(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
-		table.Add("array|len|g|1|array<object>", 1, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<int>(global::Kern.Runtime.Collections.ArrayApi.Len(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
-		table.Add("array|set|m|1|array<object>,i32,object", 3, static (interpreter, arguments, typeArguments) =>
-			{ global::Kern.Runtime.Collections.ArrayApi.Set(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[2])); return KValue.Void; });
-		table.Add("array|slice|m|1|array<object>,i32,i32", 3, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.ArrayApi.Slice(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1]), KMarshal.To<int>(arguments[2])));
 		table.Add("char|code|g|1|char", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<int>(global::Kern.Runtime.Text.CharApi.Code(KMarshal.To<char>(arguments[0]))));
 		table.Add("char|is_digit|m|1|char", 1, static (interpreter, arguments, typeArguments) =>
@@ -96,30 +84,6 @@ public static class StdNativeTable
 			KMarshal.From<long>(global::Kern.Runtime.Time.DateTimeApi.Year(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("datetime|zone_name|g|1|datetime", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<string>(global::Kern.Runtime.Time.DateTimeApi.ZoneName(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
-		table.Add("dict|clear|m|1|dict<object,object>", 1, static (interpreter, arguments, typeArguments) =>
-			{ global::Kern.Runtime.Collections.DictApi.Clear(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])); return KValue.Void; });
-		table.Add("dict|contains_key|m|1|dict<object,object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<bool>(global::Kern.Runtime.Collections.DictApi.ContainsKey(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1]))));
-		table.Add("dict|get_or|m|1|dict<object,object>,object,object", 3, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.DictApi.GetOr(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[2])));
-		table.Add("dict|get|m|1|dict<object,object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.DictApi.Get(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])));
-		table.Add("dict|is_empty|g|1|dict<object,object>", 1, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<bool>(global::Kern.Runtime.Collections.DictApi.IsEmpty(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
-		table.Add("dict|keys|g|1|dict<object,object>", 1, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.DictApi.KeysProperty(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])));
-		table.Add("dict|keys|m|1|dict<object,object>", 1, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.DictApi.Keys(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])));
-		table.Add("dict|len|g|1|dict<object,object>", 1, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<int>(global::Kern.Runtime.Collections.DictApi.Len(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
-		table.Add("dict|remove|m|1|dict<object,object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<bool>(global::Kern.Runtime.Collections.DictApi.Remove(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1]))));
-		table.Add("dict|set|m|1|dict<object,object>,object,object", 3, static (interpreter, arguments, typeArguments) =>
-			{ global::Kern.Runtime.Collections.DictApi.Set(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[2])); return KValue.Void; });
-		table.Add("dict|values|g|1|dict<object,object>", 1, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.DictApi.ValuesProperty(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])));
-		table.Add("dict|values|m|1|dict<object,object>", 1, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.DictApi.Values(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])));
 		table.Add("duration|add|m|1|duration,duration", 2, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<global::Kern.Runtime.Time.KernDuration>(global::Kern.Runtime.Time.DurationApi.Add(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<global::Kern.Runtime.Time.KernDuration>(arguments[1]))));
 		table.Add("duration|equal|m|1|duration,duration", 2, static (interpreter, arguments, typeArguments) =>
@@ -206,6 +170,18 @@ public static class StdNativeTable
 			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorApi.Rgba(KMarshal.To<int>(arguments[0]), KMarshal.To<int>(arguments[1]), KMarshal.To<int>(arguments[2]), KMarshal.To<int>(arguments[3]))));
 		table.Add("kern.color|rgb|m|1|i32,i32,i32", 3, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<global::Kern.Runtime.Color.Rgba>(global::Kern.Runtime.Color.ColorApi.Rgb(KMarshal.To<int>(arguments[0]), KMarshal.To<int>(arguments[1]), KMarshal.To<int>(arguments[2]))));
+		table.Add("kern.ini|parse|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			global::Kern.Runtime.Ini.IniApi.Parse(interpreter, KMarshal.To<string>(arguments[0])));
+		table.Add("kern.ini|to_str|m|1|object", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Ini.IniApi.ToStr(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
+		table.Add("kern.json|from_str|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			global::Kern.Runtime.Json.JsonApi.FromStr<object>(KMarshal.To<string>(arguments[0]), interpreter, typeArguments));
+		table.Add("kern.json|parse|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.FromKResult<global::Kern.Vm.Values.KValue, string>(global::Kern.Runtime.Json.JsonApi.Parse(KMarshal.To<string>(arguments[0]), interpreter), interpreter));
+		table.Add("kern.json|to_str_pretty|m|1|object", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Json.JsonApi.ToStrPretty(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
+		table.Add("kern.json|to_str|m|1|object", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Json.JsonApi.ToStr(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
 		table.Add("kern.math|abs|m|1|f64", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<double>(global::Kern.Runtime.Math.MathModule.Abs(KMarshal.To<double>(arguments[0]))));
 		table.Add("kern.math|abs|m|1|i32", 1, static (interpreter, arguments, typeArguments) =>
@@ -478,6 +454,10 @@ public static class StdNativeTable
 			global::Kern.Runtime.Time.TimeModule.Zones());
 		table.Add("kern.time|zone|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<global::Kern.Runtime.Time.KernTimeZone>(global::Kern.Runtime.Time.TimeModule.Zone(KMarshal.To<string>(arguments[0]))));
+		table.Add("kern.toml|parse|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			global::Kern.Runtime.Toml.TomlApi.Parse(interpreter, KMarshal.To<string>(arguments[0])));
+		table.Add("kern.toml|to_str|m|1|object", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Toml.TomlApi.ToStr(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
 		table.Add("kern.uuid|new|m|1|", 0, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<string>(global::Kern.Runtime.Uuid.UuidApi.New()));
 		table.Add("kern.xml|new_ns|m|1|str,str", 2, static (interpreter, arguments, typeArguments) =>
@@ -486,42 +466,12 @@ public static class StdNativeTable
 			KMarshal.From<global::Kern.Runtime.Xml.KernXmlNode>(global::Kern.Runtime.Xml.XmlModule.New(KMarshal.To<string>(arguments[0]))));
 		table.Add("kern.xml|parse|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.FromNamedKResult<global::Kern.Runtime.Xml.KernXmlNode, string>(global::Kern.Runtime.Xml.XmlModule.Parse(KMarshal.To<string>(arguments[0])), interpreter, "xml_node", null));
-		table.Add("list|add|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			{ global::Kern.Runtime.Collections.ListApi.Add(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])); return KValue.Void; });
-		table.Add("list|clear|m|1|list<object>", 1, static (interpreter, arguments, typeArguments) =>
-			{ global::Kern.Runtime.Collections.ListApi.Clear(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])); return KValue.Void; });
-		table.Add("list|contains|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<bool>(global::Kern.Runtime.Collections.ListApi.Contains(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1]))));
-		table.Add("list|filter|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.ListApi.Filter(interpreter, KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])));
-		table.Add("list|first|m|1|list<object>", 1, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.ListApi.First(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])));
-		table.Add("list|get|m|1|list<object>,i32", 2, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.ListApi.Get(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1])));
-		table.Add("list|index_of|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<int>(global::Kern.Runtime.Collections.ListApi.IndexOf(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1]))));
-		table.Add("list|is_empty|g|1|list<object>", 1, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<bool>(global::Kern.Runtime.Collections.ListApi.IsEmpty(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
-		table.Add("list|join|m|1|list<object>,str", 2, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<string>(global::Kern.Runtime.Collections.ListApi.Join(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<string>(arguments[1]))));
-		table.Add("list|last|m|1|list<object>", 1, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.ListApi.Last(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])));
-		table.Add("list|len|g|1|list<object>", 1, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<int>(global::Kern.Runtime.Collections.ListApi.Len(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
-		table.Add("list|map|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.ListApi.Map(interpreter, KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])));
-		table.Add("list|push|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			{ global::Kern.Runtime.Collections.ListApi.Push(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])); return KValue.Void; });
-		table.Add("list|remove_at|m|1|list<object>,i32", 2, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.ListApi.RemoveAt(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1])));
-		table.Add("list|remove|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			KMarshal.From<bool>(global::Kern.Runtime.Collections.ListApi.Remove(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1]))));
-		table.Add("list|reverse|m|1|list<object>", 1, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.ListApi.Reverse(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])));
-		table.Add("list|set|m|1|list<object>,i32,object", 3, static (interpreter, arguments, typeArguments) =>
-			{ global::Kern.Runtime.Collections.ListApi.Set(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[2])); return KValue.Void; });
-		table.Add("list|slice|m|1|list<object>,i32,i32", 3, static (interpreter, arguments, typeArguments) =>
-			global::Kern.Runtime.Collections.ListApi.Slice(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1]), KMarshal.To<int>(arguments[2])));
+		table.Add("kern.yaml|parse_all|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			global::Kern.Runtime.Yaml.YamlApi.ParseAll(KMarshal.To<string>(arguments[0]), interpreter));
+		table.Add("kern.yaml|parse|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.FromKResult<global::Kern.Vm.Values.KValue, string>(global::Kern.Runtime.Yaml.YamlApi.Parse(KMarshal.To<string>(arguments[0]), interpreter), interpreter));
+		table.Add("kern.yaml|to_str|m|1|object", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Yaml.YamlApi.ToStr(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
 		table.Add("local_date|day|g|1|local_date", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<long>(global::Kern.Runtime.Time.LocalDateApi.Day(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("local_date|equal|m|1|local_date,local_date", 2, static (interpreter, arguments, typeArguments) =>

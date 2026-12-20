@@ -34,14 +34,18 @@ public static class StaticNativeTableGenerator
 		{
 			["CoreNativeTable"] = Generate(catalog, d => d.Owner == "kern.core", "Kern.Runtime.Core", "CoreNativeTable"),
 			["StdNativeTable"] = Generate(catalog, d =>
-				// Эти функции определены только в профиле с MathNet.
+				// Расширения JSON используют пакеты, которых нет в хосте WASM.
+				(d.Owner == "kern.json" && d.Name is "parse" or "from_str" or "to_str" or "to_str_pretty") ||
 				(d.Owner == "kern.test" && d.Name is "assert" or "assert_eq" or "assert_ne" or "assert_near" or "fail") ||
 				!(d.Owner == "kern.num" && d.Name is "svd" or "pca" or "minimize") && d.Owner is
+				"kern.ini" or "kern.toml" or "kern.yaml" or
 				"string_builder" or "kern.ansi" or "kern.xml" or "xml_node" or "kern.regex" or "regex" or "regex_match" or
 				"kern.color" or "rgba_color" or "kern.math" or "kern.uuid" or "kern.num" or "kern.text" or "str" or "char" or
-				"list" or "array" or "dict" or "kern.time" or "duration" or "datetime" or
+				"kern.time" or "duration" or "datetime" or
 				"local_date" or "local_time" or "time_zone" or "stopwatch" or "kern.random" or "rng",
-				"Kern.Runtime.Core", "StdNativeTable"),
+				"Kern.Runtime.Core", "StdNativeTable", "CreateRuntime", partial: true),
+			["StdCollectionsNativeTable"] = Generate(catalog, d => d.Owner is "list" or "array" or "dict",
+				"Kern.Runtime.Core", "StdNativeTable", "CreateCollections", partial: true),
 		};
 
 	/// <summary>
@@ -53,13 +57,15 @@ public static class StaticNativeTableGenerator
 	/// <param name="className">Имя сгенерированного статического класса.</param>
 	/// <param name="methodName">Имя фабричного метода; у partial-таблиц — своё на каждый файл.</param>
 	/// <param name="partial">Объявить класс <c>partial</c> (несколько файлов одной таблицы).</param>
+	/// <param name="emitEmpty">Сгенерировать исходник, даже если список привязок пуст.</param>
 	public static NativeTableGenerationResult Generate(
 		NativeCatalog catalog,
 		Func<NativeFunctionDescriptor, bool>? filter = null,
 		string namespaceName = "Kern.Binding.Resolution",
 		string className = "GeneratedNativeTable",
 		string methodName = "Create",
-		bool partial = false)
+		bool partial = false,
+		bool emitEmpty = false)
 	{
 		ArgumentNullException.ThrowIfNull(catalog);
 		ArgumentException.ThrowIfNullOrEmpty(namespaceName);
@@ -94,7 +100,7 @@ public static class StaticNativeTableGenerator
 			entries.Add((descriptor.NativeKey, descriptor));
 		}
 
-		if (entries.Count == 0)
+		if (entries.Count == 0 && !emitEmpty)
 			return new NativeTableGenerationResult(string.Empty, [], diagnostics);
 
 		entries.Sort((left, right) => string.CompareOrdinal(left.Key, right.Key));

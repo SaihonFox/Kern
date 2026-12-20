@@ -2,6 +2,13 @@
 
 ## Now
 
+### Data formats in WASM
+
+- Added in-memory JSON, INI, TOML and YAML to the WASM profile. JSON includes typed decoding through `from_str<T>`. The JSONPath, JSON Patch and JSON Schema extensions remain in the CLI profile.
+- Split the generated collection bindings into a separate file and kept `StdNativeTable.Create()` as the shared entry point. Verified browser output and validated the WASI component.
+- Fixed NativeAOT generation when publication needs CLR bindings and the built-in tables already cover every used Kern native.
+- Build clean, 1199/1199 tests passed including NativeAOT publication and execution. Style checks passed.
+
 ### Standalone DAP sessions and WASM result types
 
 - Standalone `kernc debug --dap <port>` now accepts concurrent TCP DAP clients with separate breakpoints and a shared VM stop. The launch waits for the first configured client.
