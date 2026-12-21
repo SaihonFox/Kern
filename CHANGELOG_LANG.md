@@ -1,3 +1,7 @@
+## Planned percentage arithmetic — result precision
+
+Integer results truncate toward zero after each percentage operation. Floating-point results retain fractional values within the precision of their type. Operator syntax is still under discussion.
+
 ## 2026-12-21 - Redis URL overload for rate limits
 
 `middleware.rate_limit_redis(url, prefix, max, seconds)` accepts `redis://` and `rediss://` URLs with password or ACL AUTH, database selection and certificate-validated TLS. The host/port overload remains plaintext without AUTH. Connection, AUTH and TLS failures return 503.
