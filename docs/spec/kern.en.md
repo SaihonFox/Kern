@@ -1354,7 +1354,7 @@ s.dispose()                                                             // dispo
 
 ## Раунд 21 — backend-фреймворк (kern.backend)
 
-По умолчанию работает HttpListener. Вызов `a.use_kestrel()` перед запуском выбирает Kestrel. `middleware.rate_limit_redis(str host, i32 port, str prefix, i32 max, i32 seconds) -> middleware` задаёт общий лимит по префиксу и IP, окно начинается с первого запроса. При превышении сервер отвечает 429 с `Retry-After`, при недоступности Redis — 503.
+По умолчанию работает HttpListener. Вызов `a.use_kestrel()` перед запуском выбирает Kestrel. `middleware.rate_limit_redis(str host, i32 port, str prefix, i32 max, i32 seconds) -> middleware` задаёт общий лимит по префиксу и IP, окно начинается с первого запроса. Перегрузка `middleware.rate_limit_redis(str url, str prefix, i32 max, i32 seconds) -> middleware` принимает `redis://[user:password@]host[:port][/db]` или `rediss://...` (TLS с проверкой сертификата), поддерживает AUTH (включая ACL-пользователей) и выбор базы; логин и пароль в URL должны быть percent-encoded. При превышении сервер отвечает 429 с `Retry-After`, при недоступности Redis, ошибке AUTH или TLS — 503.
 
 Внешняя библиотека `libs/Kern.Lib.Backend` (зависит от `Kern.Lib.Di`). Импорт: `use kern.backend[app, ctx, res, chain, middleware, jwt, session, claims, sse, socket, work]`, цикл сервера — `use kern.backend.server.*` (`await a.serve()`).
 

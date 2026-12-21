@@ -578,7 +578,15 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Общий лимит для серверов с одинаковым префиксом. Redis без AUTH и TLS в доверенной сети.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/MiddlewareApi.Redis.cs#L16)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/MiddlewareApi.Redis.cs#L19)
+
+### `middleware.rate_limit_redis(str url, str prefix, i32 max, i32 seconds) -> middleware`
+
+Статический метод.
+
+Общий лимит через Redis по URL `redis://[user:password@]host[:port][/db]` или `rediss://...` с TLS и проверкой сертификата.
+
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/MiddlewareApi.Redis.cs#L35)
 
 ### `middleware.recover() -> middleware`
 

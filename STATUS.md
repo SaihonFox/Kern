@@ -2,6 +2,12 @@
 
 ## Now
 
+### Shared Redis limits with AUTH and TLS (2026-12-21)
+
+- `middleware.rate_limit_redis(url, prefix, max, seconds)` accepts `redis://[user:password@]host[:port][/db]` and `rediss://...` (certificate-validated TLS), supports password/ACL `AUTH` and database selection; invalid URLs panic, while Redis/AUTH/TLS failures return 503. The existing host/port overload remains plaintext without AUTH.
+- Added URL overload coverage (AUTH/SELECT/EVAL command flow, failed AUTH, TLS handshake failure, validation), regenerated the backend API reference and synced the spec, `LIBRARIES`, `KNOWN_ISSUES`, `REMAINING`, `STDLIB_STATUS` and `CHANGELOG_LANG`.
+- Build 0 errors / 0 warnings, **1234/1234** tests passed, style clean.
+
 ### Library extensions, PEG and optional Kestrel (2026-12-21)
 
 - `kern.parse` gained `parse.peg(grammar) -> result<parser<str>, str>`: PEG grammars with the first rule as entry point, ordered choice `/`, classes, groups, `?`/`*`/`+`, `&`/`!` predicates and loop/cache/step limits, wired into the WASM profile sources and static table generation.
