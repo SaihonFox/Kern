@@ -2,6 +2,8 @@
 
 ## Now
 
+The [follow-up checklist](docs/REMAINING.md#план-доработок) tracks library examples, documentation, Redis integration, compiler and VM work, NativeAOT, WASM and tooling. UI remains deferred pending owner approval.
+
 ### Shared Redis limits with AUTH and TLS (2026-12-21)
 
 - `middleware.rate_limit_redis(url, prefix, max, seconds)` accepts `redis://[user:password@]host[:port][/db]` and `rediss://...` (certificate-validated TLS), supports password/ACL `AUTH` and database selection; invalid URLs panic, while Redis/AUTH/TLS failures return 503. The existing host/port overload remains plaintext without AUTH.
