@@ -8,7 +8,8 @@
 - `num.least_squares_svd(matrix, vector)` returns the minimum-norm least-squares solution for rectangular matrices of any rank via SVD; `least_squares` stays rank-strict. `regex_match.group_names`, named-group replacement `${word}` and pattern backreferences `\k<word>` are covered by tests.
 - `mock.returns_when`, `mock.calls_where` and `mock.verify_where` add predicate rules over the argument list; exact and predicate rules win last-first, then the last general rule. FFI return types `T[N]` copy N elements into a `list<T>` (`NULL` gives `nil`) and callback signatures accept up to 16 parameters.
 - DI expression-bodied factories in `container.singleton/transient/scoped<T>` take the result type from explicit `<T>` (block bodies still need `-> T`). Backend adds `a.use_kestrel()` (optional ASP.NET Core Kestrel behind the shared `HttpExchange` abstraction) and `middleware.rate_limit_redis(...)` (atomic window in Redis, 503 when Redis is unavailable).
-- Regenerated `docs/api` (42 modules, 142 types, 1697 signatures) and synced `KNOWN_ISSUES`, `REMAINING`, `STDLIB_STATUS`, `LIBRARIES`, `WISHLIST`, spec and changelog. Runtime WASM/NativeAOT re-verification was not run in this batch (targeted unit and loopback tests only).
+- Regenerated `docs/api` (42 modules, 142 types, 1697 signatures) and synced `KNOWN_ISSUES`, `REMAINING`, `STDLIB_STATUS`, `LIBRARIES`, `WISHLIST`, spec and changelog.
+- Verified after the commit: WASI Preview 2 artifact built with `kernc wasm` and ran under wasmtime 52.0.0 (PEG grammar, named regex groups, JSON typed decode); the browser target built and ran in headless Chrome with exit 0; `NativeCompilerTests` passed 9/9 with `KERN_TEST_NATIVE_AOT=1` (including NativeAOT publish and run), and a `kernc build --native --verbose` smoke program using the new natives reported `native: NativeAOT` and printed the expected output.
 - Build 0 errors / 0 warnings, **1231/1231** tests passed, style clean.
 
 ### Data formats in WASM
