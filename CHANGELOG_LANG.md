@@ -1,6 +1,6 @@
-## Planned percentage arithmetic — result precision
+## Planned percentage arithmetic
 
-Integer results truncate toward zero after each percentage operation. Floating-point results retain fractional values within the precision of their type. Operator syntax is still under discussion.
+Integer results truncate toward zero after each percentage operation. Floating-point results retain fractional values within the precision of their type. Approved operators are `+%`, `-%`, `*%`, `/%` and `+%=`, `-%=`, `*%=`, `/%=`. Multiplication and division use the fraction `p / 100`. Remainder operators `%` and `%=` keep their meaning.
 
 ## 2026-12-21 - Redis URL overload for rate limits
 
