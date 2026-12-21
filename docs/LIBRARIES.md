@@ -50,7 +50,7 @@
   вычисляет выражения в тегах (только имена полей, `this` и `@index`).
 - **`kern.parse`**: `parse_ident`, `parse_integer`, `parse_number`, `parse_quoted`,
   `is_ident`, `parse_error(text, offset)` (строка:колонка + подчёркивание).
-  *Ограничения:* комбинаторы (`~>`, `many`, `sep_by`, PEG) ещё не реализованы.
+  [Комбинаторы и грамматики PEG](api/kern-modules.md#грамматики-peg).
 - **`kern.num`**: `mean`, `median`, `variance([sample])`, `stdev`, `correlation`,
   `regression -> [slope, intercept]`, `dot_product`, `transpose`, `matmul`, `identity`, `solve`,
   `det`, `inverse`, `matrix_rank([eps])`, `qr -> [Q, R]`, `eigen_symmetric([iterations]) -> [values, vectors]`,
@@ -165,6 +165,7 @@ Kern-коллекциями или типами из того же `use dotnet`.
 
 Реализована (2026-11-02). Внешняя библиотека `libs/Kern.Lib.Di`, тип `container` построен на текущих `TypeDef`/`KClassType`/`KObject` VM.
 
+- В `container.singleton<T>`, `transient<T>` и `scoped<T>` тип результата одновыраженческой фабрики берётся из явного `T`. Можно передать `fun() item(7)` или `fun(container c) item(c.get<i32>())`, затем необязательное имя. Для блока с фигурными скобками нужен `-> T`.
 - **Регистрация:** `singleton<T>()`, `singleton<T>(fun -> T { … })`, `singleton<T>(fun(container k) -> T { … })`, то же для `transient` и `scoped`; последним аргументом можно дать имя (`"audit"`). Интерфейс → реализация: `singleton_as<I, Impl>()` (и `transient_as`, `scoped_as`). Готовый объект: `instance<T>(v)`.
 - **Атрибуты:** `#[singleton]`, `#[transient]`, `#[scoped]` на типах + `c.scan()` (регистрирует тип под своим именем и под объявленными родителями); `#[inject]`, `#[inject("имя")]`, `#[inject(optional: true)]` на свойствах и полях. Компилятор знает эти имена (без `KRN2307`) и проверяет их цели и аргументы (`KRN2101`); смысл атрибутов по-прежнему реализует `kern.di`.
 - **Получение:** `get<T>()`, `get<T>("имя")`, `try_get<T>()` (nil), `has<T>()`, `create<T>()` (конструктор + `#[inject]`), `inject(obj)`, `scope()`, `dispose()` (вызывает `dispose()` у созданных объектов в обратном порядке; работает с `use`).
@@ -172,6 +173,8 @@ Kern-коллекциями или типами из того же `use dotnet`.
 - **Проверка:** `examples/26_di` проходит `check` и `run`: фабрики, named, scan, inject, scope, dispose, try_get.
 
 ## Kern.Lib.Backend (kern.backend, kern.backend.server)
+
+По умолчанию работает HttpListener. Вызов `a.use_kestrel()` перед запуском выбирает Kestrel. `middleware.rate_limit_redis(str host, i32 port, str prefix, i32 max, i32 seconds) -> middleware` задаёт общий лимит по префиксу и IP, окно начинается с первого запроса. При превышении сервер отвечает 429 с `Retry-After`, при недоступности Redis — 503.
 
 Реализована (2026-11-02). Внешняя библиотека `libs/Kern.Lib.Backend` (зависит от `Kern.Lib.Di`) собирается в `libs/_out/Kern.Lib.Backend`. CLI разрешает зависимость `Kern.Lib.Di` из соседнего каталога `libs/_out/Kern.Lib.Di`.
 
@@ -183,8 +186,8 @@ Kern-коллекциями или типами из того же `use dotnet`.
 - **Auth/realtime:** `jwt.sign/verify` (HS256), сессии на cookie `kern_sid`, `a.ws(pattern, fun(socket s, str text) {...})`, `a.sse(pattern, fun(sse s) {...})`, `a.ws_broadcast/sse_broadcast`, `a.stop()`. SSE-события получают `id`; при подключении с `Last-Event-ID` сервер проигрывает пропущенные события из окна 256.
 - **OpenAPI** `a.openapi("/openapi.json"[, title, version])` отдаёт OpenAPI 3.1 JSON, построенный по зарегистрированным HTTP-маршрутам; `a.openapi_document([title, version]) -> str` возвращает тот же документ строкой; `a.openapi_ui("/docs"[, json_path])` — самодостаточная HTML-страница со списком операций (без CDN). Для контроллеров учитываются типы параметров, модели запросов, авторизация и роли. WebSocket и SSE в документ не попадают. [Настройка Swagger UI](api/backend-openapi.md).
 - **Запуск:** `await a.serve()` (модуль `kern.backend.server.*`; `serve` — член `app`). Цикл блокирующий: HTTP-поток складывает запросы в очередь, VM обрабатывает их в своём потоке; `accept()`/`handle()` доступны для ручного цикла. Фоновый pump перезапускает `HttpListener` после транзиентной ошибки HTTP.sys; сервер завершается только по `a.stop()`/`stop()`.
-- **Проверка:** `examples/13_db_web` (SQLite + ORM + HTTP) и `examples/27_backend` (DI, контроллеры, JWT, middleware, SSE, WebSocket, `/stop`) проходят `check` и `run`. В `src/Kern.Tests/Features/Backend` — 26 тестов: unit (маршруты, JWT, сессии/файл, ответы/файлы/cookie) и loopback-интеграция (маршруты/CORS/адаптация ответов, контроллеры+DI+роли+query/session/claims, basic/bearer/rate-limit, static files с ETag/Range, WebSocket echo+broadcast, SSE hello+broadcast+replay, ручной `accept`/`handle`, свободный `serve(a)`).
-- **Ограничения:** сервер на `HttpListener` (Windows без admin для `localhost` проверен; на других ОС нужен префикс/права), rate limit — в памяти процесса, SSE-буфер живёт в памяти (не переживает перезапуск); потоковая отдача есть через `res.stream`/`res_writer`, отмена — через `ctx.cancelled` и `res_writer.cancelled` (HTTP.sys не даёт отдельный cancellation-token).
+- **Проверка:** `examples/13_db_web` (SQLite + ORM + HTTP) и `examples/27_backend` (DI, контроллеры, JWT, middleware, SSE, WebSocket, `/stop`) проходят `check` и `run`. В `src/Kern.Tests/Features/Backend` — 31 тест: unit (маршруты, JWT, сессии/файл, ответы/файлы/cookie) и loopback-интеграция (маршруты/CORS/адаптация ответов, контроллеры+DI+роли+query/session/claims, basic/bearer/rate-limit, static files с ETag/Range, WebSocket echo+broadcast, SSE hello+broadcast+replay, ручной `accept`/`handle`, свободный `serve(a)`, общий Kestrel с маршрутами/middleware/потоками, лимит в Redis).
+- **Ограничения:** по умолчанию сервер на `HttpListener` (Windows без admin для `localhost` проверен; на других ОС нужен префикс/права); `a.use_kestrel()` до запуска переключает на Kestrel (нужен ASP.NET Core Runtime той же версии, что и .NET); rate limit — в памяти процесса или общий через `middleware.rate_limit_redis` (Redis без AUTH/TLS, при недоступности ответ 503), SSE-буфер живёт в памяти (не переживает перезапуск); потоковая отдача есть через `res.stream`/`res_writer`, отмена — через `ctx.cancelled` и `res_writer.cancelled` (HTTP.sys не даёт отдельный cancellation-token).
 
 ## kern.random (нативный модуль)
 
@@ -231,3 +234,9 @@ Kern-коллекциями или типами из того же `use dotnet`.
 ## План
 
 `.kbc`-библиотеки через `use` (нужны сигнатуры типов в .kbc); UI «с нуля» (desktop/mobile/web с роутингом) как новые бэкенды поверх общей модели виджетов; Avalonia остаётся одним из бэкендов.
+
+## Численные методы и моки
+
+`num.least_squares_svd(matrix, vector) -> list<f64>` возвращает решение минимальной евклидовой нормы для прямоугольной матрицы любого ранга через псевдообратную SVD. Сингулярные числа не выше `max(m, n) · 2⁻⁵² · σ_max` отбрасываются. Длина конечного вектора равна числу строк. Действуют ограничения `num.svd`.
+
+`mock.returns_when(target, method, predicate, value)` задаёт ответ, `mock.calls_where(target, method, predicate) -> i32` считает вызовы, `mock.verify_where(target, method, predicate, count)` проверяет их число. Предикат `fun(list<object>) -> bool` получает аргументы без получателя. Среди точных правил и предикатов побеждает последнее подходящее, затем применяется последнее общее правило.

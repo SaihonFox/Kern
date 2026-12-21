@@ -85,6 +85,11 @@ public static class RegexMatchMembers
 			[.. match.Groups.Skip(1).Select(KValue.Str)])));
 	}
 
+	/// <summary>Имена групп в порядке нумерации, без числовых индексов.</summary>
+	[KernProperty, KernName("group_names")]
+	public static KList<string> GroupNames(KNativeBox self) =>
+		new(KValue.Obj(new Kern.Vm.Values.KList(null, [.. Require(self).Named.Keys.Select(KValue.Str)])));
+
 	/// <summary><c>group(name)</c>: значение именованной группы или <c>nil</c>.</summary>
 	[KernMember]
 	public static string? Group(KNativeBox self, string name) =>

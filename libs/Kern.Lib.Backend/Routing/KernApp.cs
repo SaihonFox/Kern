@@ -22,6 +22,9 @@ namespace Kern.Lib.Backend.Routing;
 public sealed partial class KernApp : KernGroup
 {
 	private readonly HttpListener _listener = new();
+	private bool _useKestrel;
+	private Action? _stopKestrel;
+	private bool _manual;
 	private readonly Channel<KernWork> _queue = Channel.CreateUnbounded<KernWork>();
 	private readonly Dictionary<KernSocket, RouteEntry> _sockets = [];
 	private readonly List<KernSse> _sse = [];
@@ -46,11 +49,23 @@ public sealed partial class KernApp : KernGroup
 
 	// ---------------------------------------------------------------- lifecycle
 
+	internal void UseKestrel()
+	{
+		if (_started) throw new KernPanic("backend: выберите сервер до запуска");
+		_useKestrel = true;
+	}
+
 	internal void Start()
 	{
 		if (_started)
 			return;
 		_started = true;
+		if (_useKestrel)
+		{
+			_stopKestrel = KestrelServer.Start(Host, Port, ctx => _queue.Writer.TryWrite(KernWork.Http(ctx)));
+			if (!Quiet) Console.Out.WriteLine($"сервер Kestrel http://{Host}:{Port}/");
+			return;
+		}
 		_listener.Prefixes.Add($"http://{Host}:{Port}/");
 		try
 		{
@@ -77,6 +92,9 @@ public sealed partial class KernApp : KernGroup
 
 	private void Cleanup()
 	{
+		_queue.Writer.TryComplete();
+		while (_queue.Reader.TryRead(out var pending))
+			if (pending.Ctx is { } ctx) Send(ctx.Raw, KernRes.Error(503, "сервер остановлен"));
 		foreach (KernSocket socket in _sockets.Keys.ToArray())
 			socket.Close();
 		foreach (KernSse sse in _sse.ToArray())
@@ -85,7 +103,13 @@ public sealed partial class KernApp : KernGroup
 		_sse.Clear();
 		try
 		{
-			_listener.Stop();
+			if (_stopKestrel is { } stop)
+			{
+				_stopKestrel = null;
+				stop();
+			}
+			else
+				_listener.Stop();
 		}
 		catch (ObjectDisposedException)
 		{
@@ -122,6 +146,7 @@ public sealed partial class KernApp : KernGroup
 
 	internal KernWork? AcceptBlocking()
 	{
+		_manual = true;
 		Start();
 		try
 		{
@@ -129,6 +154,7 @@ public sealed partial class KernApp : KernGroup
 		}
 		catch (ChannelClosedException)
 		{
+			if (_stopKestrel is not null) Cleanup();
 			return null;
 		}
 	}
@@ -149,6 +175,7 @@ public sealed partial class KernApp : KernGroup
 					Guard(() => closed.OnClose?.Invoke(interpreter, work.Socket!));
 				break;
 		}
+		if (_manual && _stopping && _stopKestrel is not null) Cleanup();
 	}
 
 	private async Task Pump()
@@ -247,7 +274,7 @@ public sealed partial class KernApp : KernGroup
 
 		if (res.Streaming is { } streaming)
 		{
-			var writer = new KernResWriter(ctx.Raw.Response, res, ctx);
+			var writer = new KernResWriter(ctx.Raw, res, ctx);
 			try
 			{
 				streaming(writer);
@@ -267,12 +294,12 @@ public sealed partial class KernApp : KernGroup
 			return;
 		}
 
-		Send(ctx.Raw.Response, res);
+		Send(ctx.Raw, res);
 	}
 
 	private KernRes Dispatch(KernCtx ctx)
 	{
-		bool isWebSocket = ctx.Raw.Request.IsWebSocketRequest;
+		bool isWebSocket = ctx.Raw.IsWebSocket;
 		RouteEntry? best = null;
 		Dictionary<string, string> bestParams = [];
 		var pathMatched = false;
@@ -329,19 +356,13 @@ public sealed partial class KernApp : KernGroup
 		return new KernChain(layers, best.Terminal, ctx).Next();
 	}
 
-	private static void Send(HttpListenerResponse response, KernRes res)
+	private static void Send(HttpExchange response, KernRes res)
 	{
 		try
 		{
-			response.StatusCode = res.Status;
-			response.ContentType = res.ContentType;
-			foreach ((string key, string value) in res.Headers)
-				response.Headers[key] = value;
-			foreach (string cookie in res.Cookies)
-				response.Headers.Add("Set-Cookie", cookie);
-			response.ContentLength64 = res.Bytes.Length;
-			response.OutputStream.Write(res.Bytes, 0, res.Bytes.Length);
-			response.Close();
+			response.Prepare(res, res.Bytes.Length);
+			try { response.OutputStream.Write(res.Bytes, 0, res.Bytes.Length); }
+			finally { response.Close(); }
 		}
 		catch (Exception exception) when (
 			exception is HttpListenerException or ObjectDisposedException or IOException)
@@ -354,18 +375,18 @@ public sealed partial class KernApp : KernGroup
 
 	internal void OpenSocket(KernCtx ctx, RouteEntry route, Interpreter interpreter)
 	{
-		if (!ctx.Raw.Request.IsWebSocketRequest)
+		if (!ctx.Raw.IsWebSocket)
 		{
 			Send(
-				ctx.Raw.Response,
+				ctx.Raw,
 				KernRes.Error(426, "для этого адреса нужен WebSocket-запрос")
 					.WithHeader("Upgrade", "websocket")
 					.WithHeader("Connection", "Upgrade"));
 			return;
 		}
 
-		HttpListenerWebSocketContext webSocket = ctx.Raw.AcceptWebSocketAsync(null).GetAwaiter().GetResult();
-		var socket = new KernSocket(webSocket.WebSocket, ctx.Raw.Request, route.Template);
+		var webSocket = ctx.Raw.Upgrade().GetAwaiter().GetResult();
+		var socket = new KernSocket(webSocket, ctx.Raw, route.Template);
 		_sockets[socket] = route;
 		Guard(() => route.OnOpen?.Invoke(interpreter, socket));
 		_ = socket.ReadLoop(work => _queue.Writer.TryWrite(work));
@@ -378,7 +399,7 @@ public sealed partial class KernApp : KernGroup
 		long parsedLast = 0;
 		bool hasLast = !string.IsNullOrWhiteSpace(lastHeader) && long.TryParse(lastHeader, out parsedLast);
 		long lastEventId = hasLast ? parsedLast : hub.LastId;
-		var sse = new KernSse(ctx.Raw.Response, template, hub, lastEventId);
+		var sse = new KernSse(ctx.Raw, template, hub, lastEventId);
 		sse.Ping();
 		if (hasLast)
 		{
@@ -539,6 +560,10 @@ public static class AppApi
 	[KernName("scan_controllers")]
 	public static int ScanControllers(KNativeBox self, Interpreter interpreter) =>
 		KernApp.Unwrap(self).ScanControllers(interpreter);
+
+	[KernMember]
+	[KernName("use_kestrel")]
+	public static void UseKestrel(KNativeBox self) => KernApp.Unwrap(self).UseKestrel();
 
 	[KernMember]
 	public static void Stop(KNativeBox self) => KernApp.Unwrap(self).Stop();

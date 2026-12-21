@@ -89,6 +89,16 @@ internal static class NativeMarshal
 					: KValue.Nil;
 			case NativeKind.Struct:
 				return type.Structure!.FromClr(raw!);
+			case NativeKind.Array when type.FixedLength > 0:
+				// Копируем до освобождения временных аргументов: указатель может ссылаться на один из них.
+				if (raw is not nint address || address == 0)
+					return KValue.Nil;
+				NativeType element = type.Element!;
+				int size = element.SizeOf();
+				var copy = new KList(null);
+				for (int index = 0; index < type.FixedLength; index++)
+					copy.Add(ReadElement(address + index * size, element));
+				return KValue.Obj(copy);
 			default:
 				throw new KernPanic($"ffi: тип '{type.Describe()}' нельзя вернуть как значение");
 		}

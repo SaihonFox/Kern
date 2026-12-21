@@ -98,12 +98,20 @@ public sealed class KernContainer
 		Require(self).Own(Lifetime.Singleton, types, name);
 
 	[KernMember]
-	public static KernContainer Singleton<T>(Interpreter interpreter, KNativeBox self, KValue factory, [KernTypeArgs] KType[] types) =>
-		Require(self).With(Lifetime.Singleton, types, "", factory, TakesContainer(factory));
+	public static KernContainer Singleton<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun()->T")] KValue factory, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Singleton, types, "", factory, false);
 
 	[KernMember]
-	public static KernContainer Singleton<T>(Interpreter interpreter, KNativeBox self, KValue factory, string name, [KernTypeArgs] KType[] types) =>
-		Require(self).With(Lifetime.Singleton, types, name, factory, TakesContainer(factory));
+	public static KernContainer Singleton<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun(container)->T")] KFunc<KernContainer, T> factory, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Singleton, types, "", factory.Value, true);
+
+	[KernMember]
+	public static KernContainer Singleton<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun()->T")] KValue factory, string name, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Singleton, types, name, factory, false);
+
+	[KernMember]
+	public static KernContainer Singleton<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun(container)->T")] KFunc<KernContainer, T> factory, string name, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Singleton, types, name, factory.Value, true);
 
 			[KernMember]
 	public static KernContainer Transient<T>(Interpreter interpreter, KNativeBox self, [KernTypeArgs] KType[] types) =>
@@ -114,12 +122,20 @@ public sealed class KernContainer
 		Require(self).Own(Lifetime.Transient, types, name);
 
 	[KernMember]
-	public static KernContainer Transient<T>(Interpreter interpreter, KNativeBox self, KValue factory, [KernTypeArgs] KType[] types) =>
-		Require(self).With(Lifetime.Transient, types, "", factory, TakesContainer(factory));
+	public static KernContainer Transient<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun()->T")] KValue factory, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Transient, types, "", factory, false);
 
 	[KernMember]
-	public static KernContainer Transient<T>(Interpreter interpreter, KNativeBox self, KValue factory, string name, [KernTypeArgs] KType[] types) =>
-		Require(self).With(Lifetime.Transient, types, name, factory, TakesContainer(factory));
+	public static KernContainer Transient<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun(container)->T")] KFunc<KernContainer, T> factory, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Transient, types, "", factory.Value, true);
+
+	[KernMember]
+	public static KernContainer Transient<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun()->T")] KValue factory, string name, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Transient, types, name, factory, false);
+
+	[KernMember]
+	public static KernContainer Transient<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun(container)->T")] KFunc<KernContainer, T> factory, string name, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Transient, types, name, factory.Value, true);
 
 			[KernMember]
 	public static KernContainer Scoped<T>(Interpreter interpreter, KNativeBox self, [KernTypeArgs] KType[] types) =>
@@ -130,12 +146,20 @@ public sealed class KernContainer
 		Require(self).Own(Lifetime.Scoped, types, name);
 
 	[KernMember]
-	public static KernContainer Scoped<T>(Interpreter interpreter, KNativeBox self, KValue factory, [KernTypeArgs] KType[] types) =>
-		Require(self).With(Lifetime.Scoped, types, "", factory, TakesContainer(factory));
+	public static KernContainer Scoped<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun()->T")] KValue factory, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Scoped, types, "", factory, false);
 
 	[KernMember]
-	public static KernContainer Scoped<T>(Interpreter interpreter, KNativeBox self, KValue factory, string name, [KernTypeArgs] KType[] types) =>
-		Require(self).With(Lifetime.Scoped, types, name, factory, TakesContainer(factory));
+	public static KernContainer Scoped<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun(container)->T")] KFunc<KernContainer, T> factory, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Scoped, types, "", factory.Value, true);
+
+	[KernMember]
+	public static KernContainer Scoped<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun()->T")] KValue factory, string name, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Scoped, types, name, factory, false);
+
+	[KernMember]
+	public static KernContainer Scoped<T>(Interpreter interpreter, KNativeBox self, [KernParameterType("fun(container)->T")] KFunc<KernContainer, T> factory, string name, [KernTypeArgs] KType[] types) =>
+		Require(self).With(Lifetime.Scoped, types, name, factory.Value, true);
 
 			[KernMember]
 	public static KernContainer SingletonAs<TService, TImpl>(Interpreter interpreter, KNativeBox self, [KernTypeArgs] KType[] types) =>
@@ -502,13 +526,6 @@ public sealed class KernContainer
 
 	private static KType Last(KType[] types) =>
 		types.Length > 0 ? types[^1] : throw new KernPanic("di: не передан аргумент типа");
-
-	private static bool TakesContainer(KValue factory) => factory.Ref switch
-	{
-		KClosure closure => closure.Function.ParamCount == 1,
-		FunctionDef function => function.ParamCount == 1,
-		_ => false,
-	};
 
 	private static string Describe(Key key) =>
 		key.Name.Length == 0 ? key.Type.Canonical : $"{key.Type.Canonical} '{key.Name}'";

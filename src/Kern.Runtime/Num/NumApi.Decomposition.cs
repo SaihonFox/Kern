@@ -84,6 +84,34 @@ public static partial class NumApi
 	[KernMember]
 	public static SingularValues Svd(KValue matrix) => Decompose(Matrix(matrix, "svd"));
 
+	/// <summary>Решение наименьших квадратов минимальной нормы для прямоугольной матрицы любого ранга.</summary>
+	[KernMember, KernName("least_squares_svd"), KernReturn("list<f64>")]
+	public static KValue LeastSquaresSvd(KValue matrix, KValue vector) =>
+		Floats(MinimumNorm(Matrix(matrix, "least_squares_svd"), Doubles(vector, "least_squares_svd")));
+
+	// Решение минимальной нормы через псевдообратную матрицу V·S⁺·Uᵀ.
+	internal static double[] MinimumNorm(double[][] a, double[] b)
+	{
+		int m = a.Length, n = a[0].Length;
+		if (b.Length != m || b.Any(v => !double.IsFinite(v)))
+			throw new KernPanic($"num: ожидался вектор из {m} конечных чисел");
+		var svd = Decompose(a);
+		var result = new double[n];
+		double tolerance = svd.Values[0] * (System.Math.Max(m, n) * 2.220446049250313e-16);
+		for (int k = 0; k < svd.Values.Length; k++)
+		{
+			if (svd.Values[k] <= tolerance)
+				continue;
+			double projection = 0;
+			for (int i = 0; i < m; i++)
+				projection += svd.U[i][k] * b[i];
+			double coefficient = projection / svd.Values[k];
+			for (int j = 0; j < n; j++)
+				result[j] += coefficient * svd.Vt[k][j];
+		}
+		return result;
+	}
+
 	private static SingularValues Decompose(double[][] a)
 	{
 		int m = a.Length, n = a[0].Length, k = System.Math.Min(m, n);

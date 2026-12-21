@@ -29,6 +29,19 @@ pub fun fail(str text, i32 pos, str what) -> str {
 	f"ожидалось ${what} в позиции ${pos}\n${parse_error(text, pos)}"
 }
 
+/// Загрузить грамматику PEG. Первое правило задаёт точку входа.
+pub fun peg(str grammar) -> result<parser<str>, str> {
+	match peg_grammar.compile(grammar) {
+		Err(message) => Err(message)
+		Ok(compiled) => Ok(make_parser<str>(fun(str text, i32 pos) -> result<parse_ok<str>, str> {
+			match compiled.read(text, pos) {
+				Err(error) => Err(error)
+				Ok(next_pos) => Ok(parse_ok(text[pos..next_pos], next_pos))
+			}
+		}))
+	}
+}
+
 /// Совпадение точного текста.
 pub fun literal(str expected) -> parser<str> {
 	make_parser<str>(fun(str text, i32 pos) -> result<parse_ok<str>, str> {

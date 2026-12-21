@@ -99,6 +99,7 @@
 - [`parallel`](#parallel)
 - [`param_info`](#param_info)
 - [`pca_result`](#pca_result)
+- [`peg_grammar`](#peg_grammar)
 - [`pipe`](#pipe)
 - [`pipe_stream`](#pipe_stream)
 - [`pool`](#pool)
@@ -1475,6 +1476,14 @@ JSONPath по тексту документа. Результат — текст
 
 [Реализация](../../src/Kern.Runtime/Num/NumApi.LeastSquares.cs#L17)
 
+### `kern.num.least_squares_svd(object matrix, object vector) -> list<f64>`
+
+Функция.
+
+Решение наименьших квадратов минимальной нормы для прямоугольной матрицы любого ранга.
+
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L90)
+
 ### `kern.num.matmul(object a, object b) -> list<list<f64>>`
 
 Функция.
@@ -1529,7 +1538,7 @@ JSONPath по тексту документа. Результат — текст
 
 Метод главных компонент. Строки — наблюдения, столбцы — признаки. Центрирование без масштабирования.
 
-[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L102)
+[Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L130)
 
 ### `kern.num.qr(object matrix) -> list<list<list<f64>>>`
 
@@ -5366,25 +5375,25 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L20)
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L18)
 
 ### `kind -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L15)
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L13)
 
 ### `line -> i32 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L17)
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L15)
 
 ### `value -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L16)
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L14)
 
 
 ## field_change
@@ -6776,9 +6785,9 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Свойство.
 
-Дерево одного выражения после оптимизации. При ветвлениях и побочных эффектах возвращает nil.
+Дерево выражений после оптимизации. Для нестандартных переходов сохраняется граф блоков.
 
-[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L32)
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L30)
 
 ### `is_static -> bool (get)`
 
@@ -6816,13 +6825,13 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L26)
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L24)
 
 ### `source_line -> i32 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L27)
+[Реализация](../../src/Kern.Runtime/Reflection/MethodInfoApi.Expression.cs#L25)
 
 
 ## mock
@@ -6835,13 +6844,21 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L180)
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L225)
+
+### `mock.calls_where(object target, str method, fun(list<object>)->bool predicate) -> i32`
+
+Статический метод.
+
+Считает вызовы по условию над списком аргументов.
+
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L205)
 
 ### `mock.calls_with(object target, str method, object arguments) -> i32`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L185)
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L230)
 
 ### `mock.create<T>() -> T`
 
@@ -6849,55 +6866,71 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `mock.create<T>()`: заглушка абстрактного `@type`.
 
-[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L152)
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L175)
 
 ### `mock.fail(object target, str method, str message) -> void`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L173)
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L218)
 
 ### `mock.handle(object target, str method, object function) -> void`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L177)
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L222)
 
 ### `mock.reset_calls(object target) -> void`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L215)
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L260)
 
 ### `mock.returns(object target, str method, object value) -> void`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L165)
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L188)
 
 ### `mock.returns_for(object target, str method, object arguments, object value) -> void`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L170)
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L193)
+
+### `mock.returns_when(object target, str method, fun(list<object>)->bool predicate, object value) -> void`
+
+Статический метод.
+
+Задаёт ответ для вызовов, аргументы которых удовлетворяют условию.
+
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L199)
 
 ### `mock.verify(object target, str method, i32 count) -> void`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L189)
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L234)
 
 ### `mock.verify_never(object target, str method) -> void`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L207)
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L252)
+
+### `mock.verify_where(object target, str method, fun(list<object>)->bool predicate, i32 count) -> void`
+
+Статический метод.
+
+Проверяет число вызовов, удовлетворяющих условию.
+
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L211)
 
 ### `mock.verify_with(object target, str method, object arguments, i32 count) -> void`
 
 Статический метод.
 
-[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L198)
+[Реализация](../../src/Kern.Runtime/Test/MockApi.cs#L243)
 
 
 ## mutex
@@ -7222,6 +7255,27 @@ QR-разложение отражениями Хаусхолдера. Для м
 Свойство.
 
 [Реализация](../../src/Kern.Runtime/Num/NumApi.Decomposition.cs#L32)
+
+
+## peg_grammar
+
+Тип `peg_grammar`.
+
+### `peg_grammar.compile(str grammar) -> result<peg_grammar,str>`
+
+Статический метод.
+
+Проверяет и компилирует текст правил PEG один раз.
+
+[Реализация](../../src/Kern.Runtime/Parse/PegApi.cs#L16)
+
+### `read(str text, i32 pos) -> result<i32,str>`
+
+Метод.
+
+Возвращает позицию после совпавшего фрагмента.
+
+[Реализация](../../src/Kern.Runtime/Parse/PegApi.cs#L24)
 
 
 ## pipe
@@ -8061,13 +8115,21 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `group(index)`: значение группы по номеру или `nil`.
 
-[Реализация](../../src/Kern.Runtime/Regex/RegexMatchApi.cs#L96)
+[Реализация](../../src/Kern.Runtime/Regex/RegexMatchApi.cs#L101)
 
 ### `group(str name) -> str?`
 
 Метод.
 
 `group(name)`: значение именованной группы или `nil`.
+
+[Реализация](../../src/Kern.Runtime/Regex/RegexMatchApi.cs#L96)
+
+### `group_names -> list<str> (get)`
+
+Свойство.
+
+Имена групп в порядке нумерации, без числовых индексов.
 
 [Реализация](../../src/Kern.Runtime/Regex/RegexMatchApi.cs#L91)
 
@@ -10664,7 +10726,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Метод.
 
-Блокирующее ожидание: поток останавливает цикл событий вызывающего.
+Блокирующее ожидание в синхронном коде. В async компилятор подставляет await worker.wait().
 
 [Реализация](../../src/Kern.Runtime/Threading/ThreadApi.cs#L92)
 

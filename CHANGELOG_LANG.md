@@ -1,3 +1,7 @@
+## 2026-12-21 - Standard library extensions
+
+FFI callbacks accept up to 16 arguments. Specific mock rules take precedence over general defaults. Added predicate matchers, fixed-length FFI return buffers, PEG grammars, regex group names, minimum-norm SVD least squares, optional Kestrel and Redis limits. Expression-bodied DI factories can omit the return annotation when the registration supplies an explicit service type.
+
 ## 2026-12-16 - nameof member names
 
 `nameof(owner.member)` resolves field, property, method, extension and module function names at compile time without evaluating the receiver or invoking getters. Unknown members report `KRN2103`. All forms still emit string constants.

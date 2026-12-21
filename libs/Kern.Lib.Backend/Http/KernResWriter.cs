@@ -13,21 +13,15 @@ namespace Kern.Lib.Backend.Http;
 [KernType("res_writer")]
 public sealed class KernResWriter : IDisposable
 {
-	private readonly HttpListenerResponse _response;
+	private readonly HttpExchange _response;
 	private readonly KernCtx _ctx;
 	private bool _closed;
 
-	internal KernResWriter(HttpListenerResponse response, KernRes res, KernCtx ctx)
+	internal KernResWriter(HttpExchange response, KernRes res, KernCtx ctx)
 	{
 		_response = response;
 		_ctx = ctx;
-		response.StatusCode = res.Status;
-		response.ContentType = res.ContentType;
-		foreach ((string key, string value) in res.Headers)
-			response.Headers[key] = value;
-		foreach (string cookie in res.Cookies)
-			response.Headers.Add("Set-Cookie", cookie);
-		response.SendChunked = true;
+		response.Prepare(res, null);
 	}
 
 	public bool Cancelled => _ctx.Cancelled;
@@ -49,7 +43,7 @@ public sealed class KernResWriter : IDisposable
 			exception is HttpListenerException or ObjectDisposedException or IOException)
 		{
 			_ctx.Cancelled = true;
-			_closed = true;
+			Dispose();
 			return false;
 		}
 	}
@@ -69,7 +63,7 @@ public sealed class KernResWriter : IDisposable
 			exception is HttpListenerException or ObjectDisposedException or IOException)
 		{
 			_ctx.Cancelled = true;
-			_closed = true;
+			Dispose();
 			return false;
 		}
 	}

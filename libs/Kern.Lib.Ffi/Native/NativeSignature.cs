@@ -6,7 +6,7 @@ namespace Kern.Lib.Ffi.Native;
 /// <summary>
 /// FFI-сигнатура <c>"i32(i32, str)"</c>: возвращаемый тип и типы аргументов.
 /// Поддерживаются примитивы, <c>ptr</c>/<c>str</c>, массивы <c>[T]</c>,
-/// структуры по имени и обратные вызовы <c>fn(...)->T</c>.
+/// возвращаемые указатели <c>T[N]</c>, структуры по имени и обратные вызовы <c>fn(...)->T</c>.
 /// </summary>
 internal sealed class NativeSignature
 {
@@ -73,7 +73,18 @@ internal sealed class NativeSignature
 		{
 			CallingConvention convention = ReadConvention();
 			NativeType returnType = ParseType();
-			SkipSpace();
+			if (!callback && TryConsume('['))
+			{
+				if (returnType.Kind is NativeKind.Void or NativeKind.Str or NativeKind.Array or NativeKind.Callback)
+					throw Error("ожидался числовой тип, bool, ptr или структура для возвращаемого массива");
+				string length = ParseIdentifier();
+				Expect(']');
+				if (!int.TryParse(length, System.Globalization.NumberStyles.None,
+					System.Globalization.CultureInfo.InvariantCulture, out int count) ||
+					count is < 1 or > 1_048_576 || (long)count * returnType.SizeOf() > int.MaxValue)
+					throw Error("длина возвращаемого массива должна быть от 1 до 1048576, размер до 2147483647 байт");
+				returnType = NativeType.Array(returnType, count);
+			}
 			Expect('(');
 			NativeParameter[] parameters = ParseParameters(')');
 			SkipSpace();
@@ -189,7 +200,9 @@ internal sealed class NativeSignature
 
 		private static void ValidateReturn(NativeType returnType)
 		{
-			if (returnType.Kind is NativeKind.Array or NativeKind.Callback)
+			if (returnType.Kind == NativeKind.Array && returnType.FixedLength == 0)
+				throw new KernPanic("ffi: укажите длину возвращаемого массива, например i32[4]()");
+			if (returnType.Kind == NativeKind.Callback)
 				throw new KernPanic(
 					$"ffi: нельзя вернуть '{returnType.Describe()}' напрямую; используйте ptr или параметр *T");
 		}

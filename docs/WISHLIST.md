@@ -1,6 +1,6 @@
 # WISHLIST — stage 2+ (do NOT start without the owner's explicit go-ahead)
 
-**Status 2026-12-16: every item below is closed except `kern.ui`.** Each closed item was checked
+**Status 2026-12-21: every item below is closed except `kern.ui`.** Each closed item was checked
 against the implementation, tests and `docs/spec/kern.en.md`; the evidence is linked. The open
 item needs an explicit owner decision before any work starts.
 
@@ -26,14 +26,18 @@ item needs an explicit owner decision before any work starts.
 
 - **`kern.db`** (+ `.sqlite/.postgres/.mysql`, mini-ORM `orm.table<T>`, migrations, `belongs_to`/
   `has_many`) — implemented 2026-11-02, live tests for all three engines. [Libraries](LIBRARIES.md)
-- **`kern.ffi`** — cdecl, structures, arrays and callbacks, `shared<T>` pointer arguments —
-  implemented 2026-11-02, extended 2026-12-09. [FFI reference](api/Kern.Lib.Ffi.md)
+- **`kern.ffi`** - cdecl, structures, arrays and callbacks, `shared<T>` pointer arguments -
+  implemented 2026-11-02, extended 2026-12-09 and 2026-12-21 (fixed-length `T[N]` array returns,
+  callbacks up to 16 parameters). [FFI reference](api/Kern.Lib.Ffi.md)
 - **`kern.transpile`** — Kern → C#/Kotlin with user mapping scripts — implemented 2026-11-02.
   Example 25 runs through `kern.transpile`.
-- **`kern.di`** — singleton/transient/scoped, factories, scan/inject, scopes and dispose —
-  implemented 2026-11-02. Factories need an explicit lambda result type.
-- **`kern.backend`** — router, middleware, controllers, JWT/sessions, WebSocket, SSE, streaming —
-  implemented 2026-11-02, extended 2026-12-13. [Backend](api/Kern.Lib.Backend.md)
+- **`kern.di`** - singleton/transient/scoped, factories, scan/inject, scopes and dispose -
+  implemented 2026-11-02. Expression-bodied factories take the result type from the explicit
+  `<T>` (2026-12-21); block bodies still need `-> T`.
+- **`kern.backend`** - router, middleware, controllers, JWT/sessions, WebSocket, SSE, streaming -
+  implemented 2026-11-02, extended 2026-12-13 and 2026-12-21 (optional Kestrel via
+  `a.use_kestrel()`, shared rate limits in Redis via `middleware.rate_limit_redis`).
+  [Backend](api/Kern.Lib.Backend.md)
 - **Architecture examples** `arch_mvvm`, `arch_mvc`, `arch_mvp`, `arch_mvi`, `arch_viper`,
   `arch_state_machine` — implemented 2026-11-03 as golden examples.
 
@@ -90,6 +94,17 @@ item needs an explicit owner decision before any work starts.
   [Property-based testing](TESTING.md)
 - **`kern.path`** — `relative(base, target)` and `with_extension(path, extension)` (plus `ext`)
   implemented 2026-12-05. [API reference](api/Kern.Runtime.md)
+- **`kern.parse`** — PEG grammars: `parse.peg(grammar) -> result<parser<str>, str>` with the first
+  rule as the entry point, ordered choice `/`, classes, groups, `?`/`*`/`+` and `&`/`!` predicates.
+  Implemented 2026-12-21. [Contract](api/kern-modules.md#грамматики-peg)
+- **`kern.regex`** — named groups (`(?<word>...)`), `regex_match.group_names`, pattern
+  backreferences `\k<word>` and replacement references `${word}`. Implemented 2026-12-21.
+- **`kern.test.mock`** — predicate rules `returns_when`, `calls_where`, `verify_where` over the
+  argument list; exact and predicate rules are tried last-first, then the last general rule.
+  Implemented 2026-12-21.
+- **`kern.num`** — `least_squares_svd(matrix, vector)` returns the minimum-norm least-squares
+  solution for rectangular matrices of any rank via SVD; `least_squares` stays rank-strict.
+  Implemented 2026-12-21.
 
 See also `docs/REMAINING.md` for current limitations and the root `DECISIONS_NEEDED.md` for
 questions that are still open.

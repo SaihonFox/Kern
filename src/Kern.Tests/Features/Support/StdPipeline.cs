@@ -72,9 +72,9 @@ internal static class StdPipeline
 		return outcome.Module;
 	}
 
-	private sealed record Outcome(CodegenResult? Module, IReadOnlyList<Diagnostic> Diagnostics);
+	internal sealed record Outcome(CodegenResult? Module, IReadOnlyList<Diagnostic> Diagnostics);
 
-	private static Outcome CompileWithDiagnostics(string source, NativeCatalog catalog)
+	internal static Outcome CompileWithDiagnostics(string source, NativeCatalog catalog)
 	{
 		var diagnostics = new List<Diagnostic>();
 		var parsed = Parser.Parse(source);

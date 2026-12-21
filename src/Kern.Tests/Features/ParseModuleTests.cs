@@ -9,6 +9,52 @@ namespace Kern.Tests.Features;
 public sealed class ParseModuleTests
 {
 	[Fact]
+	public void Peg_loads_into_the_standard_parser()
+	{
+		const string source = """
+			use kern.parse[peg, parse_text]
+			fun run(str grammar, str text) -> str {
+				match peg(grammar) {
+					Err(_) => "grammar"
+					Ok(p) => match parse_text(p, text) {
+						Err(_) => "input"
+						Ok(value) => value
+					}
+				}
+			}
+			""";
+		KValue Run(string grammar, string text) => StdSourcePipeline.Run(source, "run", KValue.Str(grammar), KValue.Str(text));
+		Assert.Equal(KValue.Str("123"), Run("number <- [0-9]+", "123"));
+		Assert.Equal(KValue.Str("input"), Run("number <- [0-9]+", "123a"));
+		Assert.Equal(KValue.Str("grammar"), Run("number <- missing", "123"));
+	}
+
+	[Fact]
+	public void Peg_prioritized_choice_lookahead_and_repeated_rules()
+	{
+		var grammar = new Runtime.Parse.PegGrammar("""
+			start <- &'(' '(' number (',' number)* ')' !.
+			number <- '-'? [0-9]+
+			""");
+		Assert.Equal(10, grammar.Run("x(1,-2,33)", 1));
+		Assert.Throws<FormatException>(() => grammar.Run("(1,)", 0));
+		Assert.Throws<FormatException>(() => grammar.Run("(1)!", 0));
+		Assert.Equal(1, new Runtime.Parse.PegGrammar("a <- 'x' / 'xx'").Run("xx", 0));
+	}
+
+	[Theory]
+	[InlineData("a <- a / 'x'")]
+	[InlineData("a <- missing")]
+	[InlineData("a <- ''*")]
+	[InlineData("a <- .; a <- .")]
+	[InlineData("a <- [z-a]")]
+	[InlineData("a <- 'x")]
+	public void Peg_reports_invalid_grammar_or_progress(string grammar)
+	{
+		Assert.Throws<FormatException>(() => new Runtime.Parse.PegGrammar(grammar).Run("x", 0));
+	}
+
+	[Fact]
 	public void Combinators_reject_nonprogress_and_dangling_separators()
 	{
 		const string source = """

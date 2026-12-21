@@ -522,8 +522,14 @@ public static partial class StdNativeTable
 			KMarshal.From<long>(global::Kern.Runtime.Time.LocalTimeApi.Second(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("local_time|to_str|m|1|local_time", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<string>(global::Kern.Runtime.Time.LocalTimeApi.ToStr(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("peg_grammar|compile|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.FromNamedKResult<global::Kern.Runtime.Parse.KernPeg, string>(global::Kern.Runtime.Parse.KernPeg.Compile(KMarshal.To<string>(arguments[0])), interpreter, "peg_grammar", null));
+		table.Add("peg_grammar|read|m|1|peg_grammar,str,i32", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.FromKResult<int, string>(global::Kern.Runtime.Parse.KernPeg.Read(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<string>(arguments[1]), KMarshal.To<int>(arguments[2])), interpreter));
 		table.Add("regex_match|end|g|1|regex_match", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<int>(global::Kern.Runtime.Regex.RegexMatchMembers.End(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("regex_match|group_names|g|1|regex_match", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<global::Kern.Binding.Values.KList<string>>(global::Kern.Runtime.Regex.RegexMatchMembers.GroupNames(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("regex_match|groups|g|1|regex_match", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<global::Kern.Binding.Values.KList<string>>(global::Kern.Runtime.Regex.RegexMatchMembers.Groups(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("regex_match|group|m|1|regex_match,i32", 2, static (interpreter, arguments, typeArguments) =>

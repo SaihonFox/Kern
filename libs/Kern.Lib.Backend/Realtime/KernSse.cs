@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using Kern.Binding.Attributes;
+using Kern.Lib.Backend.Http;
 using Kern.Vm.Execution;
 using Kern.Vm.Values;
 
@@ -10,7 +11,7 @@ namespace Kern.Lib.Backend.Realtime;
 [KernType("sse")]
 public sealed class KernSse
 {
-	private readonly HttpListenerResponse _response;
+	private readonly HttpExchange _response;
 	private readonly SseHub _hub;
 
 	internal string Route { get; }
@@ -19,17 +20,15 @@ public sealed class KernSse
 	public bool Open => !Closed;
 	public long LastEventId { get; }
 
-	internal KernSse(HttpListenerResponse response, string route, SseHub hub, long lastEventId)
+	internal KernSse(HttpExchange response, string route, SseHub hub, long lastEventId)
 	{
 		_response = response;
 		_hub = hub;
 		Route = route;
 		LastEventId = lastEventId;
 		Id = Guid.NewGuid().ToString("N");
-		response.StatusCode = 200;
-		response.ContentType = "text/event-stream; charset=utf-8";
-		response.Headers["Cache-Control"] = "no-cache";
-		response.SendChunked = true;
+		response.Begin(200, "text/event-stream; charset=utf-8", null);
+		response.SetHeader("Cache-Control", "no-cache");
 	}
 
 	public bool Send(string eventName, string data)
@@ -83,7 +82,7 @@ public sealed class KernSse
 		catch (Exception exception) when (
 			exception is HttpListenerException or ObjectDisposedException or IOException)
 		{
-			Closed = true;
+			Close();
 			return false;
 		}
 	}

@@ -24,14 +24,32 @@ public sealed class MockModuleTests
 		""";
 
 	[Fact]
+	public void Predicates_match_calls_and_override_defaults()
+	{
+		string source = Source + """
+
+			fun selected(list<object> args) -> bool f"${args[0]}" == "bob"
+			fun run() -> i32 {
+				var m = mock.create<Mailer>()
+				mock.returns_when(m, "send", selected, true)
+				mock.returns(m, "send", false)
+				var sent = notify_all(m, ["bob", "ann", "bob"])
+				mock.verify_where(m, "send", selected, 2)
+				sent + mock.calls_where(m, "send", selected)
+			}
+			""";
+		Assert.Equal(KValue.I32(4), StdPipeline.Run(source, "run"));
+	}
+
+	[Fact]
 	public void Returns_and_returns_for_change_the_result_and_are_recorded()
 	{
 		string source = Source + """
 
 			fun run() -> i32 {
 				Mailer m = mock.create<Mailer>()
-				mock.returns(m, "send", true)
 				mock.returns_for(m, "send", ["bob", "Привет, bob"], false)
+				mock.returns(m, "send", true)
 				i32 sent = notify_all(m, ["ann", "bob", "eve"])
 				mock.verify(m, "send", 3)
 				mock.verify_with(m, "send", ["ann", "Привет, ann"], 1)

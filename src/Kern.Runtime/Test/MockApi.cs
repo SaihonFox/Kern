@@ -14,7 +14,7 @@ namespace Kern.Runtime.Test;
 /// </summary>
 public sealed class MockProxy : IKProxyHandler
 {
-	private sealed record Rule(KValue[]? Arguments, string Kind, KValue Value, string? Error);
+	private sealed record Rule(KValue[]? Arguments, string Kind, KValue Value, string? Error, KValue? Predicate = null);
 
 	private sealed class MethodState
 	{
@@ -28,15 +28,17 @@ public sealed class MockProxy : IKProxyHandler
 	public KValue Invoke(Interpreter interpreter, KObject receiver, FunctionDef method, KValue[] arguments)
 	{
 		KValue[] callArguments = arguments.Length > 0 ? arguments[1..] : [];
-		Rule? selected;
+		Rule[] rules;
 		lock (_gate)
 		{
 			if (!_methods.TryGetValue(method.Name, out MethodState? state))
 				_methods[method.Name] = state = new MethodState();
 			state.Calls.Add(callArguments);
-			selected = state.Rules.Count == 0 ? null : Select(state.Rules, callArguments);
+			rules = [.. state.Rules];
 		}
 
+		// Предикат может менять правила и журнал. Вызываем его вне блокировки по снимку.
+		Rule? selected = Select(interpreter, rules, callArguments);
 		if (selected is null)
 			return DefaultValue(method.ReturnType);
 
@@ -53,6 +55,20 @@ public sealed class MockProxy : IKProxyHandler
 
 	public void ReturnsFor(string method, KValue[] arguments, KValue value) =>
 		Add(method, new Rule(arguments, "value", value, null));
+
+	internal void ReturnsWhen(string method, KValue predicate, KValue value) =>
+		Add(method, new Rule(null, "value", value, null, predicate));
+
+	internal int CallsWhere(Interpreter interpreter, string method, KValue predicate)
+	{
+		KValue[][] calls;
+		lock (_gate)
+			calls = _methods.TryGetValue(method, out var state) ? [.. state.Calls] : [];
+		return calls.Count(args => Test(interpreter, predicate, args));
+	}
+
+	private static bool Test(Interpreter interpreter, KValue predicate, KValue[] args) =>
+		interpreter.RunValue(predicate, ArgumentList(interpreter, [.. args])).AsBool;
 
 	public void Fail(string method, string message) =>
 		Add(method, new Rule(null, "panic", KValue.None, message));
@@ -93,16 +109,23 @@ public sealed class MockProxy : IKProxyHandler
 		}
 	}
 
-	private static Rule? Select(List<Rule> rules, KValue[] arguments)
+	private static Rule? Select(Interpreter interpreter, Rule[] rules, KValue[] arguments)
 	{
-		for (int index = rules.Count - 1; index >= 0; index--)
+		Rule? fallback = null;
+		for (int index = rules.Length - 1; index >= 0; index--)
 		{
 			Rule rule = rules[index];
-			if (rule.Arguments is null || Matches(arguments, rule.Arguments))
+			if (rule.Predicate is { } predicate)
+			{
+				if (Test(interpreter, predicate, arguments)) return rule;
+			}
+			else if (rule.Arguments is null)
+				fallback ??= rule;
+			else if (Matches(arguments, rule.Arguments))
 				return rule;
 		}
 
-		return null;
+		return fallback;
 	}
 
 	private static bool Matches(KValue[] left, KValue[] right)
@@ -168,6 +191,28 @@ public static class MockApi
 	[KernName("returns_for")]
 	public static void ReturnsFor(KValue target, string method, KValue arguments, KValue value) =>
 		Require(target).ReturnsFor(method, ArgumentValues(arguments), value);
+
+	/// <summary>Задаёт ответ для вызовов, аргументы которых удовлетворяют условию.</summary>
+	[KernStatic, KernName("returns_when")]
+	public static void ReturnsWhen(KValue target, string method,
+		[KernParameterType("fun(list<object>)->bool")] KValue predicate, KValue value) =>
+		Require(target).ReturnsWhen(method, predicate, value);
+
+	/// <summary>Считает вызовы по условию над списком аргументов.</summary>
+	[KernStatic, KernName("calls_where")]
+	public static int CallsWhere(Interpreter interpreter, KValue target, string method,
+		[KernParameterType("fun(list<object>)->bool")] KValue predicate) =>
+		Require(target).CallsWhere(interpreter, method, predicate);
+
+	/// <summary>Проверяет число вызовов, удовлетворяющих условию.</summary>
+	[KernStatic, KernName("verify_where")]
+	public static void VerifyWhere(Interpreter interpreter, KValue target, string method,
+		[KernParameterType("fun(list<object>)->bool")] KValue predicate, int count)
+	{
+		int actual = CallsWhere(interpreter, target, method, predicate);
+		if (actual != count)
+			throw new KernPanic($"mock.verify_where: '{method}' удовлетворяет условию {actual} раз, ожидалось {count}");
+	}
 
 	[KernStatic]
 	public static void Fail(KValue target, string method, string message) => Require(target).Fail(method, message);

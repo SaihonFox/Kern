@@ -26,7 +26,7 @@ public sealed class KernMiddleware
 
 /// <summary>Встроенные middleware (spec round 21).</summary>
 [KernType("middleware")]
-public static class MiddlewareApi
+public static partial class MiddlewareApi
 {
 	/// <summary>Логирует «GET /path 200 3ms».</summary>
 	[KernStatic]

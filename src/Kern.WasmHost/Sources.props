@@ -12,6 +12,7 @@
 		<WasmSource Include="../Kern.Runtime/Core/**/*.cs" Exclude="../Kern.Runtime/Core/obj/**" />
 		<WasmSource Include="../Kern.Runtime/Test/TestModule.cs" />
 		<WasmSource Include="../Kern.Runtime/Ansi/**/*.cs" />
+		<WasmSource Include="../Kern.Runtime/Parse/**/*.cs" />
 		<WasmSource Include="../Kern.Runtime/Regex/**/*.cs" />
 		<WasmSource Include="../Kern.Runtime/Ini/IniApi.cs" />
 		<WasmSource Include="../Kern.Runtime/Json/JsonApi.cs" />

@@ -10,6 +10,21 @@ namespace Kern.Tests.Features;
 public sealed class NumModuleTests
 {
 	[Fact]
+	public void Minimum_norm_handles_dependent_columns_wide_systems_and_zero_rank()
+	{
+		Assert.Equal(0.4, StdPipeline.Run("fun run() -> f64 num.least_squares_svd([[1, 2], [2, 4]], [1, 2])[1]", "run").AsF64, 12);
+		var x = Runtime.Num.NumApi.MinimumNorm([[1, 2], [2, 4]], [1, 2]);
+		Assert.Equal(0.2, x[0], 12);
+		Assert.Equal(0.4, x[1], 12);
+		var y = Runtime.Num.NumApi.MinimumNorm([[1, 1, 0]], [8]);
+		Assert.Equal(4, y[0], 12);
+		Assert.Equal(4, y[1], 12);
+		Assert.Equal(0, y[2], 12);
+		Assert.Equal([0.0, 0.0], Runtime.Num.NumApi.MinimumNorm([[0, 0]], [1]));
+		Assert.Throws<KernPanic>(() => Runtime.Num.NumApi.MinimumNorm([[1]], []));
+	}
+
+	[Fact]
 	public void Least_squares_minimizes_residual_and_rejects_invalid_systems()
 	{
 		const string source = """

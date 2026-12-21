@@ -100,12 +100,17 @@ public sealed class RegexModuleTests
 		const string source = """
 			fun plain() -> str { regex r = regex(r"\d+")  r.replace("a1 b22 c333", "#") }
 			fun groups() -> str { regex r = regex(r"(\w)(\d+)")  r.replace("a1 b22", "$2$1") }
+			fun repeated() -> str {
+				regex r = regex(r"(?<word>\w+)\s+\k<word>\b")
+				r.replace("one one two three", "${word}")
+			}
 			fun untouched() -> str { regex r = regex(r"\d+")  r.replace("abc", "#") }
 			fun callback() -> str { regex r = regex(r"\d+")  r.replace("a1 b22", fun(str hit) -> str hit + "!") }
 			""";
 
 		Assert.Equal(KValue.Str("a# b# c#"), Run(source, "plain"));
 		Assert.Equal(KValue.Str("1a 22b"), Run(source, "groups"));
+		Assert.Equal(KValue.Str("one two three"), Run(source, "repeated"));
 		Assert.Equal(KValue.Str("abc"), Run(source, "untouched"));
 		Assert.Equal(KValue.Str("a1! b22!"), Run(source, "callback"));
 	}
@@ -203,6 +208,7 @@ public sealed class RegexModuleTests
 			fun end() -> i32 { regex r = regex(r"(?<word>\w+)\s+(\d+)")  var m = r.match("abc 123")  m!.end }
 			fun length() -> i32 { regex r = regex(r"(?<word>\w+)\s+(\d+)")  var m = r.match("abc 123")  m!.len }
 			fun groups() -> i32 { regex r = regex(r"(?<word>\w+)\s+(\d+)")  var m = r.match("abc 123")  m!.groups.len }
+			fun names() -> str { regex r = regex(r"(?<word>\w+)(\d+)")  r.match("abc123")!.group_names[0] }
 			fun named() -> str { regex r = regex(r"(?<word>\w+)\s+(\d+)")  var m = r.match("abc 123")  m!.group("word")! }
 			fun indexed() -> str { regex r = regex(r"(?<word>\w+)\s+(\d+)")  var m = r.match("abc 123")  m!.group(1)! }
 			fun missing() -> bool { regex r = regex(r"\d+")  r.match("abc") == nil }
@@ -213,6 +219,7 @@ public sealed class RegexModuleTests
 		Assert.Equal(KValue.I32(7), Run(source, "end"));
 		Assert.Equal(KValue.I32(7), Run(source, "length"));
 		Assert.Equal(KValue.I32(2), Run(source, "groups"));
+		Assert.Equal(KValue.Str("word"), Run(source, "names"));
 		Assert.Equal(KValue.Str("abc"), Run(source, "named"));
 		Assert.Equal(KValue.Str("123"), Run(source, "indexed"));
 		Assert.Equal(KValue.Bool(true), Run(source, "missing"));

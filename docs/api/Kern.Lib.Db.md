@@ -407,49 +407,103 @@
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L115)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L159)
 
 ### `count() -> result<i64, str>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L123)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L167)
 
 ### `first() -> result<T?, str>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L119)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L163)
+
+### `group_by(str field) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmProjection.cs#L115)
+
+### `join(object table, str left, str right) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmProjection.cs#L100)
+
+### `join(object table, str left, str right, str alias) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmProjection.cs#L104)
+
+### `left_join(object table, str left, str right) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmProjection.cs#L108)
+
+### `left_join(object table, str left, str right, str alias) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmProjection.cs#L112)
 
 ### `limit(i32 count) -> orm_query<T>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L107)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L151)
 
 ### `offset(i32 count) -> orm_query<T>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L111)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L155)
+
+### `or_where(str field, object value) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmProjection.cs#L125)
+
+### `or_where(str field, str comparison, object value) -> orm_query<T>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmProjection.cs#L129)
 
 ### `order_by(str field) -> orm_query<T>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L99)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L143)
 
 ### `order_by_desc(str field) -> orm_query<T>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L103)
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L147)
+
+### `select(list<str> fields) -> result<list<dict<str, object>>, str>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmProjection.cs#L118)
+
+### `select(str field) -> result<list<dict<str, object>>, str>`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Db/Orm/OrmProjection.cs#L121)
 
 ### `where(fun(T)->bool predicate) -> orm_query<T>`
 
 Метод.
 
-Сравнение поля с литералом или захваченным значением. Тело функции не выполняется.
+Логическое выражение из сравнений полей с литералами или захваченными значениями. Тело функции не выполняется.
 
 [Реализация](../../libs/Kern.Lib.Db/Orm/OrmQueryApi.cs#L28)
 

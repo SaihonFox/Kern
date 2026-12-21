@@ -4,6 +4,7 @@
 		<AssemblyName>Kern.Lib.Backend</AssemblyName>
 	</PropertyGroup>
 	<ItemGroup>
+		<FrameworkReference Include="Microsoft.AspNetCore.App" PrivateAssets="all" />
 		<ProjectReference Include="../../src/Kern.Runtime/Kern.Runtime.csproj">
 			<Private>false</Private>
 		</ProjectReference>

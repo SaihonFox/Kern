@@ -132,9 +132,9 @@ internal static class NativeCallbackFactory
 		NativeSignature signature)
 	{
 		int count = signature.Params.Length;
-		if (count > 8)
+		if (count > 16)
 			throw new KernPanic(
-				$"ffi: обратный вызов поддерживает не более 8 аргументов, получено {count}");
+				$"ffi: обратный вызов поддерживает не более 16 аргументов, получено {count}");
 		Type delegateType = NativeDelegateType.For(signature);
 		ParameterExpression[] parameters = [.. signature.Params.Select(
 			(parameter, index) => Expression.Parameter(parameter.Clr, $"a{index}"))];

@@ -318,6 +318,16 @@ public sealed partial class Binder
 			return new BoundErrorExpression(span);
 		}
 
+		// Только одновыраженческая фабрика DI получает результат из явного <T>.
+		if (receiver.Type is ClassType { Symbol.Name: "container", Symbol.Kind: Semantics.Types.SymbolKind.Native } &&
+			member.Member is "singleton" or "transient" or "scoped" && typeArguments.Count == 1)
+		{
+			arguments = arguments.Select((arg, index) =>
+				(arg.Name == "factory" || arg.Name is null && index == 0) &&
+				arg.Value is LambdaExpression { ReturnType: null, HasExpressionBody: true, IsAsync: false } lambda
+					? arg with { Value = lambda with { ReturnType = typeArguments[0] } }
+					: arg).ToArray();
+		}
 		var (boundArguments, callArguments, byCallArgument) = BindArguments(arguments);
 		IReadOnlyList<KernType>? explicitTypes = null;
 		if (typeArguments.Count > 0)

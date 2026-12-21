@@ -56,7 +56,7 @@ internal sealed class NativeType
 	/// <summary>Сигнатура для <see cref="NativeKind.Callback"/>.</summary>
 	public NativeSignature? CallbackSignature { get; }
 
-	/// <summary>Длина встроенного массива в поле структуры; 0 — обычный указатель на массив.</summary>
+	/// <summary>Число элементов в поле структуры или возвращаемом буфере. 0 — параметр без длины.</summary>
 	public int FixedLength { get; }
 
 	public bool IsPrimitive =>

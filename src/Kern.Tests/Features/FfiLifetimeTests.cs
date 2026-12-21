@@ -12,6 +12,29 @@ public sealed class FfiLifetimeTests
 	private static string PlatformLibrary => OperatingSystem.IsWindows() ? "msvcrt.dll" :
 		OperatingSystem.IsMacOS() ? "/usr/lib/libSystem.B.dylib" : "libc.so.6";
 
+	[Theory]
+	[InlineData(16)]
+	[InlineData(17)]
+	public void Callback_argument_limit(int count)
+	{
+		string args = string.Join(", ", Enumerable.Range(1, count).Select(i => $"i32 a{i}"));
+		string types = string.Join(",", Enumerable.Repeat("i32", count));
+		string source = $$"""
+			use kern.ffi[native_lib]
+			fun sum({{args}}) -> i32 a1 + a16
+			fun probe() -> bool {
+				var handle = ffi.callback("i32({{types}})", sum)
+				handle.close()
+				handle.closed
+			}
+			""";
+		KValue Probe() => StdPipeline.RunWithLibraries(source, "probe", [typeof(NativeLibApi).Assembly]);
+		if (count == 16)
+			Assert.True(Probe().AsBool);
+		else
+			Assert.Contains("16 аргументов", Assert.Throws<KernPanic>(() => Probe()).Message);
+	}
+
 	[Fact]
 	public void Calling_conventions_can_be_explicit_and_canonicalized()
 	{

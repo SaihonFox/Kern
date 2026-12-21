@@ -2,6 +2,15 @@
 
 ## Now
 
+### Library extensions, PEG and optional Kestrel (2026-12-21)
+
+- `kern.parse` gained `parse.peg(grammar) -> result<parser<str>, str>`: PEG grammars with the first rule as entry point, ordered choice `/`, classes, groups, `?`/`*`/`+`, `&`/`!` predicates and loop/cache/step limits, wired into the WASM profile sources and static table generation.
+- `num.least_squares_svd(matrix, vector)` returns the minimum-norm least-squares solution for rectangular matrices of any rank via SVD; `least_squares` stays rank-strict. `regex_match.group_names`, named-group replacement `${word}` and pattern backreferences `\k<word>` are covered by tests.
+- `mock.returns_when`, `mock.calls_where` and `mock.verify_where` add predicate rules over the argument list; exact and predicate rules win last-first, then the last general rule. FFI return types `T[N]` copy N elements into a `list<T>` (`NULL` gives `nil`) and callback signatures accept up to 16 parameters.
+- DI expression-bodied factories in `container.singleton/transient/scoped<T>` take the result type from explicit `<T>` (block bodies still need `-> T`). Backend adds `a.use_kestrel()` (optional ASP.NET Core Kestrel behind the shared `HttpExchange` abstraction) and `middleware.rate_limit_redis(...)` (atomic window in Redis, 503 when Redis is unavailable).
+- Regenerated `docs/api` (42 modules, 142 types, 1697 signatures) and synced `KNOWN_ISSUES`, `REMAINING`, `STDLIB_STATUS`, `LIBRARIES`, `WISHLIST`, spec and changelog. Runtime WASM/NativeAOT re-verification was not run in this batch (targeted unit and loopback tests only).
+- Build 0 errors / 0 warnings, **1231/1231** tests passed, style clean.
+
 ### Data formats in WASM
 
 - Added in-memory JSON, INI, TOML and YAML to the WASM profile. JSON includes typed decoding through `from_str<T>`. The JSONPath, JSON Patch and JSON Schema extensions remain in the CLI profile.

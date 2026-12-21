@@ -16,18 +16,26 @@ namespace Kern.Lib.Backend.Http;
 /// пользователь и сессия (spec round 21).
 /// </summary>
 [KernType("ctx")]
-public sealed class KernCtx(HttpListenerContext context, string body)
+public sealed class KernCtx
 {
-	internal HttpListenerContext Raw { get; } = context;
+	public KernCtx(HttpListenerContext context, string body) : this(HttpExchange.FromListener(context), body) { }
+
+	internal KernCtx(HttpExchange exchange, string body)
+	{
+		Raw = exchange;
+		Body = body;
+	}
+
+	internal HttpExchange Raw { get; }
 	internal Dictionary<string, string> RouteParams { get; set; } = [];
 	internal Dictionary<string, KValue> Items { get; } = [];
 	internal Interpreter? Vm { get; set; }
 	internal List<string> RoleList { get; set; } = [];
 
-	public string Method => Raw.Request.HttpMethod;
-	public string Path => Raw.Request.Url?.AbsolutePath ?? "/";
-	public string Body { get; } = body;
-	public string Ip => Raw.Request.RemoteEndPoint?.Address.ToString() ?? "";
+	public string Method => Raw.Method;
+	public string Path => Raw.Path;
+	public string Body { get; }
+	public string Ip => Raw.Ip;
 	public string? User { get; set; }
 	public KernSession? Session { get; set; }
 	public KernClaims? Claims { get; set; }
@@ -35,12 +43,12 @@ public sealed class KernCtx(HttpListenerContext context, string body)
 
 	public string? Param(string name) => RouteParams.GetValueOrDefault(name);
 
-	public string? Query(string name) => Raw.Request.QueryString[name];
+	public string? Query(string name) => Raw.Query(name);
 
-	public string? Header(string name) => Raw.Request.Headers[name];
+	public string? Header(string name) => Raw.Header(name);
 
 	public string? Cookie(string name) =>
-		Raw.Request.Cookies[name] is { } cookie ? Uri.UnescapeDataString(cookie.Value) : null;
+		Raw.Cookie(name);
 
 	public bool HasRole(string role) => RoleList.Contains(role);
 

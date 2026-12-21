@@ -1,7 +1,7 @@
-using System.Net;
 using System.Net.WebSockets;
 using System.Text;
 using Kern.Binding.Attributes;
+using Kern.Lib.Backend.Http;
 using Kern.Vm.Execution;
 using Kern.Vm.Values;
 
@@ -12,15 +12,15 @@ namespace Kern.Lib.Backend.Realtime;
 public sealed class KernSocket
 {
 	private readonly WebSocket _socket;
-	private readonly HttpListenerRequest _request;
+	private readonly HttpExchange _request;
 
 	internal string Route { get; }
 	internal bool IsOpen => _socket.State == WebSocketState.Open;
 	public string Id { get; }
-	public string Path => _request.Url?.AbsolutePath ?? "/";
+	public string Path => _request.Path;
 	public bool Open => IsOpen;
 
-	internal KernSocket(WebSocket socket, HttpListenerRequest request, string route)
+	internal KernSocket(WebSocket socket, HttpExchange request, string route)
 	{
 		_socket = socket;
 		_request = request;
@@ -28,9 +28,9 @@ public sealed class KernSocket
 		Id = Guid.NewGuid().ToString("N");
 	}
 
-	public string? Query(string name) => _request.QueryString[name];
+	public string? Query(string name) => _request.Query(name);
 
-	public string? Header(string name) => _request.Headers[name];
+	public string? Header(string name) => _request.Header(name);
 
 	public bool Send(string text)
 	{
@@ -118,6 +118,7 @@ public sealed class KernSocket
 
 	closed:
 		post(KernWork.Closed(this));
+		_request.SocketClosed();
 	}
 
 	internal static KernSocket Require(KNativeBox self) => self.Value switch

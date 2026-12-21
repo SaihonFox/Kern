@@ -177,6 +177,7 @@ public sealed partial class Parser
 			Advance();
 			returnType = ParseTypeSyntax();
 		}
+		bool expressionBody = Current.Kind != TokenKind.LeftBrace;
 		BlockStatement body;
 		// yield внутри лямбды не делает генератором объемлющую функцию: у лямбды
 		// собственный счётчик, а binder сообщит, что yield вне генератора запрещён.
@@ -192,6 +193,7 @@ public sealed partial class Parser
 
 		return new LambdaExpression(parameters, returnType, body, new TextSpan(start, body.Span.End - start))
 		{
+			HasExpressionBody = expressionBody,
 			IsAsync = isAsync
 		};
 	}

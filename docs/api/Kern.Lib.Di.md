@@ -42,55 +42,55 @@
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L255)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L279)
 
 ### `dispose() -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L272)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L296)
 
 ### `get<T>() -> T`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L235)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L259)
 
 ### `get<T>(str name) -> T`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L240)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L264)
 
 ### `has<T>() -> bool`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L226)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L250)
 
 ### `has<T>(str name) -> bool`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L230)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L254)
 
 ### `inject<T>(object value) -> T`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L260)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L284)
 
 ### `instance<T>(object value) -> container`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L166)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L190)
 
 ### `instance<T>(object value, str name) -> container`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L170)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L194)
 
 ### `scan() -> container`
 
@@ -98,49 +98,61 @@
 
 Зарегистрировать все объявленные типы с #[singleton]/#[transient]/#[scoped].
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L184)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L208)
 
 ### `scope() -> container`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L268)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L292)
 
 ### `scoped<T>() -> container`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L126)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L142)
 
-### `scoped<T>(object factory) -> container`
-
-Метод.
-
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L134)
-
-### `scoped<T>(object factory, str name) -> container`
+### `scoped<T>(fun()->T factory) -> container`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L138)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L150)
 
-### `scoped<T>(str name) -> container`
-
-Метод.
-
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L130)
-
-### `scoped_as<TService, TImpl>() -> container`
+### `scoped<T>(fun()->T factory, str name) -> container`
 
 Метод.
 
 [Реализация](../../libs/Kern.Lib.Di/Container.cs#L158)
 
-### `scoped_as<TService, TImpl>(str name) -> container`
+### `scoped<T>(fun(container)->T factory) -> container`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L154)
+
+### `scoped<T>(fun(container)->T factory, str name) -> container`
 
 Метод.
 
 [Реализация](../../libs/Kern.Lib.Di/Container.cs#L162)
+
+### `scoped<T>(str name) -> container`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L146)
+
+### `scoped_as<TService, TImpl>() -> container`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L182)
+
+### `scoped_as<TService, TImpl>(str name) -> container`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L186)
 
 ### `singleton<T>() -> container`
 
@@ -148,17 +160,29 @@
 
 [Реализация](../../libs/Kern.Lib.Di/Container.cs#L94)
 
-### `singleton<T>(object factory) -> container`
+### `singleton<T>(fun()->T factory) -> container`
 
 Метод.
 
 [Реализация](../../libs/Kern.Lib.Di/Container.cs#L102)
 
-### `singleton<T>(object factory, str name) -> container`
+### `singleton<T>(fun()->T factory, str name) -> container`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L110)
+
+### `singleton<T>(fun(container)->T factory) -> container`
 
 Метод.
 
 [Реализация](../../libs/Kern.Lib.Di/Container.cs#L106)
+
+### `singleton<T>(fun(container)->T factory, str name) -> container`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L114)
 
 ### `singleton<T>(str name) -> container`
 
@@ -170,58 +194,70 @@
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L142)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L166)
 
 ### `singleton_as<TService, TImpl>(str name) -> container`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L146)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L170)
 
 ### `transient<T>() -> container`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L110)
-
-### `transient<T>(object factory) -> container`
-
-Метод.
-
 [Реализация](../../libs/Kern.Lib.Di/Container.cs#L118)
 
-### `transient<T>(object factory, str name) -> container`
+### `transient<T>(fun()->T factory) -> container`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L122)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L126)
+
+### `transient<T>(fun()->T factory, str name) -> container`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L134)
+
+### `transient<T>(fun(container)->T factory) -> container`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L130)
+
+### `transient<T>(fun(container)->T factory, str name) -> container`
+
+Метод.
+
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L138)
 
 ### `transient<T>(str name) -> container`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L114)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L122)
 
 ### `transient_as<TService, TImpl>() -> container`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L150)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L174)
 
 ### `transient_as<TService, TImpl>(str name) -> container`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L154)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L178)
 
 ### `try_get<T>() -> T?`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L245)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L269)
 
 ### `try_get<T>(str name) -> T?`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Di/Container.cs#L250)
+[Реализация](../../libs/Kern.Lib.Di/Container.cs#L274)

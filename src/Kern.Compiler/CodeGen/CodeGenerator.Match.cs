@@ -156,6 +156,7 @@ public sealed partial class CodeGenerator
 			case BoundBindingPattern binding:
 				RecordLocalName(binding.Slot, binding.Name);
 				EmitCopyIfUnit(binding.Type);
+				EmitCellIfBoxed(binding.Slot);
 				Emit(OpCode.StoreLocal, binding.Slot);
 				Emit(OpCode.PushTrue);
 				break;
@@ -166,6 +167,7 @@ public sealed partial class CodeGenerator
 					RecordLocalName(typeBinding.Slot, typeBinding.Name);
 					Emit(OpCode.Dup);
 					EmitCopyIfUnit(typeBinding.Type);
+					EmitCellIfBoxed(typeBinding.Slot);
 					Emit(OpCode.StoreLocal, typeBinding.Slot);
 				}
 				EmitTypeTestOnStack(type.Type, span);
@@ -279,6 +281,7 @@ public sealed partial class CodeGenerator
 				Emit(OpCode.ListLen);
 			}
 			Emit(OpCode.ListSlice);
+			EmitCellIfBoxed(rest.Slot);
 			Emit(OpCode.StoreLocal, rest.Slot);
 		}
 
