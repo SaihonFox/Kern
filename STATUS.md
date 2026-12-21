@@ -2,6 +2,8 @@
 
 ## Now
 
+[Ten selected language extensions](docs/REMAINING.md#расширения-языка) are planned. [Percentage operators](DECISIONS_NEEDED.md#процентные-операторы) remain under discussion.
+
 The [follow-up checklist](docs/REMAINING.md#план-доработок) tracks library examples, documentation, Redis integration, compiler and VM work, NativeAOT, WASM and tooling. UI remains deferred pending owner approval.
 
 ### Shared Redis limits with AUTH and TLS (2026-12-21)
