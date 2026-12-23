@@ -235,7 +235,7 @@ internal static class RunCommand
 		}
 	}
 
-	private static bool WaitForDebugger(RemoteDebugHost remote, TextWriter stderr)
+	internal static bool WaitForDebugger(RemoteDebugHost remote, TextWriter stderr)
 	{
 		using var cancellation = new CancellationTokenSource();
 		ConsoleCancelEventHandler handler = (_, args) =>

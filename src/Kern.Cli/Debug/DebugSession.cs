@@ -29,11 +29,11 @@ internal sealed class DebugSession
 {
 	private sealed record Breakpoint(int Id, string? File, int? Line, string? Function)
 	{
-		public bool Matches(FunctionDef function, int line)
+		public bool Matches(FunctionDef function, int offset, int line)
 		{
 			if (Function is not null)
-				return string.Equals(Function, function.Name, StringComparison.Ordinal);
-			if (Line is null || Line != line)
+				return offset == 0 && string.Equals(Function, function.Name, StringComparison.Ordinal);
+			if (Line is null || Line != line || !DebugStep.IsSourcePoint(function, offset, line))
 				return false;
 			if (File is null)
 				return true;
@@ -46,10 +46,12 @@ internal sealed class DebugSession
 			: $"{File ?? "текущий файл"}:{Line}";
 	}
 
+	private sealed record Resumed(string Function, string? SourceFile, int? Line, int Offset, int Depth);
+
 	private readonly bool _attached;
 	private readonly List<Breakpoint> _breakpoints = [];
 	private DebugStep? _step;
-	private (string Function, int Offset)? _resumed;
+	private Resumed? _resumed;
 
 	/// <param name="attached">
 	/// <c>true</c> — отладчик подключён к чужому процессу: <c>quit</c> отключается, а не
@@ -62,14 +64,19 @@ internal sealed class DebugSession
 
 	public bool ShouldPause(FunctionDef function, int offset, int? line, int frameCount)
 	{
-		if (_step?.ShouldStop(function, offset, line, frameCount) == true)
-			return true;
 		if (_resumed is { } resumed &&
 			string.Equals(resumed.Function, function.Name, StringComparison.Ordinal) &&
-			resumed.Offset == offset)
-			return false;
+			string.Equals(resumed.SourceFile, function.SourceFile, StringComparison.Ordinal) &&
+			resumed.Depth == frameCount)
+		{
+			if (resumed.Line == line && offset > resumed.Offset && _step is null)
+				return false;
+			_resumed = null;
+		}
+		if (_step?.ShouldStop(function, offset, line, frameCount) == true)
+			return true;
 		foreach (Breakpoint breakpoint in _breakpoints)
-			if (breakpoint.Matches(function, line ?? 0))
+			if (breakpoint.Matches(function, offset, line ?? 0))
 				return true;
 		return false;
 	}
@@ -98,7 +105,7 @@ internal sealed class DebugSession
 		{
 			case "c" or "cont" or "continue":
 				_step = null;
-				_resumed = (pause.Function, pause.Offset);
+				_resumed = new Resumed(pause.Function, pause.SourceFile, pause.Line, pause.Offset, pause.FrameCount);
 				return DebugCommandResult.Continue;
 			case "s" or "step":
 				_step = new DebugStep(pause, DebugStepMode.Into);
@@ -132,6 +139,14 @@ internal sealed class DebugSession
 				}
 				PrintValue(argument, pause, output);
 				return DebugCommandResult.Stay;
+			case "set" or "assign":
+				if (!DebugAssignment.TrySplit(argument, out string target, out string expression))
+				{
+					output.WriteLine("использование: set <имя|слот> = <выражение>");
+					return DebugCommandResult.Stay;
+				}
+				Assign(target, expression, pause, output);
+				return DebugCommandResult.Stay;
 			case "h" or "help" or "?":
 				PrintHelp(output);
 				return DebugCommandResult.Stay;
@@ -145,9 +160,22 @@ internal sealed class DebugSession
 			case "terminate":
 				return DebugCommandResult.Abort;
 			default:
+				if (DebugAssignment.TrySplit(text, out string assignTarget, out string assignExpression))
+				{
+					Assign(assignTarget, assignExpression, pause, output);
+					return DebugCommandResult.Stay;
+				}
 				output.WriteLine($"неизвестная команда '{command}'; help — список");
 				return DebugCommandResult.Stay;
 		}
+	}
+
+	private static void Assign(string target, string expression, DebugPauseInfo pause, TextWriter output)
+	{
+		if (DebugAssignment.TryAssign(target, expression, pause, out KValue value, out string? error))
+			output.WriteLine($"{target} = {Format(value)}");
+		else
+			output.WriteLine($"не удалось присвоить '{target}': {error}");
 	}
 
 	/// <summary>
@@ -351,6 +379,8 @@ internal sealed class DebugSession
 		output.WriteLine("  locals|l          локальные слоты текущего кадра");
 		output.WriteLine("  stack|bt          стек кадров");
 		output.WriteLine("  print(<выражение>) значение локальной переменной, слота или выражения");
+		output.WriteLine("  set <имя|слот> = <выражение>");
+		output.WriteLine("                    изменить локальную переменную или параметр кадра");
 		if (_attached)
 		{
 			output.WriteLine("  detach|quit       отключиться, программа продолжит работу");

@@ -3,6 +3,8 @@ using System.Text;
 using Kern.Binding.Catalog;
 using Kern.Binding.Resolution;
 using Kern.Bytecode;
+using Kern.Cli.Commands;
+using Kern.Cli.Debug;
 using Kern.Runtime.Core;
 using Kern.Vm.Async;
 using Kern.Vm.Execution;
@@ -12,11 +14,14 @@ namespace Kern.Cli.Infrastructure;
 
 /// <summary>
 /// Запуск <c>program.kbc</c>, лежащего рядом с хостом <c>kernc</c>: так работает
-/// <c>kernc exe</c> (docs/BUILDER.md §2 — хост + байткод).
+/// <c>kernc exe</c> (docs/BUILDER.md §2 — хост + байткод). Перед аргументами программы
+/// понимает <c>--debug</c>, <c>--debug-wait</c>, <c>--debug-port &lt;порт&gt;</c> и <c>--</c>.
 /// </summary>
 internal static partial class EmbeddedProgram
 {
 	public const string FileName = "program.kbc";
+
+	private readonly record struct DebugOptions(bool Debug, bool Wait, int? Port);
 
 	public static bool Exists =>
 		File.Exists(Path.Combine(AppContext.BaseDirectory, FileName)) || ResourceExists();
@@ -28,6 +33,12 @@ internal static partial class EmbeddedProgram
 	{
 		ArgumentNullException.ThrowIfNull(arguments);
 		ArgumentNullException.ThrowIfNull(stderr);
+
+		if (!TryParseArguments(arguments, stderr, out DebugOptions debug, out int programStart))
+			return 2;
+		IReadOnlyList<string> programArguments = programStart == 0
+			? arguments
+			: [.. arguments.Skip(programStart)];
 
 		string path = Path.Combine(AppContext.BaseDirectory, FileName);
 		KbcModule module;
@@ -57,24 +68,117 @@ internal static partial class EmbeddedProgram
 		}
 
 		FunctionDef entry = module.FunctionPool[module.EntryPoint];
+		RemoteDebugHost? remote = null;
+		int exitCode = 1;
 		try
 		{
+			if (debug.Debug)
+			{
+				string programPath = File.Exists(path)
+					? Path.GetFullPath(path)
+					: Environment.ProcessPath ?? FileName;
+				remote = new RemoteDebugHost(debug.Port, programPath, debug.Wait, ReadSourcePaths(module));
+				stderr.WriteLine(
+					$"отладка: процесс {Environment.ProcessId}, порт {remote.Port}; " +
+					$"подключение: kernc debug --attach {Environment.ProcessId}");
+			}
+
+			if (remote is { WaitOnStart: true } && !RunCommand.WaitForDebugger(remote, stderr))
+				return exitCode = 130;
+
 			var interpreter = new Interpreter(module, new ProgramNatives(
 				() => new NativeResolver(NativeCatalog.Scan(RuntimeAssemblies()))));
+			if (remote is not null)
+				interpreter.Debugger = remote;
 			KValue[] values = entry.ParamCount == 1
-				? [KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Str), arguments.Select(KValue.Str)))]
+				? [KValue.Obj(new KList(interpreter.Types.Prim(PrimKind.Str), programArguments.Select(KValue.Str)))]
 				: [];
 			KValue result = Wait(interpreter, interpreter.Run(module.EntryPoint, values));
-			return result.Kind == ValueKind.I32 ? result.AsI32 : 0;
+			return exitCode = result.Kind == ValueKind.I32 ? result.AsI32 : 0;
 		}
 		catch (KernPanic panic)
 		{
 			stderr.WriteLine($"ошибка выполнения: {panic.Message}");
-			return 1;
+			return exitCode = 1;
+		}
+		catch (DebugAbortedException)
+		{
+			stderr.WriteLine("отладка прервана");
+			return exitCode = 130;
+		}
+		finally
+		{
+			remote?.Complete(exitCode);
+			remote?.Dispose();
 		}
 	}
 
-	private static byte[]? ReadResource()	{
+	/// <summary>
+	/// Разобрать начальные флаги отладки. Первый незнакомый аргумент (или <c>--</c>)
+	/// заканчивает разбор: остальное получает программа.
+	/// </summary>
+	private static bool TryParseArguments(
+		IReadOnlyList<string> arguments,
+		TextWriter stderr,
+		out DebugOptions options,
+		out int start)
+	{
+		options = new DebugOptions(false, false, null);
+		start = 0;
+		while (start < arguments.Count)
+		{
+			string argument = arguments[start];
+			if (argument == "--")
+			{
+				start++;
+				break;
+			}
+			if (argument == "--debug")
+			{
+				options = options with { Debug = true };
+				start++;
+				continue;
+			}
+			if (argument == "--debug-wait")
+			{
+				options = options with { Debug = true, Wait = true };
+				start++;
+				continue;
+			}
+			if (argument == "--debug-port")
+			{
+				if (start + 1 >= arguments.Count ||
+					!int.TryParse(arguments[start + 1], out int port) ||
+					port <= 0 ||
+					port > 65535)
+				{
+					stderr.WriteLine("ошибка: параметр --debug-port требует TCP-порт 1..65535");
+					return false;
+				}
+				options = options with { Debug = true, Port = port };
+				start += 2;
+				continue;
+			}
+			break;
+		}
+		return true;
+	}
+
+	/// <summary>Карта исходников из модуля (<c>kern.debug.source</c>) для точек останова DAP/CLI.</summary>
+	private static Dictionary<string, string> ReadSourcePaths(KbcModule module)
+	{
+		var paths = new Dictionary<string, string>(StringComparer.Ordinal);
+		foreach (AttributeUse attribute in module.Attributes)
+			if (attribute.Name == AttributeUse.DebugSource &&
+				attribute.Args.Count == 2 &&
+				attribute.Args[0].Kind == KConstKind.Str &&
+				attribute.Args[1].Kind == KConstKind.Str)
+				paths[attribute.Args[0].AsStr] = attribute.Args[1].AsStr;
+		return paths;
+	}
+
+	private static byte[]? ReadResource()
+	{
 		using Stream? stream = typeof(EmbeddedProgram).Assembly.GetManifestResourceStream(FileName);
 		if (stream is null)
 			return null;

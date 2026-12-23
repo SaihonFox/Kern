@@ -84,7 +84,24 @@ internal static class SignatureHints
 
 	private static int FindOpenCall(IReadOnlyList<Token> tokens)
 	{
-		foreach (int position in OpenDelimiters(tokens))
+		var stack = new Stack<int>();
+		for (int position = 0; position < tokens.Count; position++)
+		{
+			if (IsOpen(tokens[position].Kind))
+			{
+				stack.Push(position);
+				continue;
+			}
+			if (!IsClose(tokens[position].Kind))
+				continue;
+			int match = stack.FirstOrDefault(candidate => Matches(tokens[candidate].Kind, tokens[position].Kind), -1);
+			if (match < 0)
+				continue;
+			while (stack.Count > 0 && stack.Pop() != match)
+			{
+			}
+		}
+		foreach (int position in stack)
 			if (tokens[position].Kind == TokenKind.LeftParen && Callee(tokens, position) >= 0)
 				return position;
 		return -1;
@@ -92,39 +109,193 @@ internal static class SignatureHints
 
 	internal static string Repair(string text, int offset)
 	{
-		var before = text.AsSpan(0, offset).TrimEnd();
-		if (before.IsEmpty)
+		if (offset <= 0 || offset > text.Length)
 			return "";
-		var tokens = Lexer.Lex(text[..offset]).Tokens;
-		if (FindOpenCall(tokens) < 0)
+		var (tokens, diagnostics) = Lexer.Lex(text);
+		if (InsideToken(tokens, offset))
 			return "";
-		var after = text.AsSpan(offset).TrimStart();
-		string value = before[^1] is ',' or ':' ? "nil" : "";
-		if (!after.IsEmpty && after[0] is not ('}' or ';'))
-			return after[0] == ')' ? value : "";
-		var closers = OpenDelimiters(tokens).TakeWhile(position => tokens[position].Kind != TokenKind.LeftBrace)
-			.Select(position => tokens[position].Kind == TokenKind.LeftParen ? ')' : ']');
-		return value + string.Concat(closers);
+		var prefix = new List<Token>();
+		foreach (Token token in tokens)
+		{
+			if (token.Kind == TokenKind.EndOfFile || token.Span.End > offset)
+				break;
+			prefix.Add(token);
+		}
+		if (FindOpenCall(prefix) < 0)
+			return "";
+		var prefixStack = Unmatched(prefix);
+		if (prefixStack.Count == 0 || prefixStack[^1].Kind == TokenKind.LeftBrace)
+			return "";
+		bool closeString = diagnostics.Any(item => item.Code == "LEX003" && item.Span.End == offset &&
+			prefix.Count > 0 && prefix[^1].Kind == TokenKind.StringLiteral);
+		string value = Value(prefix, tokens, text, offset) + (closeString ? "\"" : "");
+		return value + Closers(tokens, offset);
 	}
 
-	private static Stack<int> OpenDelimiters(IReadOnlyList<Token> tokens)
+	internal static string RepairCompletion(string text, int offset, string member)
 	{
-		var delimiters = new Stack<int>();
-		for (int i = 0; i < tokens.Count; i++)
+		string marked = text.Insert(offset, member);
+		var (tokens, _) = Lexer.Lex(marked);
+		return member + Closers(tokens, offset);
+	}
+
+	private static bool InsideToken(IReadOnlyList<Token> tokens, int offset)
+	{
+		foreach (Token token in tokens)
 		{
-			switch (tokens[i].Kind)
+			if (token.Kind == TokenKind.EndOfFile)
+				break;
+			if (token.Span.Start < offset && offset < token.Span.End)
+				return true;
+		}
+		return false;
+	}
+
+	private static string Value(IReadOnlyList<Token> prefix, IReadOnlyList<Token> tokens, string text, int offset)
+	{
+		Token last = prefix[^1];
+		bool expects = last.Kind switch
+		{
+			TokenKind.Comma or TokenKind.Colon or TokenKind.Dot or TokenKind.LeadingDot or TokenKind.Equals => true,
+			TokenKind.Operator => last.Text is not ("?" or "!"),
+			TokenKind.Await or TokenKind.Yield => true,
+			TokenKind.LeftParen => !IsCallParen(prefix),
+			_ => false,
+		};
+		if (!expects)
+			return "";
+		foreach (Token next in tokens)
+		{
+			if (next.Kind == TokenKind.EndOfFile || next.Span.Start < offset)
+				continue;
+			if (CanStartExpression(next) && NoLineBreak(text, offset, next.Span.Start))
+				return "";
+			break;
+		}
+		return last.Kind == TokenKind.Comma && PreviousArgumentNamed(prefix) ? "arg: nil" : "nil";
+	}
+
+	private static bool PreviousArgumentNamed(IReadOnlyList<Token> prefix)
+	{
+		int depth = 0;
+		int boundary = -1;
+		for (int index = prefix.Count - 2; index >= 0; index--)
+		{
+			Token token = prefix[index];
+			if (IsClose(token.Kind))
+				depth++;
+			else if (IsOpen(token.Kind))
 			{
-				case TokenKind.LeftParen or TokenKind.LeftBracket or TokenKind.LeftBrace:
-					delimiters.Push(i);
+				if (depth > 0)
+					depth--;
+				else
+				{
+					boundary = index;
 					break;
-				case TokenKind.RightParen or TokenKind.RightBracket or TokenKind.RightBrace when delimiters.Count > 0:
-					if (Matches(tokens[delimiters.Peek()].Kind, tokens[i].Kind))
-						delimiters.Pop();
-					break;
+				}
+			}
+			else if (depth == 0 && token.Kind == TokenKind.Comma)
+			{
+				boundary = index;
+				break;
 			}
 		}
-		return delimiters;
+		int start = boundary + 1;
+		return start + 1 < prefix.Count - 1 && prefix[start].Kind == TokenKind.Identifier &&
+			prefix[start + 1].Kind == TokenKind.Colon;
 	}
+
+	private static bool IsCallParen(IReadOnlyList<Token> prefix)
+	{
+		if (prefix.Count < 2)
+			return false;
+		Token previous = prefix[^2];
+		return previous.Kind is TokenKind.Identifier or TokenKind.RightParen or TokenKind.RightBracket or
+			TokenKind.StringLiteral or TokenKind.IntegerLiteral or TokenKind.NumberLiteral or TokenKind.CharLiteral ||
+			previous.Kind == TokenKind.Operator && previous.Text is ">" or ">>";
+	}
+
+	private static bool CanStartExpression(Token token) => token.Kind is TokenKind.Identifier or
+		TokenKind.IntegerLiteral or TokenKind.NumberLiteral or TokenKind.StringLiteral or TokenKind.CharLiteral or
+		TokenKind.LeftParen or TokenKind.LeftBracket or TokenKind.LeftBrace or TokenKind.Fun or TokenKind.Match or
+		TokenKind.Loop or TokenKind.Await or TokenKind.Async or TokenKind.Dollar ||
+		token.Kind == TokenKind.Operator && token.Text is "+" or "-" or "!" or "~" or "&" or "*";
+
+	private static bool NoLineBreak(string text, int start, int end)
+	{
+		for (int index = start; index < end && index < text.Length; index++)
+			if (text[index] is '\n' or '\r')
+				return false;
+		return true;
+	}
+
+	private static List<Token> Unmatched(IReadOnlyList<Token> tokens)
+	{
+		var stack = new List<Token>();
+		foreach (Token token in tokens)
+		{
+			if (IsOpen(token.Kind))
+			{
+				stack.Add(token);
+				continue;
+			}
+			if (!IsClose(token.Kind))
+				continue;
+			int match = MatchFromEnd(stack, token.Kind);
+			if (match >= 0)
+				stack.RemoveRange(match, stack.Count - match);
+		}
+		return stack;
+	}
+
+	private static string Closers(IReadOnlyList<Token> tokens, int offset)
+	{
+		var stack = new List<Token>();
+		var needed = new List<Token>();
+		foreach (Token token in tokens)
+		{
+			if (token.Kind == TokenKind.EndOfFile)
+				break;
+			if (IsOpen(token.Kind))
+			{
+				stack.Add(token);
+				continue;
+			}
+			if (!IsClose(token.Kind))
+				continue;
+			int match = MatchFromEnd(stack, token.Kind);
+			if (match < 0)
+				continue;
+			for (int index = stack.Count - 1; index > match; index--)
+				if (stack[index].Span.Start < offset)
+					needed.Add(stack[index]);
+			stack.RemoveRange(match, stack.Count - match);
+		}
+		for (int index = stack.Count - 1; index >= 0; index--)
+			if (stack[index].Span.Start < offset)
+				needed.Add(stack[index]);
+		var builder = new System.Text.StringBuilder();
+		foreach (Token open in needed.DistinctBy(token => token.Span.Start).OrderByDescending(token => token.Span.Start))
+			builder.Append(open.Kind switch
+			{
+				TokenKind.LeftParen => ')',
+				TokenKind.LeftBracket => ']',
+				_ => '}',
+			});
+		return builder.ToString();
+	}
+
+	private static int MatchFromEnd(IReadOnlyList<Token> stack, TokenKind close)
+	{
+		for (int index = stack.Count - 1; index >= 0; index--)
+			if (Matches(stack[index].Kind, close))
+				return index;
+		return -1;
+	}
+
+	private static bool IsOpen(TokenKind kind) => kind is TokenKind.LeftParen or TokenKind.LeftBracket or TokenKind.LeftBrace;
+
+	private static bool IsClose(TokenKind kind) => kind is TokenKind.RightParen or TokenKind.RightBracket or TokenKind.RightBrace;
 
 	private static bool Matches(TokenKind open, TokenKind close) => (open, close) is
 		(TokenKind.LeftParen, TokenKind.RightParen) or (TokenKind.LeftBracket, TokenKind.RightBracket) or

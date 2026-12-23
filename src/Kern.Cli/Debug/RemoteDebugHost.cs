@@ -69,14 +69,18 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 		}
 	}
 
-	public RemoteDebugHost(int? port, string program, bool waitOnStart = false)
-		: this(port, waitOnStart, program) { }
+	public RemoteDebugHost(int? port, string program, bool waitOnStart = false,
+		IReadOnlyDictionary<string, string>? sourcePaths = null)
+		: this(port, waitOnStart, program, sourcePaths) { }
 
-	public static RemoteDebugHost LaunchDap(int port) => new(port, true, null);
+	public static RemoteDebugHost LaunchDap(int port) => new(port, true, null, null);
 
-	private RemoteDebugHost(int? port, bool waitOnStart, string? program)
+	private RemoteDebugHost(int? port, bool waitOnStart, string? program,
+		IReadOnlyDictionary<string, string>? sourcePaths)
 	{
 		_program = program;
+		if (sourcePaths is not null)
+			_sourcePaths = sourcePaths;
 		WaitOnStart = waitOnStart;
 		_listener = new TcpListener(IPAddress.Loopback, port ?? 0);
 		_listener.Start();

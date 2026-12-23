@@ -58,11 +58,11 @@ LSP даёт редактору то, чего не даёт обычный те
 | `initialize` | `textDocumentSync` = full, completion, signature help, hover, definition, formatting, code actions, document symbols, references, rename and semantic tokens |
 | `textDocument/didOpen`, `didChange`, `didClose` | keeps open documents in memory and publishes diagnostics |
 | `textDocument/publishDiagnostics` | `ProjectCompiler` over open documents **plus unopened `.kern` files of the project** (so `use` between files resolves); codes/messages/severity are compiler diagnostics |
-| `textDocument/completion` | keywords, functions/types/globals with signatures, members after `.` from the receiver type, including member chains, module names after `use`, symbols inside `use mod[…]` |
-| `textDocument/signatureHelp` | typed parameter names, overloads and the active parameter. VS Code opens it on `(` or with Ctrl+Shift+Space inside the call |
+| `textDocument/completion` | keywords, functions/types/globals with signatures, members after `.` from the receiver type, including member chains, module names after `use`, symbols inside `use mod[…]`. В незавершённом вызове, цепочке или выражении после `.` дополнение чинит текст зондом (добавляет `nil`/закрывающие скобки) и показывает члены типа получателя |
+| `textDocument/signatureHelp` | typed parameter names, overloads and the active parameter. VS Code opens it on `(` or with Ctrl+Shift+Space inside the call. Для незавершённых выражений (хвостовой оператор, двоеточие именованного аргумента, вложенный вызов, список, строка, `.` у аргумента, пропущенная `}`) подсказка чинит выражение и сохраняет активный параметр |
 | `textDocument/inlayHint` | names of positional parameters rendered before argument values. Keeps hints on unchanged calls while the project has errors |
-| `textDocument/hover` | markdown with callable parameter names, types and declared defaults, or the resolved type of a variable |
-| `textDocument/definition` | declaration of `fun`/`type`/`unit`, functions from imported files and members after `obj.` (cross-file, semantic index) |
+| `textDocument/hover` | markdown with callable parameter names, types and declared defaults, or the resolved type of a variable; при ошибках разбора в другом месте файла тип и имя локальной/параметра/поля берутся синтаксическим запасным поиском |
+| `textDocument/definition` | declaration of `fun`/`type`/`unit`, functions from imported files and members after `obj.` (cross-file, semantic index); при ошибках разбора ищет объявления локальных переменных, параметров и полей по токенам текущего файла |
 | `textDocument/references` | locations of references to the bound source symbol, optionally including its declaration |
 | `textDocument/prepareRename`, `textDocument/rename` | rename bound source symbols after validating the edited project |
 | `textDocument/documentSymbol` | top-level functions, types, units and globals with ranges |
@@ -92,8 +92,20 @@ LSP даёт редактору то, чего не даёт обычный те
 - `build.kern` анализируется с встроенным `build_prelude` (заглушка `__build_env`),
   поэтому `workspace`, `target`, `profile` и их члены видны в редакторе.
 - Hover/definition: для известных функций/типов используется семантический индекс (включая
-  импортированные файлы и члены после `.`); если имя не найдено в индексе, definition ищет
-  объявление в текущем файле по токенам.
+  импортированные файлы и члены после `.`); если имя не найдено в индексе или файл не
+  разбирается из-за незавершённого выражения, definition и hover ищут объявление в
+  текущем файле по токенам: локальные `var name = expr`, типизированные `Type name`,
+  параметры `fun`/`type`/`unit`/`ctor` (включая `$name` и значения по умолчанию) и поля.
+  Для `var name = expr` тип выводится из простого инициализатора (число, строка, `bool`,
+  имя типа или значение); иначе показывается `var name`/`Type name`. Семантический
+  индекс имеет приоритет, если документ компилируется.
+- Незавершённые выражения чинятся `SignatureHints.Repair`/`RepairCompletion`: в конец
+  вставляются недостающие `nil`, `)`/`]`/`}` и закрывающая кавычка строки, при этом
+  сохраняются уже набранные аргументы, запятые, именованные аргументы и вложенность.
+  Если курсор на строке продолжения (после оператора в конце строки), продолжение не
+  подставляется. Для дополнения после `.` временный зонд вставляет `__lsp_member` и
+  пробуется только если обычный анализ не дал индекса; зонд не публикует и не меняет
+  диагностику документа.
 - Поиск ссылок и переименование работают с привязками исходного проекта. Для переименования
   требуется доступное объявление, а после применения правок проект должен компилироваться.
 - Сервер ведёт отдельный индекс для каждой папки рабочей области. При вложенных папках
@@ -119,3 +131,7 @@ LSP даёт редактору то, чего не даёт обычный те
 
 `src/Kern.Tests/Features/LspTests.cs` drives `LspServer.Handle` directly: capabilities,
 diagnostics publication, symbols, definition, completion, hover and formatting.
+`LspTests.Incomplete.cs` holds regression cases for unfinished expressions, signature
+repair, syntactic navigation/hover fallback, inlay hints after an edit and diagnostic
+isolation. `LspSymbolTests.cs` covers workspace symbols; `LspScratchTests` не входит в
+репозиторий (временные зонды удаляются до коммита).

@@ -290,6 +290,11 @@ internal static partial class DebugExpression
 				if (string.Equals(pause.LocalNames[slot], name, StringComparison.Ordinal) &&
 					slot < pause.Locals.Count)
 					return pause.Locals[slot];
+			if (name.StartsWith("param", StringComparison.Ordinal) &&
+				int.TryParse(name[5..], out int parameter) &&
+				parameter >= 0 && parameter < pause.ParamCount && parameter < pause.Locals.Count &&
+				(parameter >= pause.LocalNames.Count || pause.LocalNames[parameter].Length == 0))
+				return pause.Locals[parameter];
 			throw new FormatException($"нет локальной переменной '{name}'");
 		}
 

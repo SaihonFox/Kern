@@ -246,7 +246,7 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 				{
 					["supportsConfigurationDoneRequest"] = true,
 					["supportsEvaluateForHovers"] = true,
-					["supportsSetVariable"] = false,
+					["supportsSetVariable"] = true,
 					["supportsFunctionBreakpoints"] = true,
 					["supportsSteppingGranularity"] = true,
 					["supportTerminateDebuggee"] = _attached || _coordination is not null,
@@ -310,6 +310,9 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 				break;
 			case "evaluate":
 				Evaluate(sequence, arguments);
+				break;
+			case "setVariable":
+				SetVariable(sequence, arguments);
 				break;
 			case "continue":
 				Resume(null, sequence, command);
@@ -407,6 +410,24 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 			return;
 		}
 
+		if (DebugAssignment.TrySplitStatement(expression, out string target, out string right))
+		{
+			if (DebugAssignment.TryAssign(target, right, pause, out Vm.Values.KValue assigned, out string? assignError))
+			{
+				Respond(sequence, "evaluate", new JsonObject
+				{
+					["result"] = Format(assigned),
+					["type"] = assigned.TypeName,
+					["variablesReference"] = 0,
+				});
+			}
+			else
+			{
+				Respond(sequence, "evaluate", success: false, message: assignError ?? "ошибка присваивания");
+			}
+			return;
+		}
+
 		if (DebugExpression.TryEvaluate(expression, pause, out Vm.Values.KValue value, out string? error))
 		{
 			Respond(sequence, "evaluate", new JsonObject
@@ -419,6 +440,60 @@ internal sealed partial class DapDebugger : IDebugHook, IDisposable
 		}
 
 		Respond(sequence, "evaluate", success: false, message: error ?? "ошибка выражения");
+	}
+
+	private void SetVariable(int sequence, JsonNode? arguments)
+	{
+		int reference = (int?)arguments?["variablesReference"] ?? 0;
+		string name = (string?)arguments?["name"] ?? "";
+		string text = (string?)arguments?["value"] ?? "";
+		DebugPauseInfo? pause;
+		lock (_stateLock)
+			pause = _current;
+		if (pause is null)
+		{
+			Respond(sequence, "setVariable", success: false, message: "программа не остановлена");
+			return;
+		}
+		if (reference <= 0 || (reference - 1) % ScopesPerFrame == 2)
+		{
+			Respond(sequence, "setVariable", success: false, message: "эта переменная недоступна для записи");
+			return;
+		}
+		int frameIndex = (reference - 1) / ScopesPerFrame;
+		if ((uint)frameIndex >= (uint)pause.Stack.Count)
+		{
+			Respond(sequence, "setVariable", success: false, message: "эта переменная недоступна для записи");
+			return;
+		}
+		DebugFrameInfo frame = pause.Stack[frameIndex];
+		bool argumentsScope = (reference - 1) % ScopesPerFrame == 1;
+		int first = argumentsScope ? 0 : frame.ParamCount;
+		int end = argumentsScope ? frame.ParamCount : frame.Locals.Count;
+		for (int slot = first; slot < end && slot < frame.Locals.Count; slot++)
+		{
+			string? shown = slot < frame.LocalNames.Count && frame.LocalNames[slot].Length > 0
+				? frame.LocalNames[slot]
+				: argumentsScope ? $"param{slot}" : null;
+			if (shown is null || shown.StartsWith('#') || !string.Equals(shown, name, StringComparison.Ordinal))
+				continue;
+			if (DebugAssignment.TryAssignFrameSlot(pause, frame, slot, text,
+				out Vm.Values.KValue value, out string? error))
+			{
+				Respond(sequence, "setVariable", new JsonObject
+				{
+					["value"] = Format(value),
+					["type"] = value.TypeName,
+					["variablesReference"] = 0,
+				});
+			}
+			else
+			{
+				Respond(sequence, "setVariable", success: false, message: error ?? "ошибка присваивания");
+			}
+			return;
+		}
+		Respond(sequence, "setVariable", success: false, message: $"переменная '{name}' не найдена или недоступна для записи");
 	}
 
 	private JsonObject StackTrace()

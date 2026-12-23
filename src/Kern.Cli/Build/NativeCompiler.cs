@@ -15,10 +15,13 @@ internal static partial class NativeCompiler
 {
 	public static string BuildFile(string source, string? output, CliOptions options, TextWriter stderr)
 	{
-		CompileResult compiled = SourceCompiler.Compile(source, options.Apply(CompileOptions.Default));
+		CompileOptions compileOptions = options.Apply(CompileOptions.Default);
+		CompileResult compiled = SourceCompiler.Compile(source, compileOptions);
 		SourceCompiler.Report(compiled, stderr);
 		if (!compiled.Success)
 			throw new BuildException("программа не скомпилировалась");
+		if (compileOptions.DebugInfo)
+			BuildTargetCompiler.AddDebugSources(compiled.Program!.Module, [(source, Path.GetFullPath(source))]);
 
 		string name = Path.GetFileNameWithoutExtension(source);
 		string temporary = Path.Combine(Path.GetTempPath(), $"kern-native-{Guid.NewGuid():N}", name + ".kbc");

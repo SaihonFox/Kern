@@ -56,12 +56,17 @@ internal sealed partial class DapDebugger
 		void AddLocal(int slot, string name)
 		{
 			var value = frame.Locals[slot];
-			variables.Add(Value(name, Format(value), value.TypeName));
+			variables.Add(Value(name, Format(value), value.TypeName, evaluateName: name));
 		}
 	}
 
-	private static JsonObject Value(string name, string value, string? type = null) =>
-		new() { ["name"] = name, ["value"] = value, ["type"] = type, ["variablesReference"] = 0 };
+	private static JsonObject Value(string name, string value, string? type = null, string? evaluateName = null)
+	{
+		var result = new JsonObject { ["name"] = name, ["value"] = value, ["type"] = type, ["variablesReference"] = 0 };
+		if (evaluateName is not null)
+			result["evaluateName"] = evaluateName;
+		return result;
+	}
 
 	private DebugFrameInfo? Frame(int index)
 	{

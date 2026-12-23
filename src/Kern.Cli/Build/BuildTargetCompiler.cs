@@ -138,6 +138,8 @@ internal static class BuildTargetCompiler
 					.ToDictionary(file => file.ModulePath, file => file.FullPath, StringComparer.Ordinal),
 			};
 
+		if (session.OptionsFor(target).DebugInfo)
+			AddDebugSources(compiled.Program!.Module, files.Select(file => (file.ModulePath, file.FullPath)));
 		Write(compiled.Program!.Module, path);
 		SaveHash(path, hash);
 		return new BuildTargetResult(target, compiled, path);
@@ -220,6 +222,10 @@ internal static class BuildTargetCompiler
 		if (!write)
 			return new BuildTargetResult(target, compiled, null);
 
+		if (options.DebugInfo)
+			AddDebugSources(compiled.Program!.Module, project.Files.Select(file => (
+				file.Path,
+				Path.GetFullPath(Path.Combine(project.Root, file.Path.Replace('/', Path.DirectorySeparatorChar))))));
 		Write(compiled.Program!.Module, path);
 		SaveHash(path, hash);
 		return new BuildTargetResult(target, compiled, path);
@@ -353,6 +359,24 @@ internal static class BuildTargetCompiler
 			if (message.StartsWith(modulePath + ":", StringComparison.Ordinal))
 				return projectPath + message[modulePath.Length..];
 		return message;
+	}
+
+	/// <summary>Сохранить в модуле карту «путь модуля → файл» для отладки собранного EXE.</summary>
+	internal static void AddDebugSources(KbcModule module, IEnumerable<(string Path, string FullPath)> files)
+	{
+		var seen = new HashSet<string>(StringComparer.Ordinal);
+		foreach (AttributeUse attribute in module.Attributes)
+			if (attribute.Name == AttributeUse.DebugSource &&
+				attribute.Args.Count == 2 &&
+				attribute.Args[0].Kind == KConstKind.Str)
+				seen.Add(attribute.Args[0].AsStr);
+		foreach (var (path, fullPath) in files)
+		{
+			if (!Path.IsPathFullyQualified(fullPath) || !seen.Add(path))
+				continue;
+			module.Attributes.Add(new AttributeUse(
+				AttributeUse.DebugSource, KConst.Str(path), KConst.Str(fullPath)));
+		}
 	}
 
 	private static void Write(KbcModule module, string path)

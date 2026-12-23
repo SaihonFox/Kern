@@ -6,6 +6,13 @@
 
 The [follow-up checklist](docs/REMAINING.md#план-доработок) tracks library examples, documentation, Redis integration, compiler and VM work, NativeAOT, WASM and tooling. UI remains deferred pending owner approval.
 
+### Debugger attach to self-built EXEs, console assignments and LSP unfinished expressions (2026-12-22)
+
+- Self-built Kern EXEs (`kernc exe`/`build`/native file) understand leading `--debug`, `--debug-wait`, `--debug-port <1..65535>` and `--`; debug info stores the module→full-path source map in `.kbc` (`kern.debug.source`), so `kernc debug --attach <pid>` and VS Code **Kern: Attach to PID** work for them too. Invalid ports exit 2 with a Russian error.
+- Debug console assignments: `set <name|slot> = <expr>` or `<name|slot> = <expr>`; DAP `setVariable` and `evaluate` assignments, `evaluateName` on locals. Live locals/params (including captured `KCell`) are writable, `#…`/unnamed temporary slots are rejected, numeric RHS is adapted to the slot kind, `nil` accepted, uninitialized `none` rejected. Tests: `DebuggerAssignmentTests`, `DapDebuggerTests.Assignments`, `AttachExeDebuggerTests`, `DapDebuggerTests.ExeAttach`.
+- LSP: `SignatureHints.Repair`/`RepairCompletion` fix unfinished expressions for completion after `.`, signature help and inlay hints (trailing operators, named args, nested calls, lists, unterminated strings, missing `}`); `SyntacticSymbols` gives hover/definition fallback for locals, parameters and fields when the project has parse errors. Regression tests in `LspTests.Incomplete.cs`. Docs updated: `DEBUGGER.md`, `LSP.md`, `REMAINING.md` §5, `KNOWN_ISSUES.md`.
+- Build 0 errors / 0 warnings, full test suite passed (see `logs/test.log`), style clean.
+
 ### Shared Redis limits with AUTH and TLS (2026-12-21)
 
 - `middleware.rate_limit_redis(url, prefix, max, seconds)` accepts `redis://[user:password@]host[:port][/db]` and `rediss://...` (certificate-validated TLS), supports password/ACL `AUTH` and database selection; invalid URLs panic, while Redis/AUTH/TLS failures return 503. The existing host/port overload remains plaintext without AUTH.

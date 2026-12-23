@@ -119,7 +119,8 @@ public sealed class AnalysisService
 	{
 		if (Index is not null || offset <= 0 || offset > text.Length || text[offset - 1] != '.')
 			return (Index, Semantics);
-		return AnalyzeProbe(documents, path, text.Insert(offset, "__lsp_member"));
+		string insertion = SignatureHints.RepairCompletion(text, offset, "__lsp_member");
+		return AnalyzeProbe(documents, path, text.Insert(offset, insertion));
 	}
 
 	internal (LspIndex? Index, ExpressionSemantics Semantics) ForSignature(

@@ -187,6 +187,13 @@ public static class LspFeatures
 			}
 		}
 
+		if (SyntacticSymbols.Find(EditorTokens.Lex(text), text, found) is { } syntactic)
+			return new
+			{
+				contents = new { kind = "markdown", value = $"```kern\n{syntactic.Detail}\n```" },
+				range = map.Range(found.Span.Start, found.Span.Length),
+			};
+
 		string line = LineAt(text, found.Span.Start).Trim();
 		return new
 		{
@@ -223,6 +230,16 @@ public static class LspFeatures
 		}
 
 		IReadOnlyList<Token> tokens = Lexer.Lex(text).Tokens;
+		if (SyntacticSymbols.Find(tokens, text, found) is { } syntactic)
+		{
+			var declarationMap = new TextMap(text);
+			Token declared = tokens[syntactic.Index];
+			return new
+			{
+				uri,
+				range = declarationMap.Range(declared.Span.Start, declared.Span.Length),
+			};
+		}
 		for (var index2 = 0; index2 < tokens.Count; index2++)
 		{
 			if (tokens[index2].Kind != TokenKind.Identifier ||

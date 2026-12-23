@@ -22,6 +22,27 @@ public sealed class DebugFrameInfo
 	public IReadOnlyList<string> LocalNames { get; init; } = [];
 
 	public int ParamCount { get; init; }
+
+	/// <summary>
+	/// Записать значение в живой локальный слот кадра. Возвращает <c>false</c>, если
+	/// слот вне диапазона или список снимка не поддерживает запись.
+	/// </summary>
+	public bool TrySetLocal(int slot, KValue value)
+	{
+		if ((uint)slot >= (uint)Locals.Count)
+			return false;
+		switch (Locals)
+		{
+			case KValue[] array:
+				array[slot] = value;
+				return true;
+			case IList<KValue> list:
+				list[slot] = value;
+				return true;
+			default:
+				return false;
+		}
+	}
 }
 
 /// <summary>Состояние VM в точке остановки: текущая инструкция и весь стек кадров.</summary>
@@ -48,6 +69,27 @@ public sealed class DebugPauseInfo
 	public Interpreter? Interpreter { get; init; }
 
 	public int ParamCount { get; init; }
+
+	/// <summary>
+	/// Записать значение в живой локальный слот текущего кадра. Возвращает <c>false</c>,
+	/// если слот вне диапазона или список снимка не поддерживает запись.
+	/// </summary>
+	public bool TrySetLocal(int slot, KValue value)
+	{
+		if ((uint)slot >= (uint)Locals.Count)
+			return false;
+		switch (Locals)
+		{
+			case KValue[] array:
+				array[slot] = value;
+				return true;
+			case IList<KValue> list:
+				list[slot] = value;
+				return true;
+			default:
+				return false;
+		}
+	}
 }
 
 /// <summary>

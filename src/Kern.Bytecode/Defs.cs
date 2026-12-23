@@ -37,6 +37,8 @@ public enum MemberFlags : uint
 public sealed class AttributeUse
 {
 	public const string TestTypeArguments = "kern.test_type_args";
+	/// <summary>Пара (путь модуля, абсолютный путь файла) для отладчика собранного EXE.</summary>
+	public const string DebugSource = "kern.debug.source";
 
 	public required string Name { get; set; }
 	public List<KConst> Args { get; set; } = [];
