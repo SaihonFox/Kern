@@ -600,7 +600,7 @@ public sealed partial class Parser
 				do
 				{
 					var item = Consume(TokenKind.Identifier, "Ожидалось имя импортируемого символа").Text;
-					if (parts is ["kern", "derive"] && Match(TokenKind.Equals))
+					if (parts is ["kern", "derive" or "attributes"] && Match(TokenKind.Equals))
 						item += "=" + Consume(TokenKind.Identifier, "Ожидалось имя протокола").Text;
 					items.Add(item);
 				}

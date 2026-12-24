@@ -2,7 +2,7 @@
 
 ## Now
 
-The [Kern derive library](src/Kern.Std/derive) exports 17 public macros. Explicit per-file imports are required in CLI and LSP. The binder fallback has been removed. Full solution build clean, 1304 tests passed in the working tree.
+The [derive attribute](src/Kern.Std/attributes/derive.kern) is imported from `kern.attributes`. The [17 protocol macros](src/Kern.Std/derive) are imported independently from `kern.derive`. CLI and LSP share expansion. Full solution build clean, 1309 tests passed in the working tree.
 
 [Thirty-three selected language extensions](docs/REMAINING.md#расширения-языка) are planned. [Percentage operators](DECISIONS_NEEDED.md#процентные-операторы) include all four arithmetic operations and their compound assignments. Integer results will truncate toward zero and floating-point results will retain their fractional part within type precision.
 

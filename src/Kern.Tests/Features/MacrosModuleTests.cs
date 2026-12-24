@@ -43,6 +43,7 @@ public sealed class MacrosModuleTests : IDisposable
 				}
 				"""),
 			("src/main.kern", """
+				use kern.attributes[derive]
 				#[derive(to_text)]
 				type point(f64 x, f64 y)
 

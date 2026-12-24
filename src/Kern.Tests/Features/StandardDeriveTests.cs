@@ -11,13 +11,40 @@ namespace Kern.Tests.Features;
 
 public sealed class StandardDeriveTests
 {
+	[Theory]
+	[InlineData("use kern.derive.*\n#[derive(hash)] type sample(i32 x)", "kern.attributes")]
+	[InlineData("use kern.attributes.*\n#[derive(hash)] type sample(i32 x)", "kern.derive")]
+	[InlineData("use kern.attributes[json]", "json")]
+	[InlineData("use kern.derive[derive]", "derive")]
+	[InlineData("use kern.attributes[derive]\n#[derive(to_str)] fun f() -> i32 1", "KRN2101")]
+	public void Attributes_and_protocols_have_independent_imports(string source, string error)
+	{
+		var result = SourceCompiler.CompileFiles([("test.kern", source)], "app", StdPipeline.Catalog(), CompileOptions.Default);
+		Assert.False(result.Success);
+		Assert.Contains(result.ProjectMessages, message => message.Contains(error, StringComparison.Ordinal));
+	}
+
+	[Fact]
+	public void The_same_alias_can_name_an_attribute_and_a_protocol()
+	{
+		const string source = """
+			use kern.attributes[make = derive]
+			use kern.derive[make = clone]
+			#[make(make)]
+			type sample(i32 id)
+			fun run() -> i32 sample(9).clone().id
+			""";
+		Assert.Equal(KValue.I32(9), StdSourcePipeline.Run(source, "run"));
+	}
+
 	[Fact]
 	public void Selected_exports_can_be_aliased()
 	{
 		const string source = """
+			use kern.attributes[generate = derive]
 			use kern.derive[copy = clone, convert = from]
 			type person(i32 id)
-			#[derive(copy, convert(person))]
+			#[generate(copy, convert(person))]
 			type dto(i32 id)
 			fun run() -> i32 dto.from(person(7)).clone().id
 			""";
@@ -32,7 +59,7 @@ public sealed class StandardDeriveTests
 	[InlineData("use kern.derive[derive_owner]", "derive_owner")]
 	public void Missing_or_private_protocols_are_rejected(string import, string name)
 	{
-		var source = $"{import}\n#[derive({name})]\ntype point(i32 x)";
+		var source = $"use kern.attributes[derive]\n{import}\n#[derive({name})]\ntype point(i32 x)";
 		var result = SourceCompiler.CompileFiles([("test.kern", source)], "app", StdPipeline.Catalog(), CompileOptions.Default);
 		Assert.False(result.Success);
 		Assert.Contains(result.ProjectMessages, message => message.Contains(name, StringComparison.Ordinal) &&
@@ -43,6 +70,7 @@ public sealed class StandardDeriveTests
 	public void Generic_operators_use_the_instantiated_owner()
 	{
 		const string source = """
+			use kern.attributes[derive]
 			use kern.derive[clone, compare, hash]
 			#[derive(clone, compare, hash)]
 			unit pair<T>(T value, str label)
@@ -59,6 +87,7 @@ public sealed class StandardDeriveTests
 	public void Standard_macros_compose_and_expose_real_methods()
 	{
 		const string source = """
+			use kern.attributes[derive]
 			use kern.derive.*
 			type user(i32 id, str name, str password)
 			#[derive(from(user), hash, compare, clone, to_debug, to_str, json, to_tuple, builder)]
@@ -87,6 +116,7 @@ public sealed partial class LspTests
 		var server = new LspServer(sent.Add, analysisFactory: () => LspProjectAnalysis.Create(executeProjectCode: false));
 		Call(server, 1, "initialize", new { });
 		const string text = """
+			use kern.attributes[derive]
 			use kern.derive[builder, json]
 			#[derive(builder, json)]
 			type item(i32 id)

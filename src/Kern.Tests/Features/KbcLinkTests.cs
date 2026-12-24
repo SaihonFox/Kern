@@ -122,6 +122,7 @@ public sealed class KbcLinkTests : IDisposable
 				}
 				"""),
 			("lib/src/model.kern", """
+				use kern.attributes[derive]
 				#[derive(to_text)]
 				unit User(str name)
 				"""),

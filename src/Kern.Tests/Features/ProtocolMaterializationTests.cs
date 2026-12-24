@@ -15,6 +15,7 @@ public sealed class ProtocolMaterializationTests
 	public void Derived_protocols_are_visible_as_methods()
 	{
 		const string source = """
+			use kern.attributes[derive]
 			use kern.derive[hash, compare, clone]
 			#[derive(hash, compare, clone)]
 			type User(str name, i32 age)
@@ -38,6 +39,7 @@ public sealed class ProtocolMaterializationTests
 	public void Derived_protocols_on_unit_are_materialized()
 	{
 		const string source = """
+			use kern.attributes[derive]
 			use kern.derive[hash, compare]
 			#[derive(hash, compare)]
 			unit Point(i32 x, i32 y)

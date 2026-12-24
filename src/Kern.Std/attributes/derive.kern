@@ -1,0 +1,19 @@
+use kern.macro[macro_ctx]
+
+// Атрибут возвращает имена и вызовы макросов в порядке объявления.
+#[macro]
+pub fun derive(macro_ctx m) -> list<str> {
+	var protocols = <str>[]
+	loop var argument in m.args {
+		var protocol = argument.trim()
+		if protocol.len == 0 {
+			m.error("В derive пропущено имя протокола")
+		} else if protocol in protocols {
+			m.error("KRN2106: повтор протокола " + protocol)
+		} else {
+			protocols.add(protocol)
+		}
+	}
+	if protocols.len == 0 { m.error("Укажите протокол в #[derive(...)]") }
+	protocols
+}

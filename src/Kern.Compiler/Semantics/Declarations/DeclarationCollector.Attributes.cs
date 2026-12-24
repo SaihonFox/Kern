@@ -9,7 +9,7 @@ public sealed partial class DeclarationCollector
 	/// <summary>
 	/// KRN2307/KRN2101/KRN2106: неизвестные имена, цели и аргументы атрибутов (spec §7).
 	/// Обходятся атрибуты модуля, объявления верхнего уровня и вложенные члены типов/unit;
-	/// тела функций не обходятся. <c>#[derive]</c> дополнительно проверяет протоколы.
+	/// тела функций не обходятся.
 	/// </summary>
 	private void ValidateAttributes(CompilationUnit unit)
 	{
@@ -30,12 +30,10 @@ public sealed partial class DeclarationCollector
 		switch (declaration)
 		{
 			case TypeDeclaration type:
-				ValidateTypeDerives(type);
 				foreach (var member in type.DeclaredMembers)
 					ValidateDeclarationAttributes(member);
 				break;
 			case UnitDeclaration unitType:
-				ValidateDeriveArguments(unitType.DeclaredAttributes.Where(a => a.Name == "derive").ToList());
 				foreach (var member in unitType.DeclaredMembers)
 					ValidateDeclarationAttributes(member);
 				break;
@@ -69,7 +67,8 @@ public sealed partial class DeclarationCollector
 			if (!AttributeCatalog.IsKnown(attribute.Name))
 			{
 				if (!IsDeclaredAttribute(attribute.Name))
-					Report("KRN2307", $"Атрибут '#[{attribute.Name}]' не объявлен", attribute.Span);
+					Report("KRN2307", $"Атрибут '#[{attribute.Name}]' не объявлен" +
+						(attribute.Name == "derive" ? ". Добавьте use kern.attributes[derive]" : ""), attribute.Span);
 				continue;
 			}
 
@@ -87,45 +86,4 @@ public sealed partial class DeclarationCollector
 			_ => false,
 		}) || _externalType?.Invoke(name) is
 			{ Kind: Types.SymbolKind.Class or Types.SymbolKind.Unit or Types.SymbolKind.ImmutableUnit };
-
-	/// <summary>
-	/// B8a: <c>#[derive]</c> допустим только у <c>type</c>, который не union-алиас и не
-	/// статический тип. Остальные цели — KRN2101 на самом атрибуте.
-	/// </summary>
-	private void ValidateTypeDerives(TypeDeclaration type)
-	{
-		var attributes = type.DeclaredAttributes.Where(a => a.Name == "derive").ToList();
-		if (attributes.Count == 0)
-			return;
-
-		if (type.IsStatic)
-		{
-			ReportDeriveTarget(attributes, $"статическому типу '{type.Name}'");
-			return;
-		}
-
-		if (type.DeclaredUnionVariants.Count > 0)
-		{
-			ReportDeriveTarget(attributes, $"union-алиасу '{type.Name}'");
-			return;
-		}
-
-		ValidateDeriveArguments(attributes);
-	}
-
-	private void ReportDeriveTarget(IReadOnlyList<AttributeNode> attributes, string target)
-	{
-		foreach (var attribute in attributes)
-			Report("KRN2101", $"#[derive] нельзя применять к {target}: атрибут допустим только у type или unit", attribute.Span);
-	}
-
-	// Все корректные derive раскрываются макросами до сбора объявлений.
-	private void ValidateDeriveArguments(IReadOnlyList<AttributeNode> attributes)
-	{
-		foreach (var attribute in attributes)
-			Report("KRN2101", attribute.Arguments.Count == 0
-				? "Укажите протокол в #[derive(...)]"
-				: $"Протокол '{attribute.Arguments[0]}' не найден. Проверьте use kern.derive[...] или объявление #[macro]",
-				attribute.Span);
-	}
 }

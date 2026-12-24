@@ -56,7 +56,6 @@ public sealed class AttributeValidationTests
 
 	[Theory]
 	[InlineData("""#[inline] type Bad {}""")]
-	[InlineData("""#[derive(to_str)] fun f() -> i32 1""")]
 	[InlineData("""#[inject] fun f() {}""")]
 	[InlineData("""#[controller] fun f() {}""")]
 	[InlineData("""#[test] type Bad {}""")]

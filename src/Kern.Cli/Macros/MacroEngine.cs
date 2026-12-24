@@ -34,16 +34,18 @@ internal static partial class MacroEngine
 		Func<IReadOnlyList<(string Path, string Text)>, CompileResult> compileMacros,
 		Action<string, IReadOnlyList<MacroSourceEdit>>? sourceEdits = null)
 	{
-		var custom = ExpandCustom(files, compileMacros, sourceEdits);
+		var project = new Dictionary<string, (MacroDefinition Macro, Interpreter Vm)>();
+		var custom = ExpandCustom(files, compileMacros, project, sourceEdits);
 		if (custom.Messages.Any(m => m.IsError))
 			return custom;
-		var standard = ExpandStandard(custom.Files, sourceEdits);
+		var standard = ExpandImported(custom.Files, project, sourceEdits);
 		return new MacroExpansion(standard.Files, [.. custom.Messages, .. standard.Messages]);
 	}
 
 	private static MacroExpansion ExpandCustom(
 		IReadOnlyList<(string Path, string Text)> files,
 		Func<IReadOnlyList<(string Path, string Text)>, CompileResult> compileMacros,
+		Dictionary<string, (MacroDefinition Macro, Interpreter Vm)> project,
 		Action<string, IReadOnlyList<MacroSourceEdit>>? sourceEdits)
 	{
 		var parsed = files
@@ -69,6 +71,7 @@ internal static partial class MacroEngine
 		var interpreter = new Interpreter(compiled.Program!.Module, new Kern.Binding.Resolution.NativeResolver(compiled.Program.Catalog));
 		var definitions = CollectDefinitions(compiled.Program.Module);
 		var attributeMacros = definitions.Where(pair => !pair.Value.IsExpression).ToDictionary(pair => pair.Key, pair => pair.Value);
+		foreach (var (name, macro) in attributeMacros) project.Add(name, (macro, interpreter));
 		var expressionMacros = definitions.Where(pair => pair.Value.IsExpression).ToDictionary(pair => pair.Key, pair => pair.Value);
 		var messages = new List<MacroMessage>();
 		var result = new List<(string Path, string Text)>(files.Count);
@@ -162,24 +165,13 @@ internal static partial class MacroEngine
 			KernMacroDecl declarationInfo = BuildDeclaration(text, declaration);
 			foreach (AttributeNode attribute in attributes)
 			{
-				if (attribute.Name == "derive")
-				{
-					foreach (string argument in attribute.Arguments)
-					{
-						if (macros.TryGetValue(argument, out MacroDefinition? derived))
-							Invoke(derived, declarationInfo, [], text, path, declaration.Span.Start, interpreter, members, tops, messages);
-					}
-
-					continue;
-				}
-
 				if (macros.TryGetValue(attribute.Name, out MacroDefinition? macro))
 					Invoke(macro, declarationInfo, attribute.Arguments, text, path, declaration.Span.Start, interpreter, members, tops, messages);
 			}
 		}
 	}
 
-	private static void Invoke(
+	private static string[] Invoke(
 		MacroDefinition macro,
 		KernMacroDecl declaration,
 		IReadOnlyList<string> arguments,
@@ -205,10 +197,12 @@ internal static partial class MacroEngine
 			tops.AddRange(context.Tops);
 			foreach (MacroDiagnostic diagnostic in context.Diagnostics)
 				messages.Add(new MacroMessage(path, line, column, diagnostic.IsError, diagnostic.Message));
+			return result.Ref is KList list && list.Items.All(item => item.Kind == ValueKind.Str) ? [.. list.Items.Select(item => item.AsStr)] : [];
 		}
 		catch (KernPanic panic)
 		{
 			messages.Add(new MacroMessage(path, line, column, true, panic.Message));
+			return [];
 		}
 	}
 
@@ -439,8 +433,6 @@ internal static partial class MacroEngine
 				string name = AttributeName(trimmed);
 				if (macros.Contains(name))
 					continue;
-				if (name == "derive")
-					trimmed = FilterDerive(trimmed, macros);
 				if (trimmed.Length > 0)
 					kept.Add(trimmed);
 			}
@@ -452,17 +444,6 @@ internal static partial class MacroEngine
 		}
 
 		return edits;
-	}
-
-	private static string FilterDerive(string item, IReadOnlySet<string> macros)
-	{
-		int open = item.IndexOf('(');
-		int close = item.LastIndexOf(')');
-		if (open < 0 || close <= open)
-			return item;
-		var args = SplitArguments(item[(open + 1)..close]).Select(argument => argument.Trim()).Where(arg =>
-			arg.Length > 0 && !macros.Contains(arg)).ToArray();
-		return args.Length == 0 ? "" : "derive(" + string.Join(", ", args) + ")";
 	}
 
 	private static string AttributeName(string item)

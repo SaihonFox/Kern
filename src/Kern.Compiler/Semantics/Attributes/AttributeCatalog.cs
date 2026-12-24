@@ -5,8 +5,7 @@ namespace Kern.Compiler.Semantics.Attributes;
 
 /// <summary>
 /// Каталог встроенных атрибутов (B7, spec §7). Имена, допустимые цели и аргументы проверяет
-/// <see cref="AttributeValidation"/>; <c>#[derive]</c> дополнительно обрабатывается
-/// этапом раскрытия макросов (B8a). <c>#[cfg]</c> и <c>#[test]</c> зарезервированы:
+/// <see cref="AttributeValidation"/>. <c>#[cfg]</c> и <c>#[test]</c> зарезервированы:
 /// их поведение появится вместе с M14/stage 2, сейчас это принятые no-op.
 /// </summary>
 public static class AttributeCatalog
@@ -25,7 +24,6 @@ public static class AttributeCatalog
 		"module",
 		"test",
 		"test_case",
-		"derive",
 		// HTTP-прокси (spec round 10): размечают абстрактные методы http_client.proxy.
 		"get",
 		"post",

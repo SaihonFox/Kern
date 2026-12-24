@@ -13,32 +13,39 @@ internal static partial class MacroEngine
 {
 	// Компилируем только встроенные ресурсы. Проект не может подменить исходники
 	// или передать библиотеке свой каталог нативных функций.
-	private sealed record DeriveModule(Lazy<CompileResult> Program, string Name);
-	private static readonly Lazy<Dictionary<string, DeriveModule>> Standard = new(LoadDerives);
+	private sealed record MacroExport(Lazy<CompileResult> Program, string Name);
+	private static readonly Lazy<Dictionary<string, MacroExport>> Standard = new(() => LoadExports("derive"));
+	private static readonly Lazy<Dictionary<string, MacroExport>> Attributes = new(() => LoadExports("attributes"));
 
-	private static Dictionary<string, DeriveModule> LoadDerives()
+	private static Dictionary<string, MacroExport> LoadExports(string folder)
 	{
-		var result = new Dictionary<string, DeriveModule>(StringComparer.Ordinal);
+		var result = new Dictionary<string, MacroExport>(StringComparer.Ordinal);
 		var assembly = typeof(StdSources).Assembly;
-		foreach (string path in assembly.GetManifestResourceNames().Where(p => p.StartsWith("derive/", StringComparison.Ordinal)))
+		foreach (string path in assembly.GetManifestResourceNames().Where(p => p.StartsWith(folder + "/", StringComparison.Ordinal)))
 		{
 			using var reader = new StreamReader(assembly.GetManifestResourceStream(path)!);
 			string source = reader.ReadToEnd();
 			var program = new Lazy<CompileResult>(() => SourceCompiler.CompileFiles(
-				[(path, source)], "kern_derive", NativeCatalog.Scan(typeof(CoreModule).Assembly),
+				[(path, source)], "kern_" + folder, NativeCatalog.Scan(typeof(CoreModule).Assembly),
 				CompileOptions.Default, expandMacros: false));
 			foreach (var fn in Parser.Parse(source).Tree.Declarations.OfType<FunctionDeclaration>())
 				if (fn.Accessibility == Accessibility.Public && fn.DeclaredAttributes.Any(a => a.Name == "macro"))
-					result.Add(fn.Name, new DeriveModule(program, fn.Name));
+					result.Add(fn.Name, new MacroExport(program, fn.Name));
 		}
 		return result;
 	}
 
 	internal static MacroExpansion ExpandStandard(
 		IReadOnlyList<(string Path, string Text)> files,
-		Action<string, IReadOnlyList<MacroSourceEdit>>? sourceEdits = null)
+		Action<string, IReadOnlyList<MacroSourceEdit>>? sourceEdits = null) =>
+		ExpandImported(files, [], sourceEdits);
+
+	private static MacroExpansion ExpandImported(
+		IReadOnlyList<(string Path, string Text)> files,
+		Dictionary<string, (MacroDefinition Macro, Interpreter Vm)> project,
+		Action<string, IReadOnlyList<MacroSourceEdit>>? sourceEdits)
 	{
-		if (!files.Any(f => f.Text.Contains("derive", StringComparison.Ordinal)))
+		if (!files.Any(f => f.Text.Contains("derive", StringComparison.Ordinal) || f.Text.Contains("attributes", StringComparison.Ordinal)))
 			return new(files, []);
 		var messages = new List<MacroMessage>();
 		var result = new List<(string, string)>();
@@ -49,35 +56,59 @@ internal static partial class MacroEngine
 			var members = new Dictionary<int, List<string>>();
 			var tops = new List<string>();
 			var declarations = Parser.Parse(text).Tree.Declarations;
-			var imports = new Dictionary<string, DeriveModule>(StringComparer.Ordinal);
-			foreach (var use in declarations.OfType<UseDeclaration>().Where(u => u.Path == "kern.derive"))
+			var imports = new Dictionary<string, MacroExport>(StringComparer.Ordinal);
+			var attributes = new Dictionary<string, MacroExport>(StringComparer.Ordinal);
+			foreach (var use in declarations.OfType<UseDeclaration>().Where(u => u.Path is "kern.derive" or "kern.attributes"))
 			{
 				if (!ConditionalCompilation.IsIncluded(use)) continue;
+				var exports = use.Path == "kern.attributes" ? Attributes.Value : Standard.Value;
+				var target = use.Path == "kern.attributes" ? attributes : imports;
 				var (line, column) = LineColumn(text, use.Span.Start);
 				void Error(string message) => messages.Add(new(path, line, column, true, message));
 				if (!use.IsWildcard && use.ImportItems.Count == 0)
-					Error("Укажите протоколы в use kern.derive[...] или используйте use kern.derive.*");
-				foreach (string item in use.IsWildcard ? Standard.Value.Keys.AsEnumerable() : use.ImportItems)
+					Error($"Укажите имена в use {use.Path}[...] или используйте use {use.Path}.*");
+				foreach (string item in use.IsWildcard ? exports.Keys.AsEnumerable() : use.ImportItems)
 				{
 					var names = item.Split('=');
-					if (!Standard.Value.TryGetValue(names[^1], out var exported))
-						Error($"В kern.derive нет протокола '{names[^1]}'. Доступны {string.Join(", ", Standard.Value.Keys.Order())}");
-					else if (!imports.TryAdd(names[0], exported) && imports[names[0]] != exported)
-						Error($"Имя '{names[0]}' уже занято другим протоколом");
+					if (!exports.TryGetValue(names[^1], out var exported))
+						Error($"В {use.Path} нет экспорта '{names[^1]}'. Доступны {string.Join(", ", exports.Keys.Order())}");
+					else if (!target.TryAdd(names[0], exported) && target[names[0]] != exported)
+						Error($"Имя '{names[0]}' уже занято другим импортом");
 				}
 				edits.Add((use.Span.Start, use.Span.Length, ""));
 			}
 			foreach (var decl in declarations)
 			{
-				IReadOnlyList<AttributeNode> attrs = decl switch
+				var attrs = ConditionalCompilation.AttributesOf(decl);
+				if (!ConditionalCompilation.IsIncluded(attrs) || !attrs.Any(a => attributes.ContainsKey(a.Name))) continue;
+				if (decl is not (TypeDeclaration { IsStatic: false, DeclaredUnionVariants.Count: 0 } or UnitDeclaration))
 				{
-					TypeDeclaration { IsStatic: false, DeclaredUnionVariants.Count: 0 } type => type.DeclaredAttributes,
-					UnitDeclaration unit => unit.DeclaredAttributes,
-					_ => []
-				};
-				if (!ConditionalCompilation.IsIncluded(attrs) || !attrs.Any(a => a.Name == "derive")) continue;
+					foreach (var invalid in attrs.Where(a => attributes.ContainsKey(a.Name)))
+					{
+						var (line, column) = LineColumn(text, invalid.Span.Start);
+						messages.Add(new(path, line, column, true, $"KRN2101: #[{invalid.Name}] — атрибут допустим только у type или unit"));
+					}
+					continue;
+				}
 				var info = BuildDeclaration(text, decl, instanceOnly: true);
 				var seen = new HashSet<string>();
+				string[] Run(MacroExport module, string[] arguments, int start)
+				{
+					var compiled = module.Program.Value;
+					if (!compiled.Success)
+					{
+						var (line, column) = LineColumn(text, start);
+						messages.Add(new(path, line, column, true, string.Join("\n", compiled.ProjectMessages.Append(compiled.FailureMessage))));
+						return [];
+					}
+					if (!contexts.TryGetValue(compiled, out var context))
+					{
+						var program = compiled.Program!;
+						context = (new Interpreter(program.Module, new NativeResolver(program.Catalog)), CollectDefinitions(program.Module));
+						contexts.Add(compiled, context);
+					}
+					return Invoke(context.Macros[module.Name], info, arguments, text, path, decl.Span.Start, context.Vm, members, tops, messages);
+				}
 				foreach (var attr in attrs.Where(a => text.AsSpan(a.Span.Start).StartsWith("#[")))
 				{
 					int start = attr.Span.Start;
@@ -89,45 +120,35 @@ internal static partial class MacroEngine
 					{
 						string entry = item.Trim();
 						int open = entry.IndexOf('(');
-						if (open < 0 || !entry.EndsWith(')') || string.IsNullOrWhiteSpace(entry[(open + 1)..^1]) || entry[..open].Trim() != "derive")
+						string attributeName = open < 0 ? entry : entry[..open].Trim();
+						if (!attributes.TryGetValue(attributeName, out var dispatcher))
 						{
 							kept.Add(entry);
 							continue;
 						}
-						var remaining = new List<string>();
-						foreach (string raw in SplitArguments(entry[(open + 1)..^1]))
+						changed = true;
+						string[] args = open >= 0 && entry.EndsWith(')') ? [.. SplitArguments(entry[(open + 1)..^1])] : [];
+						foreach (string name in Run(dispatcher, args, start))
 						{
-							string name = raw.Trim();
 							int paren = name.IndexOf('(');
 							string protocol = paren < 0 ? name : name[..paren].Trim();
-							if (!imports.TryGetValue(protocol, out var module) ||
-								(paren >= 0 && !name.EndsWith(')')))
+							var (line, column) = LineColumn(text, start);
+							imports.TryGetValue(protocol, out var module);
+							string key = (module?.Name ?? protocol) + (paren < 0 ? "" : name[paren..]);
+							if (!seen.Add(key))
 							{
-								remaining.Add(name);
+								messages.Add(new(path, line, column, true, $"KRN2106: повтор протокола '{name}'"));
 								continue;
 							}
-							changed = true;
-							var compiled = module.Program.Value;
-							if (!compiled.Success || !seen.Add(module.Name + (paren < 0 ? "" : name[paren..])))
-							{
-								var (line, column) = LineColumn(text, start);
-								string error = compiled.Success ? $"KRN2106: повтор протокола '{name}'" :
-									string.Join("\n", compiled.ProjectMessages.Append(compiled.FailureMessage));
-								messages.Add(new(path, line, column, true, error));
-								continue;
-							}
-							var program = compiled.Program!;
-							if (!contexts.TryGetValue(compiled, out var context))
-							{
-								context = (new Interpreter(program.Module, new NativeResolver(program.Catalog)),
-									CollectDefinitions(program.Module));
-								contexts.Add(compiled, context);
-							}
-							Invoke(context.Macros[module.Name], info,
-								paren < 0 ? [] : SplitArguments(name[(paren + 1)..^1]).Select(s => s.Trim()).ToArray(),
-								text, path, decl.Span.Start, context.Vm, members, tops, messages);
+							string[] parameters = paren >= 0 && name.EndsWith(')')
+								? [.. SplitArguments(name[(paren + 1)..^1]).Select(s => s.Trim())] : [];
+							if (project.TryGetValue(protocol, out var local))
+								Invoke(local.Macro, info, parameters, text, path, decl.Span.Start, local.Vm, members, tops, messages);
+							else if (module is not null)
+								Run(module, parameters, start);
+							else
+								messages.Add(new(path, line, column, true, $"Протокол '{protocol}' не найден. Проверьте use kern.derive[...] или объявление #[macro]"));
 						}
-						if (remaining.Count > 0) kept.Add("derive(" + string.Join(", ", remaining) + ")");
 					}
 					if (changed)
 						edits.Add((start, end - start + 1, kept.Count == 0 ? "" : "#[" + string.Join(", ", kept) + "]"));

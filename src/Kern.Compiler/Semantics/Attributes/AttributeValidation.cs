@@ -110,7 +110,6 @@ public static class AttributeValidation
 		"inline" or "no_inline" or "memo" or "needs" or "test" or "test_case" or "macro" or
 			"get" or "post" or "put" or "patch" or "delete" => target == AttributeTarget.Function,
 		"auth" or "roles" => target is AttributeTarget.Type or AttributeTarget.Function,
-		"derive" => target is AttributeTarget.Type or AttributeTarget.Unit,
 		"controller" or "singleton" or "transient" or "scoped" => target == AttributeTarget.Type,
 		"required" or "email" or "url" or "range" or "length" or "pattern" or
 			"positive" or "negative" or "not_empty" or "one_of" or "inject" => target is AttributeTarget.Field or AttributeTarget.Property,
@@ -123,7 +122,6 @@ public static class AttributeValidation
 		"inline" or "no_inline" or "memo" or "needs" or "test" or "test_case" or "macro" or
 			"get" or "post" or "put" or "patch" or "delete" => "у функции",
 		"auth" or "roles" => "у type или функции",
-		"derive" => "у type или unit",
 		"controller" or "singleton" or "transient" or "scoped" => "у type",
 		"required" or "email" or "url" or "range" or "length" or "pattern" or
 			"positive" or "negative" or "not_empty" or "one_of" or "inject" => "у поля или свойства",
@@ -178,9 +176,6 @@ public static class AttributeValidation
 				return TryInject(attribute, out error);
 			case "module":
 				return TryModule(attribute, out error);
-			case "derive":
-				// Имена протоколов, пустой список и повторы проверяет этап раскрытия макросов.
-				return true;
 			default:
 				return true;
 		}
