@@ -24,12 +24,12 @@ public sealed partial class Interpreter
 
 
 	/// <summary>Снять аргументы со стека и вызвать нативную привязку, положив результат на их место.</summary>
-	private void InvokeNative(FunctionDef function, int argc, ref OperandStack stack)
+	private void InvokeNative(FunctionDef function, int argc, ref OperandStack stack, KType[]? typeArgs)
 	{
 		KValue[] arguments = new KValue[argc];
 		for (int i = argc - 1; i >= 0; i--)
 			arguments[i] = stack.Pop();
-		stack.Push(InvokeNative(function, arguments));
+		stack.Push(InvokeNative(function, arguments, typeArgs));
 	}
 
 	/// <summary>

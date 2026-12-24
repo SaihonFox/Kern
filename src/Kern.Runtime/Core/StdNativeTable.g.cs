@@ -84,6 +84,24 @@ public static partial class StdNativeTable
 			KMarshal.From<long>(global::Kern.Runtime.Time.DateTimeApi.Year(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("datetime|zone_name|g|1|datetime", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<string>(global::Kern.Runtime.Time.DateTimeApi.ZoneName(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
+		table.Add("derive_slots|compare_at|m|1|object,object,i32", 3, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Core.DeriveSlots.CompareAt(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1]), KMarshal.To<int>(arguments[2]))));
+		table.Add("derive_slots|count|m|1|object", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Core.DeriveSlots.Count(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
+		table.Add("derive_slots|digest|m|1|object,i32", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<ulong>(global::Kern.Runtime.Core.DeriveSlots.Digest(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1]))));
+		table.Add("derive_slots|field|m|1|object,i32", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Core.DeriveSlots.Field(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1]))));
+		table.Add("derive_slots|mix|m|1|u64,u64", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<ulong>(global::Kern.Runtime.Core.DeriveSlots.Mix(KMarshal.To<ulong>(arguments[0]), KMarshal.To<ulong>(arguments[1]))));
+		table.Add("derive_slots|name|m|1|object", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Core.DeriveSlots.Name(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
+		table.Add("derive_slots|order|m|1|object,object", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<int>(global::Kern.Runtime.Core.DeriveSlots.Order(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1]))));
+		table.Add("derive_slots|repr|m|1|object,i32", 2, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<string>(global::Kern.Runtime.Core.DeriveSlots.Repr(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1]))));
+		table.Add("derive_slots|seed|m|1|object", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<ulong>(global::Kern.Runtime.Core.DeriveSlots.Seed(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
 		table.Add("duration|add|m|1|duration,duration", 2, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<global::Kern.Runtime.Time.KernDuration>(global::Kern.Runtime.Time.DurationApi.Add(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]), KMarshal.To<global::Kern.Runtime.Time.KernDuration>(arguments[1]))));
 		table.Add("duration|equal|m|1|duration,duration", 2, static (interpreter, arguments, typeArguments) =>

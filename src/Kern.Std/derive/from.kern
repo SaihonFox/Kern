@@ -1,0 +1,30 @@
+use kern.macro[macro_ctx]
+
+// Копируем только поля, которые объявлены в целевом типе.
+#[macro]
+fun from(macro_ctx m) {
+	if m.args.len != 1 || !regex(r"^[\p{L}_][\p{L}\p{Nd}_]*$").is_match(m.args[0]) {
+		m.error("derive(from): укажите одно имя исходного типа")
+		ret
+	}
+	var source = m.args[0]
+	var owner = m.decl.name
+	if source == owner || m.decl.generics.len > 0 {
+		m.error("derive(from): нужны два разных типа без параметров")
+		ret
+	}
+	var args = ""
+	var fields = ""
+	loop var field in m.decl.fields {
+		var n = field.name
+		if field.kind == "param" {
+			if args.len > 0 { args += ", " }
+			args += "source." + n
+		} else if field.kind == "field" {
+			fields += "target." + n + " = source." + n + "\n"
+		}
+	}
+	m.member("pub #fun from(" + source + " source) -> " + owner + " {\nvar target = " +
+		owner + "(" + args + ")\n" + fields + "target\n}")
+	m.top("op " + owner + ".:>(" + source + " source) -> " + owner + " " + owner + ".from(source)")
+}

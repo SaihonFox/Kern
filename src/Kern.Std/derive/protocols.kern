@@ -1,0 +1,47 @@
+use kern.macro[macro_ctx]
+
+fun derive_owner(macro_ctx m) -> str {
+	if m.decl.generics.len == 0 { ret m.decl.name }
+	m.decl.name + "<" + m.decl.generics.join(", ") + ">"
+}
+
+#[macro]
+fun hash(macro_ctx m) {
+	m.member("op hash() -> u64 {\n" +
+		"var n = derive_slots.count($)\n" +
+		"var h = derive_slots.mix(derive_slots.seed($), n:>u64)\n" +
+		"loop var i in 0..n { h = derive_slots.mix(h, derive_slots.digest($, i)) }\n" +
+		"h\n}")
+}
+
+#[macro]
+fun compare(macro_ctx m) {
+	m.member("op compare(" + derive_owner(m) + " other) -> i32 {\n" +
+		"var order = derive_slots.order($, other)\n" +
+		"if order != 0 { ret order }\n" +
+		"var n = derive_slots.count($)\n" +
+		"loop var i in 0..n {\n" +
+		"var diff = derive_slots.compare_at($, other, i)\n" +
+		"if diff != 0 { ret diff }\n}\n0\n}")
+}
+
+#[macro]
+fun clone(macro_ctx m) {
+	var body = if m.decl.kind == "type" { "$:{}" } else { "$" }
+	m.member("op clone() -> " + derive_owner(m) + " " + body)
+}
+
+fun derive_display(macro_ctx m, str method) {
+	m.member("pub fun " + method + "() -> str {\n" +
+		"var parts = <str>[]\n" +
+		"loop var i in 0..derive_slots.count($) {\n" +
+		"var key = derive_slots.field($, i)\n" +
+		"if key != \"\" { parts.add(key + \"=\" + derive_slots.repr($, i)) }\n}\n" +
+		"derive_slots.name($) + \"(\" + parts.join(\", \") + \")\"\n}")
+}
+
+#[macro]
+fun to_str(macro_ctx m) { derive_display(m, "to_str") }
+
+#[macro]
+fun to_debug(macro_ctx m) { derive_display(m, "to_debug") }

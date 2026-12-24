@@ -34,6 +34,18 @@ internal static partial class MacroEngine
 		Func<IReadOnlyList<(string Path, string Text)>, CompileResult> compileMacros,
 		Action<string, IReadOnlyList<MacroSourceEdit>>? sourceEdits = null)
 	{
+		var custom = ExpandCustom(files, compileMacros, sourceEdits);
+		if (custom.Messages.Any(m => m.IsError))
+			return custom;
+		var standard = ExpandStandard(custom.Files, sourceEdits);
+		return new MacroExpansion(standard.Files, [.. custom.Messages, .. standard.Messages]);
+	}
+
+	private static MacroExpansion ExpandCustom(
+		IReadOnlyList<(string Path, string Text)> files,
+		Func<IReadOnlyList<(string Path, string Text)>, CompileResult> compileMacros,
+		Action<string, IReadOnlyList<MacroSourceEdit>>? sourceEdits)
+	{
 		var parsed = files
 			.Select(file => (file.Path, file.Text, Tree: Parser.Parse(file.Text)))
 			.ToList();
@@ -296,7 +308,7 @@ internal static partial class MacroEngine
 			declaration is TypeDeclaration or UnitDeclaration &&
 			declaration.Span.Start == start);
 
-	private static KernMacroDecl BuildDeclaration(string text, DeclarationNode declaration)
+	private static KernMacroDecl BuildDeclaration(string text, DeclarationNode declaration, bool instanceOnly = false)
 	{
 		string name;
 		string kind;
@@ -348,7 +360,7 @@ internal static partial class MacroEngine
 		{
 			switch (member)
 			{
-				case FieldMemberNode field:
+				case FieldMemberNode field when !instanceOnly || !field.IsStatic:
 					fields.Add(new KernMacroField(
 						field.Name,
 						field.Type.ToString(),
@@ -356,7 +368,7 @@ internal static partial class MacroEngine
 						field.Initializer is null ? null : Slice(text, field.Initializer.Span),
 						field.Accessibility == Accessibility.Public));
 					break;
-				case PropertyMemberNode property:
+				case PropertyMemberNode property when !instanceOnly || !property.IsStatic:
 					fields.Add(new KernMacroField(
 						property.Name,
 						property.Type.ToString(),

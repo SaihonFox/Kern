@@ -17,7 +17,7 @@ internal static class LspProjectAnalysis
 	public static AnalysisService Create(bool executeProjectCode) => new()
 	{
 		LoadTarget = (root, focus, open) => LoadTarget(root, focus, open, executeProjectCode),
-		ExpandSources = executeProjectCode ? ExpandSources : null,
+		ExpandSources = (files, catalog) => ExpandSources(files, catalog, executeProjectCode),
 	};
 
 	private static AnalysisProject? LoadTarget(string root, string focus, IReadOnlyList<ProjectSourceFile> open, bool executeProjectCode)
@@ -68,22 +68,23 @@ internal static class LspProjectAnalysis
 		return null;
 	}
 
-	private static ExpandedSources ExpandSources(IReadOnlyList<ProjectSourceFile> files, NativeCatalog catalog)
+	private static ExpandedSources ExpandSources(IReadOnlyList<ProjectSourceFile> files, NativeCatalog catalog, bool executeProjectCode)
 	{
 		var originals = files.ToDictionary(file => file.RelativePath);
 		var origins = new Dictionary<string, SourceOrigins>();
-		var expansion = WithoutConsoleOutput(() => MacroEngine.Expand(
-			[.. files.Select(file => (file.RelativePath, file.Text))], "lsp",
+		(string Path, string Text)[] inputs = [.. files.Select(file => (file.RelativePath, file.Text))];
+		Action<string, IReadOnlyList<MacroSourceEdit>> record = (path, edits) =>
+		{
+			if (!origins.TryGetValue(path, out var map))
+				origins.Add(path, map = new SourceOrigins(originals[path].Text.Length));
+			map.Apply([.. edits.Select(edit => new SourceOrigins.Edit(
+				edit.Start, edit.Length, edit.Replacement.Length, edit.Copies))]);
+		};
+		var expansion = WithoutConsoleOutput(() => executeProjectCode ? MacroEngine.Expand(inputs, "lsp",
 			input => SourceCompiler.CompileFiles(
 				[.. input.Select(file => (originals[file.Path].ModulePath ?? file.Path, file.Text))],
 				"lsp_macros", catalog, CompileOptions.Default, expandMacros: false),
-			(path, edits) =>
-			{
-				if (!origins.TryGetValue(path, out var map))
-					origins.Add(path, map = new SourceOrigins(originals[path].Text.Length));
-				map.Apply([.. edits.Select(edit => new SourceOrigins.Edit(
-					edit.Start, edit.Length, edit.Replacement.Length, edit.Copies))]);
-			}));
+			record) : MacroEngine.ExpandStandard(inputs, record));
 		var diagnostics = expansion.Messages.Select(message =>
 		{
 			var file = originals.GetValueOrDefault(message.Path) ?? files[0];

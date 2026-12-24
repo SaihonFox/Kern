@@ -2,6 +2,8 @@
 
 ## Now
 
+The embedded [Kern derive library](src/Kern.Std/derive) provides 17 protocols in the CLI and LSP. Direct binder callers without macro expansion retain the five legacy protocols. Full solution build clean, 1298 tests passed in the working tree. Follow-up: unify the low-level compiler path with standard expansion.
+
 [Thirty-three selected language extensions](docs/REMAINING.md#расширения-языка) are planned. [Percentage operators](DECISIONS_NEEDED.md#процентные-операторы) include all four arithmetic operations and their compound assignments. Integer results will truncate toward zero and floating-point results will retain their fractional part within type precision.
 
 The [follow-up checklist](docs/REMAINING.md#план-доработок) tracks library examples, documentation, Redis integration, compiler and VM work, NativeAOT, WASM and tooling. UI remains deferred pending owner approval.

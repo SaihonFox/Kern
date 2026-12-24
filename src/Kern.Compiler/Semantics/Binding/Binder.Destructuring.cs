@@ -33,6 +33,19 @@ public sealed partial class Binder
 		if (value.Type is UnitType unitType)
 			return BindUnitDestructuring(statement, value, unitType);
 
+		// Вызов деконструктора вычисляется один раз при сохранении кортежа.
+		if (value.Type is ClassType owner && owner.Symbol.Members.GetFunctions("deconstruct")
+			.Any(method => !method.IsStatic && method.Parameters.Count == 0))
+		{
+			var member = new MemberAccessExpression(statement.Initializer, "deconstruct", false, value.Span);
+			var result = BindMemberCallOn(value, member, [], [], value.Span);
+			if (result.Type is TupleType parts)
+				return BindTupleDestructuring(statement, result, parts);
+			if (!IsError(result.Type))
+				Report("KRN2101", $"Метод '{owner}.deconstruct()' должен возвращать кортеж", value.Span);
+			return EmptyDestructuring(statement.Span);
+		}
+
 		if (value.Type is not BuiltinGenericType
 			{ BuiltinKind: BuiltinGenericKind.List or BuiltinGenericKind.Array } collection ||
 			collection.Arguments.Count != 1)

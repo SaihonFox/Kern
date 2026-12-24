@@ -33,7 +33,8 @@ public sealed partial class CodeGenerator
 		}
 
 		var argumentCount = call.Arguments.Count + (call.Receiver is null ? 0 : 1);
-		if (call.Function.NativeKey is null && call.TypeArguments.Count > 0)
+		// Внутри обобщённого метода нативному вызову тоже нужны аргументы текущего кадра.
+		if (call.TypeArguments.Count > 0 && (call.Function.NativeKey is null || _runtimeTypeParameters.Count > 0))
 		{
 			int signatures = _module.InternTypeSigList(
 				[.. call.TypeArguments.Select(argument =>

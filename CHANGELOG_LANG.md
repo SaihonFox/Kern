@@ -1,3 +1,7 @@
+## Standard derive macros in Kern
+
+The embedded Kern library supplies hash, compare, clone, to_str, to_debug, to_dict, from_dict, json, yaml, toml, xml, to_tuple, from_tuple, deconstruct, builder, default and from(source). The latter generates both a static factory and a conversion operator. Class destructuring accepts a tuple-returning deconstruct method. Generic native calls preserve nested runtime type arguments.
+
 ## Planned percentage arithmetic
 
 Integer results truncate toward zero after each percentage operation. Floating-point results retain fractional values within the precision of their type. Approved operators are `+%`, `-%`, `*%`, `/%` and `+%=`, `-%=`, `*%=`, `/%=`. Multiplication and division use the fraction `p / 100`. Remainder operators `%` and `%=` keep their meaning.

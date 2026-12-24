@@ -1,0 +1,58 @@
+use kern.macro[macro_ctx]
+
+// Имена и позиции элементов совпадают с порядком объявления полей.
+// Вычисляемые свойства не участвуют в преобразовании.
+fun derive_tuple_members(macro_ctx m, str method) {
+	var types = ""
+	var reads = ""
+	var args = ""
+	var assignments = ""
+	var separator = ""
+	var arg_separator = ""
+	var count = 0
+	loop var field in m.decl.fields {
+		if field.kind != "property" {
+			var name = field.name
+			types += separator + field.type + " " + name
+			reads += separator + name + " = $" + name
+			if field.kind == "param" {
+				args += arg_separator + "values." + name
+				arg_separator = ", "
+			} else {
+				assignments += "data." + name + " = values." + name + "\n"
+			}
+			separator = ", "
+			count += 1
+		}
+	}
+	if count < 2 {
+		m.error(method + ": для кортежа требуется не менее двух полей")
+		ret
+	}
+	if method == "from_tuple" {
+		var generics = ""
+		if m.decl.generics.len > 0 {
+			generics = "<" + m.decl.generics.join(", ") + ">"
+		}
+		var owner = m.decl.name + generics
+		m.member("pub #fun from_tuple" + generics + "((" + types + ") values) -> " + owner + " {\nvar data = " +
+			owner + "(" + args + ")\n" + assignments + "data\n}")
+	} else {
+		m.member("pub fun " + method + "() -> (" + types + ") (" + reads + ")")
+	}
+}
+
+#[macro]
+fun to_tuple(macro_ctx m) {
+	derive_tuple_members(m, "to_tuple")
+}
+
+#[macro]
+fun from_tuple(macro_ctx m) {
+	derive_tuple_members(m, "from_tuple")
+}
+
+#[macro]
+fun deconstruct(macro_ctx m) {
+	derive_tuple_members(m, "deconstruct")
+}

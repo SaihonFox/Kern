@@ -1,0 +1,95 @@
+use kern.macro[macro_ctx]
+
+fun derive_builder_generics(macro_ctx m) -> str {
+	if m.decl.generics.len == 0 { ret "" }
+	"<" + m.decl.generics.join(", ") + ">"
+}
+
+// Создание с начальными значениями выполняет конструктор самого типа.
+#[macro]
+fun default(macro_ctx m) {
+	loop var field in m.decl.fields {
+		if field.kind == "param" && !field.has_default {
+			m.error("derive(default): нет значения по умолчанию для " + field.name)
+			ret
+		}
+	}
+	var generics = derive_builder_generics(m)
+	var owner = m.decl.name + generics
+	m.member("pub #fun default" + generics + "() -> " + owner + " " + owner + "()")
+}
+
+#[macro]
+fun builder(macro_ctx m) {
+	var generics = derive_builder_generics(m)
+	var owner = m.decl.name + generics
+	var factory = m.decl.name + "_builder" + generics
+	var body = ""
+	var checks = ""
+	var args = ""
+	var updates = ""
+	var copy = ""
+	var separator = ""
+	var ctor_fields = ""
+	var ctor_args = ""
+	loop var field in m.decl.fields {
+		if field.kind == "property" { next }
+		var n = field.name
+		if n == "build" || n == "try_build" {
+			m.error("derive(builder): имя поля занято методом сборки: " + n)
+			ret
+		}
+		if m.decl.kind == "unit!" && field.kind == "field" {
+			if field.has_default { next }
+			m.error("derive(builder): поля unit! без начальных значений перенесите в основной конструктор")
+			ret
+		}
+		var t = field.type
+		var required = t.ends_with("!") || t.ends_with("!?")
+		if required { t = t.replace("!", "") }
+		var slot = "_value_" + n
+		var flag = "_set_" + n
+		body += f"\n${t} ${slot}\nbool ${flag} = false\n"
+		body += f"pub fun ${n}(${t} value) -> ${factory} { ${slot} = value\n${flag} = true\n$ }\n"
+		copy += "." + n + "($" + n + ")"
+		if !field.has_default {
+			checks += f"if !${flag} { ret Err(\"Не задано поле ${owner}.${n}\") }\n"
+		}
+		if field.kind == "param" {
+			args += separator
+			separator = ", "
+			if field.has_default {
+				args += f"if ${flag} { ${slot} } else { " + field.default! + " }"
+			} else {
+				args += slot
+			}
+		} else if field.kind == "field" && required && !field.has_default {
+			if ctor_fields.len > 0 {
+				ctor_fields += ", "
+				ctor_args += ", "
+			}
+			ctor_fields += t + " $" + n
+			ctor_args += slot
+		} else {
+			updates += f"if ${flag} { created.${n} = ${slot} }\n"
+		}
+	}
+	if ctor_fields.len > 0 {
+		if args.len > 0 {
+			m.error("derive(builder): обязательные поля перенесите в основной конструктор")
+			ret
+		}
+		m.member("ctor(" + ctor_fields + ") {}")
+		args = ctor_args
+	}
+	m.member(f"pub #fun builder${generics}() -> ${factory} ${factory}()")
+	m.member(f"pub fun to_builder() -> ${factory} ${factory}()${copy}")
+	var validation_rules = regex(r"#\[\s*(required|email|url|length|range|positive|negative|not_empty|one_of|pattern)\b")
+	if validation_rules.is_match(m.decl.text) {
+		updates += "var report = validation.validate(created)\n"
+		updates += "if !report.is_valid { ret Err(report.errors[0].field + \": \" + report.errors[0].message) }\n"
+	}
+	body += f"pub fun try_build() -> result<${owner}, str> {\n${checks}var created = ${owner}(${args})\n${updates}Ok(created)\n}\n"
+	body += f"pub fun build() -> ${owner} { match try_build() { Ok(__derive_built) => __derive_built\nErr(__derive_error) => panic(__derive_error) } }"
+	m.top(f"pub type ${factory} {\n${body}\n}")
+}

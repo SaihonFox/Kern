@@ -1,0 +1,105 @@
+use kern.macro[macro_ctx]
+
+// Тип результата с параметрами исходного объявления.
+fun format_derive_type_args(macro_ctx m) -> str {
+	if m.decl.generics.len == 0 { ret "" }
+	"<" + m.decl.generics.join(", ") + ">"
+}
+
+// Для словаря сохраняем исходные значения полей без промежуточного преобразования чисел.
+#[macro]
+fun to_dict(macro_ctx m) {
+	var body = "fun to_dict() -> dict<str, object> { var data = <str: object>[]\n"
+	loop var field in m.decl.fields {
+		if field.kind != "property" {
+			body += "data[\"" + field.name + "\"] = $" + field.name + "\n"
+		}
+	}
+	m.member(body + "data }")
+}
+
+#[macro]
+fun from_dict(macro_ctx m) {
+	var generic_args = format_derive_type_args(m)
+	var owner = m.decl.name + generic_args
+	var body = "#fun from_dict" + generic_args + "(dict<str, object> data) -> result<" + owner + ", str> {\n"
+	loop var field in m.decl.fields {
+		if field.kind != "property" && !field.type.ends_with("?") {
+			body += "if \"" + field.name + "\" !in data { ret Err(\"from_dict: отсутствует поле " + field.name + "\") }\n"
+		}
+	}
+	m.member(body + "json.from_str<" + owner + ">(json.to_str(data)) }")
+}
+
+#[macro]
+fun json(macro_ctx m) {
+	var generic_args = format_derive_type_args(m)
+	var owner = m.decl.name + generic_args
+	m.member("fun to_json() -> str json.to_str($)")
+	m.member("fun to_json_pretty() -> str json.to_str_pretty($)")
+	m.member("#fun from_json" + generic_args + "(str text) -> result<" + owner + ", str> json.from_str<" + owner + ">(text)")
+}
+
+// Форматы документов используют стандартное дерево из словарей, списков и скаляров.
+fun format_derive_document(macro_ctx m, str format) {
+	var generic_args = format_derive_type_args(m)
+	var owner = m.decl.name + generic_args
+	m.member("fun to_" + format + "() -> str { match json.parse(json.to_str($)) { Ok(__derive_value) => " +
+		format + ".to_str(__derive_value) Err(__derive_error) => panic(__derive_error) } }")
+	m.member("#fun from_" + format + generic_args + "(str text) -> result<" + owner + ", str> { match " +
+		format + ".parse(text) { Ok(__derive_value) => json.from_str<" + owner + ">(json.to_str(__derive_value)) Err(__derive_error) => Err(__derive_error) } }")
+}
+
+#[macro]
+fun yaml(macro_ctx m) {
+	format_derive_document(m, "yaml")
+}
+
+#[macro]
+fun toml(macro_ctx m) {
+	format_derive_document(m, "toml")
+}
+
+// XML хранит строки как текст, остальные поля — как отдельные JSON-значения.
+// Разбираем каждый фрагмент отдельно, чтобы он не мог добавить соседнее поле.
+#[macro]
+fun xml(macro_ctx m) {
+	var generic_args = format_derive_type_args(m)
+	var name = m.decl.name
+	var owner = name + generic_args
+	var encode = "fun to_xml() -> str {\nvar document = \"<" + name + ">\"\n"
+	var decode = "#fun from_xml" + generic_args + "(str text) -> result<" + owner + ", str> {\n" +
+		"match xml.parse(text) { Err(__derive_error) => Err(__derive_error) Ok(__xml_root) => {\n" +
+		"if __xml_root.name != \"" + name + "\" { ret Err(\"xml: ожидался корень " + name + "\") }\n" +
+		"var data = <str: object>[]\n"
+	loop var field in m.decl.fields {
+		if field.kind != "property" {
+			var key = field.name
+			var quoted = "\"" + key + "\""
+			var value = "$" + key
+			var part = "part_" + key
+			var node = "node_" + key
+			encode += "var " + part + " = "
+			if field.type == "str" || field.type == "str!" {
+				encode += value
+			} else {
+				if field.type.ends_with("?") {
+					encode += "if " + value + " == nil { \"null\" } else { json.to_str(" + value + ") }"
+				} else {
+					encode += "json.to_str(" + value + ")"
+				}
+			}
+			encode += "\ndocument += \"<" + key + ">\" + " + part +
+				".replace(\"&\", \"&amp;\").replace(\"<\", \"&lt;\").replace(\">\", \"&gt;\").replace(\"\\r\", \"&#13;\") + \"</" + key + ">\"\n"
+			decode += "var " + node + " = __xml_root.child(" + quoted + ")\n" +
+				"if " + node + " == nil { ret Err(\"xml: отсутствует поле " + key + "\") }\n"
+			if field.type == "str" || field.type == "str!" {
+				decode += "data[" + quoted + "] = " + node + "!.text\n"
+			} else {
+				decode += "match json.parse(" + node + "!.text) { Ok(__xml_part) => { data[" + quoted + "] = __xml_part } Err(__xml_error) => { ret Err(__xml_error) } }\n"
+			}
+		}
+	}
+	m.member(encode + "document + \"</" + name + ">\" }")
+	m.member(decode + "json.from_str<" + owner + ">(json.to_str(data)) } } }")
+}

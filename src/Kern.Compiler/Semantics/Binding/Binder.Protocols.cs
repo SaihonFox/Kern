@@ -242,7 +242,7 @@ public sealed partial class Binder
 			{
 				if (function.OpSymbol != CloneOperator || function.Parameters.Count != 0)
 					continue;
-				if (function.ReturnType is null || !function.ReturnType.Equals(receiver.Type))
+				if (function.ReturnType is null || !TypeSubstitution.Apply(function.ReturnType, TypeArgumentsMap(receiver.Type)).Equals(receiver.Type))
 				{
 					Report(
 						"KRN2101",
@@ -251,7 +251,7 @@ public sealed partial class Binder
 					return new BoundErrorExpression(span);
 				}
 
-				return new BoundCallExpression(function, [], function.ReturnType, span, receiver)
+				return new BoundCallExpression(function, [], receiver.Type, span, receiver)
 				{
 					Virtual = IsVirtualCall(receiver, function),
 				};
@@ -345,7 +345,8 @@ public sealed partial class Binder
 			return new BoundErrorExpression(span);
 		}
 
-		var converted = Convert(argument, selected.Parameters[0].Type, argument.Span);
+		var parameter = TypeSubstitution.Apply(selected.Parameters[0].Type, TypeArgumentsMap(receiver.Type));
+		var converted = Convert(argument, parameter, argument.Span);
 		if (IsError(converted.Type))
 			return new BoundErrorExpression(span);
 

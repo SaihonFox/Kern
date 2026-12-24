@@ -309,7 +309,7 @@ public sealed partial class Interpreter
 
 							CallStart start = BeginCall(
 								callee, argc, function, locals, captures, pc, stackBase,
-								ref stack, ref frames, ref frameCount, typeArgs);
+								ref stack, ref frames, ref frameCount, typeArgs, callTypeArgs);
 							if (start.Function is not { } called)
 								break;
 							function = called;

@@ -320,12 +320,14 @@ public static class KValueMath
 	/// <summary>Общая полевая часть хэша: reified-тип, число полей и хэши полей.</summary>
 	private static ulong ObjectFieldsHash64(KObject obj)
 	{
-		ulong hash = MixString(HashSeed, obj.Type.Canonical);
+		ulong hash = TypeHash(obj);
 		hash = Mix(hash, (ulong)obj.FieldCount);
 		for (int i = 0; i < obj.FieldCount; i++)
 			hash = Mix(hash, StructuralHash64(obj.GetField(i)));
 		return hash;
 	}
+
+	public static ulong TypeHash(KObject obj) => MixString(HashSeed, obj.Type.Canonical);
 
 	private const ulong HashSeed = 14695981039346656037UL;
 	private const ulong HashPrime = 1099511628211UL;
@@ -343,7 +345,7 @@ public static class KValueMath
 	}
 
 	/// <summary>Перемешивание пары (состояние, значение) в 64 бита (финализатор splitmix64).</summary>
-	private static ulong Mix(ulong state, ulong value)
+	public static ulong Mix(ulong state, ulong value)
 	{
 		ulong x = state ^ unchecked(value + 0x9E3779B97F4A7C15UL);
 		x = unchecked((x ^ (x >> 30)) * 0xBF58476D1CE4E5B9UL);

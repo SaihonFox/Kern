@@ -38,7 +38,7 @@ public static class StaticNativeTableGenerator
 				(d.Owner == "kern.json" && d.Name is "parse" or "from_str" or "to_str" or "to_str_pretty") ||
 				(d.Owner == "kern.test" && d.Name is "assert" or "assert_eq" or "assert_ne" or "assert_near" or "fail") ||
 				!(d.Owner == "kern.num" && d.Name is "svd" or "least_squares_svd" or "pca" or "minimize") && d.Owner is
-				"peg_grammar" or "kern.ini" or "kern.toml" or "kern.yaml" or
+				"derive_slots" or "peg_grammar" or "kern.ini" or "kern.toml" or "kern.yaml" or
 				"string_builder" or "kern.ansi" or "kern.xml" or "xml_node" or "kern.regex" or "regex" or "regex_match" or
 				"kern.color" or "rgba_color" or "kern.math" or "kern.uuid" or "kern.num" or "kern.text" or "str" or "char" or
 				"kern.time" or "duration" or "datetime" or

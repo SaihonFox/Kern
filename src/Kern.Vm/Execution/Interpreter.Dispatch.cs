@@ -117,7 +117,7 @@ public sealed partial class Interpreter
 		ref OperandStack stack,
 		ref Frame[] frames,
 		ref int frameCount,
-		KType[]? typeArgs = null)
+		KType[]? typeArgs = null, KType[]? callTypeArgs = null)
 	{
 		if (argc != callee.ParamCount)
 			throw new KernPanic(
@@ -144,7 +144,7 @@ public sealed partial class Interpreter
 		}
 		if (callee.IsNative)
 		{
-			InvokeNative(callee, argc, ref stack);
+			InvokeNative(callee, argc, ref stack, callTypeArgs);
 			Profiler?.EndCall(callee, profileStart);
 			return default;
 		}
