@@ -85,7 +85,10 @@ public static class OverloadResolver
 		};
 
 	private static string Describe(IEnumerable<FunctionSymbol> candidates) =>
-		string.Join(", ", candidates.Select(candidate => candidate.Signature));
+		string.Join(", ", candidates.Select(candidate =>
+			candidate.NativeModuleName is { } module
+				? $"{module}.{candidate.Signature}"
+				: candidate.Signature));
 
 	private static bool TryBind(
 		FunctionSymbol function,

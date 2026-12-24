@@ -12,13 +12,13 @@ public sealed partial class Binder
 		AssignmentStatement assignment,
 		MemberAccessExpression member)
 	{
-		if (member.Target is not IdentifierExpression moduleTarget)
+		if (NativeModuleQualifier(member.Target) is not { } nativeModule)
 			return null;
 
 		FunctionSymbol? setter = null;
 		foreach (FunctionSymbol native in _module.NativeFunctions)
 		{
-			if (NativeModuleMatches(native.NativeModuleName, moduleTarget.Name) &&
+			if (native.NativeModuleName == nativeModule &&
 				native.Name == member.Member &&
 				native.Kind == FunctionKind.Setter &&
 				native.Parameters.Count == 1)

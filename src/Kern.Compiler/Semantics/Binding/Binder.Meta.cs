@@ -167,7 +167,7 @@ public sealed partial class Binder
 				type is not null && (NativeMembers(type, name).Any() ||
 					_moduleScope.FindExtensionsFor(type).Any(group => group.GetFunctions(name).Count > 0)) ||
 				type is null && (QualifiedModule(root.Name)?.GetFunctions(name).Count > 0 ||
-					VisibleFunctions(name).Any(f => NativeModuleMatches(f.NativeModuleName, root.Name))))
+					NativeModuleQualifier(root) is { } module && NativeModuleHasMember(module, name)))
 				return new BoundVariableNameExpression(name, span);
 			Report("KRN2103", $"Неизвестное имя '{root.Name}.{name}'", member.Span);
 			return new BoundErrorExpression(span);

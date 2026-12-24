@@ -41,14 +41,25 @@ public sealed partial class Binder
 	{
 		if (target is MemberAccessExpression member)
 		{
-			// `time.sleep(...)`: имя нативного модуля (`[KernModule]`), а не значение.
-			if (member.Target is IdentifierExpression moduleTarget &&
-				VisibleFunctions(member.Member).Any(function => NativeModuleMatches(function.NativeModuleName, moduleTarget.Name)))
+			// `time.sleep(...)`, `kern.json.parse(...)`: имя нативного модуля (`[KernModule]`),
+			// а не значение (spec §5).
+			if (NativeModuleQualifier(member.Target) is { } nativeModule)
 			{
-				var moduleFunctions = VisibleFunctions(member.Member)
-					.Where(function => NativeModuleMatches(function.NativeModuleName, moduleTarget.Name))
-					.ToList();
-				return BindTargetlessCall(moduleFunctions, member.Member, arguments, typeArguments, span);
+				var moduleFunctions = NativeModuleFunctions(nativeModule, member.Member);
+				if (moduleFunctions.Count > 0)
+					return BindTargetlessCall(moduleFunctions, member.Member, arguments, typeArguments, span);
+
+				// Тот же короткий сегмент может быть и source-модулем (`kern.ansi` на Kern)
+				// или нативным типом (`postgres.connect`): тогда разбирает ветка ниже.
+				if (!HasNativeTypeReceiver(member.Target) &&
+					!HasSourceModuleReceiver(member.Target))
+				{
+					Report(
+						"KRN2103",
+						$"Модуль '{NativeModuleDisplay(member.Target, nativeModule)}' не экспортирует функцию '{member.Member}'",
+						member.Span);
+					return new BoundErrorExpression(span);
+				}
 			}
 
 			// `util.parse(...)`: функция source-модуля, импортированного через `use`
@@ -221,16 +232,21 @@ public sealed partial class Binder
 		}
 
 		var candidates = new List<FunctionSymbol>(VisibleFunctions(name));
-		if (name == "to_str")
+		// Явный импорт `use kern.json[parse]`: одноимённые нативные функции других модулей
+		// не участвуют; без импорта `to_str` по умолчанию берётся из `kern.core` (spec §5/§16).
+		var nativeImports = ImportedNativeModules(name);
+		if (nativeImports.Count > 0 &&
+			candidates.Any(function => function.NativeModuleName is { } module && nativeImports.Contains(module)))
 		{
-			var imported = candidates.Where(function => function.NativeModuleName is { } module &&
-				_module.Uses.Any(use => use.Path == module &&
-					(use.IsWildcard || use.ImportItems.Contains(name)))).ToHashSet();
-			if (imported.Count == 0)
-				imported.UnionWith(candidates.Where(function => function.NativeModuleName == "kern.core"));
-			if (imported.Count > 0)
-				candidates.RemoveAll(function => function.NativeModuleName is not null && !imported.Contains(function));
+			candidates.RemoveAll(function =>
+				function.NativeModuleName is { } module && !nativeImports.Contains(module));
 		}
+		else if (name == "to_str")
+		{
+			candidates.RemoveAll(function =>
+				function.NativeModuleName is { } module && module != "kern.core");
+		}
+
 		var preferred = _module.GetFunctions(name).Where(function => !function.IsNative).ToHashSet();
 		// Статические методы своего типа участвуют в том же выборе, что и функции модуля.
 		if (_current?.Owner is { } owner)

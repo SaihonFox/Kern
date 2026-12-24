@@ -604,19 +604,8 @@ public sealed partial class Binder
 	private BoundExpression BindMemberAccess(MemberAccessExpression member)
 	{
 		// `env.os`: свойство нативного модуля (`[KernModule]`), а не члена значения.
-		if (member.Target is IdentifierExpression moduleTarget)
-		{
-			foreach (var native in _module.NativeFunctions)
-			{
-				if (NativeModuleMatches(native.NativeModuleName, moduleTarget.Name) &&
-					native.Name == member.Member &&
-					native.Kind == FunctionKind.Getter &&
-					native.ReturnType is not null)
-				{
-					return new BoundCallExpression(native, [], native.ReturnType, member.Span, null);
-				}
-			}
-		}
+		if (TryBindNativeModuleProperty(member) is { } nativeProperty)
+			return nativeProperty;
 
 		// `T.field`: приёмник — имя типа, а не выражение (M3-D3b).
 		if (TypeReceiverOf(member.Target) is { } staticType)

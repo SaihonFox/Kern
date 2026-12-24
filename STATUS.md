@@ -6,6 +6,12 @@
 
 The [follow-up checklist](docs/REMAINING.md#план-доработок) tracks library examples, documentation, Redis integration, compiler and VM work, NativeAOT, WASM and tooling. UI remains deferred pending owner approval.
 
+### Native module function collisions and resolution (2026-12-24)
+
+- Qualified native module calls resolve by short or full module name (`json.parse`, `kern.json.parse`); an unknown member reports `KRN2103`, and ambiguous overloads report `KRN1402` with module-qualified signatures (`kern.json.parse(str)`, `kern.yaml.parse(str)`).
+- Explicit `use kern.<module>[name]`/`.*` narrows the provider; own module functions and static methods of the current type take priority, `to_str` falls back to `kern.core`, and local variables, implicit member fields, globals and non-native types shadow modules. Native type short names (`regex`, `config`, `postgres`) do not hide their modules and fall through to static type members when the module lacks the member.
+- Regression coverage: `NativeModuleCollisionTests` (qualified calls, explicit/wildcard imports, ambiguity, unique applicable providers, shadowing, source-module alias, `.kbc` round-trip with native resolver). Build 0 errors / 0 warnings, style clean; the 95 targeted tests passed. Full suite: 1286/1288; the two failures (`FormatDeriveTests.Typed_dictionary_preserves_values_and_pretty_json_decodes_generic_units`, `StaticNativeTableTests.Generated_tables_match_the_runtime_catalog`) belong to uncommitted derive work in the working tree and are outside this change.
+
 ### Debugger attach to self-built EXEs, console assignments and LSP unfinished expressions (2026-12-22)
 
 - Self-built Kern EXEs (`kernc exe`/`build`/native file) understand leading `--debug`, `--debug-wait`, `--debug-port <1..65535>` and `--`; debug info stores the module→full-path source map in `.kbc` (`kern.debug.source`), so `kernc debug --attach <pid>` and VS Code **Kern: Attach to PID** work for them too. Invalid ports exit 2 with a Russian error.
