@@ -8,7 +8,11 @@ fun format_derive_type_args(macro_ctx m) -> str {
 
 // Для словаря сохраняем исходные значения полей без промежуточного преобразования чисел.
 #[macro]
-fun to_dict(macro_ctx m) {
+pub fun to_dict(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("to_dict: аргументы не поддерживаются")
+		ret
+	}
 	var body = "fun to_dict() -> dict<str, object> { var data = <str: object>[]\n"
 	loop var field in m.decl.fields {
 		if field.kind != "property" {
@@ -19,7 +23,11 @@ fun to_dict(macro_ctx m) {
 }
 
 #[macro]
-fun from_dict(macro_ctx m) {
+pub fun from_dict(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("from_dict: аргументы не поддерживаются")
+		ret
+	}
 	var generic_args = format_derive_type_args(m)
 	var owner = m.decl.name + generic_args
 	var body = "#fun from_dict" + generic_args + "(dict<str, object> data) -> result<" + owner + ", str> {\n"
@@ -32,7 +40,11 @@ fun from_dict(macro_ctx m) {
 }
 
 #[macro]
-fun json(macro_ctx m) {
+pub fun json(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("json: аргументы не поддерживаются")
+		ret
+	}
 	var generic_args = format_derive_type_args(m)
 	var owner = m.decl.name + generic_args
 	m.member("fun to_json() -> str json.to_str($)")
@@ -51,19 +63,31 @@ fun format_derive_document(macro_ctx m, str format) {
 }
 
 #[macro]
-fun yaml(macro_ctx m) {
+pub fun yaml(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("yaml: аргументы не поддерживаются")
+		ret
+	}
 	format_derive_document(m, "yaml")
 }
 
 #[macro]
-fun toml(macro_ctx m) {
+pub fun toml(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("toml: аргументы не поддерживаются")
+		ret
+	}
 	format_derive_document(m, "toml")
 }
 
 // XML хранит строки как текст, остальные поля — как отдельные JSON-значения.
 // Разбираем каждый фрагмент отдельно, чтобы он не мог добавить соседнее поле.
 #[macro]
-fun xml(macro_ctx m) {
+pub fun xml(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("xml: аргументы не поддерживаются")
+		ret
+	}
 	var generic_args = format_derive_type_args(m)
 	var name = m.decl.name
 	var owner = name + generic_args

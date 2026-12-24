@@ -1,3 +1,4 @@
+using Kern.Tests.Support;
 using Kern.Tests.Features.Support;
 using Kern.Vm.Values;
 using Xunit;
@@ -14,6 +15,7 @@ public sealed class ProtocolMaterializationTests
 	public void Derived_protocols_are_visible_as_methods()
 	{
 		const string source = """
+			use kern.derive[hash, compare, clone]
 			#[derive(hash, compare, clone)]
 			type User(str name, i32 age)
 
@@ -29,13 +31,14 @@ public sealed class ProtocolMaterializationTests
 			}
 			""";
 
-		Assert.Equal(KValue.Str("true/true/true/1/true/ann"), StdPipeline.Run(source, "run"));
+		Assert.Equal(KValue.Str("true/true/true/1/true/ann"), StdSourcePipeline.Run(source, "run"));
 	}
 
 	[Fact]
 	public void Derived_protocols_on_unit_are_materialized()
 	{
 		const string source = """
+			use kern.derive[hash, compare]
 			#[derive(hash, compare)]
 			unit Point(i32 x, i32 y)
 
@@ -48,7 +51,7 @@ public sealed class ProtocolMaterializationTests
 			}
 			""";
 
-		Assert.Equal(KValue.Str("true/true/true/true"), StdPipeline.Run(source, "run"));
+		Assert.Equal(KValue.Str("true/true/true/true"), StdSourcePipeline.Run(source, "run"));
 	}
 
 	[Fact]

@@ -24,7 +24,7 @@ public enum AttributeTarget
 /// <summary>
 /// Проверка допустимых целей и аргументов встроенных атрибутов (spec §7). Неизвестные имена
 /// проверяются на наличие одноимённого типа сборщиком объявлений (ошибка <c>KRN2307</c>). <c>#[derive]</c>
-/// дополнительно проверяется <see cref="DeriveCatalog"/>, <c>#[if]</c> —
+/// дополнительно проверяется этапом раскрытия макросов, <c>#[if]</c> —
 /// <see cref="ConditionalCompilation"/>, <c>#[needs]</c> — <see cref="CapabilityParser"/>;
 /// здесь проверяются цель и форма их аргументов.
 /// </summary>
@@ -179,7 +179,7 @@ public static class AttributeValidation
 			case "module":
 				return TryModule(attribute, out error);
 			case "derive":
-				// Имена протоколов, пустой список и повторы проверяет DeriveCatalog.
+				// Имена протоколов, пустой список и повторы проверяет этап раскрытия макросов.
 				return true;
 			default:
 				return true;

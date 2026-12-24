@@ -1,3 +1,5 @@
+using Kern.Cli.Infrastructure;
+using Kern.Tests.Support;
 using Kern.Tests.Features.Support;
 using Kern.Vm.Values;
 using Xunit;
@@ -30,6 +32,7 @@ public sealed class FormattingConventionTests
 	public void Derived_to_str_and_to_debug_follow_the_convention()
 	{
 		const string source = """
+			use kern.derive[to_str, to_debug]
 			#[derive(to_str, to_debug)]
 			unit User(str name)
 
@@ -40,13 +43,14 @@ public sealed class FormattingConventionTests
 
 		Assert.Equal(
 			KValue.Str("User(name=\"аня\")/|User(name=\"аня\")/|\"x\""),
-			StdPipeline.Run(source, "run"));
+			StdSourcePipeline.Run(source, "run"));
 	}
 
 	[Fact]
 	public void Manual_to_str_conflicts_with_the_derive()
 	{
 		const string source = """
+			use kern.derive[to_str]
 			#[derive(to_str)]
 			type User(str name) {
 				fun to_str() -> str "manual"
@@ -55,9 +59,8 @@ public sealed class FormattingConventionTests
 			fun run() -> str User("аня").to_str()
 			""";
 
-		var module = StdPipeline.CompileOrNull(source, out var diagnostics);
-
-		Assert.Null(module);
-		Assert.Contains(diagnostics, diagnostic => diagnostic.Code == "KRN2106");
+		var result = SourceCompiler.CompileFiles([("app.kern", source)], "app", StdPipeline.Catalog(), CompileOptions.Default);
+		Assert.False(result.Success);
+		Assert.Contains(result.ProjectMessages, message => message.Contains("to_str", StringComparison.Ordinal));
 	}
 }

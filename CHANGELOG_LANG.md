@@ -1,3 +1,7 @@
+## Explicit protocol imports
+
+Breaking change. Import standard derive macros per file with `use kern.derive[json, builder]` or `use kern.derive.*`. Aliases use `use kern.derive[copy = clone]`. Unresolved protocols are errors. The binder no longer generates any derive methods. Project macros remain available by name.
+
 ## Standard derive macros in Kern
 
 The embedded Kern library supplies hash, compare, clone, to_str, to_debug, to_dict, from_dict, json, yaml, toml, xml, to_tuple, from_tuple, deconstruct, builder, default and from(source). The latter generates both a static factory and a conversion operator. Class destructuring accepts a tuple-returning deconstruct method. Generic native calls preserve nested runtime type arguments.

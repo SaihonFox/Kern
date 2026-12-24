@@ -113,9 +113,6 @@ public sealed partial class Binder : IUserConversionProvider
 
 	public BoundModule Bind()
 	{
-		// B8a: конфликты #[derive(...)] с ручными членами — до привязки функций, чтобы
-		// диагностика не зависела от тел методов.
-		CheckDeriveConflicts();
 
 		var functions = new List<BoundFunction>();
 		var staticInitializers = new List<(TypeSymbol Type, BoundFunction Function)>();
@@ -177,8 +174,6 @@ public sealed partial class Binder : IUserConversionProvider
 		if (staticInitializers.Count > 0)
 			functions.Add(BindModuleStaticInitializer(staticInitializers));
 
-		// B8a/B8c: derived-протоколы становятся обычными членами (видны рефлексии/.kbc).
-		MaterializeDerivedProtocols(functions);
 
 		_diagnostics.AddRange(_resolver.Diagnostics);
 		return new BoundModule(_module, functions, _diagnostics)

@@ -16,6 +16,7 @@ public sealed class FormatDeriveTests
 	{
 		string protocols = format == "dict" ? "to_dict, from_dict" : format;
 		string source = $$"""
+			use kern.derive[{{protocols}}]
 			#[derive({{protocols}})]
 			type item(str name, i32 count, bool active)
 			fun run() -> bool {
@@ -33,6 +34,7 @@ public sealed class FormatDeriveTests
 	public void Typed_dictionary_preserves_values_and_pretty_json_decodes_generic_units()
 	{
 		const string source = """
+			use kern.derive[to_dict, from_dict, json]
 			#[derive(to_dict, from_dict, json)]
 			unit box<T>(T value)
 			fun run() -> i32 {
@@ -51,6 +53,7 @@ public sealed class FormatDeriveTests
 	public void Invalid_or_incomplete_input_returns_errors()
 	{
 		const string source = """
+			use kern.derive[from_dict, json, yaml, toml, xml]
 			#[derive(from_dict, json, yaml, toml, xml)]
 			type item(i32 count)
 			fun failed(result<item, str> value) -> bool {

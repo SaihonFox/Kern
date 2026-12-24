@@ -599,7 +599,10 @@ public sealed partial class Parser
 			{
 				do
 				{
-					items.Add(Consume(TokenKind.Identifier, "Ожидалось имя импортируемого символа").Text);
+					var item = Consume(TokenKind.Identifier, "Ожидалось имя импортируемого символа").Text;
+					if (parts is ["kern", "derive"] && Match(TokenKind.Equals))
+						item += "=" + Consume(TokenKind.Identifier, "Ожидалось имя протокола").Text;
+					items.Add(item);
 				}
 				while (Match(TokenKind.Comma));
 			}

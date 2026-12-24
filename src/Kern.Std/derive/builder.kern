@@ -7,7 +7,11 @@ fun derive_builder_generics(macro_ctx m) -> str {
 
 // Создание с начальными значениями выполняет конструктор самого типа.
 #[macro]
-fun default(macro_ctx m) {
+pub fun default(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("default: аргументы не поддерживаются")
+		ret
+	}
 	loop var field in m.decl.fields {
 		if field.kind == "param" && !field.has_default {
 			m.error("derive(default): нет значения по умолчанию для " + field.name)
@@ -20,7 +24,11 @@ fun default(macro_ctx m) {
 }
 
 #[macro]
-fun builder(macro_ctx m) {
+pub fun builder(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("builder: аргументы не поддерживаются")
+		ret
+	}
 	var generics = derive_builder_generics(m)
 	var owner = m.decl.name + generics
 	var factory = m.decl.name + "_builder" + generics

@@ -1,3 +1,4 @@
+using Kern.Tests.Support;
 using Kern.Compiler.Compilation;
 using Kern.Tests.Features.Support;
 using Kern.Vm.Values;
@@ -52,11 +53,12 @@ public sealed class ModuleAttributeTests
 	{
 		const string source = """
 			#[module(author = "kern")]
+			use kern.derive[to_str]
 			#[derive(to_str)]
 			unit Point(i32 x, i32 y)
 			fun main() -> i32 reflect.module_attributes().len
 			""";
 
-		Assert.Equal(KValue.I32(1), StdPipeline.Run(source, "main"));
+		Assert.Equal(KValue.I32(1), StdSourcePipeline.Run(source, "main"));
 	}
 }

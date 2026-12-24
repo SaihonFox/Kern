@@ -6,7 +6,11 @@ fun derive_owner(macro_ctx m) -> str {
 }
 
 #[macro]
-fun hash(macro_ctx m) {
+pub fun hash(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("hash: аргументы не поддерживаются")
+		ret
+	}
 	m.member("op hash() -> u64 {\n" +
 		"var n = derive_slots.count($)\n" +
 		"var h = derive_slots.mix(derive_slots.seed($), n:>u64)\n" +
@@ -15,7 +19,11 @@ fun hash(macro_ctx m) {
 }
 
 #[macro]
-fun compare(macro_ctx m) {
+pub fun compare(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("compare: аргументы не поддерживаются")
+		ret
+	}
 	m.member("op compare(" + derive_owner(m) + " other) -> i32 {\n" +
 		"var order = derive_slots.order($, other)\n" +
 		"if order != 0 { ret order }\n" +
@@ -26,7 +34,11 @@ fun compare(macro_ctx m) {
 }
 
 #[macro]
-fun clone(macro_ctx m) {
+pub fun clone(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("clone: аргументы не поддерживаются")
+		ret
+	}
 	var body = if m.decl.kind == "type" { "$:{}" } else { "$" }
 	m.member("op clone() -> " + derive_owner(m) + " " + body)
 }
@@ -41,7 +53,19 @@ fun derive_display(macro_ctx m, str method) {
 }
 
 #[macro]
-fun to_str(macro_ctx m) { derive_display(m, "to_str") }
+pub fun to_str(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("to_str: аргументы не поддерживаются")
+		ret
+	}
+	derive_display(m, "to_str")
+}
 
 #[macro]
-fun to_debug(macro_ctx m) { derive_display(m, "to_debug") }
+pub fun to_debug(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("to_debug: аргументы не поддерживаются")
+		ret
+	}
+	derive_display(m, "to_debug")
+}

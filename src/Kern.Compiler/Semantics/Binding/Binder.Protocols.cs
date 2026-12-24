@@ -14,10 +14,7 @@ namespace Kern.Compiler.Semantics.Binding;
 /// <c>&lt;</c>/<c>&lt;=</c>/<c>&gt;</c>/<c>&gt;=</c> работают через объявленный оператор типа,
 /// а без него — через структурный хэш/сравнение VM (<c>ValueHash</c>/<c>ValueCompare</c>) для
 /// <c>unit</c> с подходящими полями и через хэш по ссылке для <c>type</c>.
-/// <c>#[derive(hash, compare)]</c> (B8a) включают у <c>type</c> полевое поведение
-/// (<c>ValueHashFields</c>/<c>ValueCompareFields</c>), <c>#[derive(clone)]</c> (B8c) —
-/// неглубокую копию (<c>CloneObject</c>). Упорядочивание произвольного <c>type</c> без
-/// оператора и без derive — ошибка.
+/// Библиотека kern.derive создаёт обычные операторы до связывания.
 /// </summary>
 public sealed partial class Binder
 {
@@ -97,12 +94,8 @@ public sealed partial class Binder
 		}
 
 		// spec §9: у `type` без derive хэш по ссылке (идентичность объекта), поля не читаются.
-		// B8a: #[derive(hash)] переключает на структурный хэш по полям.
-		if (receiver.Type is ClassType @class)
-		{
-			var structural = DeriveCatalog.Has(@class.Symbol.Declaration, DerivedProtocol.Hash);
-			return new BoundHashExpression(receiver, PrimitiveType.U64, span, Structural: structural);
-		}
+		if (receiver.Type is ClassType)
+			return new BoundHashExpression(receiver, PrimitiveType.U64, span, Structural: false);
 
 		return null;
 	}
@@ -151,14 +144,6 @@ public sealed partial class Binder
 			return new BoundCompareExpression(receiver, converted, PrimitiveType.I32, span);
 		}
 
-		if (receiver.Type is ClassType @class &&
-			DeriveCatalog.Has(@class.Symbol.Declaration, DerivedProtocol.Compare))
-		{
-			var converted = Convert(bound, @class, bound.Span);
-			if (IsError(converted.Type))
-				return new BoundErrorExpression(span);
-			return new BoundCompareExpression(receiver, converted, PrimitiveType.I32, span, Structural: true);
-		}
 
 		Report(
 			"KRN2101",
@@ -209,11 +194,6 @@ public sealed partial class Binder
 		{
 			compared = new BoundCompareExpression(left, right, PrimitiveType.I32, span);
 		}
-		else if (left.Type is ClassType @class &&
-			DeriveCatalog.Has(@class.Symbol.Declaration, DerivedProtocol.Compare))
-		{
-			compared = new BoundCompareExpression(left, right, PrimitiveType.I32, span, Structural: true);
-		}
 
 		if (compared is null)
 		{
@@ -228,10 +208,7 @@ public sealed partial class Binder
 	}
 
 	/// <summary>
-	/// B8c: <c>x.clone()</c> — объявленный <c>op clone() -&gt; T</c> либо у <c>type</c> с
-	/// <c>#[derive(clone)]</c> неглубокая копия объекта (<c>CloneObject</c>). У
-	/// <c>unit</c>/<c>unit!</c> значение и так копируется при присваивании, поэтому
-	/// <c>clone()</c> возвращает само значение (derive у unit — no-op).
+	/// Вызов объявленного оператора clone или копирование значения unit.
 	/// </summary>
 	private BoundExpression? BindCloneProtocol(BoundExpression receiver, TextSpan span)
 	{
@@ -261,11 +238,8 @@ public sealed partial class Binder
 		if (receiver.Type is UnitType)
 			return receiver;
 
-		if (receiver.Type is ClassType @class)
+		if (receiver.Type is ClassType)
 		{
-			if (DeriveCatalog.Has(@class.Symbol.Declaration, DerivedProtocol.Clone))
-				return new BoundCloneExpression(receiver, @class, span);
-
 			Report(
 				"KRN2101",
 				$"Для типа '{receiver.Type}' не определен clone: нужен op clone() -> {receiver.Type} или #[derive(clone)]",

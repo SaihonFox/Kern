@@ -2,7 +2,7 @@ use kern.macro[macro_ctx]
 
 // Копируем только поля, которые объявлены в целевом типе.
 #[macro]
-fun from(macro_ctx m) {
+pub fun from(macro_ctx m) {
 	if m.args.len != 1 || !regex(r"^[\p{L}_][\p{L}\p{Nd}_]*$").is_match(m.args[0]) {
 		m.error("derive(from): укажите одно имя исходного типа")
 		ret

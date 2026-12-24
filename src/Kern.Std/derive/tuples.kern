@@ -43,16 +43,28 @@ fun derive_tuple_members(macro_ctx m, str method) {
 }
 
 #[macro]
-fun to_tuple(macro_ctx m) {
+pub fun to_tuple(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("to_tuple: аргументы не поддерживаются")
+		ret
+	}
 	derive_tuple_members(m, "to_tuple")
 }
 
 #[macro]
-fun from_tuple(macro_ctx m) {
+pub fun from_tuple(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("from_tuple: аргументы не поддерживаются")
+		ret
+	}
 	derive_tuple_members(m, "from_tuple")
 }
 
 #[macro]
-fun deconstruct(macro_ctx m) {
+pub fun deconstruct(macro_ctx m) {
+	if m.args.len != 0 {
+		m.error("deconstruct: аргументы не поддерживаются")
+		ret
+	}
 	derive_tuple_members(m, "deconstruct")
 }

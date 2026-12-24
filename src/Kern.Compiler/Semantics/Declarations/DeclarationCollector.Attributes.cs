@@ -35,7 +35,7 @@ public sealed partial class DeclarationCollector
 					ValidateDeclarationAttributes(member);
 				break;
 			case UnitDeclaration unitType:
-				ValidateDeriveArguments(DeriveCatalog.Attributes(unitType.DeclaredAttributes));
+				ValidateDeriveArguments(unitType.DeclaredAttributes.Where(a => a.Name == "derive").ToList());
 				foreach (var member in unitType.DeclaredMembers)
 					ValidateDeclarationAttributes(member);
 				break;
@@ -94,7 +94,7 @@ public sealed partial class DeclarationCollector
 	/// </summary>
 	private void ValidateTypeDerives(TypeDeclaration type)
 	{
-		var attributes = DeriveCatalog.Attributes(type.DeclaredAttributes);
+		var attributes = type.DeclaredAttributes.Where(a => a.Name == "derive").ToList();
 		if (attributes.Count == 0)
 			return;
 
@@ -119,44 +119,13 @@ public sealed partial class DeclarationCollector
 			Report("KRN2101", $"#[derive] нельзя применять к {target}: атрибут допустим только у type или unit", attribute.Span);
 	}
 
-	/// <summary>
-	/// B8a: имена аргументов и повторы. Пустой <c>#[derive]</c> и неизвестный протокол —
-	/// KRN2101, повтор протокола (в одном атрибуте или в нескольких) — KRN2106.
-	/// </summary>
+	// Все корректные derive раскрываются макросами до сбора объявлений.
 	private void ValidateDeriveArguments(IReadOnlyList<AttributeNode> attributes)
 	{
-		var seen = new HashSet<DerivedProtocol>();
 		foreach (var attribute in attributes)
-		{
-			if (attribute.Arguments.Count == 0)
-			{
-				Report(
-					"KRN2101",
-					$"#[derive] без протоколов: укажите один или несколько ({DeriveCatalog.KnownText})",
-					attribute.Span);
-				continue;
-			}
-
-			foreach (var argument in attribute.Arguments)
-			{
-				if (!DeriveCatalog.TryParse(argument, out var protocol))
-				{
-					Report(
-						"KRN2101",
-						$"Неизвестный протокол '{argument}' в #[derive]; доступны: {DeriveCatalog.KnownText}",
-						attribute.Span);
-					continue;
-				}
-
-				if (!seen.Add(protocol))
-				{
-					Report(
-						"KRN2106",
-						$"Протокол '{argument}' уже указан в #[derive]",
-						attribute.Span);
-				}
-			}
-		}
+			Report("KRN2101", attribute.Arguments.Count == 0
+				? "Укажите протокол в #[derive(...)]"
+				: $"Протокол '{attribute.Arguments[0]}' не найден. Проверьте use kern.derive[...] или объявление #[macro]",
+				attribute.Span);
 	}
 }
-

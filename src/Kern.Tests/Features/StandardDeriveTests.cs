@@ -1,3 +1,5 @@
+using Kern.Cli.Infrastructure;
+using Kern.Tests.Features.Support;
 using System.Text.Json.Nodes;
 using Kern.Cli.Commands;
 using Kern.Lsp;
@@ -10,9 +12,38 @@ namespace Kern.Tests.Features;
 public sealed class StandardDeriveTests
 {
 	[Fact]
+	public void Selected_exports_can_be_aliased()
+	{
+		const string source = """
+			use kern.derive[copy = clone, convert = from]
+			type person(i32 id)
+			#[derive(copy, convert(person))]
+			type dto(i32 id)
+			fun run() -> i32 dto.from(person(7)).clone().id
+			""";
+		Assert.Equal(KValue.I32(7), StdSourcePipeline.Run(source, "run"));
+	}
+
+	[Theory]
+	[InlineData("", "hash")]
+	[InlineData("use kern.derive[json]", "clone")]
+	[InlineData("use kern.derive[copy = clone]", "clone")]
+	[InlineData("use kern.derive[unknown]", "unknown")]
+	[InlineData("use kern.derive[derive_owner]", "derive_owner")]
+	public void Missing_or_private_protocols_are_rejected(string import, string name)
+	{
+		var source = $"{import}\n#[derive({name})]\ntype point(i32 x)";
+		var result = SourceCompiler.CompileFiles([("test.kern", source)], "app", StdPipeline.Catalog(), CompileOptions.Default);
+		Assert.False(result.Success);
+		Assert.Contains(result.ProjectMessages, message => message.Contains(name, StringComparison.Ordinal) &&
+			message.Contains("kern.derive", StringComparison.Ordinal));
+	}
+
+	[Fact]
 	public void Generic_operators_use_the_instantiated_owner()
 	{
 		const string source = """
+			use kern.derive[clone, compare, hash]
 			#[derive(clone, compare, hash)]
 			unit pair<T>(T value, str label)
 			fun run() -> bool {
@@ -28,6 +59,7 @@ public sealed class StandardDeriveTests
 	public void Standard_macros_compose_and_expose_real_methods()
 	{
 		const string source = """
+			use kern.derive.*
 			type user(i32 id, str name, str password)
 			#[derive(from(user), hash, compare, clone, to_debug, to_str, json, to_tuple, builder)]
 			type profile(i32 id, str name)
@@ -55,6 +87,7 @@ public sealed partial class LspTests
 		var server = new LspServer(sent.Add, analysisFactory: () => LspProjectAnalysis.Create(executeProjectCode: false));
 		Call(server, 1, "initialize", new { });
 		const string text = """
+			use kern.derive[builder, json]
 			#[derive(builder, json)]
 			type item(i32 id)
 			fun main { println(item.builder().id(1).build().to_json()) }

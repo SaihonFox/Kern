@@ -1,6 +1,7 @@
 using Kern.Binding.Catalog;
 using Kern.Binding.Resolution;
 using Kern.Cli.Infrastructure;
+using Kern.Compiler.Semantics.Attributes;
 using Kern.Compiler.Syntax;
 using Kern.Runtime.Core;
 using Kern.Std;
@@ -27,7 +28,7 @@ internal static partial class MacroEngine
 				[(path, source)], "kern_derive", NativeCatalog.Scan(typeof(CoreModule).Assembly),
 				CompileOptions.Default, expandMacros: false));
 			foreach (var fn in Parser.Parse(source).Tree.Declarations.OfType<FunctionDeclaration>())
-				if (fn.DeclaredAttributes.Any(a => a.Name == "macro"))
+				if (fn.Accessibility == Accessibility.Public && fn.DeclaredAttributes.Any(a => a.Name == "macro"))
 					result.Add(fn.Name, new DeriveModule(program, fn.Name));
 		}
 		return result;
@@ -47,7 +48,26 @@ internal static partial class MacroEngine
 			var edits = new List<(int Start, int Length, string Replacement)>();
 			var members = new Dictionary<int, List<string>>();
 			var tops = new List<string>();
-			foreach (var decl in Parser.Parse(text).Tree.Declarations)
+			var declarations = Parser.Parse(text).Tree.Declarations;
+			var imports = new Dictionary<string, DeriveModule>(StringComparer.Ordinal);
+			foreach (var use in declarations.OfType<UseDeclaration>().Where(u => u.Path == "kern.derive"))
+			{
+				if (!ConditionalCompilation.IsIncluded(use)) continue;
+				var (line, column) = LineColumn(text, use.Span.Start);
+				void Error(string message) => messages.Add(new(path, line, column, true, message));
+				if (!use.IsWildcard && use.ImportItems.Count == 0)
+					Error("Укажите протоколы в use kern.derive[...] или используйте use kern.derive.*");
+				foreach (string item in use.IsWildcard ? Standard.Value.Keys.AsEnumerable() : use.ImportItems)
+				{
+					var names = item.Split('=');
+					if (!Standard.Value.TryGetValue(names[^1], out var exported))
+						Error($"В kern.derive нет протокола '{names[^1]}'. Доступны {string.Join(", ", Standard.Value.Keys.Order())}");
+					else if (!imports.TryAdd(names[0], exported) && imports[names[0]] != exported)
+						Error($"Имя '{names[0]}' уже занято другим протоколом");
+				}
+				edits.Add((use.Span.Start, use.Span.Length, ""));
+			}
+			foreach (var decl in declarations)
 			{
 				IReadOnlyList<AttributeNode> attrs = decl switch
 				{
@@ -55,7 +75,7 @@ internal static partial class MacroEngine
 					UnitDeclaration unit => unit.DeclaredAttributes,
 					_ => []
 				};
-				if (!attrs.Any(a => a.Name == "derive")) continue;
+				if (!ConditionalCompilation.IsIncluded(attrs) || !attrs.Any(a => a.Name == "derive")) continue;
 				var info = BuildDeclaration(text, decl, instanceOnly: true);
 				var seen = new HashSet<string>();
 				foreach (var attr in attrs.Where(a => text.AsSpan(a.Span.Start).StartsWith("#[")))
@@ -80,15 +100,15 @@ internal static partial class MacroEngine
 							string name = raw.Trim();
 							int paren = name.IndexOf('(');
 							string protocol = paren < 0 ? name : name[..paren].Trim();
-							if (!Standard.Value.TryGetValue(protocol, out var module) ||
-								(paren >= 0 && (protocol != "from" || !name.EndsWith(')'))))
+							if (!imports.TryGetValue(protocol, out var module) ||
+								(paren >= 0 && !name.EndsWith(')')))
 							{
 								remaining.Add(name);
 								continue;
 							}
 							changed = true;
 							var compiled = module.Program.Value;
-							if (!compiled.Success || !seen.Add(name))
+							if (!compiled.Success || !seen.Add(module.Name + (paren < 0 ? "" : name[paren..])))
 							{
 								var (line, column) = LineColumn(text, start);
 								string error = compiled.Success ? $"KRN2106: повтор протокола '{name}'" :
