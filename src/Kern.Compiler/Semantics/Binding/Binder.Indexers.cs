@@ -1,3 +1,4 @@
+using Kern.Compiler.Lexing;
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Semantics.Overloads;
@@ -24,6 +25,15 @@ public sealed partial class Binder
 	/// </summary>
 	private BoundExpression BindIndexExpression(IndexExpression index)
 	{
+		if (index.ReceiverNameFollower is { } next && index.Arguments is [IdentifierExpression name] &&
+			_scope.Lookup(name.Name) is null && VisibleGlobal(name.Name) is null && _selfType is ClassType receiver &&
+			Inheritance.Lineage(receiver).FirstOrDefault(t => t.Symbol.Name == name.Name) is { } parent)
+		{
+			if (next.Kind == TokenKind.Dot)
+				Report("PAR003", "Точка после $[A] запрещена: используйте $[A]member", next.Span);
+			return new BoundSuperExpression(BindSelf(new SelfExpression(index.Target.Span)), parent, index.Span);
+		}
+
 		var target = BindExpression(index.Target);
 		if (IsError(target.Type))
 			return new BoundErrorExpression(index.Span);

@@ -1,3 +1,7 @@
+## Receiver indexing
+
+Use `$[0]`, `$[i]`, `$[i + 1]` and `$[..end]` directly in methods and extensions. A visible variable takes priority over a parent name in a standalone indexed read. Explicit `$[A]member` still selects a parent member.
+
 ## Group the derive attribute and protocol imports under kern.derive
 
 Import `use kern.derive[derive]` in every file using the attribute, including files using project protocols. Import standard protocols separately with `use kern.derive.protocols[json, builder]`. Wildcards and aliases are scoped to their respective namespaces.

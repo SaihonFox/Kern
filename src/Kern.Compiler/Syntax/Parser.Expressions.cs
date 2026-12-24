@@ -495,30 +495,26 @@ public sealed partial class Parser
 		if (Current.Kind == TokenKind.Dollar)
 		{
 			var dollar = Advance();
-			// `$[A]member` — выбор родителя в выражении (spec §2, Q19): член идёт сразу
-			// после `]`, без точки; старую `$[A]member` отклоняем.
-			if (Current.Kind == TokenKind.LeftBracket)
+			// Только $[A]member однозначно выбирает родителя. В $[i] имя
+			// разрешается при связывании. Все остальные индексы разбираются как у xs[i].
+			if (Current.Kind == TokenKind.LeftBracket && _position + 2 < _tokens.Count &&
+				_tokens[_position + 1].Kind == TokenKind.Identifier &&
+				_tokens[_position + 2].Kind == TokenKind.RightBracket)
 			{
 				Advance();
-				var parent = Consume(TokenKind.Identifier, "Ожидалось имя родительского типа после $[");
-				Consume(TokenKind.RightBracket, "Ожидалась ] после имени родителя");
-				var superSpan = new TextSpan(dollar.Span.Start, Previous.Span.End - dollar.Span.Start);
-				if (Current.Kind == TokenKind.Dot)
-				{
-					Report("PAR003", "Точка после $[A] запрещена: используйте $[A]member", Current.Span);
-					Advance();
-				}
-				if (Current.Kind == TokenKind.Identifier &&
-					!HasNewlineBetween(Previous.Span.End, Current.Span.Start))
+				var name = Advance();
+				var close = Advance();
+				var span = new TextSpan(dollar.Span.Start, close.Span.End - dollar.Span.Start);
+				if (Current.Kind == TokenKind.Identifier && !HasNewlineBetween(close.Span.End, Current.Span.Start))
 				{
 					var member = Advance();
-					return new MemberAccessExpression(
-						new SuperExpression(parent.Text, superSpan),
-						member.Text,
-						false,
+					return new MemberAccessExpression(new SuperExpression(name.Text, span), member.Text, false,
 						new TextSpan(dollar.Span.Start, member.Span.End - dollar.Span.Start));
 				}
-				return new SuperExpression(parent.Text, superSpan);
+				return new IndexExpression(new SelfExpression(dollar.Span), [new IdentifierExpression(name.Text, name.Span)], span)
+				{
+					ReceiverNameFollower = Current
+				};
 			}
 			// Q19: у приёмника только короткая форма `$field`; `$.field` — ошибка.
 			if (Current.Kind == TokenKind.Dot)

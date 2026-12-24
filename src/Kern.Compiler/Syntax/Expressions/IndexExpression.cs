@@ -6,4 +6,8 @@ namespace Kern.Compiler.Syntax;
 public sealed record IndexExpression(
 	ExpressionNode Target,
 	IReadOnlyList<ExpressionNode> Arguments,
-	TextSpan Span) : ExpressionNode(Span);
+	TextSpan Span) : ExpressionNode(Span)
+{
+	// Только у $[имя]. Точка допустима после индекса, но запрещена при выборе родителя.
+	public Token? ReceiverNameFollower { get; init; }
+}
