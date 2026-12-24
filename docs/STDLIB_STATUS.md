@@ -55,7 +55,7 @@ M9 закрыт 2026-11-01: полная рантайм-поверхность �
 `parent_names`, а также `kern.macro` и текстовый конвейер макросов (`#[macro]`,
 `#[macro("expr")]`, `#[derive(name)]`, `name!(...)`, KRN1502/1503).
 
-Атрибут [derive](../src/Kern.Std/attributes/derive.kern) подключается через `use kern.attributes[derive]`. Стандартные протоколы импортируются из [kern.derive](../src/Kern.Std/derive) через `use kern.derive[json, builder]` или `use kern.derive.*`. Экспортируют их публичные функции Kern с атрибутом `#[macro]`.
+Атрибут [derive](../src/Kern.Std/derive/derive.kern) подключается через `use kern.derive[derive]`. Стандартные протоколы импортируются из [kern.derive.protocols](../src/Kern.Std/derive/protocols) через `use kern.derive.protocols[json, builder]` или `use kern.derive.protocols.*`. Экспортируют их публичные функции Kern с атрибутом `#[macro]`.
 
 M12 закрыт: эталоны 09/18/23 и 04_flow, форматтер проверяется на идемпотентность
 по всем примерам, `ExampleCompileTests` проверяет проекты с `src/main.kern` или `build.kern`, а также вложенную библиотеку `31_kbc/mathx`. Эталонный вывод проверяет `ExampleGoldenTests`.

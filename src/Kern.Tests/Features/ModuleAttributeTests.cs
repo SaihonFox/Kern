@@ -53,8 +53,8 @@ public sealed class ModuleAttributeTests
 	{
 		const string source = """
 			#[module(author = "kern")]
-			use kern.attributes[derive]
-			use kern.derive[to_str]
+			use kern.derive[derive]
+			use kern.derive.protocols[to_str]
 			#[derive(to_str)]
 			unit Point(i32 x, i32 y)
 			fun main() -> i32 reflect.module_attributes().len

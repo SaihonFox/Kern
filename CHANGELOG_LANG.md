@@ -1,10 +1,10 @@
-## Separate attribute and protocol imports
+## Group the derive attribute and protocol imports under kern.derive
 
-Import `use kern.attributes[derive]` in every file using the attribute, including files using project protocols. Import standard protocols separately with `use kern.derive[json, builder]`. Wildcards and aliases are scoped to their respective namespaces.
+Import `use kern.derive[derive]` in every file using the attribute, including files using project protocols. Import standard protocols separately with `use kern.derive.protocols[json, builder]`. Wildcards and aliases are scoped to their respective namespaces.
 
 ## Explicit protocol imports
 
-Breaking change. Import standard derive macros per file with `use kern.derive[json, builder]` or `use kern.derive.*`. Aliases use `use kern.derive[copy = clone]`. Unresolved protocols are errors. The binder no longer generates any derive methods. Project macros remain available by name.
+Breaking change. Import standard derive macros per file with `use kern.derive.protocols[json, builder]` or `use kern.derive.protocols.*`. Aliases use `use kern.derive.protocols[copy = clone]`. Unresolved protocols are errors. The binder no longer generates any derive methods. Project macros remain available by name.
 
 ## Standard derive macros in Kern
 

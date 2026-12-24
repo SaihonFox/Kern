@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
-		<EmbeddedResource Include="attributes/*.kern" LogicalName="attributes/%(Filename)%(Extension)" />
+		<EmbeddedResource Include="derive/protocols/*.kern" LogicalName="derive/protocols/%(Filename)%(Extension)" />
 		<EmbeddedResource Include="derive/*.kern" LogicalName="derive/%(Filename)%(Extension)" />
 		<EmbeddedResource Include="std/**/*.kern">
 			<LogicalName>std/%(RecursiveDir)%(Filename)%(Extension)</LogicalName>

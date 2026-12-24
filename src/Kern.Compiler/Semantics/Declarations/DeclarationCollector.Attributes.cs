@@ -68,7 +68,7 @@ public sealed partial class DeclarationCollector
 			{
 				if (!IsDeclaredAttribute(attribute.Name))
 					Report("KRN2307", $"Атрибут '#[{attribute.Name}]' не объявлен" +
-						(attribute.Name == "derive" ? ". Добавьте use kern.attributes[derive]" : ""), attribute.Span);
+						(attribute.Name == "derive" ? ". Добавьте use kern.derive[derive]" : ""), attribute.Span);
 				continue;
 			}
 

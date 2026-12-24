@@ -12,8 +12,8 @@ public sealed class TupleDeriveTests
 	public void Named_tuple_round_trips_and_class_deconstructs()
 	{
 		const string source = """
-			use kern.attributes[derive]
-			use kern.derive[to_tuple, from_tuple, deconstruct]
+			use kern.derive[derive]
+			use kern.derive.protocols[to_tuple, from_tuple, deconstruct]
 			#[derive(to_tuple, from_tuple, deconstruct)]
 			type person(str name, i32 age)
 
@@ -31,8 +31,8 @@ public sealed class TupleDeriveTests
 	public void Generic_unit_and_declared_fields_keep_their_types_and_order()
 	{
 		const string source = """
-			use kern.attributes[derive]
-			use kern.derive[to_tuple, from_tuple]
+			use kern.derive[derive]
+			use kern.derive.protocols[to_tuple, from_tuple]
 			#[derive(to_tuple, from_tuple)]
 			unit pair<T>(T a, T b)
 
@@ -78,7 +78,7 @@ public sealed class TupleDeriveTests
 	public void Missing_tuple_shape_has_a_macro_diagnostic()
 	{
 		var result = SourceCompiler.CompileFiles(
-			[("main.kern", "use kern.attributes[derive]\nuse kern.derive[to_tuple]\n#[derive(to_tuple)]\ntype single(i32 x)\nfun main {}")],
+			[("main.kern", "use kern.derive[derive]\nuse kern.derive.protocols[to_tuple]\n#[derive(to_tuple)]\ntype single(i32 x)\nfun main {}")],
 			"app", StdPipeline.Catalog(), CompileOptions.Default);
 		Assert.False(result.Success);
 		Assert.Contains(result.ProjectMessages, message => message.Contains("не менее двух полей"));

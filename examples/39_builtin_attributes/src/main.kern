@@ -1,5 +1,5 @@
-use kern.attributes[derive]
-use kern.derive[to_str, compare, clone]
+use kern.derive[derive]
+use kern.derive.protocols[to_str, compare, clone]
 use kern.test[assert_eq]
 
 #[derive(to_str, compare, clone)]

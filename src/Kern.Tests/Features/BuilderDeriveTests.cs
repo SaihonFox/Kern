@@ -13,8 +13,8 @@ public sealed class BuilderDeriveTests
 	public void Builder_handles_required_fields_defaults_validation_and_copy()
 	{
 		const string source = """
-			use kern.attributes[derive]
-			use kern.derive[builder]
+			use kern.derive[derive]
+			use kern.derive.protocols[builder]
 			#[derive(builder)]
 			type request {
 				str! url
@@ -49,8 +49,8 @@ public sealed class BuilderDeriveTests
 	public void Static_default_and_generic_builder_respect_primary_parameters()
 	{
 		const string source = """
-			use kern.attributes[derive]
-			use kern.derive[default, builder]
+			use kern.derive[derive]
+			use kern.derive.protocols[default, builder]
 			#[derive(default, builder)]
 			type settings {
 				str host = "local"
@@ -71,7 +71,7 @@ public sealed class BuilderDeriveTests
 	[Fact]
 	public void Default_rejects_missing_primary_arguments()
 	{
-		var result = SourceCompiler.CompileFiles([("test.kern", "use kern.attributes[derive]\nuse kern.derive[default]\n#[derive(default)]\ntype required_arg(str name)")],
+		var result = SourceCompiler.CompileFiles([("test.kern", "use kern.derive[derive]\nuse kern.derive.protocols[default]\n#[derive(default)]\ntype required_arg(str name)")],
 			"app", StdPipeline.Catalog(), CompileOptions.Default);
 		Assert.False(result.Success);
 		Assert.Contains(result.ProjectMessages, message => message.Contains("derive(default)", StringComparison.Ordinal));

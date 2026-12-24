@@ -32,8 +32,8 @@ public sealed class FormattingConventionTests
 	public void Derived_to_str_and_to_debug_follow_the_convention()
 	{
 		const string source = """
-			use kern.attributes[derive]
-			use kern.derive[to_str, to_debug]
+			use kern.derive[derive]
+			use kern.derive.protocols[to_str, to_debug]
 			#[derive(to_str, to_debug)]
 			unit User(str name)
 
@@ -51,8 +51,8 @@ public sealed class FormattingConventionTests
 	public void Manual_to_str_conflicts_with_the_derive()
 	{
 		const string source = """
-			use kern.attributes[derive]
-			use kern.derive[to_str]
+			use kern.derive[derive]
+			use kern.derive.protocols[to_str]
 			#[derive(to_str)]
 			type User(str name) {
 				fun to_str() -> str "manual"

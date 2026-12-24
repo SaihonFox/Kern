@@ -1,4 +1,4 @@
-use kern.attributes[derive]
+use kern.derive[derive]
 // Раунд 22: макросы (генерация кода при компиляции). kernc run examples/28_macros
 #[derive(to_text)]
 type point(f64 x, f64 y)

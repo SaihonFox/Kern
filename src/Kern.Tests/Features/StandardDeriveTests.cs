@@ -12,11 +12,11 @@ namespace Kern.Tests.Features;
 public sealed class StandardDeriveTests
 {
 	[Theory]
-	[InlineData("use kern.derive.*\n#[derive(hash)] type sample(i32 x)", "kern.attributes")]
-	[InlineData("use kern.attributes.*\n#[derive(hash)] type sample(i32 x)", "kern.derive")]
-	[InlineData("use kern.attributes[json]", "json")]
-	[InlineData("use kern.derive[derive]", "derive")]
-	[InlineData("use kern.attributes[derive]\n#[derive(to_str)] fun f() -> i32 1", "KRN2101")]
+	[InlineData("use kern.derive.protocols.*\n#[derive(hash)] type sample(i32 x)", "use kern.derive[derive]")]
+	[InlineData("use kern.derive.*\n#[derive(hash)] type sample(i32 x)", "kern.derive.protocols")]
+	[InlineData("use kern.derive[json]", "json")]
+	[InlineData("use kern.derive.protocols[derive]", "derive")]
+	[InlineData("use kern.derive[derive]\n#[derive(to_str)] fun f() -> i32 1", "KRN2101")]
 	public void Attributes_and_protocols_have_independent_imports(string source, string error)
 	{
 		var result = SourceCompiler.CompileFiles([("test.kern", source)], "app", StdPipeline.Catalog(), CompileOptions.Default);
@@ -28,8 +28,8 @@ public sealed class StandardDeriveTests
 	public void The_same_alias_can_name_an_attribute_and_a_protocol()
 	{
 		const string source = """
-			use kern.attributes[make = derive]
-			use kern.derive[make = clone]
+			use kern.derive[make = derive]
+			use kern.derive.protocols[make = clone]
 			#[make(make)]
 			type sample(i32 id)
 			fun run() -> i32 sample(9).clone().id
@@ -41,8 +41,8 @@ public sealed class StandardDeriveTests
 	public void Selected_exports_can_be_aliased()
 	{
 		const string source = """
-			use kern.attributes[generate = derive]
-			use kern.derive[copy = clone, convert = from]
+			use kern.derive[generate = derive]
+			use kern.derive.protocols[copy = clone, convert = from]
 			type person(i32 id)
 			#[generate(copy, convert(person))]
 			type dto(i32 id)
@@ -53,25 +53,25 @@ public sealed class StandardDeriveTests
 
 	[Theory]
 	[InlineData("", "hash")]
-	[InlineData("use kern.derive[json]", "clone")]
-	[InlineData("use kern.derive[copy = clone]", "clone")]
-	[InlineData("use kern.derive[unknown]", "unknown")]
-	[InlineData("use kern.derive[derive_owner]", "derive_owner")]
+	[InlineData("use kern.derive.protocols[json]", "clone")]
+	[InlineData("use kern.derive.protocols[copy = clone]", "clone")]
+	[InlineData("use kern.derive.protocols[unknown]", "unknown")]
+	[InlineData("use kern.derive.protocols[derive_owner]", "derive_owner")]
 	public void Missing_or_private_protocols_are_rejected(string import, string name)
 	{
-		var source = $"use kern.attributes[derive]\n{import}\n#[derive({name})]\ntype point(i32 x)";
+		var source = $"use kern.derive[derive]\n{import}\n#[derive({name})]\ntype point(i32 x)";
 		var result = SourceCompiler.CompileFiles([("test.kern", source)], "app", StdPipeline.Catalog(), CompileOptions.Default);
 		Assert.False(result.Success);
 		Assert.Contains(result.ProjectMessages, message => message.Contains(name, StringComparison.Ordinal) &&
-			message.Contains("kern.derive", StringComparison.Ordinal));
+			message.Contains("kern.derive.protocols", StringComparison.Ordinal));
 	}
 
 	[Fact]
 	public void Generic_operators_use_the_instantiated_owner()
 	{
 		const string source = """
-			use kern.attributes[derive]
-			use kern.derive[clone, compare, hash]
+			use kern.derive[derive]
+			use kern.derive.protocols[clone, compare, hash]
 			#[derive(clone, compare, hash)]
 			unit pair<T>(T value, str label)
 			fun run() -> bool {
@@ -87,8 +87,8 @@ public sealed class StandardDeriveTests
 	public void Standard_macros_compose_and_expose_real_methods()
 	{
 		const string source = """
-			use kern.attributes[derive]
-			use kern.derive.*
+			use kern.derive[derive]
+			use kern.derive.protocols.*
 			type user(i32 id, str name, str password)
 			#[derive(from(user), hash, compare, clone, to_debug, to_str, json, to_tuple, builder)]
 			type profile(i32 id, str name)
@@ -116,8 +116,8 @@ public sealed partial class LspTests
 		var server = new LspServer(sent.Add, analysisFactory: () => LspProjectAnalysis.Create(executeProjectCode: false));
 		Call(server, 1, "initialize", new { });
 		const string text = """
-			use kern.attributes[derive]
-			use kern.derive[builder, json]
+			use kern.derive[derive]
+			use kern.derive.protocols[builder, json]
 			#[derive(builder, json)]
 			type item(i32 id)
 			fun main { println(item.builder().id(1).build().to_json()) }

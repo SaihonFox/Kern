@@ -14,19 +14,22 @@ internal static partial class MacroEngine
 	// Компилируем только встроенные ресурсы. Проект не может подменить исходники
 	// или передать библиотеке свой каталог нативных функций.
 	private sealed record MacroExport(Lazy<CompileResult> Program, string Name);
-	private static readonly Lazy<Dictionary<string, MacroExport>> Standard = new(() => LoadExports("derive"));
-	private static readonly Lazy<Dictionary<string, MacroExport>> Attributes = new(() => LoadExports("attributes"));
+	private static readonly Lazy<Dictionary<string, MacroExport>> Standard = new(() => LoadExports("derive/protocols"));
+	private static readonly Lazy<Dictionary<string, MacroExport>> Attributes = new(() => LoadExports("derive"));
 
 	private static Dictionary<string, MacroExport> LoadExports(string folder)
 	{
 		var result = new Dictionary<string, MacroExport>(StringComparer.Ordinal);
 		var assembly = typeof(StdSources).Assembly;
-		foreach (string path in assembly.GetManifestResourceNames().Where(p => p.StartsWith(folder + "/", StringComparison.Ordinal)))
+		foreach (string path in assembly.GetManifestResourceNames())
 		{
+			// Импорт .* не захватывает вложенные пространства имён.
+			if (path.LastIndexOf('/') != folder.Length || !path.StartsWith(folder, StringComparison.Ordinal))
+				continue;
 			using var reader = new StreamReader(assembly.GetManifestResourceStream(path)!);
 			string source = reader.ReadToEnd();
 			var program = new Lazy<CompileResult>(() => SourceCompiler.CompileFiles(
-				[(path, source)], "kern_" + folder, NativeCatalog.Scan(typeof(CoreModule).Assembly),
+				[(path, source)], "kern_" + folder.Replace('/', '_'), NativeCatalog.Scan(typeof(CoreModule).Assembly),
 				CompileOptions.Default, expandMacros: false));
 			foreach (var fn in Parser.Parse(source).Tree.Declarations.OfType<FunctionDeclaration>())
 				if (fn.Accessibility == Accessibility.Public && fn.DeclaredAttributes.Any(a => a.Name == "macro"))
@@ -45,7 +48,7 @@ internal static partial class MacroEngine
 		Dictionary<string, (MacroDefinition Macro, Interpreter Vm)> project,
 		Action<string, IReadOnlyList<MacroSourceEdit>>? sourceEdits)
 	{
-		if (!files.Any(f => f.Text.Contains("derive", StringComparison.Ordinal) || f.Text.Contains("attributes", StringComparison.Ordinal)))
+		if (!files.Any(f => f.Text.Contains("derive", StringComparison.Ordinal)))
 			return new(files, []);
 		var messages = new List<MacroMessage>();
 		var result = new List<(string, string)>();
@@ -58,11 +61,11 @@ internal static partial class MacroEngine
 			var declarations = Parser.Parse(text).Tree.Declarations;
 			var imports = new Dictionary<string, MacroExport>(StringComparer.Ordinal);
 			var attributes = new Dictionary<string, MacroExport>(StringComparer.Ordinal);
-			foreach (var use in declarations.OfType<UseDeclaration>().Where(u => u.Path is "kern.derive" or "kern.attributes"))
+			foreach (var use in declarations.OfType<UseDeclaration>().Where(u => u.Path is "kern.derive.protocols" or "kern.derive"))
 			{
 				if (!ConditionalCompilation.IsIncluded(use)) continue;
-				var exports = use.Path == "kern.attributes" ? Attributes.Value : Standard.Value;
-				var target = use.Path == "kern.attributes" ? attributes : imports;
+				var exports = use.Path == "kern.derive" ? Attributes.Value : Standard.Value;
+				var target = use.Path == "kern.derive" ? attributes : imports;
 				var (line, column) = LineColumn(text, use.Span.Start);
 				void Error(string message) => messages.Add(new(path, line, column, true, message));
 				if (!use.IsWildcard && use.ImportItems.Count == 0)
@@ -147,7 +150,7 @@ internal static partial class MacroEngine
 							else if (module is not null)
 								Run(module, parameters, start);
 							else
-								messages.Add(new(path, line, column, true, $"Протокол '{protocol}' не найден. Проверьте use kern.derive[...] или объявление #[macro]"));
+								messages.Add(new(path, line, column, true, $"Протокол '{protocol}' не найден. Проверьте use kern.derive.protocols[...] или объявление #[macro]"));
 						}
 					}
 					if (changed)
