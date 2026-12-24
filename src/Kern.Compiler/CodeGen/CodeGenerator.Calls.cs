@@ -12,7 +12,15 @@ public sealed partial class CodeGenerator
 	private void EmitCall(BoundCallExpression call)
 	{
 		if (call.Receiver is not null)
+		{
 			EmitExpression(call.Receiver);
+			if (call.Receiver.Type is BuiltinGenericType { Arguments: [var element] } &&
+				NumericListReceiver.Widens(call.Function.ReceiverType, call.Receiver.Type))
+			{
+				Emit(OpCode.GuardListElement);
+				EmitOperand(_module.InternTypeSig(TypeSigMap.From(element, _module.Name, _runtimeTypeParameters)));
+			}
+		}
 		foreach (var argument in call.Arguments)
 		{
 			EmitExpression(argument);

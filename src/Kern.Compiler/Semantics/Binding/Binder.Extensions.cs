@@ -47,7 +47,8 @@ public sealed partial class Binder
 	{
 		foreach (var group in _moduleScope.FindExtensionsFor(left.Type))
 		{
-			if (!TypePatternMatcher.TryMatch(group.ReceiverType, left.Type, out var bindings))
+			if (!TypePatternMatcher.TryMatch(group.ReceiverType, left.Type, out var bindings) &&
+				!NumericListReceiver.Widens(group.ReceiverType, left.Type))
 				continue;
 
 			foreach (var function in group.Functions)

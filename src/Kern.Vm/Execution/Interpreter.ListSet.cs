@@ -8,6 +8,31 @@ namespace Kern.Vm.Execution;
 /// </summary>
 public sealed partial class Interpreter
 {
+	private static void ListAppendRange(ref OperandStack stack)
+	{
+		// Стек: [list, source]; элементы копируются, исходная коллекция не меняется.
+		KValue source = stack.Pop();
+		KValue receiver = stack.Pop();
+		if (receiver.Ref is not KList list)
+			throw new KernPanic($"ListAppendRange: ожидался list, получено {receiver.TypeName}");
+		switch (source.Ref)
+		{
+			case KList items:
+				foreach (KValue item in items.Items)
+					list.Add(item);
+				break;
+			case KArray array:
+				for (var index = 0; index < array.Length; index++)
+					list.Add(array[index]);
+				break;
+			default:
+				throw new KernPanic(
+					$"ListAppendRange: ожидался list или array, получено {source.TypeName}");
+		}
+
+		stack.Push(receiver);
+	}
+
 	/// <summary>Длина <c>list</c>/<c>array</c> как <c>i32</c>.</summary>
 	private static void ListLen(ref OperandStack stack)
 	{

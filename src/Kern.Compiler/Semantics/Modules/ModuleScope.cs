@@ -75,7 +75,7 @@ public sealed class ModuleScope
 		_extensions.TryGetValue(receiverType.ToString(), out var group) ? group : null;
 
 	/// <summary>
-	/// Группы расширений, применимые к фактическому типу (spec §10): точный ключ, затем
+	/// Группы расширений, применимые к фактическому типу (spec §10): точный ключ, затем семейства числовых списков и
 	/// образцы вида <c>list&lt;T&gt;</c> с унификацией свободных параметров. Точная группа
 	/// идёт первой, чтобы конкретное расширение выигрывало у обобщённого.
 	/// </summary>
@@ -94,10 +94,13 @@ public sealed class ModuleScope
 		{
 			if (patternKey == key)
 				continue;
-			if (TypePatternMatcher.TryMatch(group.ReceiverType, receiverType, out _))
+			if (NumericListReceiver.Widens(group.ReceiverType, receiverType) ||
+				TypePatternMatcher.TryMatch(group.ReceiverType, receiverType, out _))
 				result.Add(group);
 		}
 
+		if (result.Count > 1 && receiverType is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.List })
+			return [.. result.OrderBy(group => NumericListReceiver.Rank(group.ReceiverType, receiverType))];
 		return result;
 	}
 }

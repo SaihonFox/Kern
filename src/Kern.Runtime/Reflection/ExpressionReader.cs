@@ -154,7 +154,7 @@ internal sealed class ExpressionReader(KbcModule module, FunctionDef method)
 					break;
 				case OpCode.Neg or OpCode.Not or OpCode.BitNot or OpCode.TypeOfValue or OpCode.LoadCell or OpCode.NewCell:
 				case OpCode.Await or OpCode.LoadRef or OpCode.ListLen or OpCode.CopyUnit:
-				case OpCode.TupleGet or OpCode.CastType or OpCode.IsType:
+				case OpCode.TupleGet or OpCode.CastType or OpCode.GuardListElement or OpCode.IsType:
 				case >= OpCode.ConvI8 and <= OpCode.ConvBool:
 					kind = "unary";
 					if (operands != 0) value += $" {arg}";

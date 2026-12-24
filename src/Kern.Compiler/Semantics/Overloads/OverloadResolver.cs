@@ -178,7 +178,10 @@ public static class OverloadResolver
 		if (call.ReceiverType is not null)
 		{
 			var receiverType = TypeSubstitution.Apply(receiverTarget!, substitution);
-			if (!Conversions.TryClassify(call.ReceiverType, receiverType, userConversions, out var conversion))
+			Conversion conversion;
+			if (NumericListReceiver.Widens(function.ReceiverType, call.ReceiverType))
+				conversion = Conversion.Implicit(ConversionKind.CollectionUpcast);
+			else if (!Conversions.TryClassify(call.ReceiverType, receiverType, userConversions, out conversion))
 			{
 				// Совместимость с дескрипторами, ранее сохранёнными как object.
 				// Это допустимо только для получателя нативного члена type.
@@ -247,6 +250,7 @@ public static class OverloadResolver
 			TypeArguments = typeArguments,
 			ReturnType = function.ReturnType is null ? null : TypeSubstitution.Apply(function.ReturnType, substitution),
 			ReceiverConversion = receiverConversion,
+			ListRank = NumericListReceiver.Rank(function.ReceiverType, call.ReceiverType),
 			IsExpanded = expanded,
 			DefaultCount = defaultCount
 		};
@@ -456,6 +460,9 @@ public static class OverloadResolver
 	/// <summary>Сравнение кандидатов: 1 — левый лучше, -1 — правый лучше, 0 — равно.</summary>
 	private static int Compare(Candidate left, Candidate right, int argumentCount)
 	{
+		if (left.ListRank >= 0 && right.ListRank >= 0 && left.ListRank != right.ListRank)
+			return left.ListRank < right.ListRank ? 1 : -1;
+
 		var receiver = CompareConversion(left.ReceiverConversion, right.ReceiverConversion);
 		if (receiver != 0)
 			return receiver;
@@ -638,6 +645,8 @@ public static class OverloadResolver
 		public required IReadOnlyList<KernType> TypeArguments { get; init; }
 
 		public required KernType? ReturnType { get; init; }
+
+		public required int ListRank { get; init; }
 
 		public required Conversion? ReceiverConversion { get; init; }
 

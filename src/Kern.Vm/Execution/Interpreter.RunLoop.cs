@@ -500,30 +500,8 @@ public sealed partial class Interpreter
 							break;
 						}
 					case OpCode.ListAppendRange:
-						{
-							// Стек: [list, source]; элементы копируются, исходная коллекция не меняется.
-							KValue source = stack.Pop();
-							KValue receiver = stack.Pop();
-							if (receiver.Ref is not KList list)
-								throw new KernPanic($"ListAppendRange: ожидался list, получено {receiver.TypeName}");
-							switch (source.Ref)
-							{
-								case KList items:
-									foreach (KValue item in items.Items)
-										list.Add(item);
-									break;
-								case KArray array:
-									for (var index = 0; index < array.Length; index++)
-										list.Add(array[index]);
-									break;
-								default:
-									throw new KernPanic(
-										$"ListAppendRange: ожидался list или array, получено {source.TypeName}");
-							}
-
-							stack.Push(receiver);
-							break;
-						}
+						ListAppendRange(ref stack);
+						break;
 					case OpCode.ListLen:
 						ListLen(ref stack);
 						break;
@@ -731,6 +709,14 @@ public sealed partial class Interpreter
 					case OpCode.TypeOfValue:
 						stack.Push(KValue.Obj(InferType(stack.Pop())));
 						break;
+					case OpCode.GuardListElement:
+						{
+							var element = _types.FromSig(_module.TypeSigPool[code[pc++]], typeArgs ?? []);
+							if (stack.Peek().Ref is not KList list || element is not KPrimType primitive)
+								throw new KernPanic("Ожидался список чисел");
+							list.GuardElement(primitive);
+							break;
+						}
 					case OpCode.CastType:
 						CastTypeValue(code[pc++], typeArgs, ref stack);
 						break;

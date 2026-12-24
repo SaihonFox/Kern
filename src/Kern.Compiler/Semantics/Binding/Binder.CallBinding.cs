@@ -320,8 +320,11 @@ public sealed partial class Binder
 				.Where(function => function.Kind is not (FunctionKind.Getter or FunctionKind.Setter)));
 		}
 		if (candidates.Count == 0)
+		{
+			fromNative = false;
 			foreach (var extensions in _moduleScope.FindExtensionsFor(receiver.Type))
 				candidates.AddRange(extensions.GetFunctions(member.Member));
+		}
 		if (candidates.Count == 0)
 		{
 			// B6b1/B8a/B8c: протоколы hash/compare/clone идут после обычных и нативных членов, но до KRN2103.

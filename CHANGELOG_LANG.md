@@ -1,3 +1,7 @@
+## Numeric list extensions
+
+Extension lookup on numeric lists now prefers an exact receiver, then `list<inum>` or `list<fnum>`, then `list<num>`, then an unconstrained receiver. Regular list conversions remain invariant. The new `GuardListElement` bytecode instruction protects writes through widened receivers and escaped references. Run newly compiled code with an updated VM.
+
 ## Receiver indexing
 
 Use `$[0]`, `$[i]`, `$[i + 1]` and `$[..end]` directly in methods and extensions. A visible variable takes priority over a parent name in a standalone indexed read. Explicit `$[A]member` still selects a parent member.

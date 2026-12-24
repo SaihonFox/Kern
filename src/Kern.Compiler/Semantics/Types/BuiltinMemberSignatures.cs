@@ -65,6 +65,7 @@ internal static class BuiltinMemberSignatures
 
 		return receiver.BuiltinKind switch
 		{
+			BuiltinGenericKind.List when (member is "add" or "push" or "set") && NumericInfo.IsNumeric(receiver.Arguments[0]) => receiver.Arguments[0],
 			BuiltinGenericKind.Set => member is "add" or "remove" or "contains" ? receiver.Arguments[0] : null,
 			BuiltinGenericKind.Queue => member is "enqueue" ? receiver.Arguments[0] : null,
 			BuiltinGenericKind.Stack => member is "push" ? receiver.Arguments[0] : null,

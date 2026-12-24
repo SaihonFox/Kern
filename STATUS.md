@@ -2,7 +2,9 @@
 
 ## Now
 
-Receiver indexing now supports `$[0]`, `$[i]`, slices and assignment while preserving explicit parent selection. Full solution build clean, 1311 tests passed in the working tree.
+Numeric list extensions resolve by exact receiver, numeric family and generic fallback. Widened receivers retain checked writes in the VM. Full solution build clean, 1336 tests passed in the working tree.
+
+Receiver indexing now supports `$[0]`, `$[i]`, slices and assignment while preserving explicit parent selection.
 
 The [derive attribute](src/Kern.Std/derive/derive.kern) is imported from `kern.derive`. The [17 protocol macros](src/Kern.Std/derive/protocols) are imported independently from `kern.derive.protocols`. CLI and LSP share expansion.
 
