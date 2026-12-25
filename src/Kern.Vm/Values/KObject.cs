@@ -32,6 +32,8 @@ public sealed class KObject
 	{
 	}
 
+	/// <param name="type">Тип экземпляра.</param>
+	/// <param name="fields">Значения полей в порядке их слотов.</param>
 	/// <param name="isUnit">Явный флаг нужен для синтетических объектов, у которых нет <see cref="TypeDef"/>-unit.</param>
 	public KObject(KClassType type, KValue[] fields, bool isUnit)
 	{

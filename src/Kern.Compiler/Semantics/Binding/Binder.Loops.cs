@@ -231,6 +231,12 @@ public sealed partial class Binder
 	}
 
 	/// <summary>Подготовка счётчика/предела и выражений элемента, условия и инкремента.</summary>
+	/// <param name="source">Исходное выражение цикла.</param>
+	/// <param name="statements">Список для добавления операторов инициализации цикла.</param>
+	/// <param name="element">Выражение текущего элемента.</param>
+	/// <param name="elementType">Тип текущего элемента.</param>
+	/// <param name="condition">Условие продолжения цикла.</param>
+	/// <param name="increment">Переход к следующему элементу.</param>
 	/// <param name="prefix">Операторы начала каждой итерации (протокол <c>iter&lt;T&gt;</c>); обычно пусто.</param>
 	private bool TryBindIteration(
 		LoopExpression source,

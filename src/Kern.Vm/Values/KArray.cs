@@ -8,6 +8,7 @@ public sealed class KArray
 {
 	private readonly KValue[] _items;
 
+	/// <param name="elementType">Тип элементов, если он известен.</param>
 	/// <param name="items">Массив передаётся без копирования (вызывающий отдаёт владение).</param>
 	public KArray(KType? elementType, KValue[] items)
 	{

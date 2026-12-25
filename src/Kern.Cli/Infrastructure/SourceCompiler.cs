@@ -2,12 +2,6 @@ using Kern.Binding.Catalog;
 using Kern.Bytecode;
 using Kern.Compiler.CodeGen;
 using Kern.Compiler.Compilation;
-using Kern.Compiler.Native;
-using Kern.Compiler.Semantics;
-using Kern.Compiler.Semantics.Attributes;
-using Kern.Compiler.Semantics.Binding;
-using Kern.Compiler.Semantics.Declarations;
-using Kern.Compiler.Syntax;
 using Kern.Cli.Macros;
 using Kern.Core.Diagnostics;
 using Kern.Core.Text;
@@ -192,93 +186,6 @@ internal static class SourceCompiler
 		return Compile(project!, options);
 	}
 
-	private static CompileResult CompileCore(
-		SourceText source,
-		string text,
-		string moduleName,
-		SourceBundle? bundle,
-		CompileOptions options)
-	{
-		var parsed = Parser.Parse(text);
-		List<Diagnostic> diagnostics = [.. parsed.Diagnostics];
-		diagnostics = [.. SuppressionAttribute.Filter(diagnostics, parsed.Tree)];
-		if (HasError(diagnostics))
-			return Failed(source, bundle, diagnostics);
-
-		var (table, tableDiagnostics) = SymbolTable.Collect(parsed.Tree);
-		diagnostics.AddRange(tableDiagnostics);
-		diagnostics = [.. SuppressionAttribute.Filter(diagnostics, parsed.Tree)];
-		if (HasError(diagnostics))
-			return Failed(source, bundle, diagnostics);
-
-		NativeCatalog catalog = NativeCatalog.Scan(typeof(CoreModule).Assembly);
-		catalog = DotnetImport.Apply(catalog, [text]);
-		var nativeTypes = NativeSymbolBuilder.CreateTypeSymbols(catalog);
-		var (module, collectorDiagnostics) = DeclarationCollector.Collect(
-			parsed.Tree, table, moduleName, primes: null, external: null, nativeTypes);
-		diagnostics.AddRange(collectorDiagnostics);
-		diagnostics = [.. SuppressionAttribute.Filter(diagnostics, parsed.Tree)];
-		if (HasError(diagnostics))
-			return Failed(source, bundle, diagnostics);
-
-		ModuleSymbol imported = NativeSymbolBuilder.Import(module, catalog, out var nativeProblems);
-		if (nativeProblems.Count > 0)
-			return new CompileResult
-			{
-				Source = source,
-				Sources = bundle,
-				Diagnostics = diagnostics,
-				NativeProblems = nativeProblems,
-			};
-
-		var bound = new Binder(imported, table).Bind();
-		diagnostics.AddRange(bound.Diagnostics);
-		diagnostics = [.. SuppressionAttribute.Filter(diagnostics, parsed.Tree)];
-		if (HasError(diagnostics))
-			return Failed(source, bundle, diagnostics);
-
-		var generated = bundle is null
-			? new CodeGenerator().Generate(bound, source)
-			: new CodeGenerator().Generate(bound, bundle);
-		diagnostics.AddRange(generated.Diagnostics);
-		diagnostics = [.. SuppressionAttribute.Filter(diagnostics, parsed.Tree)];
-		if (HasError(diagnostics))
-			return Failed(source, bundle, diagnostics);
-
-		if (options.WarningsAsErrors && diagnostics.Any(diagnostic => !diagnostic.IsError))
-			return new CompileResult
-			{
-				Source = source,
-				Sources = bundle,
-				Diagnostics = diagnostics,
-				FailureMessage = "включён режим warnings_as_errors: есть предупреждения",
-			};
-
-		try
-		{
-			KbcModule optimized = OptimizationPass.Apply(generated.Module, options.Optimize, out _);
-			ApplyDebugInfo(optimized, options);
-			KbcModuleValidator.Validate(optimized);
-			return new CompileResult
-			{
-				Source = source,
-				Sources = bundle,
-				Diagnostics = diagnostics,
-				Program = new CompiledProgram(optimized, catalog),
-			};
-		}
-		catch (Exception ex) when (ex is KbcFormatException or InvalidOperationException)
-		{
-			return new CompileResult
-			{
-				Source = source,
-				Sources = bundle,
-				Diagnostics = diagnostics,
-				FailureMessage = $"внутренняя ошибка компилятора: {ex.Message}",
-			};
-		}
-	}
-
 	/// <summary>Печатает все диагностики (и предупреждения) в stderr в формате <c>путь:строка:колонка</c>.</summary>
 	public static void Report(CompileResult result, TextWriter stderr)
 	{
@@ -309,9 +216,6 @@ internal static class SourceCompiler
 			stderr.WriteLine($"ошибка: {problem}");
 	}
 
-	private static string Format(SourceText? source, Diagnostic diagnostic) =>
-		FormatLines(source, diagnostic).First();
-
 	private static IReadOnlyList<string> FormatLines(SourceText? source, Diagnostic diagnostic)
 	{
 		string kind = diagnostic.IsError ? "ошибка" : "предупреждение";
@@ -332,9 +236,6 @@ internal static class SourceCompiler
 		return lines;
 	}
 
-	private static bool HasError(IEnumerable<Diagnostic> diagnostics) =>
-		diagnostics.Any(diagnostic => diagnostic.IsError);
-
 	/// <summary>Без <c>debug_info</c> таблицы строк не попадают в байткод (§7a).</summary>
 	private static void ApplyDebugInfo(KbcModule module, CompileOptions options)
 	{
@@ -346,12 +247,6 @@ internal static class SourceCompiler
 			function.SourceFile = null;
 		}
 	}
-
-	private static CompileResult Failed(
-		SourceText source,
-		SourceBundle? bundle,
-		IReadOnlyList<Diagnostic> diagnostics) =>
-		new() { Source = source, Sources = bundle, Diagnostics = diagnostics };
 
 	/// <summary>Имя модуля для одного файла: имя файла без расширения (пустое — «main»).</summary>
 	private static string ModuleName(string path)

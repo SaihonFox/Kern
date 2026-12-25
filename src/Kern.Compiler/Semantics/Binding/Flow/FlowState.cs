@@ -9,7 +9,7 @@ namespace Kern.Compiler.Semantics.Binding.Flow;
 /// (smart-cast), определённо присвоенные слоты и слоты, присвоенные хотя бы на одном пути
 /// (для single-assignment <c>!</c>). Ключ — номер слота: слоты уникальны в функции, а
 /// <see cref="Bound.BoundVariableExpression"/> хранит именно слот.
-/// Мутабельный объект: для ветвления используйте <see cref="Clone"/>, для слияния — <see cref="Join"/>.
+/// Мутабельный объект: для ветвления используйте <see cref="Clone"/>, для слияния — <see cref="Join(FlowState, FlowState)"/>.
 /// </summary>
 internal sealed class FlowState
 {

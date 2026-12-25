@@ -85,7 +85,7 @@ public sealed class TypeFactory
 
 	/// <summary>
 	/// Разрешить подпись родителя в контексте reified-типа: параметры типа (scope 0)
-	/// подставляются аргументами <paramref name="owner"/>. Нужно для проверки
+	/// заменяются типами из <paramref name="arguments"/>. Нужно для проверки
 	/// «объект наследника является экземпляром родителя».
 	/// </summary>
 	public KType FromSig(TypeSig sig, IReadOnlyList<KType> arguments)

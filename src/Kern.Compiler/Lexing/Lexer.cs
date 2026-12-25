@@ -533,9 +533,6 @@ public sealed class Lexer
 		return ScanInterpolation(source, ref position) ? position - 1 : -1;
 	}
 
-	/// <summary>Пропустить вложенный строковый литерал (нужно разбору интерполяции в парсере).</summary>
-	internal static bool TrySkipString(string source, ref int position) =>
-		TrySkipNestedString(source, ref position);
 
 	private static bool ScanInterpolation(string source, ref int position)
 	{

@@ -406,7 +406,7 @@ public sealed partial class Interpreter
 	}
 
 	/// <summary>
-	/// Завершить задачу, запущенную через <see cref="StartAsync"/>: значение
+	/// Завершить задачу, запущенную через <see cref="StartAsync(KValue, KValue[])"/>: значение
 	/// асинхронной функции может быть вложенной <c>task&lt;T&gt;</c> — её разворачиваем.
 	/// </summary>
 	private void CompleteTask(ExecutionState state)
@@ -717,7 +717,7 @@ public sealed partial class Interpreter
 		public KValue[]? Captures;
 		public int Pc;
 		public int StackBase;
-		/// <summary>Аргументы типа текущего generic-вызова (для `typeof<T>`/вложенных CallGeneric).</summary>
+		/// <summary>Аргументы типа текущего generic-вызова (для <c>typeof&lt;T&gt;</c>/вложенных CallGeneric).</summary>
 		public KType[]? TypeArgs;
 		public KValue Result = KValue.None;
 		public KernPanic? Error;
@@ -727,7 +727,7 @@ public sealed partial class Interpreter
 		public bool HasYielded;
 		public KValue Yielded = KValue.None;
 
-		/// <summary>Задача, которую надо завершить по окончании состояния (<see cref="StartAsync"/>).</summary>
+		/// <summary>Задача, которую надо завершить по окончании состояния (<see cref="StartAsync(KValue, KValue[])"/>).</summary>
 		public KTask? CompletionTask;
 
 		public void Complete(KValue result)

@@ -184,7 +184,7 @@ public static class ProjectCompiler
 
 	/// <summary>
 	/// Склеить модульные <c>&lt;static-init&gt;</c> разных файлов в один: VM выполняет
-	/// только <see cref="KbcModule.StaticInit"/>, поэтому второй инициализатор иначе терялся.
+	/// только <see cref="Kern.Bytecode.KbcModule.StaticInit"/>, поэтому второй инициализатор иначе терялся.
 	/// Порядок — порядок привязки модулей (зависимости раньше импортёров).
 	/// </summary>
 	private static List<BoundFunction> MergeModuleInitializers(

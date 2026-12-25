@@ -423,7 +423,7 @@ public static class NativeStructApi
 	}
 
 	/// <summary>
-	/// Создать значение структуры: <c>point.new(<object>[3.0, 4.0])</c> или
+	/// Создать значение структуры: <c>point.new(&lt;object&gt;[3.0, 4.0])</c> или
 	/// <c>point.new(["x": 3.0, "y": 4.0])</c>. Результат — <c>dict&lt;str, object&gt;</c>.
 	/// </summary>
 	[KernMember]

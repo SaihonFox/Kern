@@ -2,7 +2,9 @@
 
 ## Now
 
-Validation uses open and bounded intervals in `range` and `length`. Removed redundant list, stream and macro aliases. See [migration notes](CHANGELOG_LANG.md). Full build clean, 1352 tests passed.
+The solution and XML reference builds are warning-free. Removed 13 unused internal and private methods, including the obsolete single-file compilation path. All 1352 tests passed.
+
+Validation uses open and bounded intervals in `range` and `length`. Removed redundant list, stream and macro aliases. See [migration notes](CHANGELOG_LANG.md).
 
 Numeric list extensions resolve by exact receiver, numeric family and generic fallback. Widened receivers retain checked writes in the VM.
 

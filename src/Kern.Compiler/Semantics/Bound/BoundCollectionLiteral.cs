@@ -12,7 +12,7 @@ public sealed record BoundCollectionItem(BoundExpression Value, bool IsSpread);
 /// <summary>
 /// Литерал коллекции (spec §3): <c>[a, ..b, c]</c> или <c>&lt;T&gt;[a, b]</c>. Тип —
 /// <c>list&lt;T&gt;</c> либо <c>array&lt;T&gt;</c> (только для явного литерала с ожидаемым
-/// <c>array&lt;T&gt;</c>), где <c>T</c> — тип элементов (<see cref="BoundCollectionLiteral.Type"/>).
+/// <c>array&lt;T&gt;</c>), где <c>T</c> — тип элементов (<see cref="BoundExpression.Type"/>).
 /// Spread разворачивается на своём месте, поэтому <see cref="Items"/> — единый
 /// упорядоченный список значений и spread'ов; в array-литерале spread не бывает.
 /// </summary>

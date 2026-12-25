@@ -5,8 +5,7 @@ namespace Kern.Compiler.Semantics.Attributes;
 
 /// <summary>
 /// Каталог встроенных атрибутов (B7, spec §7). Имена, допустимые цели и аргументы проверяет
-/// <see cref="AttributeValidation"/>. <c>#[cfg]</c> и <c>#[test]</c> зарезервированы:
-/// их поведение появится вместе с M14/stage 2, сейчас это принятые no-op.
+/// <see cref="AttributeValidation"/>.
 /// </summary>
 public static class AttributeCatalog
 {

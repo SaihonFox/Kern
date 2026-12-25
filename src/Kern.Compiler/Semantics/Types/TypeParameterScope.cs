@@ -1,7 +1,7 @@
 namespace Kern.Compiler.Semantics.Types;
 
 /// <summary>
-/// Неизменяемая область generic-параметров. <see cref="Add"/> возвращает новую область,
+/// Неизменяемая область generic-параметров. <see cref="Add(TypeParameterType)"/> возвращает новую область,
 /// исходная не меняется.
 /// </summary>
 public sealed class TypeParameterScope

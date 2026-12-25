@@ -33,19 +33,6 @@ public sealed partial class Binder
 	}
 
 	/// <summary>
-	/// Тип унаследованного экземплярного члена с подставленными аргументами получателя:
-	/// у <c>Derived&lt;i32&gt; [Base&lt;T&gt;]</c> поле <c>T value</c> читается как <c>i32</c>.
-	/// </summary>
-	private static KernType MemberType(KernType declared, KernType ownerType) =>
-		ownerType is ClassType @class && @class.Arguments.Count > 0
-			? TypeSubstitution.Apply(declared, Inheritance.ArgumentsMap(@class))
-			: declared;
-
-	/// <summary>Собственное звено цепочки (для диагностик «нужен экземпляр/тип»).</summary>
-	private static bool IsOwnOwner(KernType receiver, TypeSymbol owner) =>
-		OwnerOf(receiver) is { } self && ReferenceEquals(self, owner);
-
-	/// <summary>
 	/// Поле/свойство своего экземпляра без <c>$</c> (spec §8): <c>radius</c>, <c>_val</c>,
 	/// <c>items</c> внутри тела типа. Локальные имена проверяются вызывающим кодом раньше.
 	/// </summary>

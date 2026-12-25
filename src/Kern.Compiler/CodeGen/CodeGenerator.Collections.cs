@@ -1,7 +1,6 @@
 using Kern.Bytecode;
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Types;
-using Kern.Core.Diagnostics;
 
 namespace Kern.Compiler.CodeGen;
 
@@ -70,7 +69,7 @@ public sealed partial class CodeGenerator
 		}
 	}
 
-	/// <summary>Array-литерал: <see cref="BoundCollectionLiteral.Type"/> — <c>array&lt;T&gt;</c>.</summary>
+	/// <summary>Array-литерал: <see cref="BoundExpression.Type"/> — <c>array&lt;T&gt;</c>.</summary>
 	private static bool IsArrayLiteral(BoundCollectionLiteral literal) =>
 		literal.Type is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Array };
 
@@ -87,8 +86,6 @@ public sealed partial class CodeGenerator
 		} builtin
 			? builtin.Arguments[0]
 			: PrimitiveType.Object;
-
-	private void ReportCollection(string code, string message, TextSpan span) => Report(code, message, span);
 
 	/// <summary>
 	/// Литерал словаря (spec §3, B3b2): <c>NewDict</c> создаёт пустой <c>dict&lt;K, V&gt;</c>,

@@ -9,7 +9,7 @@ namespace Kern.Compiler.Semantics.Attributes;
 /// Преобразование разобранных атрибутов (<see cref="AttributeNode"/>) в байткодовые
 /// <see cref="AttributeUse"/>: имя сохраняется ровно как написано, аргументы — в
 /// <see cref="KConst"/>. Литералы разбираются по тексту токена; идентификаторы
-/// (протоколы <c>#[derive(hash)]</c>, цели <c>#[cfg(test)]</c>) хранятся строкой,
+/// (например, цель <c>#[cfg(test)]</c>) хранятся строкой,
 /// поэтому нелитеральные аргументы не теряются (текущее поведение raw-text, B7).
 /// </summary>
 public static class AttributeValues

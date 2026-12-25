@@ -4,11 +4,18 @@ using Kern.Core.Diagnostics;
 namespace Kern.Compiler.Syntax;
 
 /// <summary>Именованный тип: <c>i32</c>, <c>list&lt;T&gt;</c>, <c>T?</c>, <c>i32!?</c>.</summary>
+/// <param name="Name">Имя типа.</param>
+/// <param name="Arguments">Аргументы типа в порядке записи.</param>
 /// <param name="ArgumentLabels">
 /// Метки generic-аргументов, параллельны <paramref name="Arguments"/>: <c>null</c> — метки нет
 /// (<c>result&lt;T[ok], E[error]&gt;</c> даёт <c>["ok", "error"]</c>). Семантику меток проверяет
 /// <c>TypeResolver</c> (spec §16).
 /// </param>
+/// <param name="IsNullable">Указан маркер <c>?</c>.</param>
+/// <param name="IsSingleAssignment">Указан маркер <c>!</c>.</param>
+/// <param name="Span">Положение типа в исходном тексте.</param>
+/// <param name="IsIn">Указан модификатор <c>in</c>.</param>
+/// <param name="IsRef">Указан модификатор <c>ref</c>.</param>
 public sealed record NamedTypeSyntax(
 	string Name,
 	IReadOnlyList<TypeSyntax> Arguments,

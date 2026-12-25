@@ -666,19 +666,6 @@ public sealed partial class Parser
 			Advance();
 		} while (!AtEnd && depth > 0);
 	}
-	private void SkipBalancedBlock()
-	{
-		var depth = 0;
-		do
-		{
-			if (Current.Kind == TokenKind.LeftBrace)
-				depth++;
-			else if (Current.Kind == TokenKind.RightBrace)
-				depth--;
-			Advance();
-		}
-		while (!AtEnd && depth > 0);
-	}
 
 	private BlockStatement ParseBlock()
 	{

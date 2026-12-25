@@ -17,7 +17,7 @@ namespace Kern.Binding.Resolution;
 /// <summary>
 /// Резолвер нативных привязок: <c>NativeKey</c> → скомпилированный делегат.
 /// Делегаты строятся через <see cref="Expression"/> (spec §12.9), без
-/// <see cref="MethodInfo.Invoke"/> на каждом вызове.
+/// <see cref="MethodBase.Invoke(object, object[])"/> на каждом вызове.
 /// </summary>
 public sealed partial class NativeResolver : INativeResolver
 {
@@ -340,7 +340,7 @@ public sealed partial class NativeResolver : INativeResolver
 	/// <summary>
 	/// Делегат для окружений без динамической генерации кода (NativeAOT): то же
 	/// expression-дерево, но без <c>MakeGenericMethod</c> — конверсии идут через
-	/// необобщённый <see cref="KMarshal.To(KValue, Type)"/> и <see cref="KMarshal.FromReturn"/>,
+	/// необобщённый <see cref="KMarshal.To(KValue, Type)"/> и <see cref="KMarshal.FromReturn(object)"/>,
 	/// а дерево компилируется интерпретатором. Члены, которым нужны ref/out, делегаты,
 	/// открытые generic-типы, async-результаты или <c>use dotnet</c>, остаются на
 	/// рефлексионном пути.

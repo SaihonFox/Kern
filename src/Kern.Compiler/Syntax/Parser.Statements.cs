@@ -163,20 +163,6 @@ public sealed partial class Parser
 		return new ExpressionStatement(statementExpression, statementExpression.Span);
 	}
 
-	private bool LoopHasDoWhileSuffix()
-	{
-		if (_position + 1 >= _tokens.Count || _tokens[_position + 1].Kind != TokenKind.LeftBrace)
-			return false;
-		var depth = 0;
-		for (var index = _position + 1; index < _tokens.Count; index++)
-		{
-			if (_tokens[index].Kind == TokenKind.LeftBrace) depth++;
-			else if (_tokens[index].Kind == TokenKind.RightBrace && --depth == 0)
-				return index + 1 < _tokens.Count && _tokens[index + 1].Kind == TokenKind.Colon;
-		}
-		return false;
-	}
-
 	private bool HasNewlineBetween(int start, int end)
 	{
 		for (var index = Math.Max(0, start); index < end && index < _source.Length; index++)

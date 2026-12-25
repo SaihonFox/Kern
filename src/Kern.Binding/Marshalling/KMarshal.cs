@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Concurrent;
 using System.Reflection;
-using System.Runtime.CompilerServices;
 using Kern.Binding.Mapping;
 using Kern.Binding.Values;
 using Kern.Bytecode;
@@ -337,14 +336,6 @@ public static class KMarshal
 		return KValue.Obj(task);
 	}
 
-	private static KValue FromTaskObject(object? task) => task switch
-	{
-		null => KValue.Nil,
-		KTask kernTask => KValue.Obj(kernTask),
-		Task plain => FromTask(plain),
-		_ => throw new KernPanic($"неизвестный вид задачи: {task.GetType().Name}"),
-	};
-
 	/// <summary>Точка входа для resolver'а: возвращаемое значение native-метода → KValue.</summary>
 	public static KValue FromReturn(object? value) =>
 		value is Task task ? FromTask(task) : FromObject(value);
@@ -580,8 +571,4 @@ public static class KMarshal
 		ValueKind.F64 => "f64",
 		_ => kind.ToString(),
 	};
-
-	/// <summary>Хэш типа для кэшей маршаллинга.</summary>
-	[MethodImpl(MethodImplOptions.AggressiveInlining)]
-	internal static int TypeKey(Type type) => RuntimeHelpers.GetHashCode(type);
 }

@@ -8,7 +8,7 @@ public sealed partial class Binder
 	/// <summary>
 	/// Q18: корневой конструктор (без цепочки) обязан присвоить каждое обязательное поле
 	/// своего типа на всех путях. Параметры <c>$</c>, инициализаторы и записи в теле
-	/// отмечаются в <see cref="FlowState"/>; ветвления сливаются пересечением.
+	/// отмечаются в <see cref="Flow.FlowState"/>; ветвления сливаются пересечением.
 	/// </summary>
 	private void CheckRequiredFields(FunctionSymbol constructor, TypeSymbol owner)
 	{
