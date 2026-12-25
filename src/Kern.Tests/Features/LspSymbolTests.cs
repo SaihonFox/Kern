@@ -69,7 +69,7 @@ public sealed class LspSymbolTests
 		var server = MacroServer("""
 			#[macro]
 			fun make_factory(macro_ctx m) {
-				m.top("fun factory() -> " + m.target.name + " " + m.target.name + "()")
+				m.top("fun factory() -> " + m.decl.name + " " + m.decl.name + "()")
 			}
 			""");
 		Open(server, Main, "#[make_factory]\ntype sample {}\nfun probe() -> sample factory()");

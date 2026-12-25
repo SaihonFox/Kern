@@ -45,12 +45,7 @@ public static class StreamApi
 	[KernMember]
 	public static string? ReadLine(KNativeBox self) => RequireReader(self).ReadLine();
 
-	/// <summary><c>read_all()</c>: остаток файла одной строкой (имя из examples/21).</summary>
-	[KernName("read_all")]
-	[KernMember]
-	public static string ReadAll(KNativeBox self) => RequireReader(self).ReadText();
-
-	/// <summary><c>read_text()</c>: остаток файла одной строкой (алиас <c>read_all()</c>).</summary>
+	/// <summary><c>read_text()</c>: остаток файла одной строкой.</summary>
 	[KernName("read_text")]
 	[KernMember]
 	public static string ReadText(KNativeBox self) => RequireReader(self).ReadText();

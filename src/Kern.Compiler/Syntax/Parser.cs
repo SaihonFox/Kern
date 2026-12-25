@@ -349,6 +349,43 @@ public sealed partial class Parser
 			new TextSpan(start, body.Span.End - start), modifiers.Accessibility, Attributes: attributes);
 	}
 
+	private void ParseValidationBounds(List<string> arguments)
+	{
+		string Bound()
+		{
+			string sign = Current.Text is "-" or "+" ? Advance().Text : "";
+			if (Current.Kind is TokenKind.IntegerLiteral or TokenKind.NumberLiteral)
+				return sign + Advance().Text;
+			Report("PAR010", "Ожидалась числовая граница");
+			return "nil";
+		}
+
+		// В метаданных пропущенная граница представлена nil.
+		arguments.Add(Current.Text is ".." or "..=" ? "nil" : Bound());
+		if (Current.Text is not (".." or "..="))
+		{
+			if (Match(TokenKind.Comma))
+				arguments.Add(Bound());
+			return;
+		}
+
+		arguments.Add(Advance().Text);
+		arguments.Add(Current.Kind is TokenKind.Comma or TokenKind.RightParen ? "nil" : Bound());
+		if (!Match(TokenKind.Comma))
+			return;
+		if (Current.Text != "include_start")
+		{
+			Report("PAR010", "Ожидался именованный аргумент include_start");
+			return;
+		}
+		arguments.Add(Advance().Text);
+		arguments.Add(Consume(TokenKind.Equals, "Ожидался знак = после include_start").Text);
+		if (Current.Text is "true" or "false")
+			arguments.Add(Advance().Text);
+		else
+			Report("PAR010", "include_start принимает true или false");
+	}
+
 	private IReadOnlyList<AttributeNode> ParseAttributes()
 	{
 		var attributes = new List<AttributeNode>();
@@ -377,7 +414,12 @@ public sealed partial class Parser
 					}
 					Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка после типов теста");
 				}
-				else if ((name.Text is "test_case" or "range" or "length" or "one_of") && Match(TokenKind.LeftParen))
+				else if ((name.Text is "range" or "length") && Match(TokenKind.LeftParen))
+				{
+					ParseValidationBounds(arguments);
+					Consume(TokenKind.RightParen, $"Ожидалась закрывающая скобка после аргументов #[{name.Text}]");
+				}
+				else if ((name.Text is "test_case" or "one_of") && Match(TokenKind.LeftParen))
 				{
 					while (!AtEnd && Current.Kind != TokenKind.RightParen)
 					{

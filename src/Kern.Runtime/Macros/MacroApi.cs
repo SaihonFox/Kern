@@ -123,10 +123,6 @@ public sealed class KernMacroContext(KernMacroDecl declaration, string name, str
 public static class MacroContextApi
 {
 	[KernProperty]
-	[KernReturn("macro_decl_info")]
-	public static KValue Target(KNativeBox self) => KValue.Obj(new KNativeBox(Require(self).Declaration));
-
-	[KernProperty]
 	[KernName("decl")]
 	[KernReturn("macro_decl_info")]
 	public static KValue Declaration(KNativeBox self) => KValue.Obj(new KNativeBox(Require(self).Declaration));

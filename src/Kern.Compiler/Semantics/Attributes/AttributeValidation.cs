@@ -112,7 +112,7 @@ public static class AttributeValidation
 		"auth" or "roles" => target is AttributeTarget.Type or AttributeTarget.Function,
 		"controller" or "singleton" or "transient" or "scoped" => target == AttributeTarget.Type,
 		"required" or "email" or "url" or "range" or "length" or "pattern" or
-			"positive" or "negative" or "not_empty" or "one_of" or "inject" => target is AttributeTarget.Field or AttributeTarget.Property,
+			"one_of" or "inject" => target is AttributeTarget.Field or AttributeTarget.Property,
 		"module" => target == AttributeTarget.Module,
 		_ => true,
 	};
@@ -124,7 +124,7 @@ public static class AttributeValidation
 		"auth" or "roles" => "у type или функции",
 		"controller" or "singleton" or "transient" or "scoped" => "у type",
 		"required" or "email" or "url" or "range" or "length" or "pattern" or
-			"positive" or "negative" or "not_empty" or "one_of" or "inject" => "у поля или свойства",
+			"one_of" or "inject" => "у поля или свойства",
 		_ => "у этого объявления",
 	};
 
@@ -151,9 +151,6 @@ public static class AttributeValidation
 			case "required":
 			case "email":
 			case "url":
-			case "positive":
-			case "negative":
-			case "not_empty":
 			case "must_use":
 			case "inline":
 			case "no_inline":

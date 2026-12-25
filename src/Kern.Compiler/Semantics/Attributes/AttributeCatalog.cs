@@ -40,7 +40,7 @@ public static class AttributeCatalog
 		"scoped",
 		"inject",
 		// Проверка полей и свойств через kern.validation.
-		"required", "email", "url", "range", "length", "pattern", "positive", "negative", "not_empty", "one_of",
+		"required", "email", "url", "range", "length", "pattern", "one_of",
 		// Макросы (spec round 22): маркер функции-макроса; раскрывается до binder'а.
 		"macro"
 	];

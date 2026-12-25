@@ -70,7 +70,10 @@ public static partial class AttributeInfoApi
 			if (valueIndex < args.Count && args[valueIndex].Kind == KConstKind.Str && args[valueIndex].AsStr == "=")
 				valueIndex++;
 			if (valueIndex < args.Count)
-				return ToValue(args[valueIndex]);
+			{
+				var value = ToValue(args[valueIndex]);
+				return value.IsNilOrNone ? KValue.Nil : KValue.Str(value.ToString());
+			}
 		}
 
 		return KValue.Nil;

@@ -1,3 +1,9 @@
+## Consolidate validation rules and duplicate APIs
+
+Replace `#[positive]` with `#[range(0.., include_start = false)]`, `#[negative]` with `#[range(..0)]` and `#[not_empty]` with `#[length(1..)]`. The two-argument forms still include both bounds. Validation errors report the new rule names. Rebuild older modules after migration. Named attribute lookup returns text for non-null scalar arguments.
+
+Replace `list.push(x)` with `list.add(x)`, `macro_ctx.target` with `macro_ctx.decl` and `stream.read_all()` with `stream.read_text()`. Stack, queue and buffer push operations are unchanged.
+
 ## 2026-12-25 - async and generator optimization
 
 Optimized builds apply constant folding, peephole cleanup, inlining of `#[inline]` helpers and dead-function elimination to async functions and generators. `-O2` no longer treats `yield` as a terminator, so code after `yield` runs when the generator resumes. Recompile with the updated `kernc`; source syntax is unchanged.

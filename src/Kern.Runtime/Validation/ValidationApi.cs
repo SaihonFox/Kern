@@ -50,7 +50,7 @@ public static class ValidationResultApi
 [KernModule("kern.validation")]
 public static class ValidationApi
 {
-	/// <summary>Возвращает все ошибки помеченных членов. Необязательные пустые ссылки пропускаются.</summary>
+	/// <summary>Возвращает все ошибки помеченных членов. Диапазон длины требует строку или коллекцию.</summary>
 	[KernMember]
 	public static ValidationResult Validate(Interpreter interpreter, KValue value)
 	{
@@ -73,14 +73,21 @@ public static class ValidationApi
 		return new ValidationResult(errors);
 	}
 
-	private static bool IsRule(AttributeUse attribute) => attribute.Name is
-		"required" or "email" or "url" or "length" or "range" or "positive" or "negative" or "not_empty" or "one_of" or "pattern";
+	private static bool IsRule(AttributeUse attribute) => attribute.Name switch
+	{
+		// Старый байткод не должен незаметно пропускать удалённые проверки.
+		"positive" or "negative" or "not_empty" => throw new KernPanic($"Атрибут {attribute.Name} удалён. Обновите правила и пересоберите модуль"),
+		"required" or "email" or "url" or "length" or "range" or "one_of" or "pattern" => true,
+		_ => false
+	};
 
 	private static void Check(List<ValidationError> errors, string field, KValue value, IReadOnlyList<AttributeUse> rules)
 	{
 		foreach (var rule in rules)
 		{
-			if (!IsRule(rule) || (value.IsNilOrNone && rule.Name is not ("required" or "not_empty" or "one_of")))
+			if (!IsRule(rule))
+				continue;
+			if (value.IsNilOrNone && rule.Name is not ("required" or "one_of") && !(rule.Name == "length" && rule.Args.Count > 2))
 				continue;
 			string? text = value.Ref as string;
 			var args = rule.Args;
@@ -92,13 +99,7 @@ public static class ValidationApi
 					address.Address != text => "Некорректный адрес электронной почты",
 				"url" when !Uri.TryCreate(text, UriKind.Absolute, out var url) ||
 					url.Scheme is not ("http" or "https") || url.Host.Length == 0 => "Ожидается абсолютный адрес HTTP или HTTPS",
-				"not_empty" when Length(value) <= 0 => "Ожидается непустая строка или коллекция",
-				"positive" when Compare(value, KConst.I64(0)) is not > 0 => "Значение должно быть положительным",
-				"negative" when Compare(value, KConst.I64(0)) is not < 0 => "Значение должно быть отрицательным",
-				"range" when Compare(value, args[0]) is not >= 0 || Compare(value, args[1]) is not <= 0 =>
-					$"Значение должно быть от {AttributeInfoApi.ToValue(args[0])} до {AttributeInfoApi.ToValue(args[1])}",
-				"length" when Length(value) < args[0].AsI64 || Length(value) > args[1].AsI64 =>
-					$"Длина должна быть от {args[0].AsI64} до {args[1].AsI64}",
+				"range" or "length" => CheckBounds(value, rule),
 				"one_of" when !args.Any(arg => Matches(value, arg)) => "Значение вне допустимого списка",
 				"pattern" => Pattern(text, args[0].AsStr),
 				_ => null
@@ -106,6 +107,29 @@ public static class ValidationApi
 			if (error is not null)
 				errors.Add(new ValidationError(field, rule.Name, error));
 		}
+	}
+
+	private static string? CheckBounds(KValue value, AttributeUse rule)
+	{
+		var args = rule.Args;
+		bool length = rule.Name == "length";
+		if (length)
+		{
+			int size = Length(value);
+			if (size < 0)
+				return "Ожидается строка или коллекция";
+			value = KValue.I32(size);
+		}
+		var start = args[0];
+		var end = args.Count == 2 ? args[1] : args[2];
+		bool includeStart = args.Count != 6 || args[5].AsBool;
+		bool includeEnd = args.Count == 2 || args[1].AsStr == "..=";
+		string label = length ? "Длина" : "Значение";
+		if (start.Kind != KConstKind.Nil && !(includeStart ? Compare(value, start) >= 0 : Compare(value, start) > 0))
+			return $"{label}: ожидается {(includeStart ? ">=" : ">")} {AttributeInfoApi.ToValue(start)}";
+		if (end.Kind != KConstKind.Nil && !(includeEnd ? Compare(value, end) <= 0 : Compare(value, end) < 0))
+			return $"{label}: ожидается {(includeEnd ? "<=" : "<")} {AttributeInfoApi.ToValue(end)}";
+		return null;
 	}
 
 	private static string? Pattern(string? text, string pattern)

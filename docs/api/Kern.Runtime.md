@@ -864,7 +864,7 @@
 
 `streamreader(path)`: открыть файл на чтение, UTF-8.
 
-[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L232)
+[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L227)
 
 ### `kern.io.streamwriter(str path) -> streamwriter`
 
@@ -872,7 +872,7 @@
 
 `streamwriter(path)`: открыть файл на запись (перезапись), UTF-8 без BOM.
 
-[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L217)
+[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L212)
 
 
 ## kern.json
@@ -3070,7 +3070,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Функция.
 
-Возвращает все ошибки помеченных членов. Необязательные пустые ссылки пропускаются.
+Возвращает все ошибки помеченных членов. Диапазон длины требует строку или коллекцию.
 
 [Реализация](../../src/Kern.Runtime/Validation/ValidationApi.cs#L56)
 
@@ -3178,37 +3178,37 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L166)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L162)
 
 ### `get(i32 index) -> T`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L151)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L147)
 
 ### `is_empty -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L147)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L143)
 
 ### `len -> i32 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L144)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L140)
 
 ### `set(i32 index, object value) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L158)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L154)
 
 ### `slice(i32 start, i32 end) -> list<T>`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L171)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L167)
 
 
 ## atomic
@@ -5081,19 +5081,19 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L212)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L208)
 
 ### `contains_key(object key) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L193)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L189)
 
 ### `get(object key) -> V`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L196)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L192)
 
 ### `get_or(object key, object fallback) -> V`
 
@@ -5101,19 +5101,19 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Значение по ключу или запасное значение; отсутствие ключа не пишет в словарь.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L202)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L198)
 
 ### `is_empty -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L189)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L185)
 
 ### `keys() -> list<K>`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L221)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L217)
 
 ### `keys -> list<K> (get)`
 
@@ -5121,31 +5121,31 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `dict.keys` без скобок — свойство (spec §12/пример 09).
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L231)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L227)
 
 ### `len -> i32 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L186)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L182)
 
 ### `remove(object key) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L208)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L204)
 
 ### `set(object key, object value) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L205)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L201)
 
 ### `values() -> list<V>`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L226)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L222)
 
 ### `values -> list<V> (get)`
 
@@ -5153,7 +5153,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `dict.values` без скобок — свойство.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L236)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L232)
 
 
 ## duration
@@ -6118,37 +6118,37 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L64)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L60)
 
 ### `contains(object item) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L57)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L53)
 
 ### `filter(fun(T)->bool function) -> list<T>`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L118)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L114)
 
 ### `first() -> T`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L69)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L65)
 
 ### `get(i32 index) -> T`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L32)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L28)
 
 ### `index_of(object item) -> i32`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L61)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L57)
 
 ### `is_empty -> bool (get)`
 
@@ -6160,13 +6160,13 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L136)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L132)
 
 ### `last() -> T`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L79)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L75)
 
 ### `len -> i32 (get)`
 
@@ -6178,43 +6178,37 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L108)
-
-### `push(object item) -> void`
-
-Метод.
-
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L28)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L104)
 
 ### `remove(object item) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L53)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L49)
 
 ### `remove_at(i32 index) -> T`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L44)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L40)
 
 ### `reverse() -> list<T>`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L100)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L96)
 
 ### `set(i32 index, object value) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L36)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L32)
 
 ### `slice(i32 start, i32 end) -> list<T>`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L89)
+[Реализация](../../src/Kern.Runtime/Collections/CollectionsApi.cs#L85)
 
 
 ## local_date
@@ -6420,37 +6414,37 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L365)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L361)
 
 ### `args -> list<str> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L358)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L354)
 
 ### `matches(str name) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L394)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L390)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L353)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L349)
 
 ### `named(str key) -> str?`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L384)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L380)
 
 ### `str(i32 index) -> str?`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L373)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L369)
 
 
 ## macro_ctx
@@ -6465,79 +6459,73 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L137)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L133)
 
 ### `decl -> macro_decl_info (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L132)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L128)
 
 ### `error(str message) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L160)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L156)
 
 ### `expr(str code) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L157)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L153)
 
 ### `file -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L145)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L141)
 
 ### `fresh(str prefix) -> str`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L179)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L175)
 
 ### `line -> i32 (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L148)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L144)
 
 ### `member(str code) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L151)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L147)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L142)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L138)
 
 ### `quote(str text) -> str`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L168)
-
-### `target -> macro_decl_info (get)`
-
-Свойство.
-
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L127)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L164)
 
 ### `top(str code) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L154)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L150)
 
 ### `warn(str message) -> void`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L164)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L160)
 
 
 ## macro_decl_info
@@ -6552,73 +6540,73 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L239)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L235)
 
 ### `attrs -> list<macro_attr_info> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L220)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L216)
 
 ### `field(str name) -> macro_field_info?`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L250)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L246)
 
 ### `fields -> list<macro_field_info> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L206)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L202)
 
 ### `generics -> list<str> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L201)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L197)
 
 ### `has_attr(str name) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L234)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L230)
 
 ### `has_method(str name) -> bool`
 
 Метод.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L245)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L241)
 
 ### `kind -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L196)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L192)
 
 ### `methods -> list<macro_method_info> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L213)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L209)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L193)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L189)
 
 ### `parents -> list<str> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L227)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L223)
 
 ### `text -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L230)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L226)
 
 
 ## macro_field_info
@@ -6633,37 +6621,37 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L280)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L276)
 
 ### `has_default -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L284)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L280)
 
 ### `is_public -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L288)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L284)
 
 ### `kind -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L275)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L271)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L269)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L265)
 
 ### `type -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L272)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L268)
 
 
 ## macro_method_info
@@ -6678,19 +6666,19 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L302)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L298)
 
 ### `params -> list<macro_param_info> (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L311)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L307)
 
 ### `return_type -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L306)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L302)
 
 
 ## macro_param_info
@@ -6705,25 +6693,25 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L335)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L331)
 
 ### `has_default -> bool (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L339)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L335)
 
 ### `name -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L327)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L323)
 
 ### `type -> str (get)`
 
 Свойство.
 
-[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L330)
+[Реализация](../../src/Kern.Runtime/Macros/MacroApi.cs#L326)
 
 
 ## markdown_document
@@ -7000,7 +6988,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `at_end`: в `streamreader` не осталось данных.
 
-[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L74)
+[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L69)
 
 ### `close() -> void`
 
@@ -7008,7 +6996,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `close()`: закрыть поток; повторный вызов ничего не делает.
 
-[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L60)
+[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L55)
 
 ### `dispose() -> void`
 
@@ -7016,7 +7004,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `dispose()`: закрыть поток; повторный вызов безопасен.
 
-[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L64)
+[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L59)
 
 ### `flush() -> void`
 
@@ -7032,15 +7020,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `is_open`: поток ещё не закрыт.
 
-[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L69)
-
-### `read_all() -> str`
-
-Метод.
-
-`read_all()`: остаток файла одной строкой (имя из examples/21).
-
-[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L51)
+[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L64)
 
 ### `read_line() -> str?`
 
@@ -7054,9 +7034,9 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Метод.
 
-`read_text()`: остаток файла одной строкой (алиас `read_all()`).
+`read_text()`: остаток файла одной строкой.
 
-[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L56)
+[Реализация](../../src/Kern.Runtime/IO/StreamApi.cs#L51)
 
 ### `write(str text) -> void`
 

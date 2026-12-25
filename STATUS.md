@@ -2,7 +2,9 @@
 
 ## Now
 
-Numeric list extensions resolve by exact receiver, numeric family and generic fallback. Widened receivers retain checked writes in the VM. Full solution build clean, 1336 tests passed in the working tree.
+Validation uses open and bounded intervals in `range` and `length`. Removed redundant list, stream and macro aliases. See [migration notes](CHANGELOG_LANG.md). Full build clean, 1352 tests passed.
+
+Numeric list extensions resolve by exact receiver, numeric family and generic fallback. Widened receivers retain checked writes in the VM.
 
 Receiver indexing now supports `$[0]`, `$[i]`, slices and assignment while preserving explicit parent selection.
 

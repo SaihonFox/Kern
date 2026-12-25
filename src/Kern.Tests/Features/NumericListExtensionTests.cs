@@ -87,7 +87,7 @@ public sealed class NumericListExtensionTests
 	[Theory]
 	[InlineData("xs.bad_write()")]
 	[InlineData("xs.as_numbers().add(3.14)")]
-	[InlineData("xs.as_numbers().push(3.14)")]
+	[InlineData("xs.as_numbers()[0] = 3.14")]
 	[InlineData("xs.as_numbers().set(0, 3.14)")]
 	public void Incompatible_writes_fail_even_after_the_receiver_escapes(string call)
 	{

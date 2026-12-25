@@ -74,8 +74,6 @@ public static partial class StdNativeTable
 			KMarshal.From<int>(global::Kern.Runtime.Collections.ListApi.Len(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
 		table.Add("list|map|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>
 			global::Kern.Runtime.Collections.ListApi.Map(interpreter, KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])));
-		table.Add("list|push|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>
-			{ global::Kern.Runtime.Collections.ListApi.Push(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[1])); return KValue.Void; });
 		table.Add("list|remove_at|m|1|list<object>,i32", 2, static (interpreter, arguments, typeArguments) =>
 			global::Kern.Runtime.Collections.ListApi.RemoveAt(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]), KMarshal.To<int>(arguments[1])));
 		table.Add("list|remove|m|1|list<object>,object", 2, static (interpreter, arguments, typeArguments) =>

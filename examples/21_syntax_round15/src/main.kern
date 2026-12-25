@@ -37,5 +37,5 @@ fun main {
 		sw.write_line("вторая")
 	}
 	use streamreader sr = streamreader("demo.txt")
-	println(sr.read_all())
+	println(sr.read_text())
 }

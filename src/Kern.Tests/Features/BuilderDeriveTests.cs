@@ -18,7 +18,7 @@ public sealed class BuilderDeriveTests
 			#[derive(builder)]
 			type request {
 				str! url
-				#[range(1, 65535)]
+				#[range(0..=65535, include_start = false)]
 				i32 port = 8080
 			}
 
@@ -29,7 +29,7 @@ public sealed class BuilderDeriveTests
 				}
 			}
 			fun invalid() -> bool {
-				match request.builder().url("host").port(-1).try_build() {
+				match request.builder().url("host").port(0).try_build() {
 					Err(msg) => msg.contains("port")
 					Ok(_) => false
 				}

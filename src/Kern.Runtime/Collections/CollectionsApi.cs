@@ -23,10 +23,6 @@ public static class ListApi
 	[KernMember]
 	public static void Add(KValue self, KValue item) => CollectionOps.ToList(self).Add(item);
 
-	[KernName("push")]
-	[KernMember]
-	public static void Push(KValue self, KValue item) => CollectionOps.ToList(self).Add(item);
-
 	[KernMember]
 	public static KValue Get(KValue self, int index) =>
 		CollectionOps.ToList(self)[CollectionOps.Normalize(index, CollectionOps.ToList(self).Count)];

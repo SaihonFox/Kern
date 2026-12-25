@@ -505,8 +505,8 @@ println(1.5.gib.mib)            // 1536
 							</td>
 							<td>
 								<code>validate(value)</code> with rules on fields: <code>required</code>,{" "}
-								<code>not_empty</code>, <code>length</code>, <code>range</code>, <code>positive</code>,{" "}
-								<code>negative</code>, <code>email</code>, <code>url</code>, <code>one_of</code> and{" "}
+								<code>length(1..)</code>, <code>range(0.., include_start = false)</code>,{" "}
+								<code>range(..0)</code>, <code>email</code>, <code>url</code>, <code>one_of</code> and{" "}
 								<code>pattern</code>.
 							</td>
 						</tr>

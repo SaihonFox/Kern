@@ -92,7 +92,7 @@ pub fun builder(macro_ctx m) {
 	}
 	m.member(f"pub #fun builder${generics}() -> ${factory} ${factory}()")
 	m.member(f"pub fun to_builder() -> ${factory} ${factory}()${copy}")
-	var validation_rules = regex(r"#\[\s*(required|email|url|length|range|positive|negative|not_empty|one_of|pattern)\b")
+	var validation_rules = regex(r"#\[\s*(required|email|url|length|range|one_of|pattern)\b")
 	if validation_rules.is_match(m.decl.text) {
 		updates += "var report = validation.validate(created)\n"
 		updates += "if !report.is_valid { ret Err(report.errors[0].field + \": \" + report.errors[0].message) }\n"
