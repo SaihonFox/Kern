@@ -11,6 +11,8 @@ internal sealed record CompileOptions
 
 	public bool Verbose { get; init; }
 
+	public bool Lint { get; init; }
+
 	public bool WarningsAsErrors { get; init; }
 
 	public bool Macros { get; init; } = true;

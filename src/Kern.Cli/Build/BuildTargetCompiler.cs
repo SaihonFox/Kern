@@ -67,7 +67,14 @@ internal static class BuildTargetCompiler
 		}
 
 		foreach (BuildSession included in session.Included)
+		{
+			if (session.Lint)
+			{
+				included.Lint = true;
+				included.WarningsAsErrorsOverride = session.WarningsAsErrorsOverride;
+			}
 			results.AddRange(BuildAllCheck(included));
+		}
 
 		return results;
 	}

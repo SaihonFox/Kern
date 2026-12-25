@@ -36,6 +36,10 @@ internal static class HelpText
 				Режим --watch несовместим с отладкой. Если main возвращает i32,
 				значение становится кодом выхода процесса.
 				""", "run hello", "run --watch main.kern", "run --debug-wait ."),
+			new("lint", "Анализ кода", "[параметры] <путь>", """
+				Проверяет файл или проект без запуска и сообщает о подозрительных конструкциях.
+				Флаг --deny-warnings делает предупреждения ошибкой проверки.
+				""", "lint .", "lint --deny-warnings main.kern"),
 			new("check", "Проверить код", "[параметры] <путь>", """
 				Проверяет файл .kern или все цели проекта без записи байткода.
 				Ошибки и предупреждения содержат путь, строку и столбец.
@@ -253,7 +257,7 @@ internal static class HelpText
 		result.AppendLine($"  kernc {command} {entry.Arguments}".TrimEnd()).AppendLine();
 		result.AppendLine(entry.Details);
 
-		if (command is "run" or "check" or "build" or "test" or "wasm")
+		if (command is "run" or "check" or "lint" or "build" or "test" or "wasm")
 		{
 			result.AppendLine();
 			result.AppendLine("Параметры компиляции");

@@ -25,6 +25,8 @@ public sealed partial class Binder : IUserConversionProvider
 	private BoundExpression BindExpression(ExpressionNode expression, KernType? hint)
 	{
 		var result = BindExpressionCore(expression, hint);
+		if (LintSource is not null)
+			LintExpression(expression, result);
 		ExpressionBound?.Invoke(expression, result);
 		return result;
 	}

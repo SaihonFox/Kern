@@ -45,6 +45,7 @@ public static class KernCli
 			"version" => ShowVersion(stdout),
 			"run" => RunCommand.Run(args[1..], stdout, stderr),
 			"debug" => DebugCommand.Run(args[1..], stdout, stderr),
+			"lint" => CheckCommand.Run(args[1..], stdout, stderr, lint: true),
 			"check" => CheckCommand.Run(args[1..], stdout, stderr),
 			"test" => TestCommand.Run(args[1..], stdout, stderr),
 			"build" => BuildCommand.Run(args[1..], stdout, stderr),

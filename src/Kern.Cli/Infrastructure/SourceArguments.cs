@@ -14,6 +14,8 @@ internal sealed record CliOptions
 
 	public bool Verbose { get; init; }
 
+	public bool Lint { get; init; }
+
 	public bool Time { get; init; }
 
 	public string? Profile { get; init; }
@@ -50,6 +52,7 @@ internal sealed record CliOptions
 		{
 			Optimize = Optimize is { } level ? level : defaults.Optimize,
 			Verbose = Verbose,
+			Lint = Lint,
 			WarningsAsErrors = defaults.WarningsAsErrors || DenyWarnings,
 		};
 }

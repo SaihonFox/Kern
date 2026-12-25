@@ -2,7 +2,9 @@
 
 ## Now
 
-The solution and XML reference builds are warning-free. Removed 13 unused internal and private methods, including the obsolete single-file compilation path. All 1352 tests passed.
+`kernc lint` adds four opt-in checks for files and projects (KRN2601–KRN2604). Full build clean, 1356 tests passed. Next: alias tracking, richer interpolation checks and LSP integration.
+
+The solution and XML reference builds are warning-free. Removed 13 unused internal and private methods, including the obsolete single-file compilation path.
 
 Validation uses open and bounded intervals in `range` and `length`. Removed redundant list, stream and macro aliases. See [migration notes](CHANGELOG_LANG.md).
 

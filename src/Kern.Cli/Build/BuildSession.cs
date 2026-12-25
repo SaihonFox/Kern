@@ -85,6 +85,8 @@ internal sealed class BuildSession
 
 	public bool Verbose { get; set; }
 
+	public bool Lint { get; set; }
+
 	/// <summary><c>--deny-warnings</c> из CLI; <c>null</c> — из build.kern/профиля.</summary>
 	public bool? WarningsAsErrorsOverride { get; set; }
 
@@ -203,6 +205,7 @@ internal sealed class BuildSession
 		{
 			Optimize = OptimizeOverride ?? profile?.Optimize ?? settings.Optimize,
 			Verbose = Verbose,
+			Lint = Lint,
 			WarningsAsErrors = WarningsAsErrorsOverride ?? settings.WarningsAsErrors || profile?.WarningsAsErrors == true,
 			Macros = settings.Macros,
 			DebugInfo = settings.DebugInfo,

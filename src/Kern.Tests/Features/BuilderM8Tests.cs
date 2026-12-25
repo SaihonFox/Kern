@@ -204,6 +204,33 @@ public sealed class BuilderM8Tests : IDisposable
 	}
 
 	[Fact]
+	public void Lint_checks_included_projects_without_running_the_app()
+	{
+		string root = Create(
+			("build.kern", """
+				use kern.build[workspace, target]
+				fun build(workspace w) {
+					w.include("child")
+					w.target("app", fun (target t) {})
+				}
+				"""),
+			("app/src/main.kern", "fun main { panic(\"не запускать\") }"),
+			("child/build.kern", """
+				use kern.build[workspace, target]
+				fun build(workspace w) {
+					w.target("core", fun (target t) { t.kind = "lib" })
+				}
+				"""),
+			("child/src/util.kern", "pub fun log(bool flag) { if flag {} }"));
+
+		var (code, _, error) = Run("lint", root);
+		Assert.Equal(0, code);
+		Assert.Contains("KRN2601", error);
+		Assert.Contains("util.kern", error);
+		Assert.False(File.Exists(Path.Combine(root, "out", "app.kbc")));
+	}
+
+	[Fact]
 	public void Included_project_can_be_a_source_dependency()
 	{
 		string root = Create(

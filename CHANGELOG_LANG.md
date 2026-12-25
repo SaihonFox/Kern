@@ -1,3 +1,7 @@
+## Opt-in static diagnostics
+
+`kernc lint <path>` adds KRN2601–KRN2604 for empty blocks, collection mutations during iteration, missing interpolation prefixes and constant integer conditions. Existing `check` and `run` behavior is unchanged. See [diagnostic coverage](docs/spec/kern.en.md#расширенная-диагностика-kernc-lint).
+
 ## Consolidate validation rules and duplicate APIs
 
 Replace `#[positive]` with `#[range(0.., include_start = false)]`, `#[negative]` with `#[range(..0)]` and `#[not_empty]` with `#[length(1..)]`. The two-argument forms still include both bounds. Validation errors report the new rule names. Rebuild older modules after migration. Named attribute lookup returns text for non-null scalar arguments.

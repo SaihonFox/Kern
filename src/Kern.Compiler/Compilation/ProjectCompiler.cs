@@ -16,7 +16,10 @@ using Kern.Core.Text;
 namespace Kern.Compiler.Compilation;
 
 /// <summary>Исходник проекта: путь относительно корня и текст.</summary>
-public sealed record ProjectSourceFile(string RelativePath, string Text, string? ModulePath = null);
+public sealed record ProjectSourceFile(string RelativePath, string Text, string? ModulePath = null)
+{
+	public bool Lint { get; init; }
+}
 
 /// <summary>Диагностика с путём файла (для CLI).</summary>
 public sealed record ProjectDiagnostic(string Path, Diagnostic Diagnostic);
@@ -107,7 +110,8 @@ public static class ProjectCompiler
 			AddDiagnostics(diagnostics, source.File.RelativePath, collectorDiagnostics);
 			dictionaryChecks.Add((source.File.RelativePath, resolver));
 			var imported = NativeSymbolBuilder.Import(declaredModule, catalog, out var problems);
-			parsedFiles.Add(new ParsedFile(source.File.RelativePath, source.Table, imported, problems));
+			parsedFiles.Add(new ParsedFile(source.File.RelativePath, source.Table, imported, problems,
+				source.File.Lint ? source.File.Text : null));
 		}
 
 		// В цикле импортов поля типа ключа могут быть собраны после сигнатуры словаря.
@@ -152,6 +156,7 @@ public static class ProjectCompiler
 			scopeResolved?.Invoke(file.Path, scope);
 			var binder = new Binder(scope, file.Table)
 			{
+				LintSource = file.LintSource,
 				ExpressionBound = expressionBound is null ? null : (syntax, value) => expressionBound(file.Path, syntax, value),
 			};
 			var bound = binder.Bind();
@@ -298,7 +303,8 @@ public static class ProjectCompiler
 		string Path,
 		SymbolTable Table,
 		ModuleSymbol Module,
-		IReadOnlyList<string> NativeProblems);
+		IReadOnlyList<string> NativeProblems,
+		string? LintSource);
 
 	/// <summary>Предварительные символы типов файла: одна идентичность на всё проектное слияние.</summary>
 	private static (

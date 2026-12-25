@@ -60,6 +60,68 @@ public sealed class AdvancedDiagnosticsTests : IDisposable
 		Assert.Contains("warnings_as_errors", deniedError, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public void Lint_is_opt_in_and_respects_warning_policy()
+	{
+		string path = File("""
+			fun main {
+				var name = "Alex"
+				var xs = [1, 2]
+				var age = 18
+				if age < 18 && age >= 18 {}
+				println("${name}")
+				loop var item in xs {
+					xs.add(item)
+				}
+				println(age == 10 || age != 10)
+				loop var x in xs {}
+			}
+			""");
+		var (code, output, error) = Run("lint", path);
+		Assert.Equal(0, code);
+		Assert.Empty(output);
+		Assert.Equal(2, error.Split("KRN2601").Length - 1);
+		Assert.Equal(1, error.Split("KRN2602").Length - 1);
+		Assert.Equal(1, error.Split("KRN2603").Length - 1);
+		Assert.Equal(2, error.Split("KRN2604").Length - 1);
+		Assert.Contains("всегда истинно", error);
+		Assert.Contains("всегда ложно", error);
+		Assert.DoesNotContain("KRN26", Run("check", path).Stderr);
+		Assert.Equal(1, Run("lint", "--deny-warnings", path).Code);
+		Assert.Contains("KRN2603", Run("lint", Path.GetDirectoryName(path)!).Stderr);
+	}
+
+	[Fact]
+	public void Lint_skips_comments_other_lists_raw_strings_and_possible_conditions()
+	{
+		string path = File("""
+			fun main {
+				var age = 18
+				var xs = [1, 2]
+				var ys = [3]
+				if age < 18 || age > 18 { // намеренно
+				}
+				if age >= 18 && age <= 18 { println(age) }
+				loop var item in xs { ys.add(item) }
+				println(r"${age}")
+				println(f"${age}")
+				println("${missing}")
+			}
+			""");
+		var (code, _, error) = Run("lint", path);
+		Assert.Equal(0, code);
+		Assert.DoesNotContain("KRN26", error);
+	}
+
+	[Fact]
+	public void Lint_respects_allow_and_reports_compilation_errors()
+	{
+		var suppressed = Run("lint", "--deny-warnings", File("#[allow(KRN2601)]\nfun main { if true {} }"));
+		Assert.Equal(0, suppressed.Code);
+		Assert.DoesNotContain("KRN2601", suppressed.Stderr);
+		Assert.Equal(1, Run("lint", File("fun main { println(missing) }")).Code);
+	}
+
 	private string File(string source)
 	{
 		string root = Path.Combine(Path.GetTempPath(), "kern-diag", Guid.NewGuid().ToString("N"));

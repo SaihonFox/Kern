@@ -87,10 +87,11 @@ internal static class SourceCompiler
 			files = expansion.Files;
 		}
 
+		int lintCount = options.Lint ? files.Count : 0;
 		files = StdSources.Include(files);
 
 		var projectFiles = files
-			.Select(file => new ProjectSourceFile(file.Path, file.Text))
+			.Select((file, index) => new ProjectSourceFile(file.Path, file.Text) { Lint = index < lintCount })
 			.ToList();
 		catalog = DotnetImport.Apply(catalog, files.Select(file => file.Text));
 		ProjectCompileResult result = ProjectCompiler.Compile(projectFiles, moduleName, catalog);
