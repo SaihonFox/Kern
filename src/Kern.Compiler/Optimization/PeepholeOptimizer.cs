@@ -142,7 +142,9 @@ public static class PeepholeOptimizer
 			reachable[index] = true;
 
 			Instruction instruction = instructions[index];
-			if (instruction.Op is OpCode.Ret or OpCode.Stop or OpCode.TailCall or OpCode.Yield)
+			// `Yield` приостанавливает кадр, но продолжение исполняется со следующей
+			// инструкции, поэтому код после него достижим (как и после `Await`).
+			if (instruction.Op is OpCode.Ret or OpCode.Stop or OpCode.TailCall)
 				continue;
 
 			if (OpCodeInfo.IsJump(instruction.Op) &&

@@ -1,3 +1,7 @@
+## 2026-12-25 - async and generator optimization
+
+Optimized builds apply constant folding, peephole cleanup, inlining of `#[inline]` helpers and dead-function elimination to async functions and generators. `-O2` no longer treats `yield` as a terminator, so code after `yield` runs when the generator resumes. Recompile with the updated `kernc`; source syntax is unchanged.
+
 ## 2026-12-25 - use dotnet signature coverage
 
 `use dotnet` imports static fields and constants, including enum members (`String.Empty`, `Math.PI`, `FileMode.Create`), and static property getters (`DateTime.Now`, `CultureInfo.InvariantCulture`). Interfaces and arbitrary delegate types map through `Invoke`; imported base classes and interfaces permit implicit upcasts such as `List<T>` to `IEnumerable<T>`. CLR arrays and `Task<T>`/`ValueTask<T>` results become `array<T>` and `task<T>`.

@@ -12,6 +12,12 @@ The [derive attribute](src/Kern.Std/derive/derive.kern) is imported from `kern.d
 
 The [follow-up checklist](docs/REMAINING.md#план-доработок) tracks library examples, documentation, Redis integration, compiler and VM work, NativeAOT, WASM and tooling. UI remains deferred pending owner approval.
 
+### Async and generator optimization (2026-12-25)
+
+- `PeepholeOptimizer.RemoveUnreachable` no longer treats `yield` as a terminator; previously `-O2` deleted the loop back-edge and all code after the first `yield` in a generator. Constant folding, peephole, inlining of `#[inline]` helpers into async/generator bodies, and dead-function elimination now cover async functions and generators; async/generator callees themselves still stay calls.
+- Regression coverage: `OptimizerAsyncGeneratorTests` verifies identical results for `-O0`/`-O1`/`-O2` on generator side effects/multiple yields/loops, `await` ordering, panics after `yield`/`await`, plus deterministic bytecode-size and inlining/dead-code effects. Measurement (30×50×100 generator elements): 382 → 299 → 257 ms (`-O0` → `-O1` → `-O2`, −33 %); async with already-completed `await`: 473 → 428 → 392 ms (−17 %).
+- Build 0 errors / 0 warnings, full suite **1340/1340** passed, style clean. Docs updated: `REMAINING.md` §2, `KNOWN_ISSUES.md`, `ARCHITECTURE.md` §9, `CHANGELOG_LANG.md`.
+
 ### `use dotnet` complex signatures (2026-12-25)
 
 - Static fields and enum constants (`String.Empty`, `Math.PI`, `FileMode.Create`, `RegexOptions.IgnoreCase`) are imported as targetless getter descriptors; static property getters (`DateTime.Now`, `CultureInfo.InvariantCulture`) resolve through the static getter fallback. Types without members (interfaces, enums, delegates, open generic definitions) are still registered.
