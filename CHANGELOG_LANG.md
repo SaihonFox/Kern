@@ -1,3 +1,7 @@
+## Lint in VS Code and extended match coverage
+
+The LSP now publishes `KRN2601–KRN2622` for open documents. Quick fixes support simple missing interpolation prefixes and swapped positional arguments. Exhaustiveness checks now account for bounded integer domains, list lengths and small Boolean tuples. See [coverage and limitations](docs/spec/kern.en.md#расширенная-диагностика-kernc-lint).
+
 ## Opt-in static diagnostics
 
 `kernc lint <path>` adds KRN2601–KRN2604 for empty blocks, collection mutations during iteration, missing interpolation prefixes and constant integer conditions. Existing `check` and `run` behavior is unchanged. See [diagnostic coverage](docs/spec/kern.en.md#расширенная-диагностика-kernc-lint).

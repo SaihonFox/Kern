@@ -31,6 +31,8 @@ public sealed partial class Binder
 	private void ApplyAssignmentNarrowing(BoundVariable variable, KernType? valueType)
 	{
 		_flow.ClearNarrowing(variable.Slot);
+		if (LintSource is not null && valueType is NilType)
+			_flow.MarkNil(variable.Slot);
 		if (valueType is null or NilType or ErrorType || IsNever(valueType))
 			return;
 		if (valueType is PrimitiveType { Primitive: PrimitiveKind.None })
@@ -261,7 +263,7 @@ public sealed partial class Binder
 	/// <c>nil</c> доказывает присвоенность в обеих ветвях (неприсвоенное читается как none),
 	/// <c>none</c> — только в ветви «значение есть».
 	/// </summary>
-	private static void ApplyEqualityFacts(FlowState state, BoundBinaryExpression binary, bool whenTrue)
+	private void ApplyEqualityFacts(FlowState state, BoundBinaryExpression binary, bool whenTrue)
 	{
 		var rightIsMarker = binary.Right is BoundNilExpression or BoundNoneExpression;
 		var leftIsMarker = binary.Left is BoundNilExpression or BoundNoneExpression;
@@ -287,7 +289,11 @@ public sealed partial class Binder
 
 		// Ветка «значение точно nil»: тип остаётся nullable, сужения нет.
 		if (!present)
+		{
+			if (LintSource is not null)
+				state.MarkNil(variable.Slot);
 			return;
+		}
 
 		// Ветка доказывает, что значение не nil.
 		NarrowNonNull(state, variable, variable.Type);

@@ -14,6 +14,7 @@ namespace Kern.Compiler.Semantics.Binding.Flow;
 internal sealed class FlowState
 {
 	private Dictionary<int, KernType> _narrowed = [];
+	private HashSet<int>? _knownNil;
 	private HashSet<int> _assigned = [];
 	private HashSet<int> _maybeAssigned = [];
 	private HashSet<FieldSymbol> _assignedFields = new(ReferenceEqualityComparer.Instance);
@@ -23,6 +24,7 @@ internal sealed class FlowState
 	public FlowState Clone() => new()
 	{
 		Reachable = Reachable,
+		_knownNil = _knownNil is null ? null : [.. _knownNil],
 		_narrowed = new Dictionary<int, KernType>(_narrowed),
 		_assigned = [.. _assigned],
 		_maybeAssigned = [.. _maybeAssigned],
@@ -35,12 +37,34 @@ internal sealed class FlowState
 
 	public KernType? NarrowedType(int slot) => _narrowed.GetValueOrDefault(slot);
 
-	public void Narrow(int slot, KernType type) => _narrowed[slot] = type;
+	public bool IsKnownNil(int slot) => _knownNil?.Contains(slot) == true;
 
-	public void ClearNarrowing(int slot) => _narrowed.Remove(slot);
+	public void MarkNil(int slot)
+	{
+		_narrowed.Remove(slot);
+		(_knownNil ??= []).Add(slot);
+	}
+
+	public void ForgetNil() => _knownNil?.Clear();
+
+	public void Narrow(int slot, KernType type)
+	{
+		_knownNil?.Remove(slot);
+		_narrowed[slot] = type;
+	}
+
+	public void ClearNarrowing(int slot)
+	{
+		_knownNil?.Remove(slot);
+		_narrowed.Remove(slot);
+	}
 
 	/// <summary>Сбрасывает все сужения: на входе в цикл обратное ребро может сделать их неверными.</summary>
-	public void ClearNarrowing() => _narrowed.Clear();
+	public void ClearNarrowing()
+	{
+		ForgetNil();
+		_narrowed.Clear();
+	}
 
 	// ---------------------------------------------------------------- присваивание
 
@@ -59,7 +83,7 @@ internal sealed class FlowState
 	{
 		_assigned.Remove(slot);
 		_maybeAssigned.Remove(slot);
-		_narrowed.Remove(slot);
+		ClearNarrowing(slot);
 	}
 
 	/// <summary>Обязательное поле получило значение на этом пути (Q18).</summary>
@@ -82,6 +106,8 @@ internal sealed class FlowState
 			return left.Clone();
 
 		var result = new FlowState();
+		if (left._knownNil is not null && right._knownNil is not null)
+			result._knownNil = [.. left._knownNil.Intersect(right._knownNil)];
 		foreach (var (slot, leftType) in left._narrowed)
 		{
 			if (!right._narrowed.TryGetValue(slot, out var rightType))

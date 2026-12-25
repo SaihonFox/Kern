@@ -10,13 +10,13 @@ namespace Kern.Compiler.Semantics.Binding;
 public sealed partial class Binder
 {
 	internal string? LintSource { get; init; }
-	private Stack<(BoundVariable Variable, int Frame)>? _lintLoops;
+	private Stack<(int Slot, int Frame, LintFacts? Facts)>? _lintLoops;
 	private HashSet<(string, TextSpan)>? _lintReported;
 
-	private void LintWarning(string code, string message, TextSpan span)
+	private void LintWarning(string code, string message, TextSpan span, IReadOnlyList<(TextSpan, string, string)>? edits = null)
 	{
 		if ((_lintReported ??= []).Add((code, span)))
-			Warn(code, message, span);
+			_diagnostics.Add(new Diagnostic(code, message, span, DiagnosticSeverity.Warning) { SuggestedEdits = edits });
 	}
 
 	private void LintBlock(SyntaxNode? node)
@@ -36,6 +36,7 @@ public sealed partial class Binder
 
 	private void LintExpression(ExpressionNode syntax, BoundExpression bound)
 	{
+		LintValue(syntax, bound);
 		if (syntax is IfExpression branch)
 		{
 			LintBlock(branch.Then);
@@ -56,7 +57,8 @@ public sealed partial class Binder
 		};
 		if (target is not MemberAccessExpression { Target: IdentifierExpression name } member ||
 			_scope.Lookup(name.Name) is not { Type: BuiltinGenericType type } variable ||
-			!_lintLoops.Contains((variable, _frame)))
+			!_lintLoops.Any(loop => loop.Frame == _frame && variable.Frame == _frame &&
+				(loop.Facts?.Root(variable.Slot) ?? variable.Slot) == loop.Slot))
 			return;
 		bool changes = type.BuiltinKind switch
 		{
@@ -71,59 +73,46 @@ public sealed partial class Binder
 	private void LintString(StringLiteralExpression literal)
 	{
 		string text = literal.Text;
-		for (int i = 1; i + 3 < text.Length; i++)
-		{
-			if (text[i] == '\\')
-			{
-				i++;
-				continue;
-			}
-			if (text[i] != '$' || text[i + 1] != '{')
-				continue;
-			int end = i + 2;
-			while (end < text.Length && (char.IsLetterOrDigit(text[end]) || text[end] == '_'))
-				end++;
-			if (end == i + 2 || end >= text.Length || text[end] != '}')
-				continue;
-			string name = text[(i + 2)..end];
-			if (_scope.Lookup(name) is null)
-				continue;
-			LintWarning("KRN2603", $"В строке найдено имя '{name}'. Возможно, пропущен префикс интерполяции f.", literal.Span);
+		if (!text.Contains("${", StringComparison.Ordinal))
 			return;
-		}
+		var (expression, errors) = Parser.ParseExpression("f" + text);
+		if (errors.Count != 0 || expression is not InterpolatedStringExpression interpolated)
+			return;
+		var parts = interpolated.Parts.OfType<InterpolationExpressionPart>().ToArray();
+		if (parts.Length == 0 || !parts.All(p => IsKnown(p.Expression, 0)))
+			return;
+		bool simple = parts.All(p => p.Expression is IdentifierExpression);
+		LintWarning("KRN2603", "В строке найдено выражение. Возможно, пропущен префикс интерполяции f.", literal.Span,
+			simple ? [(literal.Span, text, "f" + text)] : null);
+
+		bool IsKnown(ExpressionNode? node, int depth) => depth < 32 && node switch
+		{
+			IdentifierExpression id => _scope.Lookup(id.Name) is not null,
+			MemberAccessExpression member => IsKnown(member.Target, depth + 1),
+			CallExpression call => (call.Target is IdentifierExpression fn && _module.GetFunctions(fn.Name).Count > 0 ||
+				IsKnown(call.Target, depth + 1)) && call.Arguments.All(a => IsKnown(a, depth + 1)),
+			IndexExpression index => IsKnown(index.Target, depth + 1) && index.Arguments.All(a => IsKnown(a, depth + 1)),
+			BinaryExpression binary => IsKnown(binary.Left, depth + 1) && IsKnown(binary.Right, depth + 1),
+			IntegerLiteralExpression or NumberLiteralExpression => depth > 0,
+			_ => false
+		};
 	}
 
-	// Только прямые сравнения целого слота с литералами. Вызовы могут изменить
-	// значение между чтениями, а у вещественных чисел особые правила для NaN.
+	// Только сравнения одного целого слота. Вызовы могут изменить значение
+	// между чтениями, а у вещественных чисел особые правила для NaN.
 	private void LintCondition(BoundBinaryExpression logical)
 	{
-		if (logical.Left is not BoundBinaryExpression
-			{
-				Left: BoundVariableExpression { Type: PrimitiveType type } x,
-				Right: BoundLiteralExpression { Numeric: { IsFloat: false } a }
-			} first ||
-			logical.Right is not BoundBinaryExpression
-			{
-				Left: BoundVariableExpression y,
-				Right: BoundLiteralExpression { Numeric: { IsFloat: false } b }
-			} second ||
-			x.Slot != y.Slot || !NumericRules.IsIntegral(type.Primitive))
-			return;
-		if (first.Operator is not ("==" or "!=" or "<" or "<=" or ">" or ">=") ||
-			second.Operator is not ("==" or "!=" or "<" or "<=" or ">" or ">="))
+		BoundVariableExpression? variable = null;
+		var points = new HashSet<BigInteger>();
+		if (!Collect(logical, 0) || variable?.Type is not PrimitiveType type)
 			return;
 
-		// Результат сравнений меняется только на границах и сразу после них.
-		BigInteger left = a.IntegerValue, right = b.IntegerValue;
 		bool? previous = null;
-		BigInteger[] points = [left - 1, left, left + 1, right - 1, right, right + 1];
 		foreach (var point in points)
 		{
-			if (type.Primitive != PrimitiveKind.Inum && !NumericRules.FitsInteger(point, type.Primitive))
+			if (!NumericRules.FitsInteger(point, type.Primitive))
 				continue;
-			bool p = Compare(point, first.Operator, left);
-			bool q = Compare(point, second.Operator, right);
-			bool value = logical.Operator == "&&" ? p && q : p || q;
+			bool value = Evaluate(logical, point);
 			if (previous.HasValue && previous != value)
 				return;
 			previous = value;
@@ -131,14 +120,41 @@ public sealed partial class Binder
 		if (previous.HasValue)
 			LintWarning("KRN2604", previous.Value ? "Условие всегда истинно." : "Условие всегда ложно.", logical.Span);
 
-		static bool Compare(BigInteger x, string op, BigInteger n) => op switch
+		bool Collect(BoundExpression expression, int depth)
 		{
-			"<" => x < n,
-			"<=" => x <= n,
-			">" => x > n,
-			">=" => x >= n,
-			"==" => x == n,
-			_ => x != n
-		};
+			if (expression is not BoundBinaryExpression test || depth > 24 || points.Count > 96)
+				return false;
+			if (test.Operator is "&&" or "||")
+				return Collect(test.Left, depth + 1) && Collect(test.Right, depth + 1);
+			if (test.Operator is not ("==" or "!=" or "<" or "<=" or ">" or ">=") ||
+				test.Left is not BoundVariableExpression { Type: PrimitiveType p } x ||
+				!NumericRules.IsIntegral(p.Primitive) || test.Right is not BoundLiteralExpression { Numeric: { IsFloat: false } number })
+				return false;
+			variable ??= x;
+			// Между соседними границами все сравнения имеют постоянный результат.
+			points.Add(number.IntegerValue - 1);
+			points.Add(number.IntegerValue);
+			points.Add(number.IntegerValue + 1);
+			return x.Slot == variable.Slot;
+		}
+
+		static bool Evaluate(BoundExpression expression, BigInteger point)
+		{
+			var test = (BoundBinaryExpression)expression;
+			if (test.Operator == "&&")
+				return Evaluate(test.Left, point) && Evaluate(test.Right, point);
+			if (test.Operator == "||")
+				return Evaluate(test.Left, point) || Evaluate(test.Right, point);
+			var n = ((BoundLiteralExpression)test.Right).Numeric!.IntegerValue;
+			return test.Operator switch
+			{
+				"<" => point < n,
+				"<=" => point <= n,
+				">" => point > n,
+				">=" => point >= n,
+				"==" => point == n,
+				_ => point != n
+			};
+		}
 	}
 }

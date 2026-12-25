@@ -695,7 +695,7 @@ public sealed partial class Binder
 			_flow = bodyEntry;
 			LintBlock(body);
 			if (lintCollection is not null)
-				(_lintLoops ??= new()).Push((lintCollection, _frame));
+				(_lintLoops ??= new()).Push((_facts?.Root(lintCollection.Slot) ?? lintCollection.Slot, _frame, _facts));
 			bound = BindLoopBody(body);
 		}
 		finally

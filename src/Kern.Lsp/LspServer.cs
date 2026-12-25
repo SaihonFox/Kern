@@ -307,9 +307,11 @@ public sealed partial class LspServer
 		return _analysis.Snapshot(_documents, relative)
 			.Where(item => string.Equals(item.Path.Replace('\\', '/'), relative, StringComparison.OrdinalIgnoreCase))
 			.Select(item => item.Diagnostic)
-			.Where(diagnostic => diagnostic.Code == "KRN2110" &&
+			.Where(diagnostic => (diagnostic.Code == "KRN2110" || diagnostic.SuggestedEdits is not null) &&
 				diagnostic.Span.Start <= end && diagnostic.Span.End >= start)
-			.Select(diagnostic => MatchQuickFix.Create(uri, text, map, diagnostic))
+			.Select(diagnostic => diagnostic.SuggestedEdits is null
+				? MatchQuickFix.Create(uri, text, map, diagnostic)
+				: LintQuickFix.Create(uri, text, map, diagnostic))
 			.OfType<object>()
 			.ToArray();
 	}

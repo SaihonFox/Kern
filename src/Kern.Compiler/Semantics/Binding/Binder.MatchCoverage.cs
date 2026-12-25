@@ -21,7 +21,7 @@ public sealed partial class Binder
 		var subject = target.Type;
 		if (IsError(subject) || subject is PrimitiveType { Primitive: PrimitiveKind.Never })
 			return;
-		if (HasCatchAllArm(arms))
+		if (HasCatchAllArm(arms) || CoversDomain(subject, arms))
 			return;
 
 		AnalyzeExhaustiveness(subject, arms, span);
@@ -64,7 +64,19 @@ public sealed partial class Binder
 
 			foreach (var alternative in alternatives)
 				if (TryGetInterval(alternative, out var interval))
+				{
+					if (LintSource is not null && alternative is BoundRangePattern)
+					{
+						int index = FirstIntervalEndingAtOrAfter(ranges, interval.Start);
+						if (index < ranges.Count && ranges[index].Start <= interval.End)
+						{
+							var start = BigInteger.Max(interval.Start, ranges[index].Start);
+							var end = BigInteger.Min(interval.End, ranges[index].End);
+							LintWarning("KRN2614", $"Пересечение с предыдущей ветвью: {start}..={end}.", alternative.Span);
+						}
+					}
 					AddInterval(ranges, interval);
+				}
 
 			switch (arm.Pattern)
 			{

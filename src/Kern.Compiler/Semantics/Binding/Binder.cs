@@ -318,6 +318,8 @@ public sealed partial class Binder : IUserConversionProvider
 			: BindBody(symbol.Body, symbol);
 		if (symbol is { Kind: FunctionKind.Constructor, Owner: { } constructedOwner } && chain is null)
 			CheckRequiredFields(symbol, constructedOwner);
+		if (LintSource is not null)
+			LintRecursion(body, symbol);
 		var localCount = _nextSlot;
 		var isGenerator = _isGeneratorFunction;
 		_current = null;
@@ -401,6 +403,9 @@ public sealed partial class Binder : IUserConversionProvider
 	/// </summary>
 	private BoundBlock BindBlock(BlockStatement block, bool createScope, bool valueUsed = false, KernType? hint = null)
 	{
+		var previousFacts = _facts;
+		if (LintSource is not null)
+			_facts = new LintFacts();
 		var previous = _scope;
 		if (createScope)
 			_scope = new BoundScope(previous);
@@ -436,7 +441,10 @@ public sealed partial class Binder : IUserConversionProvider
 				// Значение последнего выражения блока используется наружу (возврат функции,
 				// ветвь if/match, тело loop), поэтому KRN2305 для него не выдаётся.
 				var consumeValue = valueUsed && index == block.Statements.Count - 1;
-				statements.Add(BindStatement(statement, consumeValue, consumeValue ? hint : null));
+				var current = BindStatement(statement, consumeValue, consumeValue ? hint : null);
+				statements.Add(current);
+				if (_facts is not null)
+					LintStatement(statement, current);
 			}
 
 			BoundExpression? value = null;
@@ -446,11 +454,14 @@ public sealed partial class Binder : IUserConversionProvider
 				value = last;
 
 			var fallsThrough = (statements.Count == 0 || FallsThrough(statements[^1])) && _flow.Reachable;
+			if (_facts is not null)
+				LintResources(statements);
 			return new BoundBlock(statements, value, fallsThrough, block.Span);
 		}
 		finally
 		{
 			_scope = previous;
+			_facts = previousFacts;
 		}
 	}
 

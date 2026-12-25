@@ -82,7 +82,10 @@ public sealed class AnalysisService
 				return [];
 			}
 			ExpandedSources? expanded = ExpandSources?.Invoke(files, catalog);
-			var sourceFiles = expanded?.Files ?? files;
+			var openPaths = documents.Uris.Select(documents.RelativePath).ToHashSet(StringComparer.OrdinalIgnoreCase);
+			var sourceFiles = (expanded?.Files ?? files)
+				.Select(file => file with { Lint = openPaths.Contains(file.RelativePath) })
+				.ToArray();
 			HasExpandedSources = expanded is { Origins.Count: > 0 };
 			Semantics = new ExpressionSemantics(expanded?.Origins);
 			var references = new SourceReferences(sourceFiles, catalog, expanded?.Origins,

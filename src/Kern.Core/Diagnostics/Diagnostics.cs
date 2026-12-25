@@ -23,6 +23,8 @@ public sealed record Diagnostic(
 	DiagnosticSeverity Severity = DiagnosticSeverity.Error,
 	IReadOnlyList<DiagnosticNote>? Notes = null)
 {
+	public IReadOnlyList<(TextSpan Span, string Before, string After)>? SuggestedEdits { get; init; }
+
 	public IReadOnlyList<string>? SuggestedPatterns { get; init; }
 
 	public bool IsError => Severity == DiagnosticSeverity.Error;
