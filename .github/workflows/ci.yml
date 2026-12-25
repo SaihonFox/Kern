@@ -1,4 +1,4 @@
-# Матрица CI (M12): Windows, Linux и macOS. Запускается после push владельцем в GitHub.
+# Проверка стиля, сборки и тестов на Windows, Linux и macOS при push и pull request.
 name: ci
 on:
   push:
