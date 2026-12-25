@@ -104,9 +104,27 @@ with `KERNW_ALLOW_HTTP=1`.
 
 ## GitHub Releases
 
-Publish releases manually. Pushing a commit or tag does not run CI or upload archives.
+`.github/workflows/release.yml` builds `kernc` (self-contained, trimmed single-file) for
+`win-x64`, `linux-x64`, `osx-x64` and `osx-arm64`. Each job runs
+`tools/package-release.ps1`, uploads `kern-<rid>.zip` (kernc + `libs/` + `examples/`) and
+the release job attaches all archives plus `SHA256SUMS.txt` to the GitHub release.
 
-1. Run `node tools/check-style.mjs`, `dotnet build Kern.slnx` and `dotnet test Kern.slnx --no-build`.
-2. Follow [One-command packaging](#one-command-packaging) for each target RID.
-3. Create a GitHub release for the tag expected by [kernw](#pinned-launcher-kernw). Attach the
-   `kern-<rid>.zip` archives and `SHA256SUMS.txt` with the SHA-256 checksum of each archive.
+Triggers:
+
+| Событие | Тег релиза | Тип |
+| --- | --- | --- |
+| push в `master` | `v<версия>-build.<номер запуска>` | prerelease (не становится latest) |
+| push тега `v*` | этот тег | обычный релиз (становится latest) |
+| manual dispatch | `v<версия>-build.<номер>` или указанная версия | prerelease |
+
+Версия берётся из первой строки `kern-version`; чтобы выпустить новую версию,
+поднимите её там (например `0.2.0`) и создайте тег `v0.2.0`. Обычный push версию
+не меняет: сборки получают суффикс `-build.<run>`, поэтому теги уникальны и не
+перезаписывают друг друга. Строка `tag=` на версию релиза не влияет: она нужна
+только `kernw`, чтобы закрепить точную опубликованную сборку. Перед упаковкой workflow
+запускает `tools/check-style.mjs`, `dotnet build` и `dotnet test` на Ubuntu, поэтому
+сломанный коммит релиз не публикует.
+
+Архивы автоматических сборок доступны по адресу
+`https://github.com/SaihonFox/Kern/releases/download/v<версия>-build.<run>/kern-<rid>.zip`;
+`kernw` по-прежнему скачивает закреплённый тег из `kern-version`.

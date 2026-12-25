@@ -27,5 +27,5 @@
 - `kern.server` / `kern.web` names do not exist; the HTTP server is the external `libs/Kern.Lib.Backend` (`kern.backend` + `kern.backend.server.*`). The client is `kern.http`.
 
 ## Process gaps
-- CI and automatic publishing were retired at the owner’s request. See [local checks and manual releases](DISTRIBUTION.md#github-releases).
+- CI: GitHub Actions runs on Windows/Ubuntu/macOS (`.github/workflows/ci.yml`); fixes for the first runs are in `66fcc80` (canceled-task completion, `check-style` path separators, `.gitattributes` CRLF).
 - The architecture examples are available under `examples/arch_*`. UI is deferred until after WebAssembly. Editor features and their limits are documented in the [LSP guide](LSP.md).

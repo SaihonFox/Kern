@@ -20,7 +20,7 @@ Every milestone ends with: `dotnet build Kern.slnx` 0 errors · `dotnet test` gr
 | M9 | Reflection (runtime + compile-time) and macros | 2.5M | compiler-dev + vm-dev + cli-dev |
 | M10 | `.kbc` via `use`: stubs + linker, `kernc dll` | 2.5M | cli-dev |
 | M11 | `kernc fmt`, `kernc repl`, `-O2` peephole | 1.5M | compiler-dev + cli-dev |
-| M12 | Hardening: all stage-1 examples golden, validation on 3 OS, docs sync, regenerate the Russian spec | 2.5M | qa + lead |
+| M12 | Hardening: all stage-1 examples golden, GitHub Actions CI on 3 OS (owner pushes the repo), docs sync, regenerate the Russian spec | 2.5M | qa + lead |
 | M13 | Package fetching + pinned `kernw` wrapper (implemented 2026-11-03) | — | cli-dev |
 | M14 | Round 27 additions: language, data structures, libraries, doc/tooling | 6M | compiler-dev + vm-dev + std-dev + cli-dev |
 
@@ -28,7 +28,7 @@ Every milestone ends with: `dotnet build Kern.slnx` 0 errors · `dotnet test` gr
 - `Kern.slnx`, `Directory.Build.props` (net10.0, latest, nullable, implicit usings, invariant globalization, deterministic), `.editorconfig` (tabs, CRLF), `.gitattributes`.
 - Projects (see `ARCHITECTURE.md` §1): `Kern.Core, Kern.Bytecode, Kern.Vm, Kern.Binding, Kern.Runtime, Kern.Compiler, Kern.Std, Kern.Cli, Kern.Tests`. Namespaces == folders.
 - xunit test project with `Harness/KernHarness` (compile+run a snippet, capture stdout) and `Examples/GoldenTests` (see `TESTING.md`).
-- `node tools/check-style.mjs` clean on the empty skeleton.
+- `node tools/check-style.mjs` clean on the empty skeleton; `.github/workflows/ci.yml` stays a template until M12.
 - **Spec translation (owner decision):** `mechanic` translates `docs/spec/kern.ru.md` into English (`docs/spec/kern.en.md`), keeping code blocks, diagnostics text and Russian identifiers/examples verbatim; rename the Russian original to `kern.ru.md`; `reviewer` spot-checks ≥ 20% of sections against the original; then make the English file the one named in `AGENTS.md`. Language changes are made in English only; the Russian copy is regenerated at M12.
 - Accept: `dotnet build` and `dotnet test` run (1 trivial test).
 

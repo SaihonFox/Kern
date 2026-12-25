@@ -13,7 +13,7 @@ Language details live in `docs/spec/kern.en.md`; this file is the index of *why*
 - [FINAL] When a decision proves bad → **stop and ask the owner** (`DECISIONS_NEEDED.md`), do not silently redesign.
 - [FINAL] Permissions: agents may run `dotnet` and edit files in the project folder; anything else → ask.
 - [FINAL] Reports: `STATUS.md`, `DECISIONS_NEEDED.md`, logs of build/tests in `logs/`, `CHANGELOG_LANG.md`.
-- [FINAL] Supported platforms are Windows, Linux and macOS.
+- [FINAL] Platforms: Windows + Linux + macOS, with CI (template in `.github/workflows/ci.yml`). Owner develops on Windows, .NET 10 SDK.
 - [FINAL] Budget ≈ 60M tokens total; agent decides how to spend (the budget file was removed in 2026-11-02 by the owner's request).
 
 ## B. Architecture (rounds 1–2)
@@ -96,7 +96,7 @@ Language details live in `docs/spec/kern.en.md`; this file is the index of *why*
 - [FINAL] **Binary data**: add `array<u8>` / `list<u8>`; compression/crypto/file APIs accept and return bytes; keep convenience helpers (base64/hex/utf8 encode/decode).
 - [FINAL] **Shadowing is allowed**: a nested block may redeclare a name from an outer scope (compiler emits a warning, not an error).
 - [FINAL] The spec is translated to **English in M0** by `mechanic` (Russian original kept as `docs/spec/kern.ru.md`); reviewed by `reviewer`. From then on the English file is canonical for agents; the Russian copy is regenerated for the owner at M12.
-- [FINAL] The owner removed GitHub Actions CI and release workflows. Run checks locally and [publish manually](DISTRIBUTION.md#github-releases).
+- [FINAL] **GitHub + CI (Actions on Windows/Linux/macOS) wanted at the end of stage 1.** Agents still do not run git; the owner pushes. Activate `.github/workflows/ci.yml` at M12.
 - Owner's provider: only an API key `sk-…` is known (no base URL, no model list) → use `tools/probe-provider.mjs` (see `SETUP.md`) to discover endpoint style and model ids.
 
 ## J. Round 27 additions (2026-10-26)
