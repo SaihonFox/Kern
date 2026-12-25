@@ -66,7 +66,7 @@ public sealed partial class NativeResolver : INativeResolver
 		ArgumentNullException.ThrowIfNull(catalog);
 		foreach (NativeFunctionDescriptor descriptor in catalog.Functions)
 		{
-			if (descriptor.Method is null && descriptor.Constructor is null)
+			if (descriptor.Method is null && descriptor.Constructor is null && descriptor.Field is null)
 				continue;
 			// Generic-метод закрывается в Build (реальные аргументы приходят через
 			// `[KernTypeArgs]`), поэтому здесь он допустим.
@@ -164,6 +164,20 @@ public sealed partial class NativeResolver : INativeResolver
 			return false;
 		}
 
+		if (kind == NativeMemberKind.PropertyGet)
+		{
+			foreach (FieldInfo field in type.GetFields(BindingFlags.Public | BindingFlags.Static))
+			{
+				if (!DotnetCatalog.TryBuildField(field, type, ownerName, typeParameters,
+					out NativeFunctionDescriptor? candidate))
+					continue;
+				if (candidate!.NativeKey != key || candidate.Name != name)
+					continue;
+				descriptor = candidate;
+				return true;
+			}
+		}
+
 		foreach (MethodInfo method in type.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance))
 		{
 			if (method.DeclaringType == typeof(object))
@@ -196,6 +210,8 @@ public sealed partial class NativeResolver : INativeResolver
 
 	private NativeBinding Build(NativeFunctionDescriptor descriptor)
 	{
+		if (descriptor.Field is not null)
+			return BuildReflection(descriptor);
 		Type? declaring = descriptor.Method?.DeclaringType ?? descriptor.Constructor?.DeclaringType;
 		bool openGeneric = declaring?.IsGenericTypeDefinition == true;
 		// Generic-метод, импортированный из BCL, закрывается реальными аргументами
@@ -301,6 +317,14 @@ public sealed partial class NativeResolver : INativeResolver
 	/// </summary>
 	private static bool NeedsReflection(NativeFunctionDescriptor descriptor)
 	{
+		// `ValueTask`/`ValueTask<T>` не выражаются деревом выражений: их результат
+		// маршаллится через `KMarshal.FromReturn(value, type)` в рефлексионном пути.
+		Type? returnType = descriptor.Method?.ReturnType;
+		if (returnType == typeof(ValueTask) ||
+			returnType is { IsGenericType: true } &&
+			returnType.GetGenericTypeDefinition() == typeof(ValueTask<>))
+			return true;
+
 		ParameterInfo[] parameters = descriptor.Constructor?.GetParameters() ?? descriptor.Method?.GetParameters() ?? [];
 		foreach (ParameterInfo parameter in parameters)
 		{
@@ -324,7 +348,7 @@ public sealed partial class NativeResolver : INativeResolver
 	private NativeBinding BuildInterpreted(NativeFunctionDescriptor descriptor)
 	{
 		MethodInfo? method = descriptor.Method;
-		if (descriptor.Constructor is not null || method is null ||
+		if (descriptor.Constructor is not null || descriptor.Field is not null || method is null ||
 			method.IsGenericMethodDefinition ||
 			method.DeclaringType?.IsGenericTypeDefinition == true ||
 			NeedsReflection(descriptor) ||
@@ -413,12 +437,19 @@ public sealed partial class NativeResolver : INativeResolver
 		!typeof(Delegate).IsAssignableFrom(returnType) &&
 		returnType != typeof(KTask) &&
 		!typeof(Task).IsAssignableFrom(returnType) &&
+		returnType != typeof(ValueTask) &&
+		!(returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(ValueTask<>)) &&
 		!(returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(KResult<,>)) &&
 		!IsDotnetHandle(descriptor, returnType);
 
 	/// <summary>Результат — объект импортированного <c>use dotnet</c>-типа (нативный handle).</summary>
 	private static bool IsDotnetHandle(NativeFunctionDescriptor descriptor, Type returnType) =>
 		!typeof(Delegate).IsAssignableFrom(returnType) &&
+		!typeof(Task).IsAssignableFrom(returnType) &&
+		returnType != typeof(KTask) &&
+		returnType != typeof(ValueTask) &&
+		!(returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(ValueTask<>)) &&
+		!(returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(KResult<,>)) &&
 		descriptor.NativeKey.StartsWith("dotnet:", StringComparison.Ordinal) &&
 		DotnetCatalog.IsImportedClr(returnType);
 

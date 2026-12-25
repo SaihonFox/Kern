@@ -86,6 +86,15 @@ public sealed partial class Binder
 		var property = type.Members.FindProperty(member.Member);
 		if (property is null)
 		{
+			// Нативные статические геттеры `use dotnet` (`T.Property`, `T.Const`) и
+			// импортированные статические поля хранятся как функции-геттеры в Members.
+			foreach (FunctionSymbol nativeGetter in type.Members.GetFunctions(member.Member))
+			{
+				if (nativeGetter is { IsStatic: true, Kind: FunctionKind.Getter, Parameters.Count: 0 } &&
+					nativeGetter.ReturnType is { } returnType)
+					return new BoundCallExpression(nativeGetter, [], returnType, member.Span, Receiver: null);
+			}
+
 			Report("KRN2103", $"У типа '{type.Name}' нет статического члена '{member.Member}'" + ClrHint(type, member.Member, true), member.Span);
 			return new BoundErrorExpression(member.Span);
 		}

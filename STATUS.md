@@ -12,6 +12,12 @@ The [derive attribute](src/Kern.Std/derive/derive.kern) is imported from `kern.d
 
 The [follow-up checklist](docs/REMAINING.md#план-доработок) tracks library examples, documentation, Redis integration, compiler and VM work, NativeAOT, WASM and tooling. UI remains deferred pending owner approval.
 
+### `use dotnet` complex signatures (2026-12-25)
+
+- Static fields and enum constants (`String.Empty`, `Math.PI`, `FileMode.Create`, `RegexOptions.IgnoreCase`) are imported as targetless getter descriptors; static property getters (`DateTime.Now`, `CultureInfo.InvariantCulture`) resolve through the static getter fallback. Types without members (interfaces, enums, delegates, open generic definitions) are still registered.
+- Imported CLR base classes and interfaces become Kern parents, enabling implicit upcasts (`List<T>` → `IEnumerable<T>`, `CultureInfo` → `IFormatProvider`). Any delegate type maps through `Invoke`; `Task<T>`/`ValueTask<T>` and CLR arrays marshal as `task<T>` and `array<T>` (including reflection and `.kbc` fallback paths).
+- Regression coverage: `DotnetInteropSignaturesTests` (static fields/enums, static properties, interface parents, tasks/ValueTask, custom delegate, arrays, saved `.kbc` reflection keys). Build 0 errors / 0 warnings, full suite 1336/1336 passed, style clean. Docs updated: `REMAINING.md` §2, `KNOWN_ISSUES.md`, spec, `CHANGELOG_LANG.md`.
+
 ### Native module function collisions and resolution (2026-12-24)
 
 - Qualified native module calls resolve by short or full module name (`json.parse`, `kern.json.parse`); an unknown member reports `KRN2103`, and ambiguous overloads report `KRN1402` with module-qualified signatures (`kern.json.parse(str)`, `kern.yaml.parse(str)`).

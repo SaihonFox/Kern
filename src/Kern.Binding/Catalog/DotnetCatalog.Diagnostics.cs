@@ -26,4 +26,13 @@ public static partial class DotnetCatalog
 		return new(name, member.IsStatic || method is null, args.Length,
 			$"{display}({signature}) — не поддерживается {reason}");
 	}
+
+	private static SkippedClrMember DescribeSkip(FieldInfo field, string owner, IReadOnlyList<string>? parameters)
+	{
+		string reason = TryMap(field.FieldType, owner, parameters ?? [], out _)
+			? "поле CLR"
+			: $"тип поля {field.FieldType}";
+		return new SkippedClrMember(field.Name, true, 0,
+			$"{owner}.{field.Name} — не поддерживается {reason}");
+	}
 }

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Concurrent;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using Kern.Binding.Mapping;
@@ -166,6 +167,8 @@ public static class KMarshal
 			return KValue.Nil;
 		if (value is KValue kern)
 			return kern;
+		if (value is string text)
+			return KValue.Str(text);
 		// Значение Kern, закрытое в CLR как `KObject` (`List<Point>`), — тот же объект VM.
 		if (value is KObject or KTuple or KClosure or KTask or KType)
 			return KValue.Obj(value);
@@ -216,6 +219,15 @@ public static class KMarshal
 			return KValue.Obj(value);
 		if (value is KValue[] values)
 			return KValue.Obj(new KArray(null, values));
+		// CLR-массив (`Byte[]` у `Encoding.GetBytes`, `File.ReadAllBytes`) — это
+		// Kern `array<T>`, а не `list<T>`: `To` уже умеет передавать его обратно в CLR.
+		if (value is Array array && array.Rank == 1)
+		{
+			var items = new KValue[array.Length];
+			for (var index = 0; index < items.Length; index++)
+				items[index] = FromObject(array.GetValue(index));
+			return KValue.Obj(new KArray(null, items));
+		}
 		if (value is KNativeBox box)
 			return KValue.Obj(box);
 		if (value is KList<object> typedList)
@@ -336,6 +348,63 @@ public static class KMarshal
 	/// <summary>Точка входа для resolver'а: возвращаемое значение native-метода → KValue.</summary>
 	public static KValue FromReturn(object? value) =>
 		value is Task task ? FromTask(task) : FromObject(value);
+
+	/// <summary>Кэш <c>FromTask&lt;T&gt;</c> по типу результата задачи и <c>AsTask</c> у ValueTask.</summary>
+	private static readonly ConcurrentDictionary<Type, MethodInfo> FromTaskMethods = new();
+
+	private static readonly ConcurrentDictionary<Type, MethodInfo> ValueTaskAsTaskMethods = new();
+
+	/// <summary>
+	/// Возвращаемое значение native-метода с известным CLR-типом результата: обобщённые
+	/// <c>Task&lt;T&gt;</c> и <c>ValueTask&lt;T&gt;</c> отдают результат <c>T</c>, а не
+	/// <c>void</c>; остальное — как <see cref="FromReturn(object)"/>.
+	/// </summary>
+	public static KValue FromReturn(object? value, Type returnType)
+	{
+		ArgumentNullException.ThrowIfNull(returnType);
+		if (returnType == typeof(void))
+			return KValue.Void;
+		if (value is null)
+			return KValue.Nil;
+
+		if (returnType.IsGenericType)
+		{
+			Type definition = returnType.GetGenericTypeDefinition();
+			if (definition == typeof(Task<>))
+				return FromTaskResult(value, returnType.GetGenericArguments()[0]);
+			if (definition == typeof(ValueTask<>))
+			{
+				object task = ValueTaskAsTaskMethods
+					.GetOrAdd(returnType, static type => type.GetMethod(nameof(ValueTask<int>.AsTask), Type.EmptyTypes)!)
+					.Invoke(value, null)!;
+				return FromTaskResult(task, returnType.GetGenericArguments()[0]);
+			}
+		}
+
+		if (returnType == typeof(ValueTask) || value is ValueTask)
+			return FromTask(((ValueTask)value).AsTask());
+		return FromReturn(value);
+	}
+
+	private static KValue FromTaskResult(object task, Type resultType)
+	{
+		MethodInfo method = FromTaskMethods.GetOrAdd(resultType, static type =>
+			typeof(KMarshal).GetMethods(BindingFlags.Public | BindingFlags.Static)
+				.Single(candidate =>
+					candidate.Name == nameof(FromTask) &&
+					candidate.IsGenericMethodDefinition &&
+					candidate.GetParameters()[0].ParameterType.IsGenericType &&
+					candidate.GetParameters()[0].ParameterType.GetGenericTypeDefinition() == typeof(Task<>))
+				.MakeGenericMethod(type));
+		try
+		{
+			return (KValue)method.Invoke(null, [task])!;
+		}
+		catch (TargetInvocationException exception) when (exception.InnerException is not null)
+		{
+			throw exception.InnerException;
+		}
+	}
 
 	/// <summary>
 	/// Нативный <c>KResult&lt;T,E&gt;</c> → Kern-значение <c>Ok&lt;T&gt;</c>/<c>Err&lt;E&gt;</c>

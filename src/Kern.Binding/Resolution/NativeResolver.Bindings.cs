@@ -22,6 +22,9 @@ public sealed partial class NativeResolver
 	/// </summary>
 	private static NativeBinding BuildReflection(NativeFunctionDescriptor descriptor)
 	{
+		if (descriptor.Field is { } field)
+			return BuildField(descriptor, field);
+
 		ConstructorInfo? constructor = descriptor.Constructor;
 		MethodInfo? method = descriptor.Method;
 		if (constructor is null && method is null)
@@ -134,18 +137,7 @@ public sealed partial class NativeResolver
 							: KMarshal.FromObject(callArguments[index]));
 
 					Type returnType = callConstructor?.DeclaringType ?? callMethod!.ReturnType;
-					if (returnType == typeof(void))
-						return KValue.Void;
-					if (result is Delegate resultDelegate)
-						return WrapDelegate(interpreter, resultDelegate);
-					if (result is KTask task)
-						return KMarshal.FromKTask(task);
-					if (result is INativeResult nativeResult)
-						return KMarshal.FromNativeResult(nativeResult, interpreter);
-					if (IsDotnetHandle(descriptor, returnType) ||
-						(result is not null && DotnetCatalog.IsImportedClr(result.GetType())))
-						return KMarshal.FromHandle(result);
-					return KMarshal.FromReturn(result);
+					return MarshalReturn(descriptor, interpreter, result, returnType);
 				}
 				catch (KernPanic)
 				{
@@ -165,6 +157,63 @@ public sealed partial class NativeResolver
 				}
 			},
 		};
+	}
+
+	/// <summary>
+	/// Чтение статического поля/константы CLR: значение получается рефлексией и
+	/// маршаллится тем же путём, что возврат нативного метода.
+	/// </summary>
+	private static NativeBinding BuildField(NativeFunctionDescriptor descriptor, FieldInfo field)
+	{
+		string description = Kern.Vm.Native.NativeKey.Describe(descriptor.NativeKey);
+		return new NativeBinding
+		{
+			ParameterCount = 0,
+			Invoke = (interpreter, _, _) =>
+			{
+				try
+				{
+					object? result = field.GetValue(null);
+					return MarshalReturn(descriptor, interpreter, result, field.FieldType);
+				}
+				catch (KernPanic)
+				{
+					throw;
+				}
+				catch (Exception exception)
+				{
+					throw new KernPanic(
+						$"нативный вызов '{description}' завершился ошибкой: {exception.Message}",
+						exception);
+				}
+			},
+		};
+	}
+
+	private static KValue MarshalReturn(
+		NativeFunctionDescriptor descriptor,
+		Interpreter interpreter,
+		object? result,
+		Type returnType)
+	{
+		if (returnType == typeof(void))
+			return KValue.Void;
+		if (result is null)
+			return KValue.Nil;
+		if (result is Delegate resultDelegate)
+			return WrapDelegate(interpreter, resultDelegate);
+		if (result is KTask task)
+			return KMarshal.FromKTask(task);
+		if (result is INativeResult nativeResult)
+			return KMarshal.FromNativeResult(nativeResult, interpreter);
+		// Задачи (`Task`, `Task<T>`, `ValueTask`) маршаллятся в `task<T>` до проверки
+		// импортированного handle: иначе импортированный `Task` стал бы обычным боксом.
+		if (typeof(Task).IsAssignableFrom(returnType) || returnType == typeof(ValueTask) ||
+			(returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(ValueTask<>)))
+			return KMarshal.FromReturn(result, returnType);
+		if (IsDotnetHandle(descriptor, returnType) || DotnetCatalog.IsImportedClr(result.GetType()))
+			return KMarshal.FromHandle(result);
+		return KMarshal.FromReturn(result);
 	}
 
 	/// <summary>Начальное значение ref/out-параметра: содержимое ячейки или default(T).</summary>

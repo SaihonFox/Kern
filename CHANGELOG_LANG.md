@@ -1,3 +1,7 @@
+## 2026-12-25 - use dotnet signature coverage
+
+`use dotnet` imports static fields and constants, including enum members (`String.Empty`, `Math.PI`, `FileMode.Create`), and static property getters (`DateTime.Now`, `CultureInfo.InvariantCulture`). Interfaces and arbitrary delegate types map through `Invoke`; imported base classes and interfaces permit implicit upcasts such as `List<T>` to `IEnumerable<T>`. CLR arrays and `Task<T>`/`ValueTask<T>` results become `array<T>` and `task<T>`.
+
 ## Numeric list extensions
 
 Extension lookup on numeric lists now prefers an exact receiver, then `list<inum>` or `list<fnum>`, then `list<num>`, then an unconstrained receiver. Regular list conversions remain invariant. The new `GuardListElement` bytecode instruction protects writes through widened receivers and escaped references. Run newly compiled code with an updated VM.

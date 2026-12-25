@@ -57,7 +57,7 @@ public static partial class DotnetCatalog
 
 			var members = new List<NativeFunctionDescriptor>();
 			var skipped = new List<SkippedClrMember>();
-			if (type.IsAbstract && type.IsSealed)
+			if (type.IsEnum || (type.IsAbstract && type.IsSealed))
 				ImportStatic(type, typeName, typeParameters, members, skipped);
 			else
 			{
@@ -66,9 +66,8 @@ public static partial class DotnetCatalog
 				ImportStatic(type, typeName, typeParameters, members, skipped);
 			}
 
-			if (members.Count == 0 && skipped.Count == 0)
-				continue;
-
+			// Явно импортированный тип регистрируется и без членов (интерфейсы-маркеры,
+			// перечисления, делегаты): параметры/результаты могут ссылаться на него.
 			ImportedTypes[typeName] = type;
 			ImportedClr[type] = 0;
 			extraTypes.Add(new NativeTypeDescriptor
@@ -77,6 +76,7 @@ public static partial class DotnetCatalog
 				ClrType = type,
 				GenericArity = typeParameters?.Count ?? 0,
 				GenericParameterNames = typeParameters ?? [],
+				Parents = ImportedParents(type, typeName, typeParameters),
 				Members = members,
 				SkippedMembers = skipped,
 			});
@@ -84,6 +84,40 @@ public static partial class DotnetCatalog
 		}
 
 		return catalog.Extend(extraTypes, extraFunctions);
+	}
+
+	/// <summary>
+	/// Импортированные базовые классы и интерфейсы типа как Kern-имена родителей:
+	/// <c>List&lt;T&gt;</c> получает <c>IEnumerable&lt;T&gt;</c>, если тот импортирован
+	/// тем же <c>use dotnet</c>, и тогда аргумент <c>List&lt;i32&gt;</c> подходит к
+	/// параметру <c>IEnumerable&lt;i32&gt;</c> (неявное расширение вверх).
+	/// </summary>
+	private static IReadOnlyList<string> ImportedParents(
+		Type type,
+		string ownerName,
+		IReadOnlyList<string>? typeParameters)
+	{
+		if (_importing is not { Count: > 0 } importing)
+			return [];
+		var parents = new List<string>();
+		var seen = new HashSet<string>(StringComparer.Ordinal);
+		void Add(Type candidate)
+		{
+			Type check = candidate.IsGenericType ? candidate.GetGenericTypeDefinition() : candidate;
+			if ((!importing.Contains(candidate) && !importing.Contains(check)) ||
+				!TryMap(candidate, ownerName, typeParameters, out string parentName))
+				return;
+			if (seen.Add(parentName))
+				parents.Add(parentName);
+		}
+
+		for (Type? baseType = type.BaseType;
+			baseType is not null && baseType != typeof(object) && baseType != typeof(ValueType);
+			baseType = baseType.BaseType)
+			Add(baseType);
+		foreach (Type @interface in type.GetInterfaces())
+			Add(@interface);
+		return parents;
 	}
 
 	/// <summary>CLR-тип по Kern-имени, если он был импортирован через <c>use dotnet</c>.</summary>
@@ -128,6 +162,8 @@ public static partial class DotnetCatalog
 			else
 				skipped.Add(DescribeSkip(getter, typeName, typeParameters));
 		}
+
+		ImportStaticFields(type, typeName, typeParameters, members, skipped);
 	}
 
 	private static void ImportInstance(
@@ -451,9 +487,10 @@ public static partial class DotnetCatalog
 		if (typeof(Delegate).IsAssignableFrom(type) && TryMapDelegate(type, ownerName, typeParameters, out name))
 			return true;
 
-		// Открытый generic-тип, который импортируется этим же `use dotnet` (`List<T>`).
-		if (ownerName is not null &&
-			type.IsGenericType && !type.IsGenericTypeDefinition &&
+		// Открытый generic-тип или его закрытое определение, импортированное этим же
+		// `use dotnet` (`List<T>`, `IEnumerable<T>`); у определения аргументы — его
+		// формальные параметры типа (`List.FindAll` возвращает само `List<T>`).
+		if (ownerName is not null && type.IsGenericType &&
 			(type.GetGenericTypeDefinition().Name.StartsWith(ownerName + "`", StringComparison.Ordinal) ||
 				_importing?.Contains(type.GetGenericTypeDefinition()) == true))
 		{
@@ -470,7 +507,8 @@ public static partial class DotnetCatalog
 		}
 
 		if (!type.IsGenericType && !type.IsGenericParameter &&
-			(type.IsClass || type.IsValueType) && type != typeof(void) && (type.Name == ownerName || _importing?.Contains(type) == true))
+			(type.IsClass || type.IsValueType || type.IsInterface) && type != typeof(void) &&
+			(type.Name == ownerName || _importing?.Contains(type) == true))
 		{
 			name = type.Name;
 			return true;
@@ -481,10 +519,9 @@ public static partial class DotnetCatalog
 	}
 
 	/// <summary>
-	/// Делегат BCL → Kern-тип функции: <c>Action&lt;T&gt;</c> → <c>fun(T)-&gt;void</c>,
+	/// Любой делегат CLR → Kern-тип функции по его методу <c>Invoke</c>:
 	/// <c>Func&lt;T,R&gt;</c> → <c>fun(T)-&gt;R</c>, <c>Predicate&lt;T&gt;</c> →
-	/// <c>fun(T)-&gt;bool</c>, <c>Comparison&lt;T&gt;</c> → <c>fun(T,T)-&gt;i32</c>,
-	/// <c>Converter&lt;A,B&gt;</c> → <c>fun(A)-&gt;B</c>.
+	/// <c>fun(T)-&gt;bool</c>, <c>MatchEvaluator</c> → <c>fun(Match)-&gt;str</c>.
 	/// </summary>
 	private static bool TryMapDelegate(
 		Type type,
@@ -493,51 +530,23 @@ public static partial class DotnetCatalog
 		out string name)
 	{
 		name = "";
-		Type definition = type.IsGenericType ? type.GetGenericTypeDefinition() : type;
-		Type[] arguments = type.IsGenericType ? type.GetGenericArguments() : [];
+		MethodInfo? invoke = type.GetMethod("Invoke", BindingFlags.Public | BindingFlags.Instance);
+		if (invoke is null)
+			return false;
 
-		int[] parameterIndexes;
-		string result;
-		switch (SimpleName(definition))
+		ParameterInfo[] parameters = invoke.GetParameters();
+		var mappedParameters = new string[parameters.Length];
+		for (var index = 0; index < parameters.Length; index++)
 		{
-			case "Action" when arguments.Length <= 4:
-				parameterIndexes = [.. Enumerable.Range(0, arguments.Length)];
-				result = "void";
-				break;
-			case "Func" when arguments.Length >= 1 && arguments.Length <= 5:
-				parameterIndexes = [.. Enumerable.Range(0, arguments.Length - 1)];
-				result = "";
-				break;
-			case "Predicate" when arguments.Length == 1:
-				parameterIndexes = [0];
-				result = "bool";
-				break;
-			case "Comparison" when arguments.Length == 1:
-				parameterIndexes = [0, 0];
-				result = "i32";
-				break;
-			case "Converter" when arguments.Length == 2:
-				parameterIndexes = [0];
-				result = "";
-				break;
-			default:
+			Type parameterType = parameters[index].ParameterType;
+			if (parameterType.IsByRef || parameterType.IsPointer ||
+				!TryMap(parameterType, ownerName, typeParameters, out mappedParameters[index]))
 				return false;
 		}
 
-		if (result.Length == 0)
-		{
-			if (!TryMap(arguments[^1], ownerName, typeParameters, out result))
-				return false;
-		}
-
-		var parameters = new string[parameterIndexes.Length];
-		for (var index = 0; index < parameterIndexes.Length; index++)
-		{
-			if (!TryMap(arguments[parameterIndexes[index]], ownerName, typeParameters, out parameters[index]))
-				return false;
-		}
-
-		name = $"fun({string.Join(",", parameters)})->{result}";
+		if (!TryMap(invoke.ReturnType, ownerName, typeParameters, out string result))
+			return false;
+		name = $"fun({string.Join(",", mappedParameters)})->{result}";
 		return true;
 	}
 

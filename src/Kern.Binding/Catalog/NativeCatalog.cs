@@ -77,10 +77,13 @@ public sealed class NativeFunctionDescriptor
 	/// <summary>Конструктор CLR для <c>use dotnet</c> (тогда <see cref="Method"/> null).</summary>
 	public ConstructorInfo? Constructor { get; init; }
 
+	/// <summary>Статическое поле или константа перечисления CLR для <c>use dotnet</c>.</summary>
+	public FieldInfo? Field { get; init; }
+
 	/// <summary>CLR-тип приёмника для экземплярного члена <c>use dotnet</c>.</summary>
 	public Type? SelfClrType { get; init; }
 
-	public bool IsBound => Method is not null || Constructor is not null;
+	public bool IsBound => Method is not null || Constructor is not null || Field is not null;
 
 	/// <summary>Число аргументов, которое VM передаёт в делегат (self + параметры).</summary>
 	public int SignatureParameterCount => (SelfType is null ? 0 : 1) + Parameters.Count;
