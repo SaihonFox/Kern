@@ -48,8 +48,8 @@ const versionCode = `0.1.0
 tag=v0.1.0-build.54
 sha256-win-x64=…`;
 
-const tagCode = `v0.1.0-build.7   # prerelease from every push to master
-v0.2.0           # tagged release, published as latest`;
+const tagCode = `v0.1.0-build.7   # example prerelease tag
+v0.2.0           # example stable release tag`;
 
 export function Body() {
 	return (
@@ -63,18 +63,13 @@ export function Body() {
 			<CodeBlock language="text" filename="kern-version" showLineNumbers={false} code={versionCode} />
 			<ul>
 				<li>
-					<strong>Every push to master publishes a build.</strong> The tag has the form{" "}
-					<code>v&lt;version&gt;-build.&lt;run&gt;</code> and is marked as a prerelease.
+					<strong>Releases are published manually.</strong> Pushing a branch or tag does not publish a release.
 				</li>
 				<li>
-					<strong>A tag publishes a release.</strong> Pushing a tag such as <code>v0.2.0</code> makes a normal release
-					and points <code>latest</code> at it.
-				</li>
-				<li>
-					<strong>Archives, not an installer.</strong> Each build attaches <code>kern-win-x64.zip</code>,{" "}
+					<strong>Release archives.</strong> For a full release, attach <code>kern-win-x64.zip</code>,{" "}
 					<code>kern-linux-x64.zip</code>, <code>kern-osx-x64.zip</code> and <code>kern-osx-arm64.zip</code> plus{" "}
 					<code>SHA256SUMS.txt</code>. The pinned <code>kernw</code> launcher downloads, verifies and caches the
-					archive for the current platform; the optional <code>tag=</code> line in <code>kern-version</code> pins an
+					archive for the current platform. The optional <code>tag=</code> line in <code>kern-version</code> pins an
 					exact release (for example a <code>-build.&lt;run&gt;</code> prerelease).
 				</li>
 			</ul>
