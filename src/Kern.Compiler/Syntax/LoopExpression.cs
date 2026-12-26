@@ -28,4 +28,8 @@ public sealed record LoopExpression(
 	ExpressionNode? Condition,
 	SyntaxNode Body,
 	TextSpan Span,
-	LoopLabel? Label = null) : ExpressionNode(Span);
+	LoopLabel? Label = null) : ExpressionNode(Span)
+{
+	public PatternNode? Pattern { get; init; }
+	public ExpressionNode? Filter { get; init; }
+}

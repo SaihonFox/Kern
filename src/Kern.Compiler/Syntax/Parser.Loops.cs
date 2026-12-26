@@ -7,6 +7,7 @@ public sealed partial class Parser
 {
 	private LoopExpression ParseLoopExpression()
 	{
+		bool bracketed = _position > 0 && Previous.Kind == TokenKind.LeftBracket;
 		var start = Current.Span.Start;
 		var isAsync = Match(TokenKind.Async);
 		Consume(TokenKind.Loop, "Ожидалось ключевое слово loop после async");
@@ -24,31 +25,37 @@ public sealed partial class Parser
 				new TextSpan(start, body.Span.End - start), label);
 		}
 
-		if (isAsync)
-		{
-			if (TryParseLoopBindingList(out var asyncBindings))
-			{
-				Advance();
-				return ParseLoopIteration(start, true, asyncBindings, label);
-			}
-			var asyncIterable = ParseExpression();
-			return ParseLoopIteration(start, true, [], label, asyncIterable);
-		}
-
-		if (TryParseLoopBindingList(out var bindings))
+		int header = _position;
+		if (TryParseLoopBindingList(out var bindings) &&
+			bindings is not [{ Type: null, IsMutable: false, Name: "nil" or "none" or "true" or "false" }])
 		{
 			Advance();
-			return ParseLoopIteration(start, false, bindings, label);
+			return ParseLoopIteration(start, isAsync, bindings, label, bracketed: bracketed);
 		}
+		_position = header;
+		if (Current.Kind != TokenKind.In)
+		{
+			int diagnostics = _diagnostics.Count;
+			var pattern = ParseOrPattern();
+			if (Current.Kind == TokenKind.In && _diagnostics.Count == diagnostics)
+			{
+				Advance();
+				return ParseLoopIteration(start, isAsync, [], label, bracketed: bracketed) with { Pattern = pattern };
+			}
+			_position = header;
+			DiscardDiagnosticsSince(diagnostics);
+		}
+		if (isAsync)
+			return ParseLoopIteration(start, true, [], label, ParseExpression(), bracketed);
 		if (Current.Kind == TokenKind.In)
 		{
 			Advance();
-			return ParseLoopIteration(start, false, [], label);
+			return ParseLoopIteration(start, false, [], label, bracketed: bracketed);
 		}
 
 		var conditionExpression = ParseExpression();
 		if (conditionExpression is RangeExpression)
-			return ParseLoopIteration(start, false, [], label, conditionExpression);
+			return ParseLoopIteration(start, false, [], label, conditionExpression, bracketed);
 		var condition = conditionExpression is ParenthesizedExpression parenthesized
 			? parenthesized.Expression
 			: conditionExpression;
@@ -72,14 +79,46 @@ public sealed partial class Parser
 		bool isAsync,
 		IReadOnlyList<LoopBindingNode> bindings,
 		LoopLabel? label,
-		ExpressionNode? parsedIterable = null)
+		ExpressionNode? parsedIterable = null, bool bracketed = false)
 	{
 		var iterable = parsedIterable ?? ParseExpression();
+		if (bracketed && TryParseDictionaryBody(out var entry, out var filter))
+			return new LoopExpression(LoopExpressionKind.Iteration, isAsync, bindings, iterable, null, entry,
+				new TextSpan(start, entry.Span.End - start), label) { Filter = filter };
 		var body = isAsync && Current.Kind == TokenKind.Await
 			? ParseAwaitLoopBody()
 			: ParseLoopBody();
 		return new LoopExpression(LoopExpressionKind.Iteration, isAsync, bindings, iterable, null, body,
 			new TextSpan(start, body.Span.End - start), label);
+	}
+
+	// В [loop ...] двоеточие отличает генератор словаря от вложенного списка.
+	private bool TryParseDictionaryBody(out CollectionEntryNode entry, out ExpressionNode? filter)
+	{
+		int before = _position;
+		int diagnostics = _diagnostics.Count;
+		filter = null;
+		entry = null!;
+		if (Current is { Kind: TokenKind.Identifier, Text: "if" })
+		{
+			Advance();
+			filter = ParseExpression();
+		}
+		if (Match(TokenKind.LeftBrace) && Current.Kind != TokenKind.RightBrace)
+		{
+			var start = Previous.Span.Start;
+			var key = ParseExpression();
+			if (_diagnostics.Count == diagnostics && Match(TokenKind.Colon))
+			{
+				var value = ParseExpression();
+				var close = Consume(TokenKind.RightBrace, "Ожидалась } после значения словаря");
+				entry = new CollectionEntryNode(key, value, new TextSpan(start, close.Span.End - start));
+				return true;
+			}
+		}
+		_position = before;
+		DiscardDiagnosticsSince(diagnostics);
+		return false;
 	}
 
 	private SyntaxNode ParseAwaitLoopBody()

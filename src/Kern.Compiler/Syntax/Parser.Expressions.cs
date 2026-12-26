@@ -606,6 +606,11 @@ public sealed partial class Parser
 					else
 					{
 						var keyOrItem = ParseCollectionElement();
+						if (keyOrItem is LoopExpression { Body: CollectionEntryNode } generator && items.Count == 0 && entries.Count == 0)
+						{
+							var end = Consume(TokenKind.RightBracket, "Ожидалась ] после генератора словаря");
+							return generator with { Span = new TextSpan(token.Span.Start, end.Span.End - token.Span.Start) };
+						}
 					if (Match(TokenKind.Colon))
 					{
 						isDictionary = true;

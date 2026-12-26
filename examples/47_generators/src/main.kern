@@ -1,0 +1,9 @@
+fun main() {
+	var squares = loop i32 i in 1..7 if i % 2 == 0 { i ** 2 }
+	println(squares)
+	var pairs = [[1, 10], [2], [3, 30]]
+	var values = loop [var id, var value] in pairs { value }
+	println(values)
+	var table = [loop [var id, var value] in pairs if id > 1 { id: value }]
+	println(table[3])
+}

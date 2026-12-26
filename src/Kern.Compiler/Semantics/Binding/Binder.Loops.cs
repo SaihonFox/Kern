@@ -24,7 +24,7 @@ public sealed partial class Binder
 			if (!TryBindIteration(source, statements, out var element, out _, out var condition, out var increment, out var iterationPrefix))
 				return EmptyLoopBlock(span);
 
-			var assignments = BindIterationVariables(source, element, span);
+			var assignments = BindIterationVariables(source, element, span, increment);
 			if (assignments is null)
 				return EmptyLoopBlock(span);
 
@@ -61,8 +61,17 @@ public sealed partial class Binder
 	private List<BoundStatement>? BindIterationVariables(
 		LoopExpression source,
 		BoundExpression element,
-		TextSpan span)
+		TextSpan span,
+		BoundStatement increment,
+		bool fresh = false)
 	{
+		if (source.Pattern is { } syntax)
+		{
+			var bindings = new List<BoundPatternBinding>();
+			var pattern = BindPattern(syntax, element.Type, bindings);
+			var test = new BoundIsPatternExpression(element, pattern, false, bindings, syntax.Span);
+			return [SkipUnless(test, increment)];
+		}
 		var assignments = new List<BoundStatement>(source.Bindings.Count + 1);
 		if (source.Bindings.Count == 0)
 		{
@@ -76,7 +85,7 @@ public sealed partial class Binder
 		{
 			var binding = source.Bindings[0];
 			var declared = binding.Type is null ? null : _resolver.Resolve(binding.Type, _typeScope);
-			if (declared is null && !binding.IsMutable && _scope.Lookup(binding.Name) is { } existing)
+			if (!fresh && declared is null && !binding.IsMutable && _scope.Lookup(binding.Name) is { } existing)
 			{
 				var value = Convert(element, existing.Type, binding.Span);
 				if (IsError(value.Type))
@@ -119,7 +128,7 @@ public sealed partial class Binder
 			if (IsError(value.Type))
 				return null;
 
-			if (declared is null && !binding.IsMutable && _scope.Lookup(binding.Name) is { } existing)
+			if (!fresh && declared is null && !binding.IsMutable && _scope.Lookup(binding.Name) is { } existing)
 			{
 				var existingValue = Convert(value, existing.Type, binding.Span);
 				if (IsError(existingValue.Type))
@@ -135,101 +144,6 @@ public sealed partial class Binder
 		}
 
 		return assignments;
-	}
-
-	/// <summary>
-	/// Итерационный loop-выражение: результат — <c>list</c> значений тела
-	/// (<c>list&lt;i32&gt; squares = loop i32 i in 1..5 i ** 2</c>, spec §3).
-	/// </summary>
-	private BoundExpression BindIterationLoopExpression(LoopExpression loop)
-	{
-		if (loop.Bindings.Count > 1)
-		{
-			Report("KRN2101", "Итерационный loop ожидает не более одной переменной", loop.Span);
-			return new BoundErrorExpression(loop.Span);
-		}
-
-		var binding = loop.Bindings.Count == 0 ? null : loop.Bindings[0];
-		var declared = binding?.Type is null ? null : _resolver.Resolve(binding.Type, _typeScope);
-		var previousScope = _scope;
-		_scope = new BoundScope(previousScope);
-		try
-		{
-			var statements = new List<BoundStatement>();
-			if (!TryBindIteration(loop, statements, out var element, out var elementType, out var condition, out var increment, out var iterationPrefix))
-				return new BoundErrorExpression(loop.Span);
-
-			var bindingSpan = binding?.Span ?? loop.Span;
-			var variable = DeclareLocal(
-				binding?.Name ?? $"#ignored{_nextSlot}",
-				declared ?? elementType,
-				false,
-				bindingSpan);
-			var loopType = declared ?? elementType;
-			element = Convert(element, loopType, bindingSpan);
-			if (IsError(element.Type))
-				return new BoundErrorExpression(loop.Span);
-			DeclareFlow(variable, true, loopType);
-
-			var afterLoop = _flow.Clone();
-			afterLoop.ClearNarrowing();
-			var loopBody = BindLoopBodyWithFlow(null, loop.Body, loop.Label, increment, out var breaks,
-				LintSource is not null && loop.Iterable is IdentifierExpression id ? previousScope.Lookup(id.Name) : null);
-
-			if (loopBody.Value is null || IsVoid(loopBody.Value.Type))
-			{
-				// Тело без значения (spec §3: «результат — list значений тела либо void»):
-				// цикл остаётся оператором, а выражение имеет тип void. Это нужно ветвям
-				// `match`/`if` в позиции оператора (`Ok(rows) => loop … println(…)`).
-				var voidBody = new List<BoundStatement>(iterationPrefix.Count + loopBody.Statements.Count + 2);
-				voidBody.AddRange(iterationPrefix);
-				voidBody.Add(new BoundAssignment(variable.Name, variable.Slot, loopType, element, bindingSpan));
-				voidBody.AddRange(loopBody.Statements);
-				voidBody.Add(increment);
-				statements.Add(new BoundLoopStatement(
-					condition,
-					new BoundBlock(voidBody, null, loopBody.FallsThrough, loopBody.Span),
-					IsDoWhile: false,
-					IsInfinite: false,
-					loop.Span)
-				{
-					Label = loop.Label?.Name
-				});
-				_flow = breaks.Count > 0 ? FlowState.Join(breaks) : afterLoop;
-				return new BoundBlockExpression(statements, null, FallsThrough: true, PrimitiveType.Void, loop.Span);
-			}
-
-			var valueType = loopBody.Value.Type;
-			var listType = new BuiltinGenericType(BuiltinGenericKind.List, [valueType]);
-			var list = DeclareLocal($"#list{_nextSlot}", listType, false, loop.Span);
-			DeclareFlow(list, true, listType);
-			statements.Add(new BoundLocalDeclaration(
-				list.Name,
-				list.Slot,
-				listType,
-				new BoundCollectionLiteral([], listType, loop.Span),
-				false,
-				loop.Span));
-
-			var bodyStatements = new List<BoundStatement>(iterationPrefix.Count + loopBody.Statements.Count + 1);
-			bodyStatements.AddRange(iterationPrefix);
-			bodyStatements.Add(new BoundAssignment(variable.Name, variable.Slot, loopType, element, bindingSpan));
-			bodyStatements.AddRange(loopBody.Statements);
-			var bodyBlock = new BoundBlock(bodyStatements, loopBody.Value, loopBody.FallsThrough, loopBody.Span);
-
-			var expression = new BoundLoopExpression(condition, bodyBlock, false, false, listType, loop.Span)
-			{
-				ListSlot = list.Slot,
-				Increment = increment,
-				Label = loop.Label?.Name
-			};
-			_flow = breaks.Count > 0 ? FlowState.Join(breaks) : afterLoop;
-			return new BoundBlockExpression(statements, expression, FallsThrough: true, listType, loop.Span);
-		}
-		finally
-		{
-			_scope = previousScope;
-		}
 	}
 
 	/// <summary>Подготовка счётчика/предела и выражений элемента, условия и инкремента.</summary>

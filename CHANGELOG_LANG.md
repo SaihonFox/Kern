@@ -1,3 +1,7 @@
+## Loop patterns, filters and dictionary comprehensions
+
+Iteration accepts nested match patterns and skips nonmatching elements. A braced `if` without `else` filters a list comprehension. Dictionary comprehensions infer both types and retain the last value for each key. See [example 47](examples/47_generators/src/main.kern).
+
 ## Safe operators
 
 Added nullable casts and string parsing (`:?>`), single-index reads (`?[]`) and lazy assignment (`?:=`). User-defined conversions propagate panics. The VM, bytecode validator and linker support the new instructions. See [example 46](examples/46_safe_operators/src/main.kern).
