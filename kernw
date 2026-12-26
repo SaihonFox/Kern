@@ -70,7 +70,8 @@ cache="$home/dist/$ref/kern-$rid"
 exe="$cache/kernc"
 if [ ! -x "$exe" ]; then
 	mkdir -p "$cache"
-	tmp=$(mktemp "${TMPDIR:-/tmp}/kernw.XXXXXX.zip")
+	# В macOS mktemp заменяет только завершающие X.
+	tmp=$(mktemp "${TMPDIR:-/tmp}/kernw.XXXXXX")
 	trap 'rm -f "$tmp"' EXIT HUP INT TERM
 	base=${KERNW_BASE_URL:-https://github.com/SaihonFox/Kern/releases/download}
 	url="$base/v$ref/kern-$rid.zip"
@@ -135,6 +136,9 @@ if [ ! -x "$exe" ]; then
 		echo "kernw: не удалось распаковать архив (нужен unzip, python3 или tar с поддержкой zip)" >&2
 		exit 1
 	fi
+	# При успешном exec обработчик EXIT не вызывается.
+	rm -f "$tmp"
+	trap - EXIT HUP INT TERM
 	chmod +x "$exe" 2>/dev/null || true
 	if [ ! -f "$exe" ]; then
 		echo "kernw: архив не содержит kernc ($url)" >&2

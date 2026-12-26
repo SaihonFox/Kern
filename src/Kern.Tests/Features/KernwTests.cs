@@ -125,6 +125,7 @@ public sealed class KernwTests
 		else
 		{
 			start.FileName = "/bin/sh";
+			start.Environment["TMPDIR"] = Directory.CreateDirectory(Path.Combine(root, "tmp")).FullName;
 			start.ArgumentList.Add(Path.Combine(root, "kernw"));
 		}
 		start.ArgumentList.Add("cmd");
@@ -137,6 +138,8 @@ public sealed class KernwTests
 		string output = process.StandardOutput.ReadToEnd();
 		string error = process.StandardError.ReadToEnd();
 		process.WaitForExit();
+		if (!OperatingSystem.IsWindows())
+			Assert.Empty(Directory.EnumerateFiles(Path.Combine(root, "tmp"), "kernw.*"));
 		return new ProcessResult(process.ExitCode, output, error);
 	}
 
