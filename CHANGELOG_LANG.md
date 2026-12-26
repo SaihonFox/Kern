@@ -1,3 +1,7 @@
+## Safe operators
+
+Added nullable casts and string parsing (`:?>`), single-index reads (`?[]`) and lazy assignment (`?:=`). User-defined conversions propagate panics. The VM, bytecode validator and linker support the new instructions. See [example 46](examples/46_safe_operators/src/main.kern).
+
 ## Package permissions at runtime
 
 The VM enforces package manifests for capability-annotated native calls. Existing manifests that omit `permissions` now deny all capabilities. Packages without a manifest keep their previous behavior. Declare `env` for `kern.env` and environment overrides in `config.load<T>`. See [migration examples](docs/CAPABILITIES.md).

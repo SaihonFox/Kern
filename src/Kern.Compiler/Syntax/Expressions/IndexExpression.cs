@@ -8,6 +8,8 @@ public sealed record IndexExpression(
 	IReadOnlyList<ExpressionNode> Arguments,
 	TextSpan Span) : ExpressionNode(Span)
 {
+	public bool Safe { get; init; }
+
 	// Только у $[имя]. Точка допустима после индекса, но запрещена при выборе родителя.
 	public Token? ReceiverNameFollower { get; init; }
 }

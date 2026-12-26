@@ -1,0 +1,14 @@
+fun port(dict<str, str> config) -> i32 {
+	i32? value = config?["port"]:?>i32
+	value ?:= 8080
+	value!
+}
+
+fun main() {
+	println(port(["port": "9000"]))
+	println(port(["port": "bad"]))
+	println(port(["host": "localhost"]))
+	var names = ["Anna", "Sam"]
+	println(names?[-1] ?: "guest")
+	println(names?[5] ?: "guest")
+}

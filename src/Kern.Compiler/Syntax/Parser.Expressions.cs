@@ -112,6 +112,14 @@ public sealed partial class Parser
 			left = ParseCall(left);
 			return true;
 		}
+		if (Current.Text == "?" && _position + 1 < _tokens.Count &&
+			_tokens[_position + 1].Kind == TokenKind.LeftBracket &&
+			Current.Span.End == _tokens[_position + 1].Span.Start)
+		{
+			Advance();
+			left = ParseIndex(left) with { Safe = true };
+			return true;
+		}
 		if (Current.Kind == TokenKind.LeftBracket)
 		{
 			left = ParseIndex(left);
@@ -126,12 +134,12 @@ public sealed partial class Parser
 				new TextSpan(left.Span.Start, member.Span.End - left.Span.Start));
 			return true;
 		}
-		if (Current.Kind == TokenKind.Operator && Current.Text == ":>")
+		if (Current.Kind == TokenKind.Operator && Current.Text is ":>" or ":?>")
 		{
-			Advance();
+			bool safe = Advance().Text == ":?>";
 			var target = ParseTypeSyntax();
 			left = new CastExpression(left, target,
-				new TextSpan(left.Span.Start, target.Span.End - left.Span.Start));
+				new TextSpan(left.Span.Start, target.Span.End - left.Span.Start)) { Safe = safe };
 			return true;
 		}
 		return false;

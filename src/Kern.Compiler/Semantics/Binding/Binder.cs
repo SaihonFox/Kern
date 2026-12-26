@@ -546,6 +546,14 @@ public sealed partial class Binder : IUserConversionProvider
 
 	private BoundStatement BindAssignment(AssignmentStatement assignment)
 	{
+		if (assignment.Operator == "?:=")
+			return BindConditionalStore(assignment);
+		if (assignment.Target is IndexExpression { Safe: true })
+		{
+			Report("KRN2106", "Безопасная индексация ?[] доступна только для чтения", assignment.Target.Span);
+			return new BoundBlock([], null, true, assignment.Span);
+		}
+
 		// `_ = expr` — явный отказ от значения (KRN2305); `_` не переменная, поэтому
 		// особая ветка идёт до поиска в области видимости.
 		if (assignment.Target is IdentifierExpression { Name: "_" } discard)

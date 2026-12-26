@@ -24,6 +24,11 @@ public sealed partial class CodeGenerator
 			case ConversionKind.Lifted when target is NullableType nullable:
 				EmitConversion(nullable.Underlying);
 				return;
+			case ConversionKind.SafeCast or ConversionKind.SafeParse when target is NullableType safe:
+				Emit(conversion.Kind == ConversionKind.SafeParse ? OpCode.TryParseScalar : OpCode.TryCastType);
+				EmitOperand(_module.InternTypeSig(
+					TypeSigMap.From(safe.Underlying, _module.Name, _currentSymbol?.GenericParameters)));
+				return;
 			case ConversionKind.ExplicitDowncast:
 				Emit(OpCode.CastType);
 				EmitOperand(_module.InternTypeSig(

@@ -38,6 +38,28 @@ public sealed partial class Binder
 		if (IsError(target.Type))
 			return new BoundErrorExpression(index.Span);
 
+		if (index.Safe)
+		{
+			BoundExpression Read(BoundExpression receiver)
+			{
+				BoundExpression? access = receiver.Type switch
+				{
+					BuiltinGenericType { BuiltinKind: BuiltinGenericKind.List or BuiltinGenericKind.Array or BuiltinGenericKind.Dict } collection =>
+						BindBuiltinIndex(index, receiver, collection),
+					PrimitiveType { Primitive: PrimitiveKind.Str } => BindStrIndex(index, receiver),
+					_ => null,
+				};
+				if (access is BoundIndexExpression item)
+					return new BoundIndexExpression(item.Target, item.Index, NullableType.Create(item.Type), item.Span) { Safe = true };
+				if (access is not BoundErrorExpression)
+					Report("KRN2102", "Оператор ?[] требует один индекс списка, массива, строки или словаря", index.Span);
+				return new BoundErrorExpression(index.Span);
+			}
+			return target.Type is NullableType nullable
+				? BindConditionalAccess(target, nullable, index.Span, Read)
+				: Read(target);
+		}
+
 		// B5b1: встроенная индексация коллекций (spec §3, round 27).
 		if (target.Type is BuiltinGenericType
 			{

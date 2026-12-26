@@ -25,6 +25,8 @@ public enum ConversionKind
 	ExplicitCast,
 	/// <summary>Явное приведение с проверкой фактического типа через <c>:></c>.</summary>
 	ExplicitDowncast,
+	SafeCast,
+	SafeParse,
 	/// <summary>Пользовательская неявная конверсия <c>op Owner.:>(S) -&gt; T</c>.</summary>
 	UserDefined
 }

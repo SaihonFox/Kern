@@ -75,6 +75,9 @@ public sealed partial class CodeGenerator
 				EmitUse(use);
 				break;
 
+			case BoundConditionalStore conditionalStore:
+				EmitConditionalStore(conditionalStore);
+				break;
 			case BoundAssignment assignment:
 				if (_refSlots.Contains(assignment.Slot))
 				{

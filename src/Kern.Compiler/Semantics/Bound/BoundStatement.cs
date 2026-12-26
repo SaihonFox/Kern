@@ -7,6 +7,9 @@ namespace Kern.Compiler.Semantics.Bound;
 /// <summary>Оператор типизированного дерева.</summary>
 public abstract record BoundStatement(TextSpan Span) : BoundNode(Span);
 
+public sealed record BoundConditionalStore(BoundExpression Current, BoundStatement Store, TextSpan Span)
+	: BoundStatement(Span);
+
 /// <summary>Блок операторов; <see cref="FallsThrough"/> учитывает завершающий <c>ret</c>/ветвление.</summary>
 public sealed record BoundBlock(
 	IReadOnlyList<BoundStatement> Statements,

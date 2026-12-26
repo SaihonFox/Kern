@@ -226,7 +226,10 @@ public sealed record BoundIndexExpression(
 	BoundExpression Target,
 	BoundExpression Index,
 	KernType Type,
-	TextSpan Span) : BoundExpression(Type, Span);
+	TextSpan Span) : BoundExpression(Type, Span)
+{
+	public bool Safe { get; init; }
+}
 
 /// <summary>
 /// Срез <c>xs[start..end]</c>/<c>xs[start..=end]</c> (B5b2, spec §3, round 27): цель —

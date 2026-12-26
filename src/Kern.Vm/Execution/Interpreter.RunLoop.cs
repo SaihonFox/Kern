@@ -717,6 +717,19 @@ public sealed partial class Interpreter
 							list.GuardElement(primitive);
 							break;
 						}
+					case OpCode.SafeIndex:
+						{
+							var index = stack.Pop();
+							var receiver = stack.Pop();
+							stack.Push(SafeIndex(receiver, index));
+							break;
+						}
+					case OpCode.TryParseScalar:
+						ParseScalarValue(code[pc++], ref stack);
+						break;
+					case OpCode.TryCastType:
+						CastTypeValue(code[pc++], typeArgs, ref stack, safe: true);
+						break;
 					case OpCode.CastType:
 						CastTypeValue(code[pc++], typeArgs, ref stack);
 						break;

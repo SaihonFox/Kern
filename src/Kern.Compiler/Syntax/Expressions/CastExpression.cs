@@ -9,4 +9,7 @@ namespace Kern.Compiler.Syntax;
 public sealed record CastExpression(
 	ExpressionNode Operand,
 	TypeSyntax Target,
-	TextSpan Span) : ExpressionNode(Span);
+	TextSpan Span) : ExpressionNode(Span)
+{
+	public bool Safe { get; init; }
+}

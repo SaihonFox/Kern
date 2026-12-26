@@ -209,6 +209,9 @@ public enum OpCode
 	TypeOfParam,      // paramIndex: тип из type args текущего кадра
 	CastType,         // sigIdx: снять значение, проверить фактический тип, положить обратно; иначе паника
 	GuardListElement, // sigIdx: сохранить тип элемента списка до вызова числового расширения
+	TryCastType,      // sigIdx: безопасное приведение
+	TryParseScalar,   // sigIdx: разбор строки или nil
+	SafeIndex,        // приёмник и индекс → значение или nil
 }
 
 /// <summary>Раскладка операндов и вспомогательные проверки для <see cref="OpCode"/>.</summary>
@@ -223,7 +226,7 @@ public static class OpCodeInfo
 			or OpCode.NewObject or OpCode.LoadField or OpCode.StoreField
 			or OpCode.LoadStatic or OpCode.StoreStatic
 			or OpCode.NewTuple or OpCode.MakeFunc or OpCode.LoadCapture
-			or OpCode.CallValue or OpCode.TypeOfSig or OpCode.IsType or OpCode.CastType or OpCode.GuardListElement
+			or OpCode.CallValue or OpCode.TypeOfSig or OpCode.IsType or OpCode.CastType or OpCode.TryCastType or OpCode.TryParseScalar or OpCode.GuardListElement
 			or OpCode.Slice or OpCode.SliceStep or OpCode.TupleGet
 			or OpCode.RefLocal or OpCode.RefField or OpCode.RefStatic
 			or OpCode.TypeOfParam => 1,
@@ -242,7 +245,7 @@ public static class OpCodeInfo
 	public static bool IsJump(OpCode op) => op is OpCode.Jmp or OpCode.JmpIf or OpCode.JmpIfNot;
 
 	/// <summary>Известен ли номер опкода (защита от мусора в .kbc).</summary>
-	public static bool IsDefined(int value) => value >= 0 && value <= (int)OpCode.GuardListElement;
+	public static bool IsDefined(int value) => value >= 0 && value <= (int)OpCode.SafeIndex;
 
 	public static bool IsDefined(OpCode op) => IsDefined((int)op);
 }

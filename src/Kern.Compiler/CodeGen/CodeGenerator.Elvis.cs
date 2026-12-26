@@ -18,6 +18,24 @@ public sealed partial class CodeGenerator
 	private void EmitElvis(BoundElvisExpression elvis)
 	{
 		EmitExpression(elvis.Left);
+		var end = EmitIfAbsent();
+		EmitExpression(elvis.Right);
+		Patch(end, Position);
+	}
+
+	private void EmitConditionalStore(BoundConditionalStore assignment)
+	{
+		EmitExpression(assignment.Current);
+		var present = EmitIfAbsent();
+		EmitStatement(assignment.Store, false);
+		var end = EmitJump(OpCode.Jmp);
+		Patch(present, Position);
+		Emit(OpCode.Pop);
+		Patch(end, Position);
+	}
+
+	private int EmitIfAbsent()
+	{
 		Emit(OpCode.Dup);
 		Emit(OpCode.PushNil);
 		Emit(OpCode.Eq);
@@ -31,8 +49,7 @@ public sealed partial class CodeGenerator
 		Patch(nilBranch, Position);
 		Patch(noneBranch, Position);
 		Emit(OpCode.Pop);
-		EmitExpression(elvis.Right);
-		Patch(end, Position);
+		return end;
 	}
 
 	/// <summary><c>ret value</c> в правой ветви Elvis: значение, очистка use-кадров, возврат.</summary>

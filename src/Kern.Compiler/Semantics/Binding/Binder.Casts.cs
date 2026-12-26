@@ -24,7 +24,30 @@ public sealed partial class Binder
 		if (IsError(target))
 			return new BoundErrorExpression(cast.Span);
 
-		var span = cast.Span;
+		if (!cast.Safe)
+			return BindExplicitCast(operand, target, cast.Span);
+
+		BoundExpression Safe(BoundExpression value)
+		{
+			var result = NullableType.Create(target);
+			if (value.Type is NilType)
+				return new BoundConversionExpression(value, Conversion.Implicit(ConversionKind.Identity), result, cast.Span);
+
+			var converted = BindExplicitCast(value, target, cast.Span, safe: true);
+			if (IsError(converted.Type))
+				return converted;
+			if (converted.Type == result)
+				return converted;
+			return new BoundConversionExpression(converted, Conversion.Implicit(ConversionKind.Identity), result, cast.Span);
+		}
+
+		return operand.Type is NullableType nullable
+			? BindConditionalAccess(operand, nullable, cast.Span, Safe)
+			: Safe(operand);
+	}
+
+	private BoundExpression BindExplicitCast(BoundExpression operand, KernType target, TextSpan span, bool safe = false)
+	{
 		if (operand.Type.Equals(target))
 			return operand;
 
@@ -32,6 +55,11 @@ public sealed partial class Binder
 		// встроенными парами (spec §3/§10).
 		if (TryBuildUserConversion(operand, target, span) is { } userCast)
 			return userCast;
+
+		if (safe && operand.Type == PrimitiveType.Str && IsExplicitScalar(target))
+			return new BoundConversionExpression(operand, Conversion.Explicit(ConversionKind.SafeParse), NullableType.Create(target), span);
+		if (safe && (CanDowncast(operand.Type, target) || operand.Type == PrimitiveType.Object && target != PrimitiveType.Str))
+			return new BoundConversionExpression(operand, Conversion.Explicit(ConversionKind.SafeCast), NullableType.Create(target), span);
 
 		// T -> T? и nil -> T?: обёртка без изменения значения.
 		if (target is NullableType)

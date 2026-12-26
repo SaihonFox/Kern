@@ -119,7 +119,7 @@ public sealed partial class CodeGenerator
 	{
 		EmitExpression(index.Target);
 		EmitExpression(index.Index);
-		Emit(index.Target.Type switch
+		Emit(index.Safe ? OpCode.SafeIndex : index.Target.Type switch
 		{
 			BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Dict } => OpCode.DictGet,
 			PrimitiveType { Primitive: PrimitiveKind.Str } => OpCode.StrGet,
