@@ -149,7 +149,7 @@ public static class BitmapMembers
 	{
 		if (x < 0 || y < 0 || (long)x + width > Width(self) || (long)y + height > Height(self))
 			throw new KernPanic("image.crop: область выходит за границы изображения");
-		return Draw(self, width, height, (c, b) => c.DrawBitmap(b, -x, -y));
+		return Draw(self, width, height, (c, b) => c.DrawBitmap(b, -x, -y, new SKSamplingOptions(SKFilterMode.Nearest)));
 	}
 
 	[KernMember]
@@ -157,7 +157,7 @@ public static class BitmapMembers
 		Draw(self, Width(self), Height(self), (c, b) =>
 		{
 			c.Scale(horizontal ? -1 : 1, horizontal ? 1 : -1, b.Width / 2f, b.Height / 2f);
-			c.DrawBitmap(b, 0, 0);
+			c.DrawBitmap(b, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest));
 		});
 
 	[KernMember]
@@ -172,7 +172,7 @@ public static class BitmapMembers
 		{
 			c.Translate(w / 2f, h / 2f);
 			c.RotateDegrees((float)(degrees % 360));
-			c.DrawBitmap(b, -b.Width / 2f, -b.Height / 2f);
+			c.DrawBitmap(b, -b.Width / 2f, -b.Height / 2f, new SKSamplingOptions(SKFilterMode.Nearest));
 		});
 	}
 
@@ -196,7 +196,7 @@ public static class BitmapMembers
 		{
 			using var filter = SKImageFilter.CreateBlur(radius, radius, SKShaderTileMode.Clamp);
 			using var paint = new SKPaint { ImageFilter = filter };
-			c.DrawBitmap(b, 0, 0, paint);
+			c.DrawBitmap(b, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest), paint);
 		});
 	}
 
@@ -204,7 +204,7 @@ public static class BitmapMembers
 	public static Bitmap Rect(KNativeBox self, int x, int y, int width, int height, Rgba color) =>
 		Draw(self, Width(self), Height(self), (c, b) =>
 		{
-			c.DrawBitmap(b, 0, 0);
+			c.DrawBitmap(b, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest));
 			using var paint = new SKPaint { Color = Bitmap.Pixel(color) };
 			c.DrawRect(x, y, width, height, paint);
 		});
@@ -214,7 +214,7 @@ public static class BitmapMembers
 		Draw(self, Width(self), Height(self), (c, b) =>
 		{
 			if (size is < 1 or > 4096) throw new KernPanic("image.text: размер от 1 до 4096");
-			c.DrawBitmap(b, 0, 0);
+			c.DrawBitmap(b, 0, 0, new SKSamplingOptions(SKFilterMode.Nearest));
 			using var font = new SKFont(SKTypeface.Default, size);
 			using var paint = new SKPaint { Color = Bitmap.Pixel(color), IsAntialias = true };
 			c.DrawText(text, x, y, SKTextAlign.Left, font, paint);
