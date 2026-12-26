@@ -2,7 +2,7 @@
 
 ## Now
 
-`kernc lint` and LSP share KRN2601–KRN2622. VS Code 0.2.10 includes quick fixes for interpolation and argument order. Full build clean, 1428 tests passed. Loop patterns, filters and dictionary comprehensions are available in [example 47](examples/47_generators/src/main.kern). Safe casts, safe indexing and conditional assignment are available in [example 46](examples/46_safe_operators/src/main.kern). The VM enforces [package permissions](docs/CAPABILITIES.md) across calls, closures and async continuations, including imported bytecode. See [coverage and limitations](docs/spec/kern.en.md#расширенная-диагностика-kernc-lint) for the scope of data-flow and concurrency checks.
+`kernc lint` and LSP share KRN2601–KRN2622. VS Code 0.2.10 includes quick fixes for interpolation and argument order. Full build clean, 1445 tests passed. Dictionary shorthand, spreads, match patterns and braceless loop filters are available in [example 48](examples/48_dictionary/src/main.kern). Loop patterns, filters and dictionary comprehensions are available in [example 47](examples/47_generators/src/main.kern). Safe casts, safe indexing and conditional assignment are available in [example 46](examples/46_safe_operators/src/main.kern). The VM enforces [package permissions](docs/CAPABILITIES.md) across calls, closures and async continuations, including imported bytecode. See [coverage and limitations](docs/spec/kern.en.md#расширенная-диагностика-kernc-lint) for the scope of data-flow and concurrency checks.
 
 The solution and XML reference builds are warning-free. Removed 13 unused internal and private methods, including the obsolete single-file compilation path.
 

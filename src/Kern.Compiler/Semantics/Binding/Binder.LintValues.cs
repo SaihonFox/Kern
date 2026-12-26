@@ -26,6 +26,8 @@ public sealed partial class Binder
 				var keys = new Dictionary<object, TextSpan>();
 				foreach (var pair in dictionary.Entries)
 				{
+					if (pair.IsSpread)
+						continue;
 					object? key = LintConstant(pair.Key);
 					if (key is null)
 						continue;

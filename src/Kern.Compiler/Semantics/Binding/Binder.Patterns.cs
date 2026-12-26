@@ -26,6 +26,8 @@ public sealed partial class Binder
 		ExpressionPattern expression => BindExpressionPattern(expression),
 		RangePattern range => BindRangePattern(range, rangeSubject ?? subject),
 		OrPattern or => BindOrPattern(or, subject, bindings, rangeSubject),
+		ListPattern list when subject is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Dict } ||
+			list.Items.Any(i => i is DictionaryPairPattern) => BindDictionaryPattern(list, subject, bindings),
 		ListPattern list => BindListPattern(list, subject, bindings),
 		TuplePattern tuple => BindTuplePattern(tuple, subject, bindings),
 		RestPattern rest => UnsupportedPattern(rest, "rest-паттерн"),

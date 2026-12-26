@@ -596,12 +596,12 @@ public sealed partial class Parser
 				var isDictionary = false;
 				while (!AtEnd && Current.Kind != TokenKind.RightBracket)
 				{
-					if (!isDictionary && Current.Kind == TokenKind.Operator && Current.Text == "..")
+					if (Current.Kind == TokenKind.Operator && Current.Text == "..")
 					{
 						var spread = Advance();
-					var spreadExpression = ParseExpression();
-					items.Add(new ListSpreadExpression(spreadExpression,
-						new TextSpan(spread.Span.Start, spreadExpression.Span.End - spread.Span.Start)));
+						var spreadExpression = ParseExpression();
+						items.Add(new ListSpreadExpression(spreadExpression,
+							new TextSpan(spread.Span.Start, spreadExpression.Span.End - spread.Span.Start)));
 					}
 					else
 					{
@@ -611,24 +611,22 @@ public sealed partial class Parser
 							var end = Consume(TokenKind.RightBracket, "Ожидалась ] после генератора словаря");
 							return generator with { Span = new TextSpan(token.Span.Start, end.Span.End - token.Span.Start) };
 						}
-					if (Match(TokenKind.Colon))
-					{
-						isDictionary = true;
-						var value = ParseExpression();
-						entries.Add(new CollectionEntryNode(keyOrItem, value,
-							new TextSpan(keyOrItem.Span.Start, value.Span.End - keyOrItem.Span.Start)));
-					}
-					else if (isDictionary)
-						Report("PAR006", "Ожидался разделитель : в элементе словаря");
-					else
-						items.Add(keyOrItem);
+						if (Match(TokenKind.Colon))
+						{
+							isDictionary = true;
+							var value = ParseExpression();
+							entries.Add(new CollectionEntryNode(keyOrItem, value,
+								new TextSpan(keyOrItem.Span.Start, value.Span.End - keyOrItem.Span.Start)));
+						}
+						else
+							items.Add(keyOrItem);
 					}
 					if (!Match(TokenKind.Comma))
 						break;
 				}
 				var bracket = Consume(TokenKind.RightBracket, "Ожидалась закрывающая квадратная скобка");
 				return isDictionary
-					? new DictionaryExpression(entries, new TextSpan(token.Span.Start, bracket.Span.End - token.Span.Start))
+					? new DictionaryExpression(entries, new TextSpan(token.Span.Start, bracket.Span.End - token.Span.Start)) { Items = items }
 					: new CollectionExpression(items, new TextSpan(token.Span.Start, bracket.Span.End - token.Span.Start));
 			default:
 				Report("PAR002", "Ожидалось выражение");

@@ -1,3 +1,7 @@
+## Dictionary literals, patterns and REPL loop results
+
+Dictionary literals accept shorthand names and spreads. Explicit entries take priority over spreads. Match dictionary keys exactly or use a trailing `..` or `..rest` for additional keys. List filters accept a single expression without braces. The REPL prints standalone iteration results. See [example 48](examples/48_dictionary/src/main.kern).
+
 ## Loop patterns, filters and dictionary comprehensions
 
 Iteration accepts nested match patterns and skips nonmatching elements. A braced `if` without `else` filters a list comprehension. Dictionary comprehensions infer both types and retain the last value for each key. See [example 47](examples/47_generators/src/main.kern).

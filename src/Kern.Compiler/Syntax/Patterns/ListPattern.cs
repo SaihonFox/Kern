@@ -7,3 +7,5 @@ namespace Kern.Compiler.Syntax;
 /// если его длина ровно N и каждый элемент проходит свой паттерн.
 /// </summary>
 public sealed record ListPattern(IReadOnlyList<PatternNode> Items, TextSpan Span) : PatternNode(Span);
+
+public sealed record DictionaryPairPattern(PatternNode Key, PatternNode Value, TextSpan Span) : PatternNode(Span);

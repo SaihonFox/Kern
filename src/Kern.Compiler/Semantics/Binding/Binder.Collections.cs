@@ -36,6 +36,9 @@ public sealed partial class Binder
 			return new BoundErrorExpression(literal.Span);
 		}
 
+		if (hint is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Dict })
+			return BindDictionaryLiteral(new DictionaryExpression([], literal.Span) { Items = literal.Items }, hint);
+
 		var elementHint = ExpectedElementType(hint);
 		var items = new List<BoundCollectionItem>(literal.Items.Count);
 		var candidates = new List<KernType>(literal.Items.Count);
@@ -46,6 +49,8 @@ public sealed partial class Binder
 				var value = BindExpression(spread.Expression);
 				if (IsError(value.Type))
 					return new BoundErrorExpression(literal.Span);
+				if (items.Count == 0 && value.Type is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Dict })
+					return BindDictionaryLiteral(new DictionaryExpression([], literal.Span) { Items = literal.Items }, hint, value);
 				if (CollectionElementType(value.Type) is not { } spreadElementType)
 				{
 					Report("KRN2101", $"Spread '..' требует 'list' или 'array', получено '{value.Type}'", spread.Span);
@@ -181,14 +186,45 @@ public sealed partial class Binder
 	/// <c>dict&lt;K, V&gt;</c> — подсказка: числа в паре расширяются до <c>K</c>/<c>V</c>,
 	/// иначе берётся выведенный тип и несовпадение с ожидаемым — KRN2101.
 	/// </summary>
-	private BoundExpression BindDictionaryLiteral(DictionaryExpression literal, KernType? hint)
+	private IEnumerable<CollectionEntryNode> DictionaryEntries(DictionaryExpression literal)
+	{
+		if (literal.Items.Count == 0)
+			return literal.Entries;
+		var entries = literal.Entries.ToList();
+		foreach (var item in literal.Items)
+		{
+			if (item is IdentifierExpression id)
+				entries.Add(new CollectionEntryNode(new StringLiteralExpression($"\"{id.Name}\"", id.Span), id, id.Span));
+			else if (item is ListSpreadExpression spread)
+				entries.Add(new CollectionEntryNode(spread, spread.Expression, spread.Span));
+			else
+				Report("KRN2101", "Ожидалась пара ключ: значение, имя или распаковка словаря", item.Span);
+		}
+		return entries.OrderBy(e => e.Span.Start);
+	}
+
+	private BoundExpression BindDictionaryLiteral(DictionaryExpression literal, KernType? hint, BoundExpression? firstSpread = null, bool explicitTypes = false)
 	{
 		var (keyHint, valueHint) = ExpectedDictionaryTypes(hint);
 		var entries = new List<BoundCollectionEntry>(literal.Entries.Count);
 		var keyCandidates = new List<KernType>(literal.Entries.Count);
 		var valueCandidates = new List<KernType>(literal.Entries.Count);
-		foreach (CollectionEntryNode entry in literal.Entries)
+		foreach (var entry in DictionaryEntries(literal))
 		{
+			if (entry.Key is ListSpreadExpression spread)
+			{
+				var source = firstSpread ?? BindExpression(spread.Expression);
+				firstSpread = null;
+				if (source.Type is not BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Dict } dictionary)
+				{
+					Report("KRN2101", "Для распаковки в словарь требуется dict", spread.Span);
+					return new BoundErrorExpression(literal.Span);
+				}
+				entries.Add(new BoundCollectionEntry(source, source, IsSpread: true));
+				keyCandidates.Add(dictionary.Arguments[0]);
+				valueCandidates.Add(dictionary.Arguments[1]);
+				continue;
+			}
 			// Подсказка проходит в ключ и значение: вложенные литералы выводятся из K/V.
 			var key = BindExpression(entry.Key, keyHint);
 			if (IsError(key.Type))
@@ -212,7 +248,7 @@ public sealed partial class Binder
 			return new BoundErrorExpression(literal.Span);
 		}
 
-		var keyType = keyHint is not null && HintFitsTypes(keyCandidates, keyHint)
+		var keyType = keyHint is not null && (explicitTypes || HintFitsTypes(keyCandidates, keyHint))
 			? keyHint
 			: UnifyElementTypes(keyCandidates, literal.Span, "ключей словаря");
 		if (keyType is null)
@@ -226,7 +262,7 @@ public sealed partial class Binder
 			return new BoundErrorExpression(literal.Span);
 		}
 
-		var valueType = valueHint is not null && HintFitsTypes(valueCandidates, valueHint)
+		var valueType = valueHint is not null && (explicitTypes || HintFitsTypes(valueCandidates, valueHint))
 			? valueHint
 			: UnifyElementTypes(valueCandidates, literal.Span, "значений словаря");
 		if (valueType is null)
@@ -235,6 +271,17 @@ public sealed partial class Binder
 		var converted = new List<BoundCollectionEntry>(entries.Count);
 		foreach (BoundCollectionEntry entry in entries)
 		{
+			if (entry.IsSpread)
+			{
+				var source = (BuiltinGenericType)entry.Value.Type;
+				if (!source.Arguments[0].Equals(keyType) || !source.Arguments[1].Equals(valueType))
+				{
+					Report("KRN2102", $"Для распаковки требуется dict<{keyType}, {valueType}>, получено {source}", entry.Value.Span);
+					return new BoundErrorExpression(literal.Span);
+				}
+				converted.Add(entry);
+				continue;
+			}
 			var key = Convert(entry.Key, keyType, entry.Key.Span);
 			if (IsError(key.Type))
 				return new BoundErrorExpression(literal.Span);
@@ -263,14 +310,12 @@ public sealed partial class Binder
 		if (IsError(keyType) || IsError(valueType))
 			return new BoundErrorExpression(literal.Span);
 
-		// В словарном литерале каждый элемент обязан быть парой «ключ: значение».
 		if (literal.Items.Count > 0)
 		{
-			Report(
-				"KRN2101",
-				"Элемент литерала словаря должен быть парой 'ключ: значение'",
-				literal.Span);
-			return new BoundErrorExpression(literal.Span);
+			var expected = new BuiltinGenericType(BuiltinGenericKind.Dict, [keyType, valueType]);
+			var result = BindDictionaryLiteral(new DictionaryExpression(literal.Entries, literal.Span)
+				{ Items = literal.Items }, expected, explicitTypes: true);
+			return IsError(result.Type) ? result : CollectionHintMismatch(expected, hint, literal.Span) ?? result;
 		}
 
 		// Явно заданный ключ проверяется тем же правилом, что и выведенный (spec §3, §9).
@@ -360,12 +405,12 @@ public sealed partial class Binder
 
 	/// <summary>
 	/// Подходит ли подсказка <c>K</c>/<c>V</c> для набора типов ключей или значений (spec §3):
-	/// как и у списка, подсказка выбирает только числовое расширение, а не новые
+	/// подсказка позволяет числовое расширение и nullable-значения, но не новые
 	/// преобразования коллекций.
 	/// </summary>
 	private static bool HintFitsTypes(IReadOnlyList<KernType> types, KernType hint)
 	{
-		if (!IsNumeric(hint))
+		if (hint is not NullableType && !IsNumeric(hint))
 			return false;
 
 		foreach (KernType type in types)

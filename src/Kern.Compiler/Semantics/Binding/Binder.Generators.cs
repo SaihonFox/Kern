@@ -79,10 +79,10 @@ public sealed partial class Binder
 			afterLoop.ClearNarrowing();
 			var body = loop.Body;
 			var filter = loop.Filter;
-			if (body is IfExpression { Then: BlockStatement block, Else: null } conditional)
+			if (body is IfExpression { Else: null } conditional)
 			{
 				filter = conditional.Condition;
-				body = block;
+				body = conditional.Then;
 			}
 			var test = filter is null ? null : BindCondition(filter, "Фильтр loop");
 			if (test is not null)

@@ -51,7 +51,10 @@ internal sealed class ReplSession
 			inputStatements.All(statement => statement is LocalDeclarationStatement or AssignmentStatement or TupleDeclarationStatement))
 			return Add(_state, text, error, execute: true);
 
-		MacroExpansion expanded = Expand(text);
+		// В теле функции самостоятельный loop разбирается как оператор. Скобки
+		// дают сначала попробовать форму выражения, сохраняя обычный запасной путь.
+		bool loop = entry?.Body.Statements is [LoopStatement { Source.Kind: LoopExpressionKind.Iteration }];
+		MacroExpansion expanded = Expand(loop ? $"({text}\n)" : text);
 		if (!ReportExpansion(expanded, error))
 			return false;
 
@@ -59,6 +62,8 @@ internal sealed class ReplSession
 		if (expression.Success)
 			return Run(expression.Program!, output, error, printValue: true);
 
+		if (loop)
+			expanded = Expand(text);
 		var files = expanded.Files.Select(file => file.Path == MainPath
 			? (file.Path, StatementVersion(file.Text)) : file).ToArray();
 		CompileResult statements = Compile(files);

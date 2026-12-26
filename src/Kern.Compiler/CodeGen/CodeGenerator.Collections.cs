@@ -99,13 +99,36 @@ public sealed partial class CodeGenerator
 		var valueSignature = _module.InternTypeSig(TypeSigMap.From(valueType, _module.Name, _runtimeTypeParameters));
 		Emit(OpCode.NewDict, keySignature);
 		EmitOperand(valueSignature);
+		// Явные пары собираются отдельно: их приоритет не меняет порядок вычисления.
+		int spreads = -1;
+		if (literal.Entries.Any(e => e.IsSpread))
+		{
+			spreads = AllocateLocalSlot();
+			Emit(OpCode.StoreLocal, spreads);
+			Emit(OpCode.NewDict, keySignature);
+			EmitOperand(valueSignature);
+		}
 		foreach (BoundCollectionEntry entry in literal.Entries)
 		{
+			if (entry.IsSpread)
+			{
+				Emit(OpCode.LoadLocal, spreads);
+				EmitExpression(entry.Value);
+				Emit(OpCode.DictMerge);
+				Emit(OpCode.Pop);
+				continue;
+			}
 			EmitExpression(entry.Key);
 			EmitCopyIfUnit(entry.Key.Type);
 			EmitExpression(entry.Value);
 			EmitCopyIfUnit(entry.Value.Type);
 			Emit(OpCode.DictSet);
+		}
+		if (spreads >= 0)
+		{
+			Emit(OpCode.LoadLocal, spreads);
+			Emit(OpCode.Swap);
+			Emit(OpCode.DictMerge);
 		}
 	}
 

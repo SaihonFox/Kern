@@ -31,6 +31,14 @@ public sealed class KDict
 
 	public void Set(KValue key, KValue value) => _items[key] = value;
 
+	public KDict Clone()
+	{
+		var copy = new KDict(KeyType, ValueType, _items.Comparer);
+		foreach (var pair in _items)
+			copy.Set(pair.Key, pair.Value);
+		return copy;
+	}
+
 	public bool Remove(KValue key) => _items.Remove(key);
 
 	public IEnumerable<KeyValuePair<KValue, KValue>> Items => _items;

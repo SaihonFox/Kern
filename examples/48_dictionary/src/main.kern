@@ -1,0 +1,16 @@
+fun main() {
+	var host = "localhost"
+	var mode = "dev"
+	dict<str, str> defaults = [host, mode, "port": "80"]
+	var config = [..defaults, "port": "8080"]
+	match config {
+		["host": address, "port": port, ..other] => {
+			println(address)
+			println(port)
+			println(other["mode"])
+		}
+		_ => println("missing")
+	}
+	var squares = loop i32 i in 1..7 if i % 2 == 0 i ** 2
+	println(squares)
+}

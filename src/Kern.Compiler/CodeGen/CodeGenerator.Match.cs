@@ -140,6 +140,10 @@ public sealed partial class CodeGenerator
 				EmitOrPatternTest(or);
 				break;
 
+			case BoundDictionaryPattern dictionary:
+				EmitDictionaryPatternTest(dictionary);
+				break;
+
 			case BoundListPattern list:
 				EmitListPatternTest(list);
 				break;

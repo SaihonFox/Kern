@@ -5,4 +5,7 @@ namespace Kern.Compiler.Syntax;
 
 public sealed record DictionaryExpression(
 	IReadOnlyList<CollectionEntryNode> Entries,
-	TextSpan Span) : ExpressionNode(Span);
+	TextSpan Span) : ExpressionNode(Span)
+{
+	public IReadOnlyList<ExpressionNode> Items { get; init; } = [];
+}

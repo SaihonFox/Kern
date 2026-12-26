@@ -41,6 +41,10 @@ Treat reference as a source of *ideas and structure*, not as truth. Below: every
 ## D. Things that were only designed (never run): treat with extra care
 Threads/`conc_*`/`parallel.*`, `.kbc` stubs+linker, macros, compile-time reflection, `define_type`, typed HTTP proxy, mocks, builder hash-skip, formatter token verification, `-O2`.
 
+## Fixed — iteration in the REPL
+
+List filters now accept a single expression without braces. The REPL prints standalone loop values. See [example 48](../examples/48_dictionary/src/main.kern).
+
 ## E. Current open gaps (updated 2026-12-16)
 
 This section lists only **current** gaps. Items that were fixed earlier are recorded in

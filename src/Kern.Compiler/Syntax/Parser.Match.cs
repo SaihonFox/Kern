@@ -136,7 +136,13 @@ public sealed partial class Parser
 			while (!AtEnd && Current.Kind != TokenKind.RightBracket)
 			{
 				var before = _position;
-				items.Add(ParsePattern());
+				var item = ParsePattern();
+				if (Match(TokenKind.Colon))
+				{
+					var value = ParsePattern();
+					item = new DictionaryPairPattern(item, value, new TextSpan(item.Span.Start, value.Span.End - item.Span.Start));
+				}
+				items.Add(item);
 				if (!Match(TokenKind.Comma)) break;
 				if (_position == before) Advance();
 			}

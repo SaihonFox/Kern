@@ -574,30 +574,11 @@ public sealed partial class Interpreter
 							stack.Push(KValue.Obj(new KDict(keyType, valueType, DictionaryKeyComparer(keyType))));
 							break;
 						}
+					case OpCode.DictMerge or OpCode.DictClone or OpCode.DictTake or OpCode.DictEmpty:
 					case OpCode.DictSet:
-						{
-							// B3b2: стек [dict, key, value]; словарь остаётся на стеке после записи.
-							// Повтор ключа не диагностируется — последняя запись побеждает.
-							KValue value = stack.Pop();
-							KValue key = stack.Pop();
-							KValue receiver = stack.Pop();
-							if (receiver.Ref is not KDict dict)
-								throw new KernPanic($"DictSet: ожидался dict, получено {receiver.TypeName}");
-							dict.Set(key, value);
-							stack.Push(receiver);
-							break;
-						}
 					case OpCode.DictGet:
-						{
-							// B5b1: стек [dict, key]; выход — значение. Отсутствующий ключ —
-							// паника внутри KDict.Get (spec round 27).
-							KValue key = stack.Pop();
-							KValue receiver = stack.Pop();
-							if (receiver.Ref is not KDict dict)
-								throw new KernPanic($"DictGet: ожидался dict, получено {receiver.TypeName}");
-							stack.Push(dict.Get(key));
-							break;
-						}
+						ExecuteDictionary(op, ref stack);
+						break;
 					case OpCode.NewTuple:
 						{
 							int sigListIndex = code[pc++];

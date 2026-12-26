@@ -21,6 +21,10 @@ public sealed record BoundIsPatternExpression(
 /// <summary>Разобранный паттерн match. Ветви строятся в <c>Binder.Patterns</c>.</summary>
 public abstract record BoundPattern(TextSpan Span) : BoundNode(Span);
 
+public sealed record BoundDictionaryPattern(
+	IReadOnlyList<(BoundExpression Key, BoundPattern Value)> Entries,
+	bool HasRest, BoundPatternBinding? Rest, TextSpan Span) : BoundPattern(Span);
+
 /// <summary><c>_</c> — совпадает со всем и ничего не связывает.</summary>
 public sealed record BoundWildcardPattern(TextSpan Span) : BoundPattern(Span);
 

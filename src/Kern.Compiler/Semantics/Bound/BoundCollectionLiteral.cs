@@ -24,7 +24,7 @@ public sealed record BoundCollectionLiteral(
 /// <summary>
 /// Пара словарного литерала (spec §3): ключ и значение уже приведены к <c>K</c>/<c>V</c>.
 /// </summary>
-public sealed record BoundCollectionEntry(BoundExpression Key, BoundExpression Value);
+public sealed record BoundCollectionEntry(BoundExpression Key, BoundExpression Value, bool IsSpread = false);
 
 /// <summary>
 /// Литерал словаря (spec §3): <c>[k: v]</c> или <c>&lt;K: V&gt;[k: v]</c>. Тип — <c>dict&lt;K, V&gt;</c>.
