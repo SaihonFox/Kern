@@ -17,6 +17,20 @@ public sealed partial class CodeGenerator
 			return;
 		}
 
+		EmitReferenceCell(reference);
+		if (reference.SnapshotSlot is int slot)
+		{
+			Emit(OpCode.Dup);
+			Emit(OpCode.LoadRef);
+			EmitCopyIfUnit(reference.Type);
+			if (_boxedSlots.Contains(slot))
+				Emit(OpCode.NewCell);
+			Emit(OpCode.StoreLocal, slot);
+		}
+	}
+
+	private void EmitReferenceCell(BoundReferenceArgumentExpression reference)
+	{
 		switch (reference.Operand)
 		{
 			case BoundVariableExpression variable:

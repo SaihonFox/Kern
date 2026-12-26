@@ -1,0 +1,31 @@
+fun area(i32 width, i32 height = width) -> i32 width * height
+
+fun show(str? title) {
+	var text = title ?: ret
+	println(text)
+}
+
+fun numeric(object value) -> bool value is i32 | i64 | f64
+
+fun main() {
+	show(nil)
+	show("Kern")
+
+	var width = 5
+	var height = 3
+	var rect = (width, height, size = area(width, height))
+	println(rect.size)
+	println(area(width: 5))
+
+	var enabled = true
+	var extra = [3, 4]
+	var numbers = [1, 2 if enabled, ..extra if enabled]
+	var doubled = numbers.map(fun(x) -> i32 x * 2)
+	println(doubled[3])
+	println(numeric(doubled[0]))
+
+	var price = 200
+	price +%= 10
+	println(price)
+	println(price *% 50)
+}

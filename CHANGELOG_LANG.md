@@ -1,3 +1,11 @@
+## Conditional elements, parameter inference and arithmetic
+
+- Collection literals can guard values, pairs and spreads with a trailing `if`.
+- Tuple elements infer unambiguous names from variables and member accesses. Explicit names can be mixed with unnamed elements.
+- Allow bare `?: ret` in void functions. Multiple type alternatives in `is` and `!is` use existing or-pattern semantics.
+- Lambda parameter types can come from expected signatures. Defaults can read earlier parameters without repeating argument evaluation.
+- Introduce `+%`, `-%`, `*%`, `/%` and their compound assignments. See [example 50](examples/50_expressions/src/main.kern).
+
 ## Range values and reverse slices
 
 Use `range<T>` for reusable bounds, membership, iteration and slicing. Open ranges work in membership tests and match patterns. Slices support negative steps and `[::step]`. See [example 49](examples/49_ranges/src/main.kern).

@@ -502,6 +502,7 @@ public sealed partial class Parser
 
 	private static bool IsAssignmentOperator(Token token) =>
 		token.Kind == TokenKind.Equals || token.Kind == TokenKind.Operator &&
-		token.Text is "?:=" or "+=" or "-=" or "*=" or "/=" or "%=" or "**=" or "&=" or "|=" or "^=" or "<<=" or ">>=";
+		token.Text is "?:=" or "+=" or "-=" or "*=" or "/=" or "%=" or "+%=" or "-%=" or "*%=" or "/%="
+			or "**=" or "&=" or "|=" or "^=" or "<<=" or ">>=";
 
 }

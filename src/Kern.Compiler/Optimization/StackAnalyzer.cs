@@ -113,10 +113,11 @@ public static class StackAnalyzer
 				or OpCode.ConvI32 or OpCode.ConvI64 or OpCode.ConvU8 or OpCode.ConvU16 or OpCode.ConvU32
 				or OpCode.ConvU64 or OpCode.ConvF16 or OpCode.ConvF32 or OpCode.ConvF64 or OpCode.ConvChar
 				or OpCode.ConvBool or OpCode.CastType or OpCode.TryCastType or OpCode.TryParseScalar or OpCode.GuardListElement or OpCode.LoadField or OpCode.DictClone or OpCode.DictEmpty or OpCode.ListLen
-				or OpCode.RangeStart or OpCode.RangeEnd or OpCode.RangeStep or OpCode.RangeInclusive or OpCode.RangeLength => (1, 1),
+				or OpCode.ListToArray or OpCode.RangeStart or OpCode.RangeEnd or OpCode.RangeStep or OpCode.RangeInclusive or OpCode.RangeLength => (1, 1),
 
 			// Два входа, один выход.
 			OpCode.Add or OpCode.Sub or OpCode.Mul or OpCode.Div or OpCode.Mod or OpCode.Pow
+				or OpCode.PercentAdd or OpCode.PercentSub or OpCode.PercentMul or OpCode.PercentDiv
 				or OpCode.Eq or OpCode.Ne or OpCode.Lt or OpCode.Le or OpCode.Gt or OpCode.Ge
 				or OpCode.And or OpCode.Or or OpCode.BitAnd or OpCode.BitOr or OpCode.BitXor
 				or OpCode.Shl or OpCode.Shr or OpCode.ValueCompare or OpCode.ValueCompareFields

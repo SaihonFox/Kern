@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using Kern.Bytecode;
 using Kern.Vm.Execution;
 using Kern.Vm.Types;
 
@@ -24,6 +25,26 @@ public static class KValueMath
 	public static KValue Mod(KValue a, KValue b) => Arithmetic(a, b, ArithOp.Mod);
 
 	public static KValue Pow(KValue a, KValue b) => Arithmetic(a, b, ArithOp.Pow);
+
+	internal static KValue Percent(OpCode op, KValue left, KValue right)
+	{
+		if (!left.IsNumber || left.Kind != right.Kind)
+			throw new KernPanic($"Для {op} нужны числа одного типа");
+		if (left.IsInteger)
+		{
+			if (op == OpCode.PercentDiv && right.Bits == 0)
+				throw new KernPanic("деление на ноль");
+			return WrapInteger(left.Kind, PercentMath.Integer(op, left.Bits, right.Bits, left.IsSignedInteger));
+		}
+
+		var result = PercentMath.Float(op, left.AsF64, right.AsF64);
+		return left.Kind switch
+		{
+			ValueKind.F16 => KValue.F16((Half)result),
+			ValueKind.F32 => KValue.F32((float)result),
+			_ => KValue.F64(result)
+		};
+	}
 
 	public static KValue Neg(KValue value) => value.Kind switch
 	{

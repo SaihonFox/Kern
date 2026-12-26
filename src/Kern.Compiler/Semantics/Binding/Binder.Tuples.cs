@@ -37,6 +37,23 @@ public sealed partial class Binder
 			}
 		}
 
+		// Явные и ожидаемые имена резервируются до вывода, повторения остаются позиционными.
+		var inferred = literal.Items.Select(item => item switch
+		{
+			IdentifierExpression id => id.Name,
+			MemberAccessExpression member => member.Member,
+			_ => null
+		}).ToArray();
+		var used = new HashSet<string>(StringComparer.Ordinal);
+		var collisions = new HashSet<string>(StringComparer.Ordinal);
+		for (int i = 0; i < inferred.Length; i++)
+		{
+			if ((names?[i] ?? expected?.Elements[i].Name) is { } reserved)
+				collisions.Add(reserved);
+			else if (inferred[i] is { } candidate && !used.Add(candidate))
+				collisions.Add(candidate);
+		}
+
 		var items = new List<BoundExpression>(literal.Items.Count);
 		var elements = new List<TupleElement>(literal.Items.Count);
 		for (var index = 0; index < literal.Items.Count; index++)
@@ -68,7 +85,8 @@ public sealed partial class Binder
 			}
 
 			items.Add(converted);
-			elements.Add(new TupleElement(type, name ?? expectedName));
+			var implicitName = inferred[index] is { } n && !collisions.Contains(n) ? n : null;
+			elements.Add(new TupleElement(type, name ?? expectedName ?? implicitName));
 		}
 
 		return new BoundTupleExpression(items, new TupleType(elements), literal.Span);

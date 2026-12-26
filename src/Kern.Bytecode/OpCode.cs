@@ -225,6 +225,11 @@ public enum OpCode
 	RangeContains,
 	RangeAt,
 	RangeSlice,
+	ListToArray,
+	PercentAdd,
+	PercentSub,
+	PercentMul,
+	PercentDiv,
 }
 
 /// <summary>Раскладка операндов и вспомогательные проверки для <see cref="OpCode"/>.</summary>
@@ -258,7 +263,7 @@ public static class OpCodeInfo
 	public static bool IsJump(OpCode op) => op is OpCode.Jmp or OpCode.JmpIf or OpCode.JmpIfNot;
 
 	/// <summary>Известен ли номер опкода (защита от мусора в .kbc).</summary>
-	public static bool IsDefined(int value) => value >= 0 && value <= (int)OpCode.RangeSlice;
+	public static bool IsDefined(int value) => value >= 0 && value <= (int)OpCode.PercentDiv;
 
 	public static bool IsDefined(OpCode op) => IsDefined((int)op);
 }

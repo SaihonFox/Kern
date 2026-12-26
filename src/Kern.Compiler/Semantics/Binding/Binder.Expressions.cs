@@ -50,6 +50,7 @@ public sealed partial class Binder
 		MemberAccessExpression member => BindMemberAccess(member),
 		IndexExpression index => BindIndexExpression(index),
 		RangeExpression range => BindRangeValue(range, hint),
+		BareReturnExpression bare => BindBareReturn(bare),
 		UnaryExpression { Operator: "ret" } ret => BindReturnExpression(ret),
 		UnaryExpression unary => BindUnary(unary),
 		BinaryExpression { Operator: "is" or "!is" } typeTest => BindTypeTest(typeTest),
@@ -320,6 +321,10 @@ public sealed partial class Binder
 			case "-":
 			case "/":
 			case "%":
+			case "+%":
+			case "-%":
+			case "*%":
+			case "/%":
 			case "**":
 				return BindArithmetic(symbol, left, right, span);
 

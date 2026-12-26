@@ -78,7 +78,7 @@ public sealed partial class Binder
 		_flow = previousFlow.Clone();
 		try
 		{
-			var (_, calls, map) = BindArguments(argumentNodes);
+			var (_, calls, map) = BindArguments(argumentNodes, candidates, InstanceType(owner), null);
 			callArguments = calls;
 			byCallArgument = map;
 		}
@@ -112,12 +112,13 @@ public sealed partial class Binder
 			return null;
 		}
 
+		BoundScope? defaults = null;
 		var ordered = new List<BoundExpression>(resolution.Arguments.Count);
 		foreach (var argument in resolution.Arguments)
 		{
 			if (argument.Argument is null)
 			{
-				if (BindDefaultArgument(argument.Parameter, chain.Span) is not { } defaultValue)
+				if (BindDefaultArgument(argument.Parameter, chain.Span, resolution, ordered, ref defaults) is not { } defaultValue)
 				{
 					Report(
 						"KRN2108",

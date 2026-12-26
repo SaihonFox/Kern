@@ -33,7 +33,11 @@ public sealed record BoundVariableExpression(
 public sealed record BoundReferenceArgumentExpression(
 	BoundExpression Operand,
 	bool Mutable,
-	TextSpan Span) : BoundExpression(Operand.Type, Span);
+	TextSpan Span) : BoundExpression(Operand.Type, Span)
+{
+	/// <summary>Слот со значением ссылки для зависимых параметров по умолчанию.</summary>
+	public int? SnapshotSlot { get; init; }
+}
 
 /// <summary>
 /// Выбор родителя в выражении <c>$[A]</c> (spec §2): приёмник — обычный <c>$</c>

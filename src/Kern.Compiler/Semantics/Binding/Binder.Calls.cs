@@ -27,11 +27,11 @@ public sealed partial class Binder
 	{
 		// Аргументы связываются до проверки кандидатов: иначе ошибки внутри аргументов
 		// терялись бы при неизвестном имени функции.
-		var (_, callArguments, byCallArgument) = BindArguments(arguments);
 		IReadOnlyList<KernType>? explicitTypes = null;
 		if (typeArguments.Count > 0)
 			explicitTypes = _resolver.ResolveAll(typeArguments, _typeScope);
 
+		var (_, callArguments, byCallArgument) = BindArguments(arguments, candidates, null, explicitTypes, preferred);
 		if (candidates.Count == 0)
 		{
 			Report("KRN2103", $"Неизвестная функция '{name}'", span);

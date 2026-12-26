@@ -20,7 +20,8 @@ public sealed partial class CodeGenerator
 	{
 		var elementType = ElementTypeOf(literal.Type);
 		var signature = _module.InternTypeSig(TypeSigMap.From(elementType, _module.Name));
-		if (IsArrayLiteral(literal))
+		var conditional = literal.Items.Any(item => item.Condition != null);
+		if (IsArrayLiteral(literal) && !conditional)
 		{
 			// B3b1: array-литерал не содержит spread (binder отвергает его), поэтому
 			// элементы вычисляются по порядку и снимаются одной инструкцией.
@@ -36,7 +37,7 @@ public sealed partial class CodeGenerator
 		}
 
 		var hasSpread = literal.Items.Any(item => item.IsSpread);
-		if (!hasSpread && literal.Items.Count <= MaxNewListItems)
+		if (!conditional && !hasSpread && literal.Items.Count <= MaxNewListItems)
 		{
 			// Порядок сохраняется: PopItems снимает значения с вершины и раскладывает их
 			// по индексам, поэтому элемент 0 должен быть вычислен первым.
@@ -55,18 +56,32 @@ public sealed partial class CodeGenerator
 		EmitOperand(0);
 		foreach (BoundCollectionItem item in literal.Items)
 		{
+			int skip = EmitCollectionGuard(item.Condition);
 			EmitExpression(item.Value);
 			if (item.IsSpread)
 			{
 				// Источник spread'а уже list<T>/array<T>; элементы копируются по одному,
 				// поэтому результат не делит хранилище с исходной коллекцией.
 				Emit(OpCode.ListAppendRange);
-				continue;
 			}
-
-			EmitCopyIfUnit(item.Value.Type);
-			Emit(OpCode.ListAppend);
+			else
+			{
+				EmitCopyIfUnit(item.Value.Type);
+				Emit(OpCode.ListAppend);
+			}
+			if (skip >= 0)
+				Patch(skip, Position);
 		}
+		if (IsArrayLiteral(literal))
+			Emit(OpCode.ListToArray);
+	}
+
+	private int EmitCollectionGuard(BoundExpression? condition)
+	{
+		if (condition is null)
+			return -1;
+		EmitExpression(condition);
+		return EmitJump(OpCode.JmpIfNot);
 	}
 
 	/// <summary>Array-литерал: <see cref="BoundExpression.Type"/> — <c>array&lt;T&gt;</c>.</summary>
@@ -110,19 +125,24 @@ public sealed partial class CodeGenerator
 		}
 		foreach (BoundCollectionEntry entry in literal.Entries)
 		{
+			int skip = EmitCollectionGuard(entry.Condition);
 			if (entry.IsSpread)
 			{
 				Emit(OpCode.LoadLocal, spreads);
 				EmitExpression(entry.Value);
 				Emit(OpCode.DictMerge);
 				Emit(OpCode.Pop);
-				continue;
 			}
-			EmitExpression(entry.Key);
-			EmitCopyIfUnit(entry.Key.Type);
-			EmitExpression(entry.Value);
-			EmitCopyIfUnit(entry.Value.Type);
-			Emit(OpCode.DictSet);
+			else
+			{
+				EmitExpression(entry.Key);
+				EmitCopyIfUnit(entry.Key.Type);
+				EmitExpression(entry.Value);
+				EmitCopyIfUnit(entry.Value.Type);
+				Emit(OpCode.DictSet);
+			}
+			if (skip >= 0)
+				Patch(skip, Position);
 		}
 		if (spreads >= 0)
 		{

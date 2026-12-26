@@ -7,7 +7,7 @@ namespace Kern.Compiler.Semantics.Bound;
 /// Элемент литерала коллекции: обычное значение или spread <c>..expr</c> (<c>IsSpread</c>).
 /// Порядок элементов в литерале сохраняется как есть.
 /// </summary>
-public sealed record BoundCollectionItem(BoundExpression Value, bool IsSpread);
+public sealed record BoundCollectionItem(BoundExpression Value, bool IsSpread, BoundExpression? Condition = null);
 
 /// <summary>
 /// Литерал коллекции (spec §3): <c>[a, ..b, c]</c> или <c>&lt;T&gt;[a, b]</c>. Тип —
@@ -24,7 +24,7 @@ public sealed record BoundCollectionLiteral(
 /// <summary>
 /// Пара словарного литерала (spec §3): ключ и значение уже приведены к <c>K</c>/<c>V</c>.
 /// </summary>
-public sealed record BoundCollectionEntry(BoundExpression Key, BoundExpression Value, bool IsSpread = false);
+public sealed record BoundCollectionEntry(BoundExpression Key, BoundExpression Value, bool IsSpread = false, BoundExpression? Condition = null);
 
 /// <summary>
 /// Литерал словаря (spec §3): <c>[k: v]</c> или <c>&lt;K: V&gt;[k: v]</c>. Тип — <c>dict&lt;K, V&gt;</c>.

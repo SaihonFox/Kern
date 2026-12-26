@@ -42,11 +42,23 @@ internal sealed class BoundScope(BoundScope? parent)
 
 	public bool TryDeclare(BoundVariable variable) => _variables.TryAdd(variable.Name, variable);
 
+	private Dictionary<string, Action>? _firstUse;
+
+	public bool Declares(string name) => _variables.ContainsKey(name);
+
+	// Аргумент сохраняется во временной переменной лишь при чтении из параметра по умолчанию.
+	public void OnFirstUse(string name, Action save) =>
+		(_firstUse ??= new(StringComparer.Ordinal)).Add(name, save);
+
 	public BoundVariable? Lookup(string name)
 	{
 		for (var scope = this; scope is not null; scope = scope.Parent)
 			if (scope._variables.TryGetValue(name, out var variable))
+			{
+				if (scope._firstUse != null && scope._firstUse.Remove(name, out var save))
+					save();
 				return variable;
+			}
 
 		return null;
 	}

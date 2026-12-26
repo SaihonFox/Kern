@@ -168,9 +168,13 @@ public sealed partial class Parser
 		return new BinaryExpression(left, symbol, right, span);
 	}
 
-	private UnaryExpression ParseReturnExpression()
+	private ExpressionNode ParseReturnExpression()
 	{
-		var start = Advance().Span.Start;
+		var token = Advance();
+		if (AtEnd || HasNewlineBeforeCurrent() || Current.Kind is TokenKind.RightBrace or TokenKind.Semicolon
+			or TokenKind.RightParen or TokenKind.RightBracket or TokenKind.Comma)
+			return new BareReturnExpression(token.Span);
+		var start = token.Span.Start;
 		var value = ParseExpression();
 		return new UnaryExpression("ret", value, new TextSpan(start, value.Span.End - start));
 	}
@@ -218,22 +222,35 @@ public sealed partial class Parser
 		try
 		{
 			Advance();
-			if (Current.Kind == TokenKind.Identifier && _position + 1 < _tokens.Count &&
-				_tokens[_position + 1].Kind == TokenKind.Equals)
-				return ParseNamedTupleLiteral(token);
+			var tupleNames = new List<string?>();
+			ExpressionNode ParseItem()
+			{
+				string? name = null;
+				if (Current.Kind == TokenKind.Identifier && _position + 1 < _tokens.Count &&
+					_tokens[_position + 1].Kind == TokenKind.Equals)
+				{
+					name = Advance().Text;
+					Advance();
+				}
+				tupleNames.Add(name);
+				return ParseExpression();
+			}
 			var tupleItems = new List<ExpressionNode>();
-			var firstItem = ParseExpression();
+			var firstItem = ParseItem();
 			tupleItems.Add(firstItem);
 			if (Match(TokenKind.Comma))
 			{
 				while (!AtEnd && Current.Kind != TokenKind.RightParen)
 				{
-					tupleItems.Add(ParseExpression());
+					tupleItems.Add(ParseItem());
 					if (!Match(TokenKind.Comma)) break;
 				}
 				var tupleClose = Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка кортежа");
-				return new TupleExpression(tupleItems, new TextSpan(token.Span.Start, tupleClose.Span.End - token.Span.Start));
+				return new TupleExpression(tupleItems, new TextSpan(token.Span.Start, tupleClose.Span.End - token.Span.Start),
+					tupleNames.Any(name => name != null) ? tupleNames : null);
 			}
+			if (tupleNames[0] != null)
+				Report("PAR021", "Кортеж из одного именованного элемента требует запятую: (x = 1,)", token.Span);
 			var close = Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка");
 			return new ParenthesizedExpression(firstItem,
 				new TextSpan(token.Span.Start, close.Span.End - token.Span.Start));
@@ -242,6 +259,14 @@ public sealed partial class Parser
 		{
 			_suppressWith = suppressed;
 		}
+	}
+
+	private ExpressionNode WithCollectionCondition(ExpressionNode item)
+	{
+		if (Current.Kind != TokenKind.Identifier || Current.Text != "if")
+			return item;
+		Advance();
+		return item with { CollectionCondition = ParseExpression() };
 	}
 
 	private ExpressionNode ParseCollectionElement()
@@ -460,8 +485,8 @@ public sealed partial class Parser
 				// B3b1: spread допустим и в литерале с явным типом элемента.
 				var spread = Advance();
 				var spreadExpression = ParseExpression();
-				items.Add(new ListSpreadExpression(spreadExpression,
-					new TextSpan(spread.Span.Start, spreadExpression.Span.End - spread.Span.Start)));
+				items.Add(WithCollectionCondition(new ListSpreadExpression(spreadExpression,
+					new TextSpan(spread.Span.Start, spreadExpression.Span.End - spread.Span.Start))));
 			}
 			else
 			{
@@ -469,11 +494,11 @@ public sealed partial class Parser
 				if (Match(TokenKind.Colon))
 				{
 					var value = ParseExpression();
-					entries.Add(new CollectionEntryNode(key, value,
+					entries.Add(new CollectionEntryNode(WithCollectionCondition(key), value,
 						new TextSpan(key.Span.Start, value.Span.End - key.Span.Start)));
 				}
 				else
-					items.Add(key);
+					items.Add(WithCollectionCondition(key));
 			}
 			if (!Match(TokenKind.Comma))
 				break;
@@ -607,8 +632,8 @@ public sealed partial class Parser
 					{
 						var spread = Advance();
 						var spreadExpression = ParseExpression();
-						items.Add(new ListSpreadExpression(spreadExpression,
-							new TextSpan(spread.Span.Start, spreadExpression.Span.End - spread.Span.Start)));
+						items.Add(WithCollectionCondition(new ListSpreadExpression(spreadExpression,
+							new TextSpan(spread.Span.Start, spreadExpression.Span.End - spread.Span.Start))));
 					}
 					else
 					{
@@ -622,11 +647,11 @@ public sealed partial class Parser
 						{
 							isDictionary = true;
 							var value = ParseExpression();
-							entries.Add(new CollectionEntryNode(keyOrItem, value,
+							entries.Add(new CollectionEntryNode(WithCollectionCondition(keyOrItem), value,
 								new TextSpan(keyOrItem.Span.Start, value.Span.End - keyOrItem.Span.Start)));
 						}
 						else
-							items.Add(keyOrItem);
+							items.Add(WithCollectionCondition(keyOrItem));
 					}
 					if (!Match(TokenKind.Comma))
 						break;
@@ -640,42 +665,6 @@ public sealed partial class Parser
 				if (!AtEnd) Advance();
 				return new IdentifierExpression("<ошибка>", token.Span);
 		}
-	}
-
-	/// <summary>
-	/// Именованный литерал кортежа <c>(lo = 1, hi = 10)</c> (spec §3): имена берутся из
-	/// литерала и доступны как <c>t.hi</c>. Запятая отличает литерал от присваивания в
-	/// скобках, поэтому кортеж из одного элемента пишется <c>(x = 1,)</c>.
-	/// </summary>
-	private ExpressionNode ParseNamedTupleLiteral(Token open)
-	{
-		var items = new List<ExpressionNode>();
-		var names = new List<string?>();
-		var missingComma = false;
-		while (!AtEnd && Current.Kind != TokenKind.RightParen)
-		{
-			if (Current.Kind != TokenKind.Identifier || _position + 1 >= _tokens.Count ||
-				_tokens[_position + 1].Kind != TokenKind.Equals)
-			{
-				Report("PAR021", "Все элементы именованного кортежа должны иметь вид 'имя = значение'", Current.Span);
-				break;
-			}
-			var name = Advance();
-			Advance(); // '='
-			var value = ParseExpression();
-			items.Add(value);
-			names.Add(name.Text);
-			if (!Match(TokenKind.Comma))
-			{
-				missingComma = items.Count == 1;
-				break;
-			}
-		}
-		var close = Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка кортежа");
-		var span = new TextSpan(open.Span.Start, close.Span.End - open.Span.Start);
-		if (missingComma)
-			Report("PAR021", "Кортеж из одного именованного элемента требует запятую: (x = 1,)", span);
-		return new TupleExpression(items, span, names);
 	}
 
 	private bool HasNewlineBeforeCurrent()

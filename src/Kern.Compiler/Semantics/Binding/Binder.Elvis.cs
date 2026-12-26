@@ -11,6 +11,13 @@ namespace Kern.Compiler.Semantics.Binding;
 /// </summary>
 public sealed partial class Binder
 {
+	private BoundExpression BindBareReturn(BareReturnExpression expression)
+	{
+		if (!IsVoid(_returnType) && !IsError(_returnType))
+			Report("KRN2102", $"Для возврата из функции требуется значение типа '{_returnType}'", expression.Span);
+		return new BoundReturnExpression(null, expression.Span);
+	}
+
 	/// <summary>
 	/// Elvis <c>val ?: default</c> (spec §3/§4): значение слева вычисляется один раз; если оно
 	/// <c>nil</c> или <c>none</c>, результатом становится правая ветвь. Для <c>T?</c> результат —

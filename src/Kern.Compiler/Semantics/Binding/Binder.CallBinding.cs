@@ -171,20 +171,15 @@ public sealed partial class Binder
 		if (factories.Count == 0)
 			return null;
 
-		var (_, callArguments, byCallArgument) = BindArguments(arguments);
+		var (_, callArguments, byCallArgument) = BindArguments(arguments, factories, null, explicitTypes);
 		var call = new CallArguments(callArguments, receiverType: null, explicitTypes, span, name);
 		var resolution = OverloadResolver.Resolve(factories, call, this);
 		if (!resolution.Success)
 			return null;
 
-		var ordered = new List<BoundExpression>(resolution.Arguments.Count);
-		foreach (var argument in resolution.Arguments)
-		{
-			if (argument.Argument is null)
-				return null;
-			var expression = byCallArgument[argument.Argument];
-			ordered.Add(ConvertWithConversion(expression, argument.Parameter.Type, argument.Conversion, expression.Span));
-		}
+		var ordered = BindResolvedArguments(resolution, byCallArgument, span);
+		if (ordered is null)
+			return null;
 
 		return new BoundCallExpression(resolution.Function!, ordered, hint!, span)
 		{
@@ -347,11 +342,12 @@ public sealed partial class Binder
 					? arg with { Value = lambda with { ReturnType = typeArguments[0] } }
 					: arg).ToArray();
 		}
-		var (boundArguments, callArguments, byCallArgument) = BindArguments(arguments);
 		IReadOnlyList<KernType>? explicitTypes = null;
 		if (typeArguments.Count > 0)
 			explicitTypes = _resolver.ResolveAll(typeArguments, _typeScope);
 
+		var (boundArguments, callArguments, byCallArgument) = BindArguments(
+			arguments, candidates, receiver.Type, explicitTypes, nativeMember: fromNative ? member.Member : null);
 		var call = new CallArguments(callArguments, receiver.Type, explicitTypes, span, member.Member);
 		var resolution = OverloadResolver.Resolve(candidates, call, this);
 		if (!resolution.Success)
@@ -360,6 +356,7 @@ public sealed partial class Binder
 			return new BoundErrorExpression(span);
 		}
 
+		BoundScope? defaults = null;
 		var ordered = new List<BoundExpression>(resolution.Arguments.Count);
 		// Мост `set<T>` описывает элемент как object; строгий T даёт binder (spec §16).
 		KernType? nativeElement = fromNative && receiver.Type is BuiltinGenericType nativeReceiver
@@ -388,7 +385,7 @@ public sealed partial class Binder
 						span);
 					return new BoundErrorExpression(span);
 				}
-				if (BindDefaultArgument(argument.Parameter, span) is not { } defaultValue)
+				if (BindDefaultArgument(argument.Parameter, span, resolution, ordered, ref defaults) is not { } defaultValue)
 				{
 					Report("KRN2108", $"У параметра '{argument.Parameter.Name}' нет значения по умолчанию", span);
 					return new BoundErrorExpression(span);
@@ -477,10 +474,10 @@ public sealed partial class Binder
 			return new BoundErrorExpression(span);
 		}
 
-		var (_, callArguments, byCallArgument) = BindArguments(arguments);
 		IReadOnlyList<KernType>? explicitTypes = typeArguments.Count > 0
 			? _resolver.ResolveAll(typeArguments, _typeScope)
 			: null;
+		var (_, callArguments, byCallArgument) = BindArguments(arguments, candidates, null, explicitTypes);
 		var constructedArguments = type.GenericParameters.Count == 0
 			? []
 			: explicitTypes ?? InferConstructorTypeArguments(type, callArguments);
@@ -536,30 +533,6 @@ public sealed partial class Binder
 		return new BoundObjectCreationExpression(type, constructor, ordered, instanceType, span);
 	}
 
-	private (
-		List<BoundExpression> Bound,
-		List<CallArgument> Calls,
-		Dictionary<CallArgument, BoundExpression> ByCallArgument) BindArguments(
-		IReadOnlyList<CallArgumentNode> arguments)
-	{
-		var bound = new List<BoundExpression>(arguments.Count);
-		var calls = new List<CallArgument>(arguments.Count);
-		var map = new Dictionary<CallArgument, BoundExpression>(ReferenceEqualityComparer.Instance);
-		foreach (var argument in arguments)
-		{
-			var expression = BindExpression(argument.Value);
-			var constant = (expression as BoundLiteralExpression)?.Numeric;
-			var callArgument = argument.Name is null
-				? CallArgument.Positional(expression.Type, constant, argument.Span)
-				: CallArgument.Named(argument.Name, expression.Type, constant, argument.Span);
-			bound.Add(expression);
-			calls.Add(callArgument);
-			map[callArgument] = expression;
-		}
-
-		return (bound, calls, map);
-	}
-
 	/// <summary>
 	/// Аргументы в порядке параметров с учётом <c>&amp;T</c>/<c>*T</c> (spec §6).
 	/// <c>null</c> — ошибка уже добавлена в диагностики.
@@ -569,6 +542,7 @@ public sealed partial class Binder
 		Dictionary<CallArgument, BoundExpression> byCallArgument,
 		TextSpan span)
 	{
+		BoundScope? defaults = null;
 		var ordered = new List<BoundExpression>(resolution.Arguments.Count);
 		for (var index = 0; index < resolution.Arguments.Count; index++)
 		{
@@ -592,7 +566,7 @@ public sealed partial class Binder
 						span);
 					return null;
 				}
-				if (BindDefaultArgument(argument.Parameter, span) is not { } defaultValue)
+				if (BindDefaultArgument(argument.Parameter, span, resolution, ordered, ref defaults) is not { } defaultValue)
 				{
 					Report("KRN2108", $"У параметра '{argument.Parameter.Name}' нет значения по умолчанию", span);
 					return null;

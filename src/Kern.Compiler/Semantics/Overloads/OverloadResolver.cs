@@ -73,6 +73,7 @@ public static class OverloadResolver
 			Function = best.Function,
 			Arguments = best.Arguments,
 			TypeArguments = best.TypeArguments,
+			ArgumentTypes = best.ParameterTypes,
 			ReceiverConversion = best.ReceiverConversion,
 			ReturnType = best.ReturnType
 		};
@@ -303,6 +304,15 @@ public static class OverloadResolver
 		IUserConversionProvider? userConversions,
 		out Conversion conversion)
 	{
+		// До привязки тела лямбды пропущенные типы параметров представлены ErrorType.
+		// Сравниваем только известные части сигнатуры. После вывода выполняется обычный выбор.
+		if (argument.IsLambdaShape && argument.Type is FunctionType shape && target is FunctionType expected)
+		{
+			conversion = Conversion.Implicit(ConversionKind.Identity);
+			return shape.ReturnType.Equals(expected.ReturnType) && shape.Parameters.Count == expected.Parameters.Count &&
+				shape.Parameters.Select((type, index) => type is ErrorType || type.Equals(expected.Parameters[index])).All(ok => ok);
+		}
+
 		if (argument.Constant is not null &&
 			target is PrimitiveType primitive &&
 			NumericInfo.TryGet(primitive.Primitive, out _))

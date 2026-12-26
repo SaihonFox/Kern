@@ -1,4 +1,5 @@
 using Kern.Compiler.Lexing;
+using Kern.Compiler.Semantics.Binding.Flow;
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Semantics.Types;
@@ -18,6 +19,34 @@ namespace Kern.Compiler.Semantics.Binding;
 /// </summary>
 public sealed partial class Binder
 {
+	private sealed class CollectionGuard(Binder binder, BoundScope scope, FlowState skipped) : IDisposable
+	{
+		private bool _disposed;
+
+		public void Dispose()
+		{
+			if (_disposed)
+				return;
+			_disposed = true;
+			binder._scope = scope;
+			binder._flow = FlowState.Join(skipped, binder._flow);
+		}
+	}
+
+	private CollectionGuard? EnterCollectionItem(ExpressionNode item, out BoundExpression? condition)
+	{
+		condition = null;
+		if (item.CollectionCondition is not { } filter)
+			return null;
+		var scope = _scope;
+		_scope = new BoundScope(scope);
+		condition = BindCondition(filter, "Условие элемента коллекции");
+		var skipped = _flow.Clone();
+		ApplyConditionFacts(skipped, condition, whenTrue: false);
+		ApplyConditionFacts(_flow, condition, whenTrue: true);
+		return new CollectionGuard(this, scope, skipped);
+	}
+
 	private BoundExpression BindCollectionLiteral(CollectionExpression literal, KernType? hint)
 	{
 		if (literal.Items.Count == 0)
@@ -44,20 +73,25 @@ public sealed partial class Binder
 		var candidates = new List<KernType>(literal.Items.Count);
 		foreach (ExpressionNode item in literal.Items)
 		{
+			using var guard = EnterCollectionItem(item, out var condition);
 			if (item is ListSpreadExpression spread)
 			{
 				var value = BindExpression(spread.Expression);
 				if (IsError(value.Type))
 					return new BoundErrorExpression(literal.Span);
 				if (items.Count == 0 && value.Type is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Dict })
-					return BindDictionaryLiteral(new DictionaryExpression([], literal.Span) { Items = literal.Items }, hint, value);
+				{
+					guard?.Dispose();
+					return BindDictionaryLiteral(new DictionaryExpression([], literal.Span) { Items = literal.Items },
+						hint, new BoundCollectionEntry(value, value, true, condition));
+				}
 				if (CollectionElementType(value.Type) is not { } spreadElementType)
 				{
 					Report("KRN2101", $"Spread '..' требует 'list' или 'array', получено '{value.Type}'", spread.Span);
 					return new BoundErrorExpression(literal.Span);
 				}
 
-				items.Add(new BoundCollectionItem(value, IsSpread: true));
+				items.Add(new BoundCollectionItem(value, IsSpread: true, condition));
 				candidates.Add(spreadElementType);
 				continue;
 			}
@@ -67,7 +101,7 @@ public sealed partial class Binder
 			if (IsError(element.Type))
 				return new BoundErrorExpression(literal.Span);
 
-			items.Add(new BoundCollectionItem(element, IsSpread: false));
+			items.Add(new BoundCollectionItem(element, IsSpread: false, condition));
 			candidates.Add(element.Type);
 		}
 
@@ -82,7 +116,7 @@ public sealed partial class Binder
 		{
 			converted.Add(item.IsSpread
 				? item
-				: new BoundCollectionItem(Convert(item.Value, elementType, item.Value.Span), IsSpread: false));
+				: item with { Value = Convert(item.Value, elementType, item.Value.Span) });
 		}
 
 		var type = new BuiltinGenericType(BuiltinGenericKind.List, [elementType]);
@@ -132,6 +166,7 @@ public sealed partial class Binder
 		var items = new List<BoundCollectionItem>(literal.Items.Count);
 		foreach (ExpressionNode item in literal.Items)
 		{
+			using var guard = EnterCollectionItem(item, out var condition);
 			if (item is ListSpreadExpression spread)
 			{
 				// NewArray не умеет добавлять после создания, а ListAppendRange требует
@@ -159,7 +194,7 @@ public sealed partial class Binder
 					return new BoundErrorExpression(literal.Span);
 				}
 
-				items.Add(new BoundCollectionItem(value, IsSpread: true));
+				items.Add(new BoundCollectionItem(value, IsSpread: true, condition));
 				continue;
 			}
 
@@ -169,7 +204,7 @@ public sealed partial class Binder
 			var converted = Convert(element, elementType, element.Span);
 			if (IsError(converted.Type))
 				return new BoundErrorExpression(literal.Span);
-			items.Add(new BoundCollectionItem(converted, IsSpread: false));
+			items.Add(new BoundCollectionItem(converted, IsSpread: false, condition));
 		}
 
 		var type = new BuiltinGenericType(
@@ -194,7 +229,7 @@ public sealed partial class Binder
 		foreach (var item in literal.Items)
 		{
 			if (item is IdentifierExpression id)
-				entries.Add(new CollectionEntryNode(new StringLiteralExpression($"\"{id.Name}\"", id.Span), id, id.Span));
+				entries.Add(new CollectionEntryNode(new StringLiteralExpression($"\"{id.Name}\"", id.Span) { CollectionCondition = id.CollectionCondition }, id, id.Span));
 			else if (item is ListSpreadExpression spread)
 				entries.Add(new CollectionEntryNode(spread, spread.Expression, spread.Span));
 			else
@@ -203,7 +238,7 @@ public sealed partial class Binder
 		return entries.OrderBy(e => e.Span.Start);
 	}
 
-	private BoundExpression BindDictionaryLiteral(DictionaryExpression literal, KernType? hint, BoundExpression? firstSpread = null, bool explicitTypes = false)
+	private BoundExpression BindDictionaryLiteral(DictionaryExpression literal, KernType? hint, BoundCollectionEntry? firstSpread = null, bool explicitTypes = false)
 	{
 		var (keyHint, valueHint) = ExpectedDictionaryTypes(hint);
 		var entries = new List<BoundCollectionEntry>(literal.Entries.Count);
@@ -211,16 +246,18 @@ public sealed partial class Binder
 		var valueCandidates = new List<KernType>(literal.Entries.Count);
 		foreach (var entry in DictionaryEntries(literal))
 		{
+			var condition = firstSpread?.Condition;
+			using var guard = firstSpread == null ? EnterCollectionItem(entry.Key, out condition) : null;
 			if (entry.Key is ListSpreadExpression spread)
 			{
-				var source = firstSpread ?? BindExpression(spread.Expression);
+				var source = firstSpread?.Value ?? BindExpression(spread.Expression);
 				firstSpread = null;
 				if (source.Type is not BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Dict } dictionary)
 				{
 					Report("KRN2101", "Для распаковки в словарь требуется dict", spread.Span);
 					return new BoundErrorExpression(literal.Span);
 				}
-				entries.Add(new BoundCollectionEntry(source, source, IsSpread: true));
+				entries.Add(new BoundCollectionEntry(source, source, IsSpread: true, condition));
 				keyCandidates.Add(dictionary.Arguments[0]);
 				valueCandidates.Add(dictionary.Arguments[1]);
 				continue;
@@ -233,7 +270,7 @@ public sealed partial class Binder
 			if (IsError(value.Type))
 				return new BoundErrorExpression(literal.Span);
 
-			entries.Add(new BoundCollectionEntry(key, value));
+			entries.Add(new BoundCollectionEntry(key, value, Condition: condition));
 			keyCandidates.Add(key.Type);
 			valueCandidates.Add(value.Type);
 		}
@@ -288,7 +325,7 @@ public sealed partial class Binder
 			var value = Convert(entry.Value, valueType, entry.Value.Span);
 			if (IsError(value.Type))
 				return new BoundErrorExpression(literal.Span);
-			converted.Add(new BoundCollectionEntry(key, value));
+			converted.Add(entry with { Key = key, Value = value });
 		}
 
 		var type = new BuiltinGenericType(BuiltinGenericKind.Dict, [keyType, valueType]);
@@ -328,13 +365,14 @@ public sealed partial class Binder
 		var entries = new List<BoundCollectionEntry>(literal.Entries.Count);
 		foreach (CollectionEntryNode entry in literal.Entries)
 		{
+			using var guard = EnterCollectionItem(entry.Key, out var condition);
 			var key = Convert(BindExpression(entry.Key, keyType), keyType, entry.Key.Span);
 			if (IsError(key.Type))
 				return new BoundErrorExpression(literal.Span);
 			var value = Convert(BindExpression(entry.Value, valueType), valueType, entry.Value.Span);
 			if (IsError(value.Type))
 				return new BoundErrorExpression(literal.Span);
-			entries.Add(new BoundCollectionEntry(key, value));
+			entries.Add(new BoundCollectionEntry(key, value, Condition: condition));
 		}
 
 		var type = new BuiltinGenericType(BuiltinGenericKind.Dict, [keyType, valueType]);

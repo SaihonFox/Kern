@@ -390,6 +390,7 @@ public static partial class ConstantFolder
 				return false;
 			case OpCode.BitAnd or OpCode.BitOr or OpCode.BitXor or OpCode.Shl or OpCode.Shr:
 				return TryBitwise(op, left, right, out result);
+			case >= OpCode.PercentAdd and <= OpCode.PercentDiv:
 			case OpCode.Add or OpCode.Sub or OpCode.Mul or OpCode.Div or OpCode.Mod or OpCode.Pow:
 				return TryArithmetic(op, left, right, out result);
 			default:
@@ -480,6 +481,20 @@ public static partial class ConstantFolder
 		// VM требует одинаковый вид операндов: разные виды означали бы панику, а не значение.
 		if (!ConstantValue.IsNumber(left.Kind) || left.Kind != right.Kind)
 			return false;
+
+		if (op is >= OpCode.PercentAdd and <= OpCode.PercentDiv)
+		{
+			if (ConstantValue.IsFloat(left.Kind))
+				result = ConstantValue.Float(left.Kind, PercentMath.Float(op, left.AsDouble, right.AsDouble));
+			else
+			{
+				if (op == OpCode.PercentDiv && right.Bits == 0)
+					return false;
+				var bits = PercentMath.Integer(op, left.Bits, right.Bits, ConstantValue.IsSigned(left.Kind));
+				result = ConstantValue.Integer(left.Kind, unchecked((long)bits));
+			}
+			return true;
+		}
 
 		if (ConstantValue.IsFloat(left.Kind))
 		{

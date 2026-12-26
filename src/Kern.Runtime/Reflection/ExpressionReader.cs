@@ -161,6 +161,7 @@ internal sealed class ExpressionReader(KbcModule module, FunctionDef method)
 					count = 1;
 					break;
 				case >= OpCode.Add and <= OpCode.Mod:
+				case >= OpCode.PercentAdd and <= OpCode.PercentDiv:
 				case OpCode.Pow or OpCode.And or OpCode.Or or OpCode.RefEq or OpCode.RefNe:
 				case OpCode.Shl or OpCode.Shr or OpCode.BitAnd or OpCode.BitOr or OpCode.BitXor:
 				case OpCode.ListGet or OpCode.DictGet or OpCode.StrGet or OpCode.ListAppend or OpCode.ListAppendRange:

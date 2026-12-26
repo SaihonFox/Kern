@@ -470,6 +470,10 @@ public sealed partial class CodeGenerator
 			case "*": Emit(OpCode.Mul); break;
 			case "/": Emit(OpCode.Div); break;
 			case "%": Emit(OpCode.Mod); break;
+			case "+%": Emit(OpCode.PercentAdd); break;
+			case "-%": Emit(OpCode.PercentSub); break;
+			case "*%": Emit(OpCode.PercentMul); break;
+			case "/%": Emit(OpCode.PercentDiv); break;
 			case "**": Emit(OpCode.Pow); break;
 			case "==": Emit(OpCode.Eq); break;
 			case "!=": Emit(OpCode.Ne); break;

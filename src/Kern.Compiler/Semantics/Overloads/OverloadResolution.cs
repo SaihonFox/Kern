@@ -21,6 +21,9 @@ public sealed class OverloadResolution
 {
 	public FunctionSymbol? Function { get; init; }
 
+	/// <summary>Типы параметров после подстановки в порядке аргументов вызова.</summary>
+	internal IReadOnlyList<KernType> ArgumentTypes { get; init; } = [];
+
 	/// <summary>Аргументы в порядке параметров, включая значения по умолчанию.</summary>
 	public IReadOnlyList<BoundArgument> Arguments { get; init; } = [];
 

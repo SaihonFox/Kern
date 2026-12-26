@@ -95,6 +95,7 @@ public sealed partial class Interpreter
 						break;
 
 					// ---------- арифметика ----------
+					case >= OpCode.PercentAdd and <= OpCode.PercentDiv:
 					case OpCode.Add or OpCode.Sub or OpCode.Mul or OpCode.Div or OpCode.Mod or OpCode.Pow:
 						{
 							KValue right = stack.Pop();
@@ -106,7 +107,8 @@ public sealed partial class Interpreter
 								OpCode.Mul => KValueMath.Mul(left, right),
 								OpCode.Div => KValueMath.Div(left, right),
 								OpCode.Mod => KValueMath.Mod(left, right),
-								_ => KValueMath.Pow(left, right),
+								OpCode.Pow => KValueMath.Pow(left, right),
+								_ => KValueMath.Percent(op, left, right),
 							});
 							break;
 						}
@@ -557,6 +559,12 @@ public sealed partial class Interpreter
 					case OpCode.CharsToStr:
 						CharsToStr(ref stack);
 						break;
+					case OpCode.ListToArray:
+						{
+							var sourceList = stack.Pop().AsObject<KList>();
+							stack.Push(KValue.Obj(new KArray(sourceList.ElementType, [.. sourceList.Items])));
+							break;
+						}
 					case OpCode.NewArray:
 						{
 							KType elementType = _types.FromSig(_module.TypeSigPool[code[pc++]]);
