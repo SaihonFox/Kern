@@ -19,6 +19,9 @@ namespace Kern.Compiler.Compilation;
 public sealed record ProjectSourceFile(string RelativePath, string Text, string? ModulePath = null)
 {
 	public bool Lint { get; init; }
+
+	/// <summary>Пакетное происхождение файла (нужно для маркеров функций в байткоде).</summary>
+	public PackageProvenance? Package { get; init; }
 }
 
 /// <summary>Диагностика с путём файла (для CLI).</summary>
@@ -36,6 +39,10 @@ public sealed class ProjectCompileResult
 	public IReadOnlyList<string> NativeProblems { get; init; } = [];
 
 	public bool HasEntryPoint { get; init; }
+
+	/// <summary>Пакеты исходных файлов по пути в <see cref="Bundle"/>.</summary>
+	public PackageMap PackageSources { get; init; } =
+		new PackageMap();
 
 	public bool Success =>
 		Module is not null && NativeProblems.Count == 0 &&
@@ -65,6 +72,10 @@ public static class ProjectCompiler
 		var diagnostics = new List<ProjectDiagnostic>();
 		var bundles = files.Select(file => (file.RelativePath, file.Text)).ToList();
 		var bundle = SourceBundle.Create(bundles);
+		var packageSources = new PackageMap();
+		foreach (ProjectSourceFile file in files)
+			if (file.Package is { } package)
+				packageSources.Sources[file.RelativePath] = package;
 
 		var parsedFiles = new List<ParsedFile>();
 		var parsedSources = new List<(
@@ -86,7 +97,7 @@ public static class ProjectCompiler
 		}
 
 		if (HasErrors(diagnostics))
-			return new ProjectCompileResult { Bundle = bundle, Diagnostics = diagnostics };
+			return new ProjectCompileResult { Bundle = bundle, Diagnostics = diagnostics, PackageSources = packageSources };
 
 		var typesByModule = parsedSources.ToDictionary(
 			source => source.ModuleName,
@@ -119,11 +130,17 @@ public static class ProjectCompiler
 			AddDiagnostics(diagnostics, path, resolver.DictionaryDiagnostics());
 
 		if (HasErrors(diagnostics))
-			return new ProjectCompileResult { Bundle = bundle, Diagnostics = diagnostics };
+			return new ProjectCompileResult { Bundle = bundle, Diagnostics = diagnostics, PackageSources = packageSources };
 
 		var nativeProblems = parsedFiles.SelectMany(file => file.NativeProblems).ToList();
 		if (nativeProblems.Count > 0)
-			return new ProjectCompileResult { Bundle = bundle, Diagnostics = diagnostics, NativeProblems = nativeProblems };
+			return new ProjectCompileResult
+			{
+				Bundle = bundle,
+				Diagnostics = diagnostics,
+				NativeProblems = nativeProblems,
+				PackageSources = packageSources,
+			};
 
 		var modules = parsedFiles.Select(file => file.Module).ToList();
 		var (scopes, moduleDiagnostics) = ModuleResolver.Resolve(modules);
@@ -137,11 +154,11 @@ public static class ProjectCompiler
 		}
 
 		if (HasErrors(diagnostics))
-			return new ProjectCompileResult { Bundle = bundle, Diagnostics = diagnostics };
+			return new ProjectCompileResult { Bundle = bundle, Diagnostics = diagnostics, PackageSources = packageSources };
 
 		var entry = FindEntryModule(parsedFiles, diagnostics);
 		if (HasErrors(diagnostics))
-			return new ProjectCompileResult { Bundle = bundle, Diagnostics = diagnostics };
+			return new ProjectCompileResult { Bundle = bundle, Diagnostics = diagnostics, PackageSources = packageSources };
 
 		// Точка входа привязывается последней: codegen фиксирует EntryPoint по первому main.
 		var ordered = parsedFiles
@@ -163,15 +180,16 @@ public static class ProjectCompiler
 			moduleBound?.Invoke(file.Path, bound);
 			AddDiagnostics(diagnostics, file.Path, bound.Diagnostics);
 			boundFunctions.AddRange(bound.Functions);
+			// Позиции синтаксиса локальны для файла. Сохраняем путь до слияния модулей.
+			foreach (var function in bound.Functions)
+				packageSources.Files[function.Symbol] = file.Path;
+			if (packageSources.Sources.TryGetValue(file.Path, out var package))
+				foreach (var type in file.Module.Types.Values)
+					foreach (var property in type.Members.OwnProperties)
+						packageSources.Properties[property] = package;
 			foreach (var declaration in bound.DynamicTypes)
 				dynamicTypes.TryAdd(declaration.Name, declaration);
 		}
-
-		var staticInitializers = boundFunctions
-			.Where(function => function.Symbol.Name == "<static-init>" && function.Symbol.Owner is null)
-			.ToList();
-		if (staticInitializers.Count > 1)
-			boundFunctions = MergeModuleInitializers(boundFunctions, staticInitializers);
 
 		var symbol = MergeSymbol(projectName, parsedFiles);
 		var module = new BoundModule(symbol, boundFunctions, [])
@@ -184,37 +202,8 @@ public static class ProjectCompiler
 			Module = module,
 			Diagnostics = FilterSuppressions(diagnostics, parsedSources),
 			HasEntryPoint = entry is not null,
+			PackageSources = packageSources,
 		};
-	}
-
-	/// <summary>
-	/// Склеить модульные <c>&lt;static-init&gt;</c> разных файлов в один: VM выполняет
-	/// только <see cref="Kern.Bytecode.KbcModule.StaticInit"/>, поэтому второй инициализатор иначе терялся.
-	/// Порядок — порядок привязки модулей (зависимости раньше импортёров).
-	/// </summary>
-	private static List<BoundFunction> MergeModuleInitializers(
-		List<BoundFunction> functions,
-		IReadOnlyList<BoundFunction> initializers)
-	{
-		var statements = new List<BoundStatement>();
-		foreach (BoundFunction initializer in initializers)
-			statements.AddRange(initializer.Body.Statements);
-
-		var symbol = new FunctionSymbol("<static-init>", FunctionKind.Function)
-		{
-			IsStatic = true,
-			ReturnType = PrimitiveType.Void,
-		};
-		var merged = new BoundFunction(
-			symbol,
-			[],
-			new BoundBlock(statements, null, FallsThrough: true, initializers[0].Body.Span),
-			PrimitiveType.Void,
-			0);
-
-		var result = functions.Where(function => !initializers.Contains(function)).ToList();
-		result.Add(merged);
-		return result;
 	}
 
 	/// <summary>Применить <c>#[allow(...)]</c> каждого файла к его предупреждениям.</summary>

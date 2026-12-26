@@ -1,3 +1,5 @@
+using Kern.Compiler.Compilation;
+
 namespace Kern.Cli.Build;
 
 /// <summary>
@@ -8,23 +10,28 @@ internal static class PackageResolver
 {
 	public sealed record Result(
 		BuildModel Workspace,
-		IReadOnlyDictionary<string, BuildSession> Projects);
+		IReadOnlyDictionary<string, BuildSession> Projects,
+		IReadOnlyDictionary<string, PackageProvenance> KbcProvenance);
 
 	/// <param name="open">Открыть проект пакета (тот же <see cref="BuildSession.Open"/>, чтобы
 	/// работали вложенные include/пакеты и защита от циклов).</param>
 	public static Result Resolve(
 		BuildModel workspace,
 		PackageFetcher fetcher,
-		Func<string, BuildSession> open)
+		Func<string, PackageProvenance, BuildSession> open)
 	{
 		ArgumentNullException.ThrowIfNull(workspace);
 		ArgumentNullException.ThrowIfNull(fetcher);
 		ArgumentNullException.ThrowIfNull(open);
 
 		if (workspace.Targets.All(target => target.Packages.Count == 0))
-			return new Result(workspace, new Dictionary<string, BuildSession>(StringComparer.Ordinal));
+			return new Result(
+				workspace,
+				new Dictionary<string, BuildSession>(StringComparer.Ordinal),
+				new Dictionary<string, PackageProvenance>(StringComparer.Ordinal));
 
 		var projects = new Dictionary<string, BuildSession>(StringComparer.Ordinal);
+		var kbcProvenance = new Dictionary<string, PackageProvenance>(StringComparer.Ordinal);
 		var targets = new List<TargetModel>(workspace.Targets.Count);
 		foreach (TargetModel target in workspace.Targets)
 		{
@@ -37,7 +44,9 @@ internal static class PackageResolver
 					throw new BuildException(
 						$"цель '{target.Name}': пакет '{package.Name}' указан дважды");
 
-				string root = fetcher.Fetch(package);
+				FetchedPackage fetched = fetcher.Fetch(package);
+				string root = fetched.Root;
+				PackageProvenance provenance = fetched.Manifest.ToProvenance();
 				if (File.Exists(Path.Combine(root, "build.kern")))
 				{
 					BuildSession session;
@@ -50,7 +59,7 @@ internal static class PackageResolver
 					}
 					else
 					{
-						session = open(root);
+						session = open(root, provenance);
 						projects[package.Name] = session;
 					}
 					string targetName = ChooseTarget(session, package);
@@ -65,6 +74,7 @@ internal static class PackageResolver
 					throw new BuildException(
 						$"пакет '{package.Name}': в архиве нет build.kern или .kbc");
 				kbcPaths.Add(kbc);
+				kbcProvenance[Path.GetFullPath(kbc)] = provenance;
 			}
 
 			targets.Add(target with { Deps = dependencies, KbcPaths = kbcPaths });
@@ -83,7 +93,7 @@ internal static class PackageResolver
 			Tasks = workspace.Tasks,
 			HasBuildFile = workspace.HasBuildFile,
 		};
-		return new Result(updated, projects);
+		return new Result(updated, projects, kbcProvenance);
 	}
 
 	/// <summary>

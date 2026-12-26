@@ -59,7 +59,7 @@ internal static class LspProjectAnalysis
 				if (!physical.Contains(file.FullPath))
 					return new ProjectSourceFile(".kern-lsp-kbc/" + file.ModulePath, file.Text, file.ModulePath);
 				string path = Path.GetRelativePath(root, file.FullPath).Replace('\\', '/');
-				return new ProjectSourceFile(path, file.Text, file.ModulePath);
+				return new ProjectSourceFile(path, file.Text, file.ModulePath) { Package = file.Package };
 			}).ToArray();
 			return new AnalysisProject(files, session.CatalogFor(target));
 		}

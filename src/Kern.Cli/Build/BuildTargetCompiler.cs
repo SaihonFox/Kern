@@ -4,6 +4,7 @@ using Kern.Binding.Catalog;
 using Kern.Bytecode;
 using Kern.Cli.Infrastructure;
 using Kern.Cli.Kbc;
+using Kern.Compiler.Compilation;
 
 namespace Kern.Cli.Build;
 
@@ -111,10 +112,29 @@ internal static class BuildTargetCompiler
 			return CompileConvention(session, target, output, write);
 
 		IReadOnlyList<KbcDependency> dependencies = KbcDependency.Load(session.Root, target.KbcPaths);
+		foreach (KbcDependency dependency in dependencies)
+		{
+			// Сначала происхождение пакета из t.pkg (для .kbc с манифестом), иначе —
+			// манифест самого проекта-пакета: его собственные .kbc тоже код пакета.
+			if (session.KbcProvenance.TryGetValue(Path.GetFullPath(dependency.Path), out PackageProvenance? provenance))
+				provenance.ApplyTo(dependency.Module);
+			else if (session.Package is { } ownPackage && IsUnder(session.Root, dependency.Path))
+				ownPackage.ApplyTo(dependency.Module);
+		}
 		IReadOnlyList<BuildSourceFile> files = BuildTargetSources.Collect(session, target);
 		files = WithStubs(files, dependencies);
+		var packages = new Dictionary<string, PackageProvenance>(StringComparer.Ordinal);
+		foreach (BuildSourceFile file in files)
+			if (file.Package is { } package)
+				packages[file.ModulePath] = package;
 		string path = output ?? Path.Combine(session.Root, "out", target.Name + ".kbc");
-		string hash = Hash(files.Select(file => (file.ModulePath, file.Text)), session.OptionsFor(target), target, session.Root);
+		string hash = Hash(
+			files.Select(file => (file.ModulePath, file.Text, PackageStamp(file.Package))),
+			session.OptionsFor(target),
+			target,
+			session.Root,
+			session.Package,
+			session.KbcProvenance);
 		if (write && !session.Verbose && output is null && IsUpToDate(path, hash))
 			return new BuildTargetResult(target, new CompileResult(), path) { UpToDate = true };
 
@@ -123,7 +143,8 @@ internal static class BuildTargetCompiler
 			target.Name,
 			session.CatalogFor(target),
 			session.OptionsFor(target),
-			[.. dependencies.Select(dependency => dependency.Module)]);
+			[.. dependencies.Select(dependency => dependency.Module)],
+			packages: packages);
 		compiled = WithProjectPaths(compiled, files, session.Root);
 		if (!compiled.Success)
 			return new BuildTargetResult(target, compiled, null);
@@ -215,7 +236,7 @@ internal static class BuildTargetCompiler
 
 		CompileOptions options = session.OptionsFor(target);
 		string hash = Hash(
-			project!.Files.Select(file => (file.Path, file.Text)),
+			project!.Files.Select(file => (file.Path, file.Text, Stamp: "")),
 			options,
 			target,
 			session.Root);
@@ -240,10 +261,12 @@ internal static class BuildTargetCompiler
 
 	/// <summary>Хэш исходников, зависимостей (они уже в списке), настроек, цели и версии kernc.</summary>
 	private static string Hash(
-		IEnumerable<(string Path, string Text)> files,
+		IEnumerable<(string Path, string Text, string Stamp)> files,
 		CompileOptions options,
 		TargetModel target,
-		string root)
+		string root,
+		PackageProvenance? package = null,
+		IReadOnlyDictionary<string, PackageProvenance>? kbcProvenance = null)
 	{
 		var builder = new StringBuilder();
 		builder.Append(KernCli.Version).Append('|')
@@ -254,8 +277,15 @@ internal static class BuildTargetCompiler
 			.Append(options.WarningsAsErrors).Append('|')
 			.Append(options.Macros).Append('|')
 			.Append(options.DebugInfo).Append('|');
-		foreach (var (path, text) in files)
+		string ownStamp = PackageStamp(package);
+		if (ownStamp.Length > 0)
+			builder.Append("package:").Append(ownStamp).Append('\0');
+		foreach (var (path, text, stamp) in files)
+		{
 			builder.Append(path).Append('\0').Append(text).Append('\0');
+			if (stamp.Length > 0)
+				builder.Append(stamp).Append('\0');
+		}
 
 		// `.kbc`-зависимости: их содержимое меняет линковку, поэтому входят в хэш (§4).
 		foreach (string dependency in target.KbcPaths.OrderBy(path => path, StringComparer.Ordinal))
@@ -264,6 +294,9 @@ internal static class BuildTargetCompiler
 				? dependency
 				: Path.GetFullPath(Path.Combine(root, dependency));
 			builder.Append("kbc:").Append(dependency).Append('\0');
+			if (kbcProvenance is not null &&
+				kbcProvenance.TryGetValue(Path.GetFullPath(full), out PackageProvenance? provenance))
+				builder.Append("kbc-package:").Append(PackageStamp(provenance)).Append('\0');
 			try
 			{
 				builder.Append(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(full)))).Append('\0');
@@ -275,6 +308,15 @@ internal static class BuildTargetCompiler
 		}
 
 		return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(builder.ToString())));
+	}
+
+	/// <summary>Отпечаток происхождения пакета в хэше цели: смена allowlist пересобирает модуль.</summary>
+	private static string PackageStamp(PackageProvenance? package)
+	{
+		if (package is null)
+			return string.Empty;
+		string permissions = package.Permissions is null ? "*" : string.Join('\u001f', package.Permissions);
+		return $"kern.package\0{package.Name}\0{permissions}";
 	}
 
 	private static bool IsUpToDate(string path, string hash)
@@ -302,6 +344,13 @@ internal static class BuildTargetCompiler
 		{
 			throw new BuildException($"не удалось записать хэш {path}.hash: {exception.Message}");
 		}
+	}
+
+	/// <summary>Файл лежит внутри каталога (свои .kbc пакета, а не внешние библиотеки).</summary>
+	private static bool IsUnder(string root, string path)
+	{
+		string relative = Path.GetRelativePath(Path.GetFullPath(root), Path.GetFullPath(path));
+		return !relative.StartsWith("..", StringComparison.Ordinal) && !Path.IsPathRooted(relative);
 	}
 
 	/// <summary>Проверка app-цели: модуль входа существует и содержит <c>fun main</c> (§2, §3).</summary>

@@ -1,7 +1,11 @@
 using System.IO.Compression;
 using System.Security.Cryptography;
 using Kern.Binding.Resolution;
+using Kern.Bytecode;
+using Kern.Cli.Infrastructure;
+using Kern.Cli;
 using Kern.Cli.Build;
+using Kern.Compiler.Compilation;
 using Kern.Vm.Execution;
 using Kern.Vm.Values;
 using Xunit;
@@ -46,10 +50,13 @@ public sealed class PackageFetchTests
 				new FakeHandler(_ => Bytes(archive)),
 				cache);
 
-			string root = fetcher.Fetch(Package("mathx", "https://example.test/mathx.zip", hash));
+			FetchedPackage fetched = fetcher.Fetch(Package("mathx", "https://example.test/mathx.zip", hash));
+			string root = fetched.Root;
 
 			Assert.True(File.Exists(Path.Combine(root, "build.kern")));
 			Assert.False(File.Exists(Path.Combine(root, "mathx", "build.kern")));
+			Assert.False(fetched.Manifest.Present);
+			Assert.Null(fetched.Manifest.ToProvenance().Permissions);
 			// Кэш хранит sha256 в нижнем регистре, а пути на Linux регистрозависимы.
 			Assert.True(File.Exists(Path.Combine(cache, hash.ToLowerInvariant(), ".complete")));
 
@@ -57,7 +64,7 @@ public sealed class PackageFetchTests
 			var cached = new PackageFetcher(
 				new FakeHandler(_ => throw new InvalidOperationException("сеть не ожидалась")),
 				cache);
-			Assert.Equal(root, cached.Fetch(Package("mathx", "https://example.test/mathx.zip", hash)));
+			Assert.Equal(root, cached.Fetch(Package("mathx", "https://example.test/mathx.zip", hash)).Root);
 		}
 		finally
 		{
@@ -87,8 +94,12 @@ public sealed class PackageFetchTests
 				cache,
 				publicPem);
 
-			string root = fetcher.Fetch(Package("mathx", "https://example.test/mathx.zip", hash));
+			FetchedPackage fetched = fetcher.Fetch(Package("mathx", "https://example.test/mathx.zip", hash));
+			string root = fetched.Root;
 			Assert.True(File.Exists(Path.Combine(root, "build.kern")));
+			Assert.True(fetched.Manifest.Present);
+			Assert.Equal(["fs.read"], fetched.Manifest.Permissions);
+			Assert.Equal(["fs.read"], fetched.Manifest.ToProvenance().Permissions);
 
 			using RSA other = RSA.Create(2048);
 			byte[] badSignature = Zip(
@@ -152,6 +163,143 @@ public sealed class PackageFetchTests
 	}
 
 	[Fact]
+	public void Manifest_permissions_are_validated_deduplicated_and_ordered()
+	{
+		string cache = NewCacheRoot();
+		try
+		{
+			using RSA key = RSA.Create(2048);
+			string privatePem = key.ExportPkcs8PrivateKeyPem();
+			string publicPem = key.ExportSubjectPublicKeyInfoPem();
+			const string manifest =
+				"""{"name":"mathx","version":"1.0.0","permissions":["fs.read","net","fs.read","env"]}""";
+			byte[] archive = ZipWithManifest("mathx", manifest, privatePem);
+			string hash = Sha256(archive);
+			var fetcher = new PackageFetcher(new FakeHandler(_ => Bytes(archive)), cache, publicPem);
+
+			FetchedPackage fetched = fetcher.Fetch(Package("mathx", "https://example.test/mathx.zip", hash));
+
+			Assert.True(fetched.Manifest.Present);
+			Assert.Equal(["fs.read", "net", "env"], fetched.Manifest.Permissions);
+			Assert.Equal(["fs.read", "net", "env"], fetched.Manifest.ToProvenance().Permissions);
+		}
+		finally
+		{
+			Delete(cache);
+		}
+	}
+
+	[Fact]
+	public void Manifest_without_permissions_allows_none()
+	{
+		string cache = NewCacheRoot();
+		try
+		{
+			using RSA key = RSA.Create(2048);
+			string privatePem = key.ExportPkcs8PrivateKeyPem();
+			string publicPem = key.ExportSubjectPublicKeyInfoPem();
+			string[] manifests =
+			[
+				"""{"name":"mathx","version":"1.0.0"}""",
+				"""{"name":"mathx","version":"1.0.0","permissions":[]}""",
+			];
+			foreach (string manifest in manifests)
+			{
+				byte[] archive = ZipWithManifest("mathx", manifest, privatePem);
+				var fetcher = new PackageFetcher(
+					new FakeHandler(_ => Bytes(archive)),
+					cache,
+					publicPem);
+
+				FetchedPackage fetched = fetcher.Fetch(
+					Package("mathx", "https://example.test/mathx.zip", Sha256(archive)));
+
+				Assert.True(fetched.Manifest.Present);
+				Assert.Empty(fetched.Manifest.Permissions);
+				PackageProvenance provenance = fetched.Manifest.ToProvenance();
+				Assert.NotNull(provenance.Permissions);
+				Assert.Empty(provenance.Permissions!);
+			}
+		}
+		finally
+		{
+			Delete(cache);
+		}
+	}
+
+	[Theory]
+	[InlineData("[\"fs.delete\"]")]
+	[InlineData("[\"\"]")]
+	[InlineData("[null]")]
+	[InlineData("[\"net\",\"Net\"]")]
+	public void Manifest_with_unknown_permission_is_rejected(string permissions)
+	{
+		string cache = NewCacheRoot();
+		try
+		{
+			using RSA key = RSA.Create(2048);
+			string privatePem = key.ExportPkcs8PrivateKeyPem();
+			string publicPem = key.ExportSubjectPublicKeyInfoPem();
+			string manifest =
+				"{\"name\":\"mathx\",\"version\":\"1.0.0\",\"permissions\":" + permissions + "}";
+			byte[] archive = ZipWithManifest("mathx", manifest, privatePem);
+			var fetcher = new PackageFetcher(new FakeHandler(_ => Bytes(archive)), cache, publicPem);
+
+			BuildException error = Assert.Throws<BuildException>(() =>
+				fetcher.Fetch(Package("mathx", "https://example.test/mathx.zip", Sha256(archive))));
+
+			Assert.Contains("неизвестная capability", error.Message);
+		}
+		finally
+		{
+			Delete(cache);
+		}
+	}
+
+	[Fact]
+	public void Cached_manifest_is_revalidated_on_cache_hit()
+	{
+		string cache = NewCacheRoot();
+		try
+		{
+			using RSA key = RSA.Create(2048);
+			string privatePem = key.ExportPkcs8PrivateKeyPem();
+			string publicPem = key.ExportSubjectPublicKeyInfoPem();
+			const string manifest = """{"name":"mathx","version":"1.0.0","permissions":["fs.read"]}""";
+			byte[] archive = ZipWithManifest("mathx", manifest, privatePem);
+			string hash = Sha256(archive);
+			var fetcher = new PackageFetcher(new FakeHandler(_ => Bytes(archive)), cache, publicPem);
+			FetchedPackage fetched = fetcher.Fetch(Package("mathx", "https://example.test/mathx.zip", hash));
+			string manifestPath = Path.Combine(fetched.Root, PackageManifest.FileName);
+			string signaturePath = Path.Combine(fetched.Root, PackageManifest.SignatureFileName);
+
+			const string updated = """{"name":"mathx","version":"1.0.0","permissions":["net"]}""";
+			File.WriteAllText(manifestPath, updated);
+			File.WriteAllText(signaturePath, PackageManifest.Sign(updated, privatePem));
+			var cached = new PackageFetcher(
+				new FakeHandler(_ => throw new InvalidOperationException("сеть не ожидалась")),
+				cache,
+				publicPem);
+
+			FetchedPackage again = cached.Fetch(Package("mathx", "https://example.test/mathx.zip", hash));
+			Assert.Equal(fetched.Root, again.Root);
+			Assert.Equal(["net"], again.Manifest.Permissions);
+
+			const string invalid = """{"name":"mathx","version":"1.0.0","permissions":["fs.delete"]}""";
+			File.WriteAllText(manifestPath, invalid);
+			File.WriteAllText(signaturePath, PackageManifest.Sign(invalid, privatePem));
+
+			BuildException error = Assert.Throws<BuildException>(() =>
+				cached.Fetch(Package("mathx", "https://example.test/mathx.zip", hash)));
+			Assert.Contains("неизвестная capability", error.Message);
+		}
+		finally
+		{
+			Delete(cache);
+		}
+	}
+
+	[Fact]
 	public void Package_project_becomes_an_include_and_compiles()
 	{
 		string cache = NewCacheRoot();
@@ -195,6 +343,137 @@ public sealed class PackageFetchTests
 	}
 
 	[Fact]
+	public void Package_manifest_permissions_mark_functions_and_change_the_target_hash()
+	{
+		string cache = NewCacheRoot();
+		string consumer = Path.Combine(Path.GetTempPath(), "kern-pkg-consumer-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			using RSA key = RSA.Create(2048);
+			string privatePem = key.ExportPkcs8PrivateKeyPem();
+			string publicPem = key.ExportSubjectPublicKeyInfoPem();
+			const string manifest =
+				"""{"name":"mathx","version":"1.0.0","permissions":["fs.read","net"]}""";
+			byte[] archive = ZipWithManifest("mathx", manifest, privatePem);
+			string hash = Sha256(archive);
+			var fetcher = new PackageFetcher(new FakeHandler(_ => Bytes(archive)), cache, publicPem);
+			FetchedPackage fetched = fetcher.Fetch(Package("mathx", "https://example.test/mathx.zip", hash));
+			Directory.CreateDirectory(Path.Combine(consumer, "src"));
+			File.WriteAllText(
+				Path.Combine(consumer, "build.kern"),
+				$$"""
+				fun build(workspace w) {
+					w.target("app", fun(target t) {
+						t.deps = ["mathx:lib"]
+						t.pkg("mathx", url: "https://example.test/mathx.zip", sha256: "{{hash}}")
+					})
+				}
+				""");
+			File.WriteAllText(Path.Combine(consumer, "src", "main.kern"), ConsumerMain);
+
+			BuildSession session = BuildSession.Open(consumer, fetcher);
+			BuildTargetResult first = BuildTargetCompiler.Compile(
+				session,
+				session.Workspace.FindTarget("app")!,
+				output: null);
+			Assert.True(first.Compile.Success, string.Join('\n', first.Compile.ProjectMessages));
+			Assert.False(first.UpToDate);
+			KbcModule firstModule = first.Compile.Program!.Module;
+			AssertMarked(FindFunction(firstModule, "double", 1), "mathx", ["fs.read", "net"]);
+			AssertUnmarked(FindFunction(firstModule, "main", 0));
+
+			const string updated = """{"name":"mathx","version":"1.0.0","permissions":["net"]}""";
+			File.WriteAllText(Path.Combine(fetched.Root, PackageManifest.FileName), updated);
+			File.WriteAllText(
+				Path.Combine(fetched.Root, PackageManifest.SignatureFileName),
+				PackageManifest.Sign(updated, privatePem));
+			var cachedFetcher = new PackageFetcher(
+				new FakeHandler(_ => throw new InvalidOperationException("сеть не ожидалась")),
+				cache,
+				publicPem);
+			BuildSession reopened = BuildSession.Open(consumer, cachedFetcher);
+			BuildTargetResult second = BuildTargetCompiler.Compile(
+				reopened,
+				reopened.Workspace.FindTarget("app")!,
+				output: null);
+
+			Assert.True(second.Compile.Success, string.Join('\n', second.Compile.ProjectMessages));
+			Assert.False(second.UpToDate);
+			AssertMarked(FindFunction(second.Compile.Program!.Module, "double", 1), "mathx", ["net"]);
+			KbcModule stored = KbcReader.Read(
+				File.ReadAllBytes(Path.Combine(consumer, "out", "app.kbc")));
+			AssertMarked(FindFunction(stored, "double", 1), "mathx", ["net"]);
+		}
+		finally
+		{
+			Delete(cache);
+			Delete(consumer);
+		}
+	}
+
+	[Fact]
+	public void Package_kbc_manifest_permissions_mark_linked_functions()
+	{
+		string cache = NewCacheRoot();
+		string root = Path.Combine(Path.GetTempPath(), "kern-pkg-kbc-" + Guid.NewGuid().ToString("N"));
+		try
+		{
+			string library = Path.Combine(root, "bundle");
+			Directory.CreateDirectory(Path.Combine(library, "src", "bundle"));
+			File.WriteAllText(Path.Combine(library, "src", "bundle", "lib.kern"), PackageSource);
+			var stdout = new StringWriter();
+			var stderr = new StringWriter();
+			int dll = KernCli.Run(["dll", library], stdout, stderr);
+			Assert.Equal(0, dll);
+			Assert.Equal(string.Empty, stderr.ToString());
+			string kbc = Path.Combine(library, "out", "bundle.kbc");
+			Assert.True(File.Exists(kbc));
+
+			using RSA key = RSA.Create(2048);
+			string privatePem = key.ExportPkcs8PrivateKeyPem();
+			string publicPem = key.ExportSubjectPublicKeyInfoPem();
+			const string manifest =
+				"""{"name":"bundle","version":"1.0.0","permissions":["fs.read","net"]}""";
+			byte[] archive = ZipBytes(
+				("bundle/kern-package.json", manifest),
+				("bundle/kern-package.sig", PackageManifest.Sign(manifest, privatePem)),
+				("bundle/out/bundle.kbc", File.ReadAllBytes(kbc)));
+			string hash = Sha256(archive);
+			var fetcher = new PackageFetcher(new FakeHandler(_ => Bytes(archive)), cache, publicPem);
+
+			string consumer = Path.Combine(root, "consumer");
+			Directory.CreateDirectory(Path.Combine(consumer, "src"));
+			File.WriteAllText(
+				Path.Combine(consumer, "build.kern"),
+				$$"""
+				fun build(workspace w) {
+					w.target("app", fun(target t) {
+						t.pkg("bundle", url: "https://example.test/bundle.zip", sha256: "{{hash}}")
+					})
+				}
+				""");
+			File.WriteAllText(
+				Path.Combine(consumer, "src", "main.kern"),
+				"use bundle.lib[double]\nfun main() -> i32 double(21)");
+
+			BuildSession session = BuildSession.Open(consumer, fetcher);
+			BuildTargetResult built = BuildTargetCompiler.CompileApp(session);
+
+			Assert.True(built.Compile.Success, string.Join('\n', built.Compile.ProjectMessages));
+			CompiledProgram program = built.Compile.Program!;
+			AssertMarked(FindFunction(program.Module, "double", 1), "bundle", ["fs.read", "net"]);
+			AssertUnmarked(FindFunction(program.Module, "main", 0));
+			var interpreter = new Interpreter(program.Module, new NativeResolver(program.Catalog));
+			Assert.Equal(KValue.I32(42), interpreter.Run("main", []));
+		}
+		finally
+		{
+			Delete(cache);
+			Delete(root);
+		}
+	}
+
+	[Fact]
 	public void Package_kbc_is_added_to_kbc_paths()
 	{
 		string cache = NewCacheRoot();
@@ -219,7 +498,7 @@ public sealed class PackageFetchTests
 			PackageResolver.Result result = PackageResolver.Resolve(
 				workspace,
 				fetcher,
-				_ => throw new InvalidOperationException("проект не ожидался"));
+				(_, _) => throw new InvalidOperationException("проект не ожидался"));
 
 			string path = Assert.Single(result.Workspace.Targets[0].KbcPaths);
 			Assert.Equal("bundle.kbc", Path.GetFileName(path));
@@ -255,6 +534,64 @@ public sealed class PackageFetchTests
 		}
 
 		return memory.ToArray();
+	}
+
+	private static byte[] ZipBytes(params (string Path, object Content)[] files)
+	{
+		using var memory = new MemoryStream();
+		using (var archive = new ZipArchive(memory, ZipArchiveMode.Create, leaveOpen: true))
+		{
+			foreach (var (path, content) in files)
+			{
+				ZipArchiveEntry entry = archive.CreateEntry(path);
+				if (content is byte[] bytes)
+				{
+					using Stream stream = entry.Open();
+					stream.Write(bytes);
+				}
+				else
+				{
+					using var writer = new StreamWriter(entry.Open());
+					writer.Write((string)content);
+				}
+			}
+		}
+
+		return memory.ToArray();
+	}
+
+	private static byte[] ZipWithManifest(string name, string manifest, string privatePem) =>
+		Zip(
+			($"{name}/kern-package.json", manifest),
+			($"{name}/kern-package.sig", PackageManifest.Sign(manifest, privatePem)),
+			($"{name}/build.kern", PackageBuild),
+			($"{name}/src/lib.kern", PackageSource));
+
+	private static FunctionDef FindFunction(KbcModule module, string name, int arity)
+	{
+		FunctionDef[] matches =
+		[
+			.. module.FunctionPool.Where(function =>
+				function.Name == name && function.ParamCount == arity),
+		];
+		return Assert.Single(matches);
+	}
+
+	private static void AssertMarked(FunctionDef function, string name, IReadOnlyList<string> permissions)
+	{
+		AttributeUse package = Assert.Single(function.Attributes,
+			attribute => attribute.Name == PackageProvenance.AttributeName);
+		Assert.Equal(KConst.Str(name), Assert.Single(package.Args));
+		AttributeUse allowlist = Assert.Single(function.Attributes,
+			attribute => attribute.Name == PackageProvenance.PermissionsAttributeName);
+		Assert.Equal(permissions, allowlist.Args.Select(argument => argument.AsStr).ToArray());
+	}
+
+	private static void AssertUnmarked(FunctionDef function)
+	{
+		Assert.DoesNotContain(function.Attributes,
+			attribute => attribute.Name == PackageProvenance.AttributeName ||
+				attribute.Name == PackageProvenance.PermissionsAttributeName);
 	}
 
 	private static string Sha256(byte[] bytes) => Convert.ToHexString(SHA256.HashData(bytes));

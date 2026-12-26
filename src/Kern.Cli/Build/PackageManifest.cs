@@ -1,6 +1,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Kern.Compiler.Compilation;
 
 namespace Kern.Cli.Build;
 
@@ -13,10 +14,29 @@ internal sealed record PackageManifest(
 	string Name,
 	string Version,
 	string Description,
-	IReadOnlyList<string> Permissions)
+	IReadOnlyList<string> Permissions,
+	bool Present)
 {
 	public const string FileName = "kern-package.json";
 	public const string SignatureFileName = "kern-package.sig";
+
+	/// <summary>Имена capability, допустимые в манифесте (paths задаются только в #[needs]).</summary>
+	public static readonly IReadOnlySet<string> AllowedPermissions = new HashSet<string>(StringComparer.Ordinal)
+	{
+		"net",
+		"fs.read",
+		"fs.write",
+		"process",
+		"db",
+		"env",
+	};
+
+	/// <summary>
+	/// Происхождение кода пакета для компилятора: манифест с permissions ограничивает
+	/// allowlist (даже пустой), манифест без permissions или без файла — прежнее разрешено-всё.
+	/// </summary>
+	public PackageProvenance ToProvenance() =>
+		new(Name, Present ? [.. Permissions] : null);
 
 	private static readonly JsonSerializerOptions Options = new()
 	{
@@ -35,7 +55,7 @@ internal sealed record PackageManifest(
 			if (File.Exists(signaturePath))
 				throw new BuildException(
 					$"пакет '{package.Name}': есть {SignatureFileName} без {FileName}");
-			return new PackageManifest(package.Name, "", "", []);
+			return new PackageManifest(package.Name, "", "", [], Present: false);
 		}
 
 		ManifestDto? dto;
@@ -65,7 +85,34 @@ internal sealed record PackageManifest(
 			dto.Name,
 			dto.Version,
 			dto.Description ?? "",
-			dto.Permissions ?? []);
+			ValidatePermissions(package, dto.Permissions),
+			Present: true);
+	}
+
+	/// <summary>
+	/// Проверить allowlist манифеста: только известные имена, без дублей; порядок первого
+	/// упоминания сохраняется. Отсутствующий список — пустой allowlist (ничего нельзя).
+	/// </summary>
+	private static IReadOnlyList<string> ValidatePermissions(
+		PackageModel package,
+		IReadOnlyList<string?>? declared)
+	{
+		if (declared is null || declared.Count == 0)
+			return [];
+
+		var result = new List<string>(declared.Count);
+		var seen = new HashSet<string>(StringComparer.Ordinal);
+		foreach (string? permission in declared)
+		{
+			if (string.IsNullOrWhiteSpace(permission) || !AllowedPermissions.Contains(permission))
+				throw new BuildException(
+					$"пакет '{package.Name}': неизвестная capability '{permission ?? "<null>"}' в {FileName} " +
+					$"(допустимы: {string.Join(", ", AllowedPermissions.Order(StringComparer.Ordinal))})");
+			if (seen.Add(permission))
+				result.Add(permission);
+		}
+
+		return result;
 	}
 
 	private static void VerifySignature(
@@ -135,6 +182,6 @@ internal sealed record PackageManifest(
 
 		public string? Description { get; set; }
 
-		public List<string>? Permissions { get; set; }
+		public List<string?>? Permissions { get; set; }
 	}
 }

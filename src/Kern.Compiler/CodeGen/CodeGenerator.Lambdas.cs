@@ -98,7 +98,7 @@ public sealed partial class CodeGenerator
 		_loopDisposeFrames.Clear();
 		try
 		{
-			EmitFunction(function, savedTypeParameters);
+			EmitFunction(function, savedTypeParameters, savedCurrent.SourceFile);
 		}
 		finally
 		{

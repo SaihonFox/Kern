@@ -171,6 +171,8 @@ public sealed partial class CodeGenerator
 			Code = [.. code],
 			Attributes = [.. property.Attributes],
 		};
+		if (PackageForProperty(property) is { } package)
+			package.ApplyTo(definition);
 		return _module.AddFunction(definition);
 	}
 

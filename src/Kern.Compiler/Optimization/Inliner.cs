@@ -1,4 +1,5 @@
 using Kern.Bytecode;
+using Kern.Compiler.Compilation;
 
 namespace Kern.Compiler.Optimization;
 
@@ -83,7 +84,8 @@ public static class Inliner
 		if (targetIndex == callerIndex ||
 			!callee.Attributes.Any(attribute => attribute.Name == "inline") ||
 			callee.Attributes.Any(attribute => attribute.Name == "no_inline") ||
-			!CanInline(callee, argc) || HasNeeds(caller) || HasNeeds(callee))
+			!CanInline(callee, argc) || HasNeeds(caller) || HasNeeds(callee) ||
+			!SameProvenance(caller, callee))
 			return false;
 
 		int parameterBase = nextLocal;
@@ -136,6 +138,36 @@ public static class Inliner
 
 	private static bool HasNeeds(FunctionDef function) =>
 		function.Attributes.Any(attribute => attribute.Name == "needs");
+
+	/// <summary>
+	/// Пакетное происхождение должно совпадать: перенос тела пакетной функции в
+	/// функцию приложения (или другого пакета) потерял бы ограничения allowlist.
+	/// </summary>
+	private static bool SameProvenance(FunctionDef caller, FunctionDef callee)
+	{
+		AttributeUse? callerPackage = FindAttribute(caller, PackageProvenance.AttributeName);
+		AttributeUse? calleePackage = FindAttribute(callee, PackageProvenance.AttributeName);
+		if (!SameAttribute(callerPackage, calleePackage))
+			return false;
+		AttributeUse? callerPermissions = FindAttribute(caller, PackageProvenance.PermissionsAttributeName);
+		AttributeUse? calleePermissions = FindAttribute(callee, PackageProvenance.PermissionsAttributeName);
+		return SameAttribute(callerPermissions, calleePermissions);
+	}
+
+	private static bool SameAttribute(AttributeUse? left, AttributeUse? right)
+	{
+		if (left is null || right is null)
+			return left is null && right is null;
+		return left.Name == right.Name && left.Args.SequenceEqual(right.Args);
+	}
+
+	private static AttributeUse? FindAttribute(FunctionDef function, string name)
+	{
+		foreach (AttributeUse attribute in function.Attributes)
+			if (attribute.Name == name)
+				return attribute;
+		return null;
+	}
 
 	private static bool CanInline(FunctionDef callee, int argc)
 	{

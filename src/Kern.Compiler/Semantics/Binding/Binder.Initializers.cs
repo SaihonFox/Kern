@@ -221,11 +221,12 @@ public sealed partial class Binder
 		if (ordered.Count == 0)
 			throw new InvalidOperationException(
 				"Модульный <static-init> не может быть пустым: нужен хотя бы один инициализатор типа");
-		TextSpan span = ordered[0].Type.Declaration?.Span ?? default;
+		var span = ordered[0].Type.Declaration?.Span ?? default;
 		var symbol = new FunctionSymbol("<static-init>", FunctionKind.Function)
 		{
 			IsStatic = true,
-			ReturnType = PrimitiveType.Void
+			ReturnType = PrimitiveType.Void,
+			Declaration = ordered[0].Type.Declaration
 		};
 
 		var statements = new List<BoundStatement>(ordered.Count);

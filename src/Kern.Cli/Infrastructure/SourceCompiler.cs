@@ -60,7 +60,8 @@ internal static class SourceCompiler
 		NativeCatalog catalog,
 		CompileOptions options,
 		IReadOnlyList<KbcModule>? libraries = null,
-		bool expandMacros = true)
+		bool expandMacros = true,
+		IReadOnlyDictionary<string, PackageProvenance>? packages = null)
 	{
 		ArgumentNullException.ThrowIfNull(files);
 		ArgumentNullException.ThrowIfNull(catalog);
@@ -91,7 +92,11 @@ internal static class SourceCompiler
 		files = StdSources.Include(files);
 
 		var projectFiles = files
-			.Select((file, index) => new ProjectSourceFile(file.Path, file.Text) { Lint = index < lintCount })
+			.Select((file, index) => new ProjectSourceFile(file.Path, file.Text)
+			{
+				Lint = index < lintCount,
+				Package = packages?.GetValueOrDefault(file.Path),
+			})
 			.ToList();
 		catalog = DotnetImport.Apply(catalog, files.Select(file => file.Text));
 		ProjectCompileResult result = ProjectCompiler.Compile(projectFiles, moduleName, catalog);
@@ -127,7 +132,7 @@ internal static class SourceCompiler
 			};
 		}
 
-		var generated = new CodeGenerator().Generate(result.Module, result.Bundle);
+		var generated = new CodeGenerator().Generate(result.Module, result.Bundle, result.PackageSources);
 		foreach (var diagnostic in generated.Diagnostics)
 			messages.AddRange(FormatLines(null, diagnostic));
 		if (generated.Diagnostics.Any(diagnostic => diagnostic.IsError))

@@ -1,7 +1,13 @@
+using Kern.Compiler.Compilation;
+
 namespace Kern.Cli.Build;
 
 /// <summary>Исходник, попавший в цель: путь модуля (для <c>use</c>) и настоящий путь файла.</summary>
-internal sealed record BuildSourceFile(string ModulePath, string FullPath, string Text);
+internal sealed record BuildSourceFile(
+	string ModulePath,
+	string FullPath,
+	string Text,
+	PackageProvenance? Package = null);
 
 /// <summary>
 /// Набор исходников цели (docs/BUILDER.md §3): её <c>src</c> плюс <c>src</c> всех зависимостей
@@ -31,7 +37,7 @@ internal static class BuildTargetSources
 				string path = Resolve(session.Root, current, source, buffers);
 				if (File.Exists(path) || buffers?.ContainsKey(path) == true)
 				{
-					Add(current, path, Path.GetFileName(path), files, byFullPath, byModulePath, buffers);
+					Add(current, path, Path.GetFileName(path), files, byFullPath, byModulePath, buffers, session.Package);
 					continue;
 				}
 
@@ -55,7 +61,7 @@ internal static class BuildTargetSources
 				foreach (string file in found)
 				{
 					string modulePath = Path.GetRelativePath(path, file).Replace('\\', '/');
-					Add(current, file, modulePath, files, byFullPath, byModulePath, buffers);
+					Add(current, file, modulePath, files, byFullPath, byModulePath, buffers, session.Package);
 				}
 			}
 
@@ -73,7 +79,7 @@ internal static class BuildTargetSources
 					?? throw new BuildException(
 						$"цель '{current.Name}': в подпроекте '{project}' нет цели '{targetName}'");
 				foreach (BuildSourceFile file in Collect(included, external, buffers))
-					Add(current, file.FullPath, file.ModulePath, files, byFullPath, byModulePath, buffers);
+					Add(current, file.FullPath, file.ModulePath, files, byFullPath, byModulePath, buffers, file.Package);
 			}
 		}
 
@@ -91,7 +97,8 @@ internal static class BuildTargetSources
 		List<BuildSourceFile> files,
 		HashSet<string> byFullPath,
 		Dictionary<string, BuildSourceFile> byModulePath,
-		IReadOnlyDictionary<string, string>? buffers)
+		IReadOnlyDictionary<string, string>? buffers,
+		PackageProvenance? package)
 	{
 		if (!fullPath.EndsWith(".kern", StringComparison.OrdinalIgnoreCase))
 			throw new BuildException($"цель '{target.Name}': исходник не .kern: {fullPath}");
@@ -108,7 +115,7 @@ internal static class BuildTargetSources
 			throw new BuildException($"не удалось прочитать {fullPath}: {ex.Message}");
 		}
 
-		var file = new BuildSourceFile(modulePath, fullPath, text);
+		var file = new BuildSourceFile(modulePath, fullPath, text, package);
 		if (byModulePath.TryGetValue(modulePath, out BuildSourceFile? existing))
 			throw new BuildException(
 				$"цель '{target.Name}': модуль '{modulePath}' задан двумя файлами: {existing.FullPath} и {fullPath}");

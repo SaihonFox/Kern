@@ -2,6 +2,7 @@ using Kern.Binding.Catalog;
 using Kern.Binding.Resolution;
 using Kern.Bytecode;
 using Kern.Cli.Infrastructure;
+using Kern.Compiler.Compilation;
 using Kern.Runtime.Build;
 using Kern.Runtime.Core;
 using Kern.Vm.Execution;
@@ -26,7 +27,9 @@ internal sealed class BuildSession
 		BuildModel workspace,
 		Interpreter? interpreter,
 		IReadOnlyList<BuildSession>? included = null,
-		IReadOnlyDictionary<string, BuildSession>? packages = null)
+		IReadOnlyDictionary<string, BuildSession>? packages = null,
+		PackageProvenance? package = null,
+		IReadOnlyDictionary<string, PackageProvenance>? kbcProvenance = null)
 	{
 		Root = root;
 		ScriptPath = scriptPath;
@@ -34,6 +37,8 @@ internal sealed class BuildSession
 		Interpreter = interpreter;
 		Included = included ?? [];
 		Packages = packages ?? new Dictionary<string, BuildSession>(StringComparer.Ordinal);
+		Package = package;
+		KbcProvenance = kbcProvenance ?? new Dictionary<string, PackageProvenance>(StringComparer.Ordinal);
 	}
 
 	/// <summary>Абсолютный путь корня проекта без завершающего разделителя.</summary>
@@ -52,6 +57,12 @@ internal sealed class BuildSession
 
 	/// <summary>Проекты из <c>t.pkg(...)</c> (docs/BUILDER.md §8), по имени пакета.</summary>
 	public IReadOnlyDictionary<string, BuildSession> Packages { get; }
+
+	/// <summary>Манифест пакета, если этот проект открыт как пакет (<c>t.pkg</c> или его include).</summary>
+	public PackageProvenance? Package { get; }
+
+	/// <summary>Пакетные <c>.kbc</c>: полный путь файла → происхождение пакета.</summary>
+	public IReadOnlyDictionary<string, PackageProvenance> KbcProvenance { get; }
 
 	/// <summary>Найти подпроект по пути относительно этого проекта, имени workspace или пакета.</summary>
 	public BuildSession? FindIncluded(string path)
@@ -103,7 +114,7 @@ internal sealed class BuildSession
 	public static BuildSession Open(string directory) => Open(directory, new PackageFetcher());
 
 	internal static BuildSession OpenEditorSnapshot(string directory, string? script) =>
-		Open(directory, new PackageFetcher(), new HashSet<string>(StringComparer.OrdinalIgnoreCase), script);
+		Open(directory, new PackageFetcher(), new HashSet<string>(StringComparer.OrdinalIgnoreCase), script, package: null);
 
 	internal static BuildSession FromEditorDeclarations(BuildModel workspace) =>
 		new(workspace.Root, Path.Combine(workspace.Root, ScriptName), workspace, null);
@@ -111,7 +122,7 @@ internal sealed class BuildSession
 	internal static BuildSession Open(string directory, PackageFetcher fetcher) =>
 		Open(directory, fetcher, new HashSet<string>(StringComparer.OrdinalIgnoreCase));
 
-	private static BuildSession Open(string directory, PackageFetcher fetcher, HashSet<string> visiting, string? script = null)
+	private static BuildSession Open(string directory, PackageFetcher fetcher, HashSet<string> visiting, string? script = null, PackageProvenance? package = null)
 	{
 		ArgumentNullException.ThrowIfNull(directory);
 		string root = ResolveRoot(directory);
@@ -119,7 +130,7 @@ internal sealed class BuildSession
 			throw new BuildException($"цикл include: проект уже открывается: {root}");
 		try
 		{
-			return OpenCore(root, fetcher, visiting, script);
+			return OpenCore(root, fetcher, visiting, script, package);
 		}
 		finally
 		{
@@ -127,11 +138,16 @@ internal sealed class BuildSession
 		}
 	}
 
-	private static BuildSession OpenCore(string root, PackageFetcher fetcher, HashSet<string> visiting, string? script)
+	private static BuildSession OpenCore(
+		string root,
+		PackageFetcher fetcher,
+		HashSet<string> visiting,
+		string? script,
+		PackageProvenance? package)
 	{
 		string scriptPath = Path.Combine(root, ScriptName);
 		if (script is null && !File.Exists(scriptPath))
-			return OpenConvention(root);
+			return OpenConvention(root, package);
 
 		string text = script ?? ReadScript(scriptPath);
 		// Импорт добавляется в конец файла: строки пользовательского сценария не сдвигаются,
@@ -174,7 +190,7 @@ internal sealed class BuildSession
 		PackageResolver.Result packages = PackageResolver.Resolve(
 			workspace,
 			fetcher,
-			child => Open(child, fetcher, visiting));
+			(child, childPackage) => Open(child, fetcher, visiting, script: null, package: childPackage));
 		workspace = packages.Workspace;
 
 		var included = new List<BuildSession>(workspace.Includes.Count);
@@ -187,10 +203,10 @@ internal sealed class BuildSession
 				: Path.GetFullPath(Path.Combine(root, include));
 			if (!Directory.Exists(child))
 				throw new BuildException($"{ScriptName}: включённый проект не найден: {include}");
-			included.Add(Open(child, fetcher, visiting));
+			included.Add(Open(child, fetcher, visiting, script: null, package: package));
 		}
 
-		return new BuildSession(root, scriptPath, workspace, interpreter, included, packages.Projects);
+		return new BuildSession(root, scriptPath, workspace, interpreter, included, packages.Projects, package, packages.KbcProvenance);
 	}
 
 	/// <summary>Настройки компиляции цели с учётом настроек рабочей области (§7a).</summary>
@@ -236,7 +252,7 @@ internal sealed class BuildSession
 			: NativeCatalog.Scan([typeof(CoreModule).Assembly, .. libraries]);
 	}
 
-	private static BuildSession OpenConvention(string root)
+	private static BuildSession OpenConvention(string root, PackageProvenance? package)
 	{
 		string name = FolderName(root);
 		bool hasMain =
@@ -257,7 +273,7 @@ internal sealed class BuildSession
 			Targets = [target],
 			HasBuildFile = false,
 		};
-		return new BuildSession(root, null, workspace, interpreter: null);
+		return new BuildSession(root, null, workspace, interpreter: null, package: package);
 	}
 
 	private static void Validate(BuildModel workspace)

@@ -11,7 +11,7 @@ namespace Kern.Compiler.CodeGen;
 /// </summary>
 public sealed partial class CodeGenerator
 {
-	private void EmitFunction(BoundFunction function, IReadOnlyList<TypeParameterType>? enclosingTypeParameters = null)
+	private void EmitFunction(BoundFunction function, IReadOnlyList<TypeParameterType>? enclosingTypeParameters = null, string? enclosingFile = null)
 	{
 		_current = _module.FunctionPool[_functionIndices[function.Symbol]];
 		_currentSymbol = function.Symbol;
@@ -24,7 +24,7 @@ public sealed partial class CodeGenerator
 		foreach (var parameter in function.Parameters)
 			RecordLocalName(parameter.Slot, parameter.Symbol.Name);
 		if (_bundle is not null)
-			_current.SourceFile = SourceFileFor(function, _bundle);
+			_current.SourceFile = enclosingFile ?? SourceFileFor(function, _bundle);
 		else if (!string.IsNullOrEmpty(_source?.Path))
 			_current.SourceFile = _source.Path;
 

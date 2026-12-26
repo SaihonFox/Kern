@@ -1,4 +1,5 @@
 using Kern.Bytecode;
+using Kern.Compiler.Compilation;
 using Kern.Compiler.Optimization;
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Declarations;
@@ -22,65 +23,20 @@ public sealed partial class CodeGenerator
 	private readonly Dictionary<FieldSymbol, int> _fieldSlots = new(ReferenceEqualityComparer.Instance);
 	private readonly List<Diagnostic> _diagnostics = [];
 	private readonly Stack<LoopContext> _loops = new();
+	private readonly List<int> _moduleInitializers = [];
 	private List<int> _code = [];
 	private FunctionDef _current = null!;
 	private FunctionSymbol? _currentSymbol;
 	private IReadOnlyList<TypeParameterType> _runtimeTypeParameters = [];
 	private SourceText? _source;
 	private SourceBundle? _bundle;
+	private PackageMap _packageSources = new();
 
 	/// <summary>Слоты текущей функции, захваченные замыканиями: живут в <c>KCell</c>.</summary>
 	private IReadOnlySet<int> _boxedSlots = new HashSet<int>();
 
 	/// <summary>Слоты ref-параметров текущей функции: в них лежит ячейка (<c>*T</c>, spec §6).</summary>
 	private IReadOnlySet<int> _refSlots = new HashSet<int>();
-
-	/// <summary>
-	/// Генерирует байткод модуля. Если передан <paramref name="source"/>, у функций заполняются
-	/// <c>SourceFile</c> (непустой путь) и <c>LineTable</c> (границы операторов).
-	/// </summary>
-	public CodegenResult Generate(BoundModule module, SourceText? source = null)
-	{
-		ArgumentNullException.ThrowIfNull(module);
-		_bundle = null;
-		_source = source;
-		return GenerateCore(module);
-	}
-
-	/// <summary>
-	/// Генерирует байткод мультифайлового модуля: <c>SourceFile</c> — путь файла объявления
-	/// функции, <c>LineTable</c> — локальные строки этого файла (см. <see cref="SourceBundle"/>).
-	/// </summary>
-	public CodegenResult Generate(BoundModule module, SourceBundle sources)
-	{
-		ArgumentNullException.ThrowIfNull(module);
-		ArgumentNullException.ThrowIfNull(sources);
-		_source = null;
-		_bundle = sources;
-		return GenerateCore(module);
-	}
-
-	private CodegenResult GenerateCore(BoundModule module)
-	{
-		_module.Name = module.Symbol.Name;
-		_module.Attributes = [.. module.Symbol.Attributes];
-		DefineTypes(module);
-		DefineDynamicTypes(module);
-
-		foreach (var function in module.Functions)
-			Define(function);
-
-		foreach (FunctionSymbol native in module.Symbol.NativeFunctions)
-			DefineNative(native);
-
-		DefineProperties(module);
-
-		foreach (var function in module.Functions)
-			EmitFunction(function);
-
-		StackAnalyzer.Compute(_module);
-		return new CodegenResult(_module, _diagnostics);
-	}
 
 	private void EmitStatement(BoundStatement statement, bool leaveValue)
 	{
@@ -720,19 +676,6 @@ public sealed partial class CodeGenerator
 				return;
 		}
 		lines.Add(new LineEntry(offset, line.Value));
-	}
-
-	/// <summary>
-	/// Файл функции в мультифайловом режиме: объявление функции, иначе объявление типа-владельца
-	/// (синтезированные ctor/&lt;static-init&gt;) и только потом первый файл проекта.
-	/// </summary>
-	private static string SourceFileFor(BoundFunction function, SourceBundle bundle)
-	{
-		if (function.Symbol.Declaration is { } declaration)
-			return bundle.PathAt(declaration.Span.Start);
-		if (function.Symbol.Owner?.Declaration is { } owner)
-			return bundle.PathAt(owner.Span.Start);
-		return bundle.Paths[0];
 	}
 
 	private int Position => _code.Count;

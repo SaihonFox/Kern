@@ -3,6 +3,9 @@ using System.Security.Cryptography;
 
 namespace Kern.Cli.Build;
 
+/// <summary>Результат загрузки пакета: корень содержимого и разобранный манифест.</summary>
+internal sealed record FetchedPackage(string Root, PackageManifest Manifest);
+
 /// <summary>
 /// Загрузка минимальных удалённых пакетов (docs/BUILDER.md §8): zip по HTTPS с
 /// обязательным SHA-256, распаковка в <c>~/.kern/pkgs/&lt;sha256&gt;/</c> и повторное
@@ -27,14 +30,21 @@ internal sealed class PackageFetcher
 		_trustedPublicKeyPem = trustedPublicKeyPem;
 	}
 
-	/// <summary>Скачать и распаковать пакет; вернуть корень содержимого (без лишней папки).</summary>
-	public string Fetch(PackageModel package)
+	/// <summary>
+	/// Скачать и распаковать пакет; вернуть корень содержимого (без лишней папки) и манифест.
+	/// Попадание в кэш тоже проверяет манифест и подпись, если манифест есть.
+	/// </summary>
+	public FetchedPackage Fetch(PackageModel package)
 	{
 		Validate(package);
 		string hash = package.Sha256.Trim().ToLowerInvariant();
 		string directory = Path.Combine(_cacheRoot, hash);
 		if (File.Exists(Marker(directory)))
-			return ContentRoot(directory);
+		{
+			string cachedRoot = ContentRoot(directory);
+			PackageManifest cachedManifest = PackageManifest.Read(cachedRoot, package, _trustedPublicKeyPem);
+			return new FetchedPackage(cachedRoot, cachedManifest);
+		}
 
 		Uri uri = new(package.Url, UriKind.Absolute);
 		byte[] archive = Download(package, uri);
@@ -43,6 +53,7 @@ internal sealed class PackageFetcher
 			throw new BuildException(
 				$"пакет '{package.Name}': SHA-256 не совпадает (ожидался {hash}, получен {actual})");
 
+		PackageManifest manifest;
 		try
 		{
 			Directory.CreateDirectory(_cacheRoot);
@@ -50,7 +61,7 @@ internal sealed class PackageFetcher
 			try
 			{
 				Extract(archive, temporary);
-				_ = PackageManifest.Read(ExtractedRoot(temporary), package, _trustedPublicKeyPem);
+				manifest = PackageManifest.Read(ExtractedRoot(temporary), package, _trustedPublicKeyPem);
 				WriteCompleteMarker(temporary);
 				if (File.Exists(Marker(directory)))
 					Directory.Delete(temporary, recursive: true);
@@ -72,7 +83,7 @@ internal sealed class PackageFetcher
 			throw new BuildException($"пакет '{package.Name}': не удалось распаковать архив: {exception.Message}");
 		}
 
-		return ContentRoot(directory);
+		return new FetchedPackage(ContentRoot(directory), manifest);
 	}
 
 	/// <summary>Корень кэша пакетов: <c>KERN_HOME</c> или <c>~/.kern</c>.</summary>

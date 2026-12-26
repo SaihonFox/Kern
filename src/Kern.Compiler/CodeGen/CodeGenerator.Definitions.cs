@@ -330,6 +330,9 @@ public sealed partial class CodeGenerator
 		else if (function.Symbol.Kind == FunctionKind.Init)
 			definition.Flags |= MemberFlags.Init;
 
+		if (PackageForFunction(function) is { } package)
+			package.ApplyTo(definition);
+
 		var index = _module.AddFunction(definition);
 		_functionIndices[function.Symbol] = index;
 		if (function.Symbol.Owner is { } owner && _typeIndices.TryGetValue(owner, out var typeIndex))
@@ -342,8 +345,47 @@ public sealed partial class CodeGenerator
 		}
 
 		if (function.Symbol.Name == "<static-init>" && function.Symbol.Owner is null)
-			_module.StaticInit = index;
+			_moduleInitializers.Add(index);
 		else if (function.Symbol.Name == "main" && function.Symbol.Owner is null)
 			_module.EntryPoint = index;
+	}
+
+	/// <summary>
+	/// Модульный <c>&lt;static-init&gt;</c>: у каждого файла может быть свой инициализатор
+	/// со своим пакетным происхождением. Если их несколько, VM получает оболочку без маркера
+	/// пакета, которая вызывает все инициализаторы в порядке привязки модулей.
+	/// </summary>
+	private void FinishModuleInitializers()
+	{
+		if (_moduleInitializers.Count == 0)
+			return;
+		if (_moduleInitializers.Count == 1)
+		{
+			_module.StaticInit = _moduleInitializers[0];
+			return;
+		}
+
+		var code = new List<int>(_moduleInitializers.Count * 4 + 2);
+		foreach (int index in _moduleInitializers)
+		{
+			code.Add((int)OpCode.Call);
+			code.Add(index);
+			code.Add(0);
+			code.Add((int)OpCode.Pop);
+		}
+		code.Add((int)OpCode.PushVoid);
+		code.Add((int)OpCode.Ret);
+
+		var wrapper = new FunctionDef
+		{
+			Name = "<static-init>",
+			Flags = MemberFlags.Static,
+			ParamTypes = [],
+			ReturnType = TypeSig.Void,
+			LocalCount = 0,
+			MaxStack = 4,
+			Code = [.. code],
+		};
+		_module.StaticInit = _module.AddFunction(wrapper);
 	}
 }

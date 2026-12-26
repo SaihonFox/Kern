@@ -1,3 +1,4 @@
+using Kern.Compiler.Compilation;
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Semantics.Types;
@@ -7,8 +8,8 @@ namespace Kern.Compiler.CodeGen;
 
 public sealed partial class CodeGenerator
 {
-	/// <summary>Индексы инстанциаций generic-нативных функций: (символ, аргументы) → функция.</summary>
-	private readonly Dictionary<(FunctionSymbol Symbol, string Key), int> _nativeInstances = [];
+	/// <summary>Индексы инстанциаций generic-нативных функций: (символ, аргументы, пакет) → функция.</summary>
+	private readonly Dictionary<(FunctionSymbol Symbol, string Key, string Package), int> _nativeInstances = [];
 
 	/// <summary>
 	/// Индекс функции для вызова: обычная запись из <see cref="_functionIndices"/> либо, для
@@ -22,7 +23,11 @@ public sealed partial class CodeGenerator
 
 		FunctionSymbol symbol = call.Function;
 		string key = string.Join(",", call.TypeArguments.Select(argument => argument.ToString()));
-		if (_nativeInstances.TryGetValue((symbol, key), out int existing))
+		PackageProvenance? package = CurrentPackage();
+		string packageKey = package is null
+			? ""
+			: package.Name + "\0" + (package.Permissions is null ? "*" : string.Join('\u001f', package.Permissions));
+		if (_nativeInstances.TryGetValue((symbol, key, packageKey), out int existing))
 			return existing;
 
 		var substitution = new Dictionary<string, KernType>(StringComparer.Ordinal);
@@ -52,8 +57,10 @@ public sealed partial class CodeGenerator
 			NativeTypeArgs = typeArguments,
 		};
 		AddCapabilities(definition, symbol);
+		if (package is not null)
+			package.ApplyTo(definition);
 		int functionIndex = _module.AddFunction(definition);
-		_nativeInstances[(symbol, key)] = functionIndex;
+		_nativeInstances[(symbol, key, packageKey)] = functionIndex;
 		return functionIndex;
 	}
 }
