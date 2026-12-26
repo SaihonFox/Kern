@@ -599,6 +599,7 @@ public sealed partial class Interpreter
 		ValueKind.Ref => value.Ref switch
 		{
 			KObject instance => instance.Type,
+			KRange range => _types.Builtin(BuiltinGenericKind.Range, InferType(range.Sample)),
 			KList list => _types.Builtin(BuiltinGenericKind.List, list.ElementType ?? _types.Prim(PrimKind.Object)),
 			KArray array => _types.Builtin(BuiltinGenericKind.Array, array.ElementType ?? _types.Prim(PrimKind.Object)),
 			KDict dict => _types.Builtin(

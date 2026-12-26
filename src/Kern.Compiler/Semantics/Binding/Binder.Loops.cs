@@ -164,10 +164,31 @@ public sealed partial class Binder
 		out List<BoundStatement> prefix)
 	{
 		prefix = [];
-		if (source.Iterable is RangeExpression range)
-			return TryBindRangeIteration(range, statements, out element, out elementType, out condition, out increment);
-
 		var iterable = BindExpression(source.Iterable!);
+		if (IsOpenRange(iterable))
+			Report("KRN2101", "В диапазоне цикла нужны обе границы", source.Span);
+		if (iterable.Type is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Range } rangeType)
+		{
+			var span = source.Span;
+			BoundVariable Save(BoundExpression value)
+			{
+				var local = DeclareLocal($"#range{_nextSlot}", value.Type, false, span);
+				DeclareFlow(local, true, value.Type);
+				statements.Add(new BoundLocalDeclaration(local.Name, local.Slot, value.Type, value, false, span));
+				return local;
+			}
+
+			var rangeValue = Variable(Save(iterable), span);
+			var counter = Save(IntLiteral("0", span));
+			var position = Variable(counter, span);
+			elementType = rangeType.Arguments[0];
+			var rangeLength = Variable(Save(new BoundRangeOperation(Kern.Bytecode.OpCode.RangeLength,
+				[rangeValue], PrimitiveType.I32, span)), span);
+			element = new BoundRangeOperation(Kern.Bytecode.OpCode.RangeAt, [rangeValue, position], elementType, span);
+			condition = new BoundBinaryExpression(position, "<", rangeLength, PrimitiveType.Bool, span);
+			increment = Increment(counter, IntLiteral("1", span), PrimitiveType.I32, span);
+			return true;
+		}
 		if (IsError(iterable.Type))
 		{
 			element = new BoundErrorExpression(source.Span);
@@ -354,69 +375,6 @@ public sealed partial class Binder
 		return true;
 	}
 
-
-	private bool TryBindRangeIteration(
-		RangeExpression range,
-		List<BoundStatement> statements,
-		out BoundExpression element,
-		out KernType elementType,
-		out BoundExpression condition,
-		out BoundStatement increment)
-	{
-		element = new BoundErrorExpression(range.Span);
-		condition = element;
-		increment = EmptyLoopBlock(range.Span);
-		elementType = ErrorType.Instance;
-
-		// Открытые границы допустимы только в срезе `xs[a..]`; цикл требует обе.
-		if (range.Start is null || range.End is null)
-		{
-			Report("KRN2101", "В диапазоне цикла нужны обе границы", range.Span);
-			return false;
-		}
-
-		var start = BindExpression(range.Start);
-		var end = BindExpression(range.End);
-		if (IsError(start.Type) || IsError(end.Type))
-			return false;
-		if (!IsNumeric(start.Type) || !IsNumeric(end.Type) ||
-			!TryCommonNumeric(start.Type, end.Type, out var numeric))
-		{
-			Report(
-				"KRN2102",
-				$"Границы диапазона должны быть числами, получено '{start.Type}' и '{end.Type}'",
-				range.Span);
-			return false;
-		}
-
-		start = Convert(start, numeric, range.Start.Span);
-		end = Convert(end, numeric, range.End.Span);
-		var step = range.Step is null
-			? Convert(IntLiteral("1", range.Span), numeric, range.Span)
-			: Convert(BindExpression(range.Step), numeric, range.Step.Span);
-
-		var indexLocal = DeclareLocal($"#index{_nextSlot}", numeric, false, range.Span);
-		DeclareFlow(indexLocal, true, numeric);
-		statements.Add(new BoundLocalDeclaration(
-			indexLocal.Name, indexLocal.Slot, numeric, start, false, range.Span));
-
-		var limitLocal = DeclareLocal($"#limit{_nextSlot}", numeric, false, range.Span);
-		DeclareFlow(limitLocal, true, numeric);
-		statements.Add(new BoundLocalDeclaration(
-			limitLocal.Name, limitLocal.Slot, numeric, end, false, range.Span));
-
-		var indexExpression = Variable(indexLocal, range.Span);
-		element = indexExpression;
-		elementType = numeric;
-		condition = new BoundBinaryExpression(
-			indexExpression,
-			range.IsInclusive ? "<=" : "<",
-			Variable(limitLocal, range.Span),
-			PrimitiveType.Bool,
-			range.Span);
-		increment = Increment(indexLocal, step, numeric, range.Span);
-		return true;
-	}
 
 	/// <summary>
 	/// Геттер длины для итерации: нативный <c>len</c> встроенного типа; если каталог не

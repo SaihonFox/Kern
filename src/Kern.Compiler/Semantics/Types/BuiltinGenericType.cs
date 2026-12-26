@@ -29,6 +29,7 @@ public sealed record BuiltinGenericType : KernType
 		BuiltinGenericKind.List => "list",
 		BuiltinGenericKind.Array => "array",
 		BuiltinGenericKind.Dict => "dict",
+		BuiltinGenericKind.Range => "range",
 		BuiltinGenericKind.Set => "set",
 		BuiltinGenericKind.Result => "result",
 		BuiltinGenericKind.Task => "task",

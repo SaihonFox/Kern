@@ -28,7 +28,7 @@ public sealed class LanguageExtrasTests
 	}
 
 	[Fact]
-	public void Slice_step_zero_or_negative_panics()
+	public void Slice_step_zero_or_wrong_direction_panics()
 	{
 		Assert.Contains("шаг", StdPipeline.RunPanics(
 			"fun bad() { println([1, 2, 3][0..3:0]) }", "bad").Message);

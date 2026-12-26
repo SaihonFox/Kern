@@ -20,6 +20,9 @@ public sealed partial class Binder
 	{
 		BoundExpression? membership = right.Type switch
 		{
+			BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Range } range =>
+				new BoundRangeOperation(Kern.Bytecode.OpCode.RangeContains,
+					[Convert(left, range.Arguments[0], left.Span), right], PrimitiveType.Bool, span),
 			BuiltinGenericType { BuiltinKind: BuiltinGenericKind.List or BuiltinGenericKind.Array } list
 				when list.Arguments.Count == 1 =>
 				CallContains(right, "contains", left, list.Arguments[0], span),

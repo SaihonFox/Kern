@@ -49,6 +49,7 @@ public sealed partial class Binder
 		SuperExpression super => BindSuper(super),
 		MemberAccessExpression member => BindMemberAccess(member),
 		IndexExpression index => BindIndexExpression(index),
+		RangeExpression range => BindRangeValue(range, hint),
 		UnaryExpression { Operator: "ret" } ret => BindReturnExpression(ret),
 		UnaryExpression unary => BindUnary(unary),
 		BinaryExpression { Operator: "is" or "!is" } typeTest => BindTypeTest(typeTest),
@@ -630,6 +631,11 @@ public sealed partial class Binder
 	private BoundExpression BindMemberAccessOn(BoundExpression receiver, MemberAccessExpression member)
 	{
 		// Кортеж: `t.x` — доступ к элементу по имени (spec §3).
+		if (member.Member is "len" or "length" && IsOpenRange(receiver))
+			Report("KRN2101", "Для длины диапазона нужны обе границы", member.Span);
+		if (receiver.Type is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Range } range &&
+			RangeProperty(receiver, range.Arguments[0], member.Member, member.Span) is { } rangeProperty)
+			return rangeProperty;
 		if (receiver.Type is TupleType tuple)
 			return BindTupleItemAccess(receiver, tuple, member);
 

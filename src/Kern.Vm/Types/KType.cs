@@ -156,6 +156,7 @@ public enum BuiltinGenericKind
 	Collection,
 	Queue,
 	Stack,
+	Range,
 }
 
 internal static class KTypeText
@@ -167,6 +168,7 @@ internal static class KTypeText
 		BuiltinGenericKind.List => "list",
 		BuiltinGenericKind.Array => "array",
 		BuiltinGenericKind.Dict => "dict",
+		BuiltinGenericKind.Range => "range",
 		BuiltinGenericKind.Set => "set",
 		BuiltinGenericKind.Result => "result",
 		BuiltinGenericKind.Task => "task",

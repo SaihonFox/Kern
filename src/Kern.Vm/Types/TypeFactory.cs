@@ -182,6 +182,7 @@ public sealed class TypeFactory
 		"array" => BuiltinGenericKind.Array,
 		"dict" => BuiltinGenericKind.Dict,
 		"set" => BuiltinGenericKind.Set,
+		"range" => BuiltinGenericKind.Range,
 		"result" => BuiltinGenericKind.Result,
 		"task" => BuiltinGenericKind.Task,
 		"event" => BuiltinGenericKind.Event,

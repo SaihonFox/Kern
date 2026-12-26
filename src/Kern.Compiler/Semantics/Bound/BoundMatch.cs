@@ -38,7 +38,11 @@ public sealed record BoundRangePattern(
 	bool Inclusive,
 	KernType Type,
 	bool RequiresTypeTest,
-	TextSpan Span) : BoundPattern(Span);
+	TextSpan Span) : BoundPattern(Span)
+{
+	public bool OpenStart { get; init; }
+	public bool OpenEnd { get; init; }
+}
 
 /// <summary>B4a2: or-паттерн <c>p1 | p2</c> — совпадает любая из альтернатив.</summary>
 public sealed record BoundOrPattern(IReadOnlyList<BoundPattern> Alternatives, TextSpan Span) : BoundPattern(Span);

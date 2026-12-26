@@ -28,5 +28,6 @@ public enum BuiltinGenericKind
 	Queue,
 
 	/// <summary>Стек LIFO (spec §16): <c>stack&lt;T&gt;</c>.</summary>
-	Stack
+	Stack,
+	Range
 }

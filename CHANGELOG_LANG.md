@@ -1,3 +1,7 @@
+## Range values and reverse slices
+
+Use `range<T>` for reusable bounds, membership, iteration and slicing. Open ranges work in membership tests and match patterns. Slices support negative steps and `[::step]`. See [example 49](examples/49_ranges/src/main.kern).
+
 ## Dictionary literals, patterns and REPL loop results
 
 Dictionary literals accept shorthand names and spreads. Explicit entries take priority over spreads. Match dictionary keys exactly or use a trailing `..` or `..rest` for additional keys. List filters accept a single expression without braces. The REPL prints standalone iteration results. See [example 48](examples/48_dictionary/src/main.kern).

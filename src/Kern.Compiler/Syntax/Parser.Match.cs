@@ -96,6 +96,9 @@ public sealed partial class Parser
 				true,
 				new TextSpan(token.Span.Start, name.Span.End - token.Span.Start));
 		}
+		if (token.Kind == TokenKind.Operator && (token.Text == "..=" || token.Text == ".." &&
+			_position + 1 < _tokens.Count && _tokens[_position + 1].Kind is TokenKind.IntegerLiteral or TokenKind.NumberLiteral or TokenKind.CharLiteral or TokenKind.Operator or TokenKind.LeftParen))
+			return ParseRangePattern(new WildcardPattern(token.Span));
 		if (token.Kind == TokenKind.Operator && token.Text == "..")
 		{
 			Advance();
@@ -238,6 +241,9 @@ public sealed partial class Parser
 		var range = Advance();
 		var token = Current;
 		PatternNode end;
+		if (token.Text is "=>" or "|" or "if" || token.Kind is TokenKind.Colon or TokenKind.In or TokenKind.RightParen or TokenKind.Comma or TokenKind.RightBracket)
+			return new RangePattern(start, new WildcardPattern(range.Span), range.Text == "..=",
+				new TextSpan(start.Span.Start, range.Span.End - start.Span.Start));
 		if (token.Kind == TokenKind.Identifier)
 		{
 			Advance();

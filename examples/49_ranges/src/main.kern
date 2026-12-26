@@ -1,0 +1,11 @@
+fun pick(str text, range<i32> indices) -> str text[indices]
+
+fun main() {
+	var indices = 4..=0:-2
+	println(indices.len)
+	println(pick("abcde", indices))
+	println("abcde"[::2])
+	println("abcde"[::-1])
+	println(20 in 18..)
+	loop i32 i in indices { println(i) }
+}

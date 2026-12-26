@@ -112,7 +112,8 @@ public static class StackAnalyzer
 			OpCode.Neg or OpCode.Not or OpCode.BitNot or OpCode.ConvI8 or OpCode.ConvI16
 				or OpCode.ConvI32 or OpCode.ConvI64 or OpCode.ConvU8 or OpCode.ConvU16 or OpCode.ConvU32
 				or OpCode.ConvU64 or OpCode.ConvF16 or OpCode.ConvF32 or OpCode.ConvF64 or OpCode.ConvChar
-				or OpCode.ConvBool or OpCode.CastType or OpCode.TryCastType or OpCode.TryParseScalar or OpCode.GuardListElement or OpCode.LoadField or OpCode.DictClone or OpCode.DictEmpty or OpCode.ListLen => (1, 1),
+				or OpCode.ConvBool or OpCode.CastType or OpCode.TryCastType or OpCode.TryParseScalar or OpCode.GuardListElement or OpCode.LoadField or OpCode.DictClone or OpCode.DictEmpty or OpCode.ListLen
+				or OpCode.RangeStart or OpCode.RangeEnd or OpCode.RangeStep or OpCode.RangeInclusive or OpCode.RangeLength => (1, 1),
 
 			// Два входа, один выход.
 			OpCode.Add or OpCode.Sub or OpCode.Mul or OpCode.Div or OpCode.Mod or OpCode.Pow
@@ -120,7 +121,8 @@ public static class StackAnalyzer
 				or OpCode.And or OpCode.Or or OpCode.BitAnd or OpCode.BitOr or OpCode.BitXor
 				or OpCode.Shl or OpCode.Shr or OpCode.ValueCompare or OpCode.ValueCompareFields
 				or OpCode.Repeat or OpCode.ListAppend or OpCode.ListAppendRange
-				or OpCode.DictMerge or OpCode.DictTake or OpCode.SafeIndex or OpCode.ListGet or OpCode.DictGet or OpCode.StrGet or OpCode.RefEq or OpCode.RefNe => (2, 1),
+				or OpCode.DictMerge or OpCode.DictTake or OpCode.RangeSlice or OpCode.RangeContains or OpCode.RangeAt
+				or OpCode.SafeIndex or OpCode.ListGet or OpCode.DictGet or OpCode.StrGet or OpCode.RefEq or OpCode.RefNe => (2, 1),
 
 			// Три входа, один выход.
 			OpCode.ListSlice or OpCode.Slice or OpCode.DictSet => (3, 1),
@@ -149,7 +151,7 @@ public static class StackAnalyzer
 				or OpCode.NewDict or OpCode.RefLocal or OpCode.RefStatic => (0, 1),
 
 			// Остальные срезы.
-			OpCode.SliceStep => (4, 1),
+			OpCode.NewRange or OpCode.SliceStep => (4, 1),
 			OpCode.SliceFrom => (2, 1),
 			OpCode.SliceStepFrom => (3, 1),
 			_ => (0, 0),

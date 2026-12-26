@@ -163,7 +163,7 @@ public sealed partial class Binder
 		if (pattern is BoundRangePattern range &&
 			TryGetOrdinal(range.Start, out var start) && TryGetOrdinal(range.End, out var end))
 		{
-			interval = (start, range.Inclusive ? end : end - 1);
+			interval = (range.OpenStart ? long.MinValue : start, range.OpenEnd ? ulong.MaxValue : range.Inclusive ? end : end - 1);
 			return interval.End >= interval.Start;
 		}
 		if (pattern is BoundLiteralPattern literal && IsRangeType(literal.Value.Type) && TryGetOrdinal(literal.Value, out var value))

@@ -53,6 +53,7 @@ internal static class NativeTypeParser
 			"array" => new BuiltinGenericType(BuiltinGenericKind.Array, arguments),
 			"dict" => new BuiltinGenericType(BuiltinGenericKind.Dict, arguments),
 			"set" => new BuiltinGenericType(BuiltinGenericKind.Set, arguments),
+			"range" => new BuiltinGenericType(BuiltinGenericKind.Range, arguments),
 			"queue" => new BuiltinGenericType(BuiltinGenericKind.Queue, arguments),
 			"stack" => new BuiltinGenericType(BuiltinGenericKind.Stack, arguments),
 			// `result<T, E>` в языке — union из unit'ов `Ok<T>`/`Err<E>` (ResultTypes),

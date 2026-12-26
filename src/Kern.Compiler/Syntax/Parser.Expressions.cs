@@ -20,16 +20,16 @@ public sealed partial class Parser
 				chain = Current.Span.Start;
 			if (TryParsePostfix(ref left))
 				continue;
-			if (Current.Kind == TokenKind.Operator && (Current.Text == ".." || Current.Text == "..="))
+			if (minimumPrecedence <= 8 && Current.Kind == TokenKind.Operator && (Current.Text == ".." || Current.Text == "..="))
 			{
 				var rangeToken = Advance();
 				// Открытый конец `xs[1..]`: за `..` сразу идёт закрывающая скобка/запятая.
-				ExpressionNode? end = IsRangeEndMissing() ? null : ParseExpression(1);
+				ExpressionNode? end = IsRangeEndMissing() ? null : ParseExpression(8);
 				ExpressionNode? step = null;
 				if (Current.Kind == TokenKind.Colon)
 				{
 					Advance();
-					step = ParseExpression(1);
+					step = ParseExpression(8);
 				}
 				var rangeEnd = step?.Span.End ?? end?.Span.End ?? rangeToken.Span.End;
 				left = new RangeExpression(left, end, rangeToken.Text == "..=", step,
@@ -264,9 +264,13 @@ public sealed partial class Parser
 		var arguments = new List<ExpressionNode>();
 		while (!AtEnd && Current.Kind != TokenKind.RightBracket)
 		{
-			// Открытое начало среза `xs[..b]`/`xs[..]`: диапазон начинается с `..`.
-			if (Current.Kind == TokenKind.Operator && Current.Text is ".." or "..=")
-				arguments.Add(ParseOpenStartRange());
+			if (Current.Kind == TokenKind.Colon && _position + 1 < _tokens.Count && _tokens[_position + 1].Kind == TokenKind.Colon)
+			{
+				int start = Advance().Span.Start;
+				Advance();
+				var step = ParseExpression();
+				arguments.Add(new RangeExpression(null, null, false, step, new TextSpan(start, step.Span.End - start)));
+			}
 			else
 				arguments.Add(ParseExpression());
 			if (!Match(TokenKind.Comma))
@@ -283,12 +287,12 @@ public sealed partial class Parser
 	private RangeExpression ParseOpenStartRange()
 	{
 		var rangeToken = Advance();
-		ExpressionNode? end = IsRangeEndMissing() ? null : ParseExpression(1);
+		ExpressionNode? end = IsRangeEndMissing() ? null : ParseExpression(8);
 		ExpressionNode? step = null;
 		if (Current.Kind == TokenKind.Colon)
 		{
 			Advance();
-			step = ParseExpression(1);
+			step = ParseExpression(8);
 		}
 
 		var rangeEnd = step?.Span.End ?? end?.Span.End ?? rangeToken.Span.End;
@@ -297,7 +301,8 @@ public sealed partial class Parser
 	}
 
 	/// <summary>Стоит ли после <c>..</c> закрывающая скобка/запятая/двоеточие (открытый конец).</summary>
-	private bool IsRangeEndMissing() => AtEnd || Current.Kind is TokenKind.RightBracket or TokenKind.RightParen
+	private bool IsRangeEndMissing() => AtEnd || HasNewlineBeforeCurrent() || Current.Text is "=>" or "&&" or "||" or "if" ||
+		Current.Kind is TokenKind.LeftBrace or TokenKind.RightBracket or TokenKind.RightParen
 		or TokenKind.RightBrace or TokenKind.Comma or TokenKind.Colon or TokenKind.Semicolon;
 
 	private WithExpression ParseWith(ExpressionNode target)
@@ -480,6 +485,8 @@ public sealed partial class Parser
 
 	private ExpressionNode ParsePrimary()
 	{
+		if (Current.Kind == TokenKind.Operator && Current.Text is ".." or "..=")
+			return ParseOpenStartRange();
 		// `await` — унарный оператор с постфиксными операциями в операнде:
 		// `await f(x)`, `await obj.method()`, `await xs[0]` (spec §M5).
 		if (Current.Kind == TokenKind.Await)

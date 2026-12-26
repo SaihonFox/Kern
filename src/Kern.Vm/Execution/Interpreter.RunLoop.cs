@@ -698,6 +698,9 @@ public sealed partial class Interpreter
 							list.GuardElement(primitive);
 							break;
 						}
+					case >= OpCode.NewRange and <= OpCode.RangeSlice:
+						ExecuteRange(op, ref stack);
+						break;
 					case OpCode.SafeIndex:
 						{
 							var index = stack.Pop();

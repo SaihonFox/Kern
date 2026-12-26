@@ -344,6 +344,10 @@ public sealed partial class Binder
 		if (IsError(argument.Type))
 			return new BoundErrorExpression(index.Span);
 
+		if (!isDictionary && argument.Type is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Range } bounds &&
+			bounds.Arguments[0] == PrimitiveType.I32)
+			return new BoundRangeOperation(Kern.Bytecode.OpCode.RangeSlice, [target, argument],
+				new BuiltinGenericType(BuiltinGenericKind.List, [resultType]), index.Span);
 		var converted = Convert(argument, indexType, argument.Span);
 		if (IsError(converted.Type))
 			return new BoundErrorExpression(index.Span);
@@ -371,6 +375,9 @@ public sealed partial class Binder
 			return BindSlice(index, target, range, PrimitiveType.Str);
 
 		var argument = BindExpression(index.Arguments[0]);
+		if (argument.Type is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.Range } bounds &&
+			bounds.Arguments[0] == PrimitiveType.I32)
+			return new BoundRangeOperation(Kern.Bytecode.OpCode.RangeSlice, [target, argument], PrimitiveType.Str, index.Span);
 		if (IsError(argument.Type))
 			return new BoundErrorExpression(index.Span);
 
@@ -535,6 +542,9 @@ public sealed partial class Binder
 		RangeExpression range,
 		KernType resultType)
 	{
+		if (range.Step != null)
+			return new BoundRangeOperation(Kern.Bytecode.OpCode.RangeSlice, [target,
+				BindRangeValue(range, new BuiltinGenericType(BuiltinGenericKind.Range, [PrimitiveType.I32]))], resultType, index.Span);
 		// Открытое начало `xs[..b]` — это срез с нуля; открытый конец `xs[a..]` остаётся
 		// null и codegen берёт длину коллекции (SliceFrom/SliceStepFrom).
 		BoundExpression start = range.Start is null
@@ -551,15 +561,7 @@ public sealed partial class Binder
 				return new BoundErrorExpression(index.Span);
 		}
 
-		BoundExpression? step = null;
-		if (range.Step is not null)
-		{
-			step = Convert(BindExpression(range.Step), PrimitiveType.I32, range.Step.Span);
-			if (IsError(step.Type))
-				return new BoundErrorExpression(index.Span);
-		}
-
-		return new BoundSliceExpression(target, start, end, range.IsInclusive, resultType, index.Span, step);
+		return new BoundSliceExpression(target, start, end, range.IsInclusive, resultType, index.Span);
 	}
 
 	/// <summary>

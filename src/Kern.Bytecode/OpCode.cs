@@ -216,6 +216,15 @@ public enum OpCode
 	DictClone,        // словарь → независимая копия для сопоставления
 	DictTake,         // [копия, ключ] → значение или none
 	DictEmpty,        // словарь → bool
+	NewRange,
+	RangeStart,
+	RangeEnd,
+	RangeStep,
+	RangeInclusive,
+	RangeLength,
+	RangeContains,
+	RangeAt,
+	RangeSlice,
 }
 
 /// <summary>Раскладка операндов и вспомогательные проверки для <see cref="OpCode"/>.</summary>
@@ -249,7 +258,7 @@ public static class OpCodeInfo
 	public static bool IsJump(OpCode op) => op is OpCode.Jmp or OpCode.JmpIf or OpCode.JmpIfNot;
 
 	/// <summary>Известен ли номер опкода (защита от мусора в .kbc).</summary>
-	public static bool IsDefined(int value) => value >= 0 && value <= (int)OpCode.DictEmpty;
+	public static bool IsDefined(int value) => value >= 0 && value <= (int)OpCode.RangeSlice;
 
 	public static bool IsDefined(OpCode op) => IsDefined((int)op);
 }

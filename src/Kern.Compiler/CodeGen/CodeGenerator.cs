@@ -395,6 +395,11 @@ public sealed partial class CodeGenerator
 				EmitDictionaryLiteral(dictionary);
 				break;
 
+			case BoundRangeOperation operation:
+				foreach (var input in operation.Inputs)
+					EmitExpression(input);
+				Emit(operation.Operation);
+				break;
 			case BoundIndexExpression indexing:
 				EmitIndex(indexing);
 				break;

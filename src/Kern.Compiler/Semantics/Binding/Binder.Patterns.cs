@@ -308,8 +308,10 @@ public sealed partial class Binder
 	/// </summary>
 	private BoundPattern BindRangePattern(RangePattern pattern, KernType? subject)
 	{
-		var start = BindRangeEndpoint(pattern.Start);
-		var end = BindRangeEndpoint(pattern.End);
+		bool openStart = pattern.Start is WildcardPattern;
+		bool openEnd = pattern.End is WildcardPattern;
+		var start = BindRangeEndpoint(openStart ? pattern.End : pattern.Start);
+		var end = openEnd || openStart ? start : BindRangeEndpoint(pattern.End);
 		if (IsError(start.Type) || IsError(end.Type))
 			return new BoundUnsupportedPattern(pattern.Span);
 		var subjectValue = subject is NullableType nullable ? nullable.Underlying : subject;
@@ -320,22 +322,26 @@ public sealed partial class Binder
 			return new BoundUnsupportedPattern(pattern.Span);
 		}
 
-		var convertedStart = ConvertRangeBound(start, pattern.Start, type);
-		var convertedEnd = ConvertRangeBound(end, pattern.End, type);
+		var convertedStart = ConvertRangeBound(start, openStart ? pattern.End : pattern.Start, type);
+		var convertedEnd = openEnd ? convertedStart : ConvertRangeBound(end, pattern.End, type);
 		if (convertedStart is null || convertedEnd is null)
 			return new BoundUnsupportedPattern(pattern.Span);
 		start = convertedStart;
 		end = convertedEnd;
 
 		// Пустой (для `..`) или перевёрнутый диапазон проверяем по значениям литералов.
-		if (TryCompareRangeBounds(start, end, out var comparison) &&
+		if (!openStart && !openEnd && TryCompareRangeBounds(start, end, out var comparison) &&
 			(pattern.IsInclusive ? comparison > 0 : comparison >= 0))
 		{
 			Report("KRN2113", "Некорректный диапазон в паттерне: пустой или перевёрнутый диапазон", pattern.Span);
 			return new BoundUnsupportedPattern(pattern.Span);
 		}
 
-		return new BoundRangePattern(start, end, pattern.IsInclusive, type, !type.Equals(subject), pattern.Span);
+		return new BoundRangePattern(start, end, pattern.IsInclusive, type, !type.Equals(subject), pattern.Span)
+		{
+			OpenStart = openStart,
+			OpenEnd = openEnd,
+		};
 	}
 
 	private static bool IsRangeType(KernType type) => IsIntegralFamily(type) || type.Equals(PrimitiveType.Char);

@@ -119,13 +119,20 @@ public sealed partial class CodeGenerator
 						EmitTypeTestOnStack(range.Type, span);
 						mismatch = EmitJump(OpCode.JmpIfNot);
 					}
-					Emit(OpCode.LoadLocal, rangeSlot);
-					EmitExpression(range.Start);
-					Emit(OpCode.Ge);
-					Emit(OpCode.LoadLocal, rangeSlot);
-					EmitExpression(range.End);
-					Emit(range.Inclusive ? OpCode.Le : OpCode.Lt);
-					Emit(OpCode.And);
+					if (!range.OpenStart)
+					{
+						Emit(OpCode.LoadLocal, rangeSlot);
+						EmitExpression(range.Start);
+						Emit(OpCode.Ge);
+					}
+					if (!range.OpenEnd)
+					{
+						Emit(OpCode.LoadLocal, rangeSlot);
+						EmitExpression(range.End);
+						Emit(range.Inclusive ? OpCode.Le : OpCode.Lt);
+					}
+					if (!range.OpenStart && !range.OpenEnd)
+						Emit(OpCode.And);
 					if (mismatch >= 0)
 					{
 						int done = EmitJump(OpCode.Jmp);
