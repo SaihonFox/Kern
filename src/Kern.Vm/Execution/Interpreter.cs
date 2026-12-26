@@ -104,6 +104,7 @@ public sealed partial class Interpreter
 	public Interpreter Fork() => new(_module, _types, _natives, _statics, _staticInit, _capabilityRoot)
 	{
 		Capabilities = Capabilities,
+		InheritedScope = CurrentPathScope,
 	};
 
 	/// <summary>Выполнить функцию по имени и числу аргументов (перегрузки различаются арностью).</summary>
@@ -199,7 +200,7 @@ public sealed partial class Interpreter
 	/// тело не исполняется до первого <see cref="KGenerator.TryNext"/>.
 	/// </summary>
 	public KGenerator CreateGenerator(FunctionDef function, KValue[] arguments, KValue[]? captures = null) =>
-		CreateGenerator(function, arguments, captures, null, _pathScope.Value);
+		CreateGenerator(function, arguments, captures, null, CurrentPathScope);
 
 	internal KGenerator CreateGenerator(FunctionDef function, KValue[] arguments, KValue[]? captures, KType[]? typeArgs, PathScope? scope)
 	{
@@ -335,7 +336,7 @@ public sealed partial class Interpreter
 		return new ExecutionState(this)
 		{
 			Function = entry,
-			Scope = EnterScope(entry, _pathScope.Value),
+			Scope = EnterScope(entry, CurrentPathScope),
 			Code = entry.Code,
 			Locals = locals,
 			Captures = captures,

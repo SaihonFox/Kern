@@ -84,7 +84,7 @@ public static class Inliner
 		if (targetIndex == callerIndex ||
 			!callee.Attributes.Any(attribute => attribute.Name == "inline") ||
 			callee.Attributes.Any(attribute => attribute.Name == "no_inline") ||
-			!CanInline(callee, argc) || HasNeeds(caller) || HasNeeds(callee) ||
+			!CanInline(callee, argc) || HasScopeBarrier(caller) || HasScopeBarrier(callee) ||
 			!SameProvenance(caller, callee))
 			return false;
 
@@ -136,8 +136,8 @@ public static class Inliner
 			? parameterBase + slot
 			: localBase + (slot - callee.ParamCount);
 
-	private static bool HasNeeds(FunctionDef function) =>
-		function.Attributes.Any(attribute => attribute.Name == "needs");
+	private static bool HasScopeBarrier(FunctionDef function) =>
+		function.Attributes.Any(attribute => attribute.Name is "needs" or AttributeUse.PackageBoundary);
 
 	/// <summary>
 	/// Пакетное происхождение должно совпадать: перенос тела пакетной функции в

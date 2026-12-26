@@ -23,6 +23,7 @@ public static partial class ConfigApi
 	[KernMember]
 	[KernReturn("result<T, str>")]
 	[KernCapability("fs.read", PathArgument = 0)]
+	[KernCapability("env")]
 	public static KValue Load<T>(string path, string envPrefix, Interpreter interpreter, [KernTypeArgs] KType[] types) =>
 		LoadTyped(path, KValue.Nil, envPrefix, interpreter, types[0]);
 
@@ -38,6 +39,7 @@ public static partial class ConfigApi
 	[KernMember]
 	[KernReturn("result<T, str>")]
 	[KernCapability("fs.read", PathArgument = 0)]
+	[KernCapability("env")]
 	public static KValue Load<T>(string path, [KernParameterType("T")] KValue defaults, string envPrefix,
 		Interpreter interpreter, [KernTypeArgs] KType[] types) =>
 		LoadTyped(path, defaults, envPrefix, interpreter, types[0]);

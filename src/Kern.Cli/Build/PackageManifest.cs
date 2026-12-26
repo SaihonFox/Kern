@@ -33,7 +33,7 @@ internal sealed record PackageManifest(
 
 	/// <summary>
 	/// Происхождение кода пакета для компилятора: манифест с permissions ограничивает
-	/// allowlist (даже пустой), манифест без permissions или без файла — прежнее разрешено-всё.
+	/// allowlist (даже пустой). Только отсутствие файла сохраняет прежнее поведение.
 	/// </summary>
 	public PackageProvenance ToProvenance() =>
 		new(Name, Present ? [.. Permissions] : null);

@@ -27,14 +27,16 @@ public sealed class CapabilityPolicy
 	public void Check(FunctionDef function)
 	{
 		foreach (AttributeUse attribute in function.Attributes)
-		{
-			if (!string.Equals(attribute.Name, "kern.capability", StringComparison.Ordinal) ||
-				attribute.Args.Count == 0)
-				continue;
-			string capability = attribute.Args[0].AsStr;
-			if (IsDenied(capability))
-				throw new KernPanic(
-					$"capability '{capability}' запрещена политикой запуска (--deny); функция '{function.Name}'");
-		}
+			Check(attribute, function.Name);
+	}
+
+	internal void Check(AttributeUse attribute, string function)
+	{
+		if (attribute.Name != "kern.capability" || attribute.Args.Count == 0)
+			return;
+		string capability = attribute.Args[0].AsStr;
+		if (IsDenied(capability))
+			throw new KernPanic(
+				$"capability '{capability}' запрещена политикой запуска (--deny); функция '{function}'");
 	}
 }

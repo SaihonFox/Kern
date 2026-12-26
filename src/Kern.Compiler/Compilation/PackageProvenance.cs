@@ -11,8 +11,8 @@ namespace Kern.Compiler.Compilation;
 /// </summary>
 public sealed record PackageProvenance(string Name, IReadOnlyList<string>? Permissions)
 {
-	public const string AttributeName = "kern.package";
-	public const string PermissionsAttributeName = "kern.package.permissions";
+	public const string AttributeName = AttributeUse.Package;
+	public const string PermissionsAttributeName = AttributeUse.PackagePermissions;
 
 	/// <summary>Атрибуты функции для этого происхождения.</summary>
 	public IReadOnlyList<AttributeUse> CreateAttributes()
@@ -44,7 +44,15 @@ public sealed record PackageProvenance(string Name, IReadOnlyList<string>? Permi
 	{
 		ArgumentNullException.ThrowIfNull(module);
 		foreach (FunctionDef function in module.FunctionPool)
-			if (!function.IsNative)
+		{
+			if (function.IsNative)
+				continue;
+			// Вложенный модуль сохраняет своё происхождение, но не может расширить права архива.
+			if (Permissions is not null && function.Attributes.Exists(a => a.Name == AttributeName))
+				function.Attributes.Add(new AttributeUse(AttributeUse.PackageBoundary,
+					[KConst.Str(Name), .. Permissions.Select(KConst.Str)]));
+			else
 				ApplyTo(function);
+		}
 	}
 }

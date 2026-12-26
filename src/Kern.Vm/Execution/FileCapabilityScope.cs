@@ -5,9 +5,10 @@ namespace Kern.Vm.Execution;
 
 internal static class FileCapabilityScope
 {
-	public static void Check(FunctionDef native, FunctionDef? caller, KValue[] arguments, string root)
+	public static void Check(FunctionDef native, FunctionDef? caller, KValue[] arguments, string root,
+		IReadOnlyList<AttributeUse> requirements)
 	{
-		if (caller is null || native.Attributes.Count == 0)
+		if (caller is null || requirements.Count == 0)
 			return;
 
 		var declarations = caller.Attributes.Where(attribute => attribute.Name == "needs").ToArray();
@@ -16,7 +17,7 @@ internal static class FileCapabilityScope
 
 		bool copy = native.Name == "copy";
 		bool move = native.Name == "move";
-		foreach (AttributeUse requirement in native.Attributes)
+		foreach (AttributeUse requirement in requirements)
 		{
 			if (requirement.Name != "kern.capability" || requirement.Args.Count == 0)
 				continue;

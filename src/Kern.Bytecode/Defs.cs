@@ -36,6 +36,9 @@ public enum MemberFlags : uint
 /// <summary>Использование атрибута: пара «имя типа атрибута + аргументы-константы».</summary>
 public sealed class AttributeUse
 {
+	public const string Package = "kern.package";
+	public const string PackagePermissions = "kern.package.permissions";
+	public const string PackageBoundary = "kern.package.boundary";
 	public const string TestTypeArguments = "kern.test_type_args";
 	/// <summary>Пара (путь модуля, абсолютный путь файла) для отладчика собранного EXE.</summary>
 	public const string DebugSource = "kern.debug.source";

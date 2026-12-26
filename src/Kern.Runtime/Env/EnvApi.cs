@@ -9,6 +9,7 @@ namespace Kern.Runtime.Env;
 /// видно явно.
 /// </summary>
 [KernModule("kern.env")]
+[KernCapability("env")]
 public static class EnvApi
 {
 	/// <summary><c>env.get(name) -> str?</c>: значение переменной или <c>nil</c>.</summary>

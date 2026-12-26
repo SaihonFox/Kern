@@ -1,3 +1,4 @@
+using Kern.Bytecode;
 using Kern.Vm.Types;
 using Kern.Vm.Execution;
 using Kern.Vm.Values;
@@ -72,6 +73,7 @@ public delegate KValue NativeInvoke(Interpreter interpreter, KValue[] arguments,
 public sealed class NativeBinding
 {
 	public required NativeInvoke Invoke { get; init; }
+	public AttributeUse[] Requirements { get; init; } = [];
 
 	/// <summary>Сколько аргументов принимает Kern-член (включая <c>self</c> у статических расширений).</summary>
 	public int ParameterCount { get; init; }

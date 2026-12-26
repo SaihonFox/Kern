@@ -2,7 +2,7 @@
 
 ## Now
 
-`kernc lint` and LSP share KRN2601–KRN2622. VS Code 0.2.10 includes quick fixes for interpolation and argument order. Full build clean, 1380 tests passed. Package permissions are recorded as bytecode metadata using per-file symbol ownership. See [coverage and limitations](docs/spec/kern.en.md#расширенная-диагностика-kernc-lint) for the scope of data-flow and concurrency checks.
+`kernc lint` and LSP share KRN2601–KRN2622. VS Code 0.2.10 includes quick fixes for interpolation and argument order. Full build clean, 1392 tests passed. The VM enforces [package permissions](docs/CAPABILITIES.md) across calls, closures and async continuations, including imported bytecode. See [coverage and limitations](docs/spec/kern.en.md#расширенная-диагностика-kernc-lint) for the scope of data-flow and concurrency checks.
 
 The solution and XML reference builds are warning-free. Removed 13 unused internal and private methods, including the obsolete single-file compilation path.
 

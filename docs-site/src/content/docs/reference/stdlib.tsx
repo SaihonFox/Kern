@@ -74,9 +74,16 @@ kernc run --deny fs.write src/main.kern`}
 					code.
 				</li>
 			</ul>
-			<Alert variant="warning" title="Deny lists are explicit">
-				Capabilities are checked at runtime, not statically. A program that never calls a restricted module runs
-				unchanged under <code>--deny</code>.
+			<p>
+				In <code>kern-package.json</code>, <code>permissions</code> lists the capabilities a package may use.
+				An empty or omitted list grants none. Packages without a manifest keep their previous behavior.
+				When one package calls another, both must allow the operation, including after <code>await</code>.
+				For example, loading configuration with environment overrides requires both <code>fs.read</code> and{" "}
+				<code>env</code>.
+			</p>
+			<Alert variant="warning" title="Restrictions combine">
+				Package permissions cannot override <code>--deny</code> or widen paths declared by <code>#[needs]</code>.
+				These checks cover annotated native operations and do not provide OS-level isolation.
 			</Alert>
 
 			<h2 id="core">Core types</h2>

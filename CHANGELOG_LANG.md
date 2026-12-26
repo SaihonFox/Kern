@@ -1,3 +1,7 @@
+## Package permissions at runtime
+
+The VM enforces package manifests for capability-annotated native calls. Existing manifests that omit `permissions` now deny all capabilities. Packages without a manifest keep their previous behavior. Declare `env` for `kern.env` and environment overrides in `config.load<T>`. See [migration examples](docs/CAPABILITIES.md).
+
 ## Lint in VS Code and extended match coverage
 
 The LSP now publishes `KRN2601–KRN2622` for open documents. Quick fixes support simple missing interpolation prefixes and swapped positional arguments. Exhaustiveness checks now account for bounded integer domains, list lengths and small Boolean tuples. See [coverage and limitations](docs/spec/kern.en.md#расширенная-диагностика-kernc-lint).

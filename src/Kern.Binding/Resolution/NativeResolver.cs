@@ -110,6 +110,13 @@ public sealed partial class NativeResolver : INativeResolver
 			}
 
 			NativeBinding built = Build(descriptor);
+			if (descriptor.Capabilities.Count != 0)
+				built = new NativeBinding
+				{
+					Invoke = built.Invoke,
+					ParameterCount = built.ParameterCount,
+					Requirements = RequirementsOf(descriptor),
+				};
 			_cache[key] = built;
 			binding = built;
 			return true;
@@ -206,6 +213,14 @@ public sealed partial class NativeResolver : INativeResolver
 			return true;
 		}
 		return false;
+	}
+
+	private static AttributeUse[] RequirementsOf(NativeFunctionDescriptor descriptor)
+	{
+		var paths = descriptor.Method?.GetCustomAttributes<KernCapabilityAttribute>(inherit: false)
+			.Where(a => a.PathArgument >= 0).ToArray() ?? [];
+		return [.. descriptor.Capabilities.Select(name => new AttributeUse("kern.capability",
+			[KConst.Str(name), .. paths.Where(a => a.Name == name).Select(a => KConst.I64(a.PathArgument))]))];
 	}
 
 	private NativeBinding Build(NativeFunctionDescriptor descriptor)
