@@ -115,7 +115,7 @@ public sealed partial class Binder : IUserConversionProvider
 
 	public BoundModule Bind()
 	{
-
+		ValidateDeprecatedReplacements();
 		var functions = new List<BoundFunction>();
 		var staticInitializers = new List<(TypeSymbol Type, BoundFunction Function)>();
 		foreach (var symbol in _module.Functions.Values.SelectMany(group => group))
@@ -176,7 +176,8 @@ public sealed partial class Binder : IUserConversionProvider
 		if (staticInitializers.Count > 0)
 			functions.Add(BindModuleStaticInitializer(staticInitializers));
 
-
+		if (LintSource is not null)
+			LintFunctions(functions);
 		_diagnostics.AddRange(_resolver.Diagnostics);
 		return new BoundModule(_module, functions, _diagnostics)
 		{
@@ -405,7 +406,15 @@ public sealed partial class Binder : IUserConversionProvider
 	{
 		var previousFacts = _facts;
 		if (LintSource is not null)
-			_facts = new LintFacts();
+		{
+			_facts = new LintFacts(previousFacts);
+			if (_current?.Declaration is FunctionDeclaration function && ReferenceEquals(function.Body, block))
+			{
+				foreach (var parameter in function.Parameters)
+					if (parameter.NameSpan is { } nameSpan)
+						LintName(parameter.Name, nameSpan, _facts);
+			}
+		}
 		var previous = _scope;
 		if (createScope)
 			_scope = new BoundScope(previous);
@@ -454,8 +463,6 @@ public sealed partial class Binder : IUserConversionProvider
 				value = last;
 
 			var fallsThrough = (statements.Count == 0 || FallsThrough(statements[^1])) && _flow.Reachable;
-			if (_facts is not null)
-				LintResources(statements);
 			return new BoundBlock(statements, value, fallsThrough, block.Span);
 		}
 		finally

@@ -107,6 +107,29 @@ public sealed partial class CodeGenerator
 				Emit(OpCode.Eq);
 				break;
 
+			case BoundRegexPattern regex:
+				{
+					Emit(OpCode.StoreLocal, regex.InputSlot);
+					Emit(OpCode.LoadLocal, regex.InputSlot);
+					EmitTypeTestOnStack(PrimitiveType.Str, span);
+					int mismatch = EmitJump(OpCode.JmpIfNot);
+					EmitCall(regex.Test);
+					if (regex.Binding is { } capture)
+					{
+						RecordLocalName(capture.Slot, capture.Name);
+						Emit(OpCode.Dup);
+						EmitCellIfBoxed(capture.Slot);
+						Emit(OpCode.StoreLocal, capture.Slot);
+						Emit(OpCode.PushNil);
+						Emit(OpCode.Ne);
+					}
+					int done = EmitJump(OpCode.Jmp);
+					Patch(mismatch, Position);
+					Emit(OpCode.PushFalse);
+					Patch(done, Position);
+					break;
+				}
+
 			case BoundRangePattern range:
 				{
 					// Субъект лежит на вершине; для второй границы сохраняем его во временный слот.

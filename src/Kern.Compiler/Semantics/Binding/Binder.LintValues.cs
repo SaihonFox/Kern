@@ -11,12 +11,10 @@ public sealed partial class Binder
 {
 	private void LintValue(ExpressionNode syntax, BoundExpression bound)
 	{
-		if (bound is BoundVariableExpression read)
-			_facts?.Writes.Remove(read.Slot);
 		if (syntax is NonNullExpression && bound is BoundNonNullExpression { Operand: BoundVariableExpression v } && _flow.IsKnownNil(v.Slot))
 			LintWarning("KRN2612", $"Значение '{v.Name}' равно nil. Утверждение ! вызовет панику.", syntax.Span);
 		if (bound is BoundCallExpression or BoundValueCallExpression or BoundLambdaExpression)
-			_flow.ForgetNil();
+			ForgetMutableNil(bound);
 		if (bound is BoundCallExpression or BoundValueCallExpression or BoundLambdaExpression || syntax is IfExpression or LoopExpression)
 			InvalidateLintFacts();
 		LintCosts(bound);
@@ -26,7 +24,7 @@ public sealed partial class Binder
 				var keys = new Dictionary<object, TextSpan>();
 				foreach (var pair in dictionary.Entries)
 				{
-					if (pair.IsSpread)
+					if (pair.IsSpread || pair.Condition is not null and not BoundLiteralExpression { Value: true })
 						continue;
 					object? key = LintConstant(pair.Key);
 					if (key is null)
@@ -34,7 +32,7 @@ public sealed partial class Binder
 					if (keys.TryGetValue(key, out var previous))
 					{
 						int line = LintSource!.AsSpan(0, previous.Start).Count('\n') + 1;
-						LintWarning("KRN2605", $"Повтор ключа словаря со строки {line}. Сохранится последнее значение.", pair.Key.Span);
+						LintWarning("KRN2605", $"Повтор ключа словаря со строки {line}. Сохранится последнее значение.", pair.Key.Span, note: new DiagnosticNote("предыдущая запись здесь", previous));
 					}
 					keys[key] = pair.Key.Span;
 				}
@@ -47,7 +45,7 @@ public sealed partial class Binder
 				break;
 			case BoundCallExpression call when syntax is CallExpression plain:
 				LintArguments(plain, call);
-				LintWorker(plain, call);
+				RememberWorker(plain, call);
 				break;
 			case BoundIndexExpression index when LintConstant(index.Index) is BigInteger offset:
 				int? length = LintLength(index.Target);
@@ -57,17 +55,39 @@ public sealed partial class Binder
 		}
 	}
 
-	private static object? LintConstant(BoundExpression expression)
+	private static object? LintConstant(BoundExpression expression, int depth = 0)
 	{
-		var value = UnwrapRangeBound(expression);
+		if (depth > 32)
+			return null;
+		if (expression is BoundConversionExpression conversion)
+			return conversion.Conversion.Kind is ConversionKind.Identity or ConversionKind.NumericConstant or ConversionKind.NumericWidening
+				&& conversion.Type is PrimitiveType p && NumericRules.IsIntegral(p.Primitive)
+				? LintConstant(conversion.Operand, depth + 1) : null;
+		var value = expression;
 		if (value is BoundLiteralExpression literal)
 			return literal.Value;
-		if (value is BoundUnaryExpression { Operator: "-" } unary && LintConstant(unary.Operand) is BigInteger number)
+		if (value is BoundUnaryExpression { Operator: "-" } unary && LintConstant(unary.Operand, depth + 1) is BigInteger number)
 			return -number;
-		if (value is not BoundBinaryExpression { Operator: "+" or "-" or "*", Type: PrimitiveType type } op ||
-			LintConstant(op.Left) is not BigInteger a || LintConstant(op.Right) is not BigInteger b)
+		if (value is not BoundBinaryExpression { Operator: "+" or "-" or "*" or "/" or "%" or "**", Type: PrimitiveType type } op)
 			return null;
-		var result = op.Operator switch { "+" => a + b, "-" => a - b, _ => a * b };
+		var left = LintConstant(op.Left, depth + 1);
+		var right = LintConstant(op.Right, depth + 1);
+		if (op.Operator == "+" && left is string prefix && right is string suffix && prefix.Length + suffix.Length <= 4096)
+			return prefix + suffix;
+		if (left is not BigInteger a || right is not BigInteger b || !NumericRules.IsIntegral(type.Primitive) ||
+			a.GetBitLength() > 4096 || b.GetBitLength() > 4096)
+			return null;
+		BigInteger result;
+		switch (op.Operator)
+		{
+			case "+": result = a + b; break;
+			case "-": result = a - b; break;
+			case "*": result = a * b; break;
+			case "/" when !b.IsZero: result = a / b; break;
+			case "%" when !b.IsZero: result = a % b; break;
+			case "**" when b >= 0 && b <= 64 && a.GetBitLength() <= 64: result = BigInteger.Pow(a, (int)b); break;
+			default: return null;
+		}
 		return NumericRules.FitsInteger(result, type.Primitive) ? result : null;
 	}
 
@@ -96,31 +116,5 @@ public sealed partial class Binder
 		}
 		if (edits.Count > 0)
 			LintWarning("KRN2607", $"Возможно, перепутаны аргументы. Ожидаемый порядок: {string.Join(", ", parameters.Select(p => p.Name))}.", syntax.Span, edits);
-	}
-
-	private void LintWorker(CallExpression syntax, BoundCallExpression call)
-	{
-		if (!call.Function.IsNative || syntax.Target is not MemberAccessExpression
-			{ Target: IdentifierExpression { Name: "thread" }, Member: "spawn" })
-			return;
-		foreach (var worker in call.Arguments.OfType<BoundLambdaExpression>())
-		{
-			foreach (var statement in worker.Function.Body.Statements)
-			{
-				if (statement is BoundUseStatement { Initializer: BoundCallExpression { Function.Name: "guard" or "write" } })
-					break;
-				int? index = statement switch
-				{
-					BoundCapturedAssignment write => write.CaptureIndex,
-					BoundIndexStore { Target: BoundCaptureExpression capture } => capture.Index,
-					BoundExpressionStatement { Expression: BoundCallExpression
-						{ Receiver: BoundCaptureExpression capture, Function.Name: "add" or "remove" or "clear" or "remove_at" } }
-						when capture.Type is BuiltinGenericType { BuiltinKind: BuiltinGenericKind.List or BuiltinGenericKind.Dict } => capture.Index,
-					_ => null
-				};
-				if (index is int slot && slot < worker.Captures.Count)
-					LintWarning("KRN2613", $"Поток изменяет захваченную переменную '{worker.Captures[slot].Name}'. Проверьте синхронизацию.", statement.Span);
-			}
-		}
 	}
 }

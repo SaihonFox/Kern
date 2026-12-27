@@ -10,13 +10,13 @@ namespace Kern.Compiler.Semantics.Binding;
 public sealed partial class Binder
 {
 	internal string? LintSource { get; init; }
-	private Stack<(int Slot, int Frame, LintFacts? Facts)>? _lintLoops;
+	private Dictionary<TextSpan, int>? _lintLoops;
 	private HashSet<(string, TextSpan)>? _lintReported;
 
-	private void LintWarning(string code, string message, TextSpan span, IReadOnlyList<(TextSpan, string, string)>? edits = null)
+	private void LintWarning(string code, string message, TextSpan span, IReadOnlyList<(TextSpan, string, string)>? edits = null, DiagnosticNote? note = null)
 	{
 		if ((_lintReported ??= []).Add((code, span)))
-			_diagnostics.Add(new Diagnostic(code, message, span, DiagnosticSeverity.Warning) { SuggestedEdits = edits });
+			_diagnostics.Add(new Diagnostic(code, message, span, DiagnosticSeverity.Warning, note is null ? null : [note]) { SuggestedEdits = edits });
 	}
 
 	private void LintBlock(SyntaxNode? node)
@@ -46,28 +46,6 @@ public sealed partial class Binder
 			LintString(literal);
 		if (bound is BoundBinaryExpression { Operator: "&&" or "||" } logical)
 			LintCondition(logical);
-
-		if (_lintLoops is not { Count: > 0 } || bound is not BoundCallExpression)
-			return;
-		var target = syntax switch
-		{
-			CallExpression call => call.Target,
-			StructuredCallExpression call => call.Target,
-			_ => null
-		};
-		if (target is not MemberAccessExpression { Target: IdentifierExpression name } member ||
-			_scope.Lookup(name.Name) is not { Type: BuiltinGenericType type } variable ||
-			!_lintLoops.Any(loop => loop.Frame == _frame && variable.Frame == _frame &&
-				(loop.Facts?.Root(variable.Slot) ?? variable.Slot) == loop.Slot))
-			return;
-		bool changes = type.BuiltinKind switch
-		{
-			BuiltinGenericKind.List => member.Member is "add" or "insert" or "remove" or "remove_at" or "clear" or "pop",
-			BuiltinGenericKind.Dict => member.Member is "remove" or "clear",
-			_ => false
-		};
-		if (changes)
-			LintWarning("KRN2602", $"Вызов '{member.Member}' может изменить коллекцию '{name.Name}' во время обхода.", member.Span);
 	}
 
 	private void LintString(StringLiteralExpression literal)

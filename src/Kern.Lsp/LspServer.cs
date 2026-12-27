@@ -332,7 +332,7 @@ public sealed partial class LspServer
 			var map = new TextMap(text);
 			var items = diagnostics
 				.Where(item => string.Equals(item.Path.Replace('\\', '/'), relative, StringComparison.OrdinalIgnoreCase))
-				.Select(item => ToLsp(item.Diagnostic, map))
+				.Select(item => ToLsp(item.Diagnostic, map, uri))
 				.ToList();
 			_send(SerializeNotification("textDocument/publishDiagnostics", new
 			{
@@ -352,13 +352,18 @@ public sealed partial class LspServer
 		_workspaces.Select(null);
 	}
 
-	private static object ToLsp(Diagnostic diagnostic, TextMap map) => new
+	private static object ToLsp(Diagnostic diagnostic, TextMap map, string uri) => new
 	{
 		range = map.Range(diagnostic.Span.Start, diagnostic.Span.Length),
 		severity = diagnostic.IsError ? 1 : 2,
 		code = diagnostic.Code,
 		source = "kern",
 		message = diagnostic.Message,
+		relatedInformation = diagnostic.Related.Select(note => new
+		{
+			location = new { uri, range = map.Range(note.Span.Start, note.Span.Length) },
+			message = note.Message,
+		}),
 	};
 
 	private static string SerializeNotification(string method, object parameters) =>

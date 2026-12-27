@@ -118,3 +118,7 @@ public sealed record BoundMatchExpression(
 	IReadOnlyList<BoundMatchArm> Arms,
 	KernType Type,
 	TextSpan Span) : BoundExpression(Type, Span);
+
+/// <summary>Регулярное выражение проверяет строку и при необходимости сохраняет совпадение.</summary>
+public sealed record BoundRegexPattern(
+	string Text, int InputSlot, BoundCallExpression Test, BoundBindingPattern? Binding, TextSpan Span) : BoundPattern(Span);

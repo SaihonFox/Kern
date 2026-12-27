@@ -47,6 +47,8 @@ internal sealed class FlowState
 
 	public void ForgetNil() => _knownNil?.Clear();
 
+	public void ForgetNil(int slot) => _knownNil?.Remove(slot);
+
 	public void Narrow(int slot, KernType type)
 	{
 		_knownNil?.Remove(slot);

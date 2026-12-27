@@ -192,6 +192,17 @@ public sealed partial class Parser
 		}
 		if (ParseMatchLiteral() is { } startPattern)
 		{
+			if (startPattern.Kind == TokenKind.StringLiteral &&
+				StringLiteralText.TryReadHeader(startPattern.Text, out var header, out _) && header.Regex)
+			{
+				if (!Match(TokenKind.LeftParen))
+					return new RegexPattern(startPattern, null, startPattern.Span);
+
+				var name = Consume(TokenKind.Identifier, "Ожидалось имя результата регулярного выражения");
+				var close = Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка после имени совпадения");
+				return new RegexPattern(startPattern, new IdentifierPattern(name.Text, name.Span),
+					new TextSpan(startPattern.Span.Start, close.Span.End - startPattern.Span.Start));
+			}
 			if (Current.Kind == TokenKind.Operator && Current.Text is ".." or "..=")
 				return ParseRangePattern(startPattern);
 			return startPattern;

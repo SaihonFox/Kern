@@ -53,7 +53,8 @@ public sealed partial class Binder
 			return new BoundErrorExpression(span);
 		}
 
-		return BindTargetlessCall(staticMethods, member.Member, arguments, typeArguments, span, clrOwner: type);
+		return BindTargetlessCall(staticMethods, member.Member, arguments, typeArguments, span, clrOwner: type,
+			memberSpan: member.Span);
 	}
 
 	/// <summary>

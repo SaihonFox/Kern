@@ -97,7 +97,35 @@ public static class AttributeValidation
 			return false;
 		}
 
+		if (attribute.Name == "deprecated")
+			return TryValidateDeprecated(attribute, target, out error);
 		return TryValidateArguments(attribute, out error);
+	}
+
+	private static bool TryValidateDeprecated(AttributeNode attribute, AttributeTarget target, out string? error)
+	{
+		var args = attribute.Arguments;
+		var seen = new HashSet<string>(StringComparer.Ordinal);
+		int start = args.Count > 0 && IsStringLiteral(args[0]) ? 1 : 0;
+		for (int i = start; i < args.Count; i += 3)
+		{
+			var key = args[i];
+			if (key is not ("error" or "replace") || i + 2 >= args.Count || args[i + 1] != "=")
+				error = "В #[deprecated] ожидается сообщение в кавычках, error = true/false или replace = имя_функции";
+			else if (!seen.Add(key))
+				error = $"Параметр '{key}' в #[deprecated] указан повторно";
+			else if (key == "error" && args[i + 2] is not ("true" or "false"))
+				error = "В #[deprecated] параметр error должен быть true или false";
+			else if (key == "replace" && (target != AttributeTarget.Function ||
+				args[i + 2] is "true" or "false" or "nil" or "none" ||
+				Lexer.Lex(args[i + 2]).Tokens[0].Kind != TokenKind.Identifier))
+				error = "В #[deprecated] параметр replace допустим только для функции и должен ссылаться на функцию по имени";
+			else
+				continue;
+			return false;
+		}
+		error = null;
+		return true;
 	}
 
 	/// <summary>Строковый литерал с любым допустимым префиксом (<c>"…"</c>, <c>r"…"</c>, …).</summary>
@@ -133,7 +161,6 @@ public static class AttributeValidation
 		error = null;
 		switch (attribute.Name)
 		{
-			case "deprecated":
 			case "cfg":
 			case "controller":
 			case "get":

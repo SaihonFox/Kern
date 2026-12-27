@@ -36,7 +36,7 @@ public sealed partial class Parser
 			var autoDefault = Match(TokenKind.Equals) ? ParseExpression() : null;
 			return new ParameterNode(autoName.Text,
 				new TextSpan(start, (autoDefault?.Span.End ?? autoName.Span.End) - start),
-				null, autoDefault, IsAutoInit: true);
+				null, autoDefault, IsAutoInit: true) { NameSpan = autoName.Span };
 		}
 
 		if (Current.Kind is TokenKind.Fun or TokenKind.LeftParen or TokenKind.LeftBracket ||
@@ -47,7 +47,7 @@ public sealed partial class Parser
 			var compoundDefault = Match(TokenKind.Equals) ? ParseExpression() : null;
 			return new ParameterNode(compoundName.Text,
 				new TextSpan(start, (compoundDefault?.Span.End ?? compoundName.Span.End) - start),
-				compoundType, compoundDefault, compoundAutoInit);
+				compoundType, compoundDefault, compoundAutoInit) { NameSpan = compoundName.Span };
 		}
 
 		var first = Current.Kind == TokenKind.Type ? Advance() :
@@ -57,7 +57,7 @@ public sealed partial class Parser
 			var untypedDefault = Match(TokenKind.Equals) ? ParseExpression() : null;
 			return new ParameterNode(first.Text,
 				new TextSpan(first.Span.Start, (untypedDefault?.Span.End ?? first.Span.End) - first.Span.Start),
-				null, untypedDefault);
+				null, untypedDefault) { NameSpan = first.Span };
 		}
 
 		// Дальше `first` начинает тип: `str $name`, `i32 value`, `list<i32> xs`.
@@ -66,7 +66,7 @@ public sealed partial class Parser
 		var defaultValue = Match(TokenKind.Equals) ? ParseExpression() : null;
 		return new ParameterNode(name.Text,
 			new TextSpan(parameterType.Span.Start, (defaultValue?.Span.End ?? name.Span.End) - parameterType.Span.Start),
-			parameterType, defaultValue, isAutoInit);
+			parameterType, defaultValue, isAutoInit) { NameSpan = name.Span };
 	}
 
 	/// <summary>Имя параметра; необязательный <c>$</c> перед ним включает авто-инициализацию поля.</summary>

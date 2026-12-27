@@ -57,7 +57,7 @@ LSP даёт редактору то, чего не даёт обычный те
 |---|---|
 | `initialize` | `textDocumentSync` = full, completion, signature help, hover, definition, formatting, code actions, document symbols, references, rename and semantic tokens |
 | `textDocument/didOpen`, `didChange`, `didClose` | keeps open documents in memory and publishes diagnostics |
-| `textDocument/publishDiagnostics` | `ProjectCompiler` over open documents **plus unopened `.kern` files of the project** (so `use` between files resolves); codes/messages/severity are compiler diagnostics |
+| `textDocument/publishDiagnostics` | `ProjectCompiler` over open documents **plus unopened `.kern` files of the project** (so `use` between files resolves); codes/messages/severity are compiler diagnostics. Related locations point to the earlier key or calculation for KRN2605 and KRN2611 |
 | `textDocument/completion` | keywords, functions/types/globals with signatures, members after `.` from the receiver type, including member chains, module names after `use`, symbols inside `use mod[…]`. В незавершённом вызове, цепочке или выражении после `.` дополнение чинит текст зондом (добавляет `nil`/закрывающие скобки) и показывает члены типа получателя |
 | `textDocument/signatureHelp` | typed parameter names, overloads and the active parameter. VS Code opens it on `(` or with Ctrl+Shift+Space inside the call. Для незавершённых выражений (хвостовой оператор, двоеточие именованного аргумента, вложенный вызов, список, строка, `.` у аргумента, пропущенная `}`) подсказка чинит выражение и сохраняет активный параметр |
 | `textDocument/inlayHint` | names of positional parameters rendered before argument values. Keeps hints on unchanged calls while the project has errors |
@@ -69,7 +69,7 @@ LSP даёт редактору то, чего не даёт обычный те
 | `textDocument/semanticTokens/full` | UTF-16 delta-encoded tokens for keywords, types, calls, properties, variables, literals and operators, including expressions embedded in interpolated strings |
 | `workspace/didChangeWatchedFiles` | refreshes project diagnostics and the index when a project file changes on disk |
 | `textDocument/formatting` | full-document edit from `SourceFormatter` (tabs/CRLF/trailing spaces) |
-| `textDocument/codeAction` | Quick fix for `KRN2110`. Inserts missing `match` branches with a `panic` placeholder for each generated body. |
+| `textDocument/codeAction` | Insert missing `match` branches (KRN2110), replace a deprecated callee when resolution is unambiguous (KRN2306), add an interpolation prefix (KRN2603), reorder arguments (KRN2607), or remove a dead assignment while preserving a call (KRN2609). |
 | `shutdown` / `exit` | standard lifecycle |
 
 ## Syntax highlighting

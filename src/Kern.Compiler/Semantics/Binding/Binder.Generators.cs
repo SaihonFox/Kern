@@ -87,6 +87,8 @@ public sealed partial class Binder
 			var test = filter is null ? null : BindCondition(filter, "Фильтр loop");
 			if (test is not null)
 				iterationPrefix.Add(SkipUnless(test, increment));
+			if (LintSource is not null && loop.Iterable is IdentifierExpression id && previousScope.Lookup(id.Name) is { } collection)
+				(_lintLoops ??= [])[loop.Span] = collection.Slot;
 			if (body is CollectionEntryNode entry)
 			{
 				if (test is not null)
@@ -95,8 +97,7 @@ public sealed partial class Binder
 				_flow = afterLoop;
 				return result;
 			}
-			var loopBody = BindLoopBodyWithFlow(test, body, loop.Label, increment, out var breaks,
-				LintSource is not null && loop.Iterable is IdentifierExpression id ? previousScope.Lookup(id.Name) : null);
+			var loopBody = BindLoopBodyWithFlow(test, body, loop.Label, increment, out var breaks);
 
 			if (loopBody.Value is null || IsVoid(loopBody.Value.Type))
 			{

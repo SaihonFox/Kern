@@ -83,6 +83,73 @@ public sealed class RegexLiteralTests
 		Assert.Contains("regex", exception.Message, StringComparison.Ordinal);
 	}
 
+	[Fact]
+	public void Match_tests_regex_and_binds_first_match_for_guard_and_body()
+	{
+		const string source = """
+			fun classify(str value) -> str match value {
+				x"^\d+$" => "digits"
+				x"^(?<word>[a-z]+)$"(m) if m.len > 1 => m.group("word")!
+				x"a"(m) | x"b"(m) => m.text
+				_ => "other"
+			}
+			""";
+
+		Assert.Equal(KValue.Str("digits"), Run(source, "classify", KValue.Str("123")));
+		Assert.Equal(KValue.Str("abc"), Run(source, "classify", KValue.Str("abc")));
+		Assert.Equal(KValue.Str("a"), Run(source, "classify", KValue.Str("a")));
+		Assert.Equal(KValue.Str("b"), Run(source, "classify", KValue.Str("!b")));
+		Assert.Equal(KValue.Str("other"), Run(source, "classify", KValue.Str("!")));
+	}
+
+	[Fact]
+	public void Regex_pattern_skips_non_string_subjects()
+	{
+		const string source = """
+			fun test(object value) -> bool match value {
+				x"." => true
+				_ => false
+			}
+			""";
+		Assert.Equal(KValue.Bool(false), Run(source, "test", KValue.I32(5)));
+		Assert.Equal(KValue.Bool(true), Run(source, "test", KValue.Str("x")));
+	}
+
+	[Theory]
+	[InlineData("str", "x\"[\"", "KRN2101")]
+	[InlineData("i32", "x\"abc\"", "KRN2112")]
+	public void Regex_pattern_reports_errors_before_execution(string type, string pattern, string code)
+	{
+		var outcome = CompileWithDiagnostics($"fun test({type} value) -> bool match value {{ {pattern} => true; _ => false }}");
+		Assert.Contains(outcome.Diagnostics, d => d.IsError && d.Code == code);
+	}
+
+	[Fact]
+	public void Regex_coverage_respects_guards_and_ignores_result_names()
+	{
+		const string source = """
+			fun test(str value) -> bool match value {
+				x"a"(m) if m.start == 0 => true
+				x"a" | x"b" => true
+				x"a"(other) => other.len > 0
+				_ => false
+			}
+			""";
+		var result = CompileWithDiagnostics(source);
+		Assert.DoesNotContain(result.Diagnostics, d => d.IsError);
+		Assert.Single(result.Diagnostics, d => d.Code == "KRN2111");
+	}
+
+	[Fact]
+	public void Regex_pattern_in_is_exposes_match_to_short_circuit_condition()
+	{
+		const string source = """
+			fun test(str? value) -> bool value is x"^a+"(m) && m.len == 2
+			""";
+		Assert.Equal(KValue.Bool(false), Run(source, "test", KValue.Nil));
+		Assert.Equal(KValue.Bool(true), Run(source, "test", KValue.Str("aa!")));
+	}
+
 	private static NativeCatalog Catalog() =>
 		NativeCatalog.Scan(typeof(Kern.Runtime.Core.CoreModule).Assembly);
 

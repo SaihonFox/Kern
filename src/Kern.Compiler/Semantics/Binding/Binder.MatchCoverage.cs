@@ -31,6 +31,7 @@ public sealed partial class Binder
 	private void AnalyzeUnreachableArms(IReadOnlyList<BoundMatchArm> arms)
 	{
 		var literals = new List<BoundLiteralPattern>();
+		var regexes = new HashSet<string>(StringComparer.Ordinal);
 		var ranges = new List<(BigInteger Start, BigInteger End)>();
 		var types = new List<KernType>();
 		var hasNil = false;
@@ -51,7 +52,14 @@ public sealed partial class Binder
 				continue;
 			}
 
-			// Ветвь с guard никого не покрывает и сама может быть недостижимой только после `_`.
+			if (alternatives.Length > 0 && alternatives.All(p => p is BoundRegexPattern regex &&
+				(regexes.Contains(regex.Text) || types.Contains(PrimitiveType.Str))))
+			{
+				Warn("KRN2111", "Ветвь недостижима: эти регулярные выражения уже покрыты более ранними ветвями", arm.Span);
+				continue;
+			}
+
+			// Ветвь с guard сама не гарантирует покрытия.
 			if (arm.Guard is not null)
 				continue;
 
@@ -77,6 +85,9 @@ public sealed partial class Binder
 					}
 					AddInterval(ranges, interval);
 				}
+
+			foreach (var regex in alternatives.OfType<BoundRegexPattern>())
+				regexes.Add(regex.Text);
 
 			switch (arm.Pattern)
 			{

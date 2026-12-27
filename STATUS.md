@@ -2,7 +2,11 @@
 
 ## Now
 
-`kernc lint` and LSP share KRN2601–KRN2622. VS Code 0.2.10 includes quick fixes for interpolation and argument order. Full build clean, 1521 tests passed. [Example 50](examples/50_expressions/src/main.kern) covers conditional elements, tuple and lambda inference, optional exits, type alternatives, computed defaults and percentages. Reusable ranges, open match patterns and reverse slices are available in [example 49](examples/49_ranges/src/main.kern). Dictionary shorthand, spreads, match patterns and braceless loop filters are available in [example 48](examples/48_dictionary/src/main.kern). Loop patterns, filters and dictionary comprehensions are available in [example 47](examples/47_generators/src/main.kern). Safe casts, safe indexing and conditional assignment are available in [example 46](examples/46_safe_operators/src/main.kern). The VM enforces [package permissions](docs/CAPABILITIES.md) across calls, closures and async continuations, including imported bytecode. See [coverage and limitations](docs/spec/kern.en.md#расширенная-диагностика-kernc-lint) for the scope of data-flow and concurrency checks.
+Full build clean, 1571 tests passed. Regex patterns in `match` and `is` validate constant templates and optionally bind a `regex_match`. [Syntax and example](docs/spec/kern.en.md#регулярные-выражения-в-паттернах).
+
+`kernc lint` and LSP share KRN2601–KRN2622. Direct-call analysis tracks mutations, streams and joins. Branch analysis checks dead stores and nullable values. LSP adds related locations, dead-store fixes and verified replacements for `#[deprecated(error = true, replace = save)]`. The changes are in source and the local build. The packaged VS Code 0.2.10 predates them.
+
+[Example 50](examples/50_expressions/src/main.kern) covers conditional elements, tuple and lambda inference, optional exits, type alternatives, computed defaults and percentages. Reusable ranges, open match patterns and reverse slices are available in [example 49](examples/49_ranges/src/main.kern). Dictionary shorthand, spreads, match patterns and braceless loop filters are available in [example 48](examples/48_dictionary/src/main.kern). Loop patterns, filters and dictionary comprehensions are available in [example 47](examples/47_generators/src/main.kern). Safe casts, safe indexing and conditional assignment are available in [example 46](examples/46_safe_operators/src/main.kern). The VM enforces [package permissions](docs/CAPABILITIES.md) across calls, closures and async continuations, including imported bytecode. See [coverage and limitations](docs/spec/kern.en.md#расширенная-диагностика-kernc-lint) for the scope of data-flow and concurrency checks.
 
 The solution and XML reference builds are warning-free. Removed 13 unused internal and private methods, including the obsolete single-file compilation path.
 
@@ -14,7 +18,7 @@ Receiver indexing now supports `$[0]`, `$[i]`, slices and assignment while prese
 
 The [derive attribute](src/Kern.Std/derive/derive.kern) is imported from `kern.derive`. The [17 protocol macros](src/Kern.Std/derive/protocols) are imported independently from `kern.derive.protocols`. CLI and LSP share expansion.
 
-[Thirty-seven selected language extensions](docs/REMAINING.md#расширения-языка) are planned. [Percentage operators](DECISIONS_NEEDED.md#процентные-операторы) include all four arithmetic operations and their compound assignments. Integer results will truncate toward zero and floating-point results will retain their fractional part within type precision.
+See [remaining language extensions](docs/REMAINING.md#расширения-языка). [Percentage operators](DECISIONS_NEEDED.md#процентные-операторы) include all four arithmetic operations and their compound assignments. Integer results truncate toward zero and floating-point results retain their fractional part within type precision.
 
 The [follow-up checklist](docs/REMAINING.md#план-доработок) tracks library examples, documentation, Redis integration, compiler and VM work, NativeAOT, WASM and tooling. UI remains deferred pending owner approval.
 

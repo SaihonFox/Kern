@@ -8,7 +8,7 @@ namespace Kern.Tests.Features;
 /// Продвинутая диагностика (spec §7/§11): связанные места («объявлено здесь»),
 /// <c>#[allow(CODE)]</c> на объявлении и флаг <c>--deny-warnings</c>.
 /// </summary>
-public sealed class AdvancedDiagnosticsTests : IDisposable
+public sealed partial class AdvancedDiagnosticsTests : IDisposable
 {
 	private readonly List<string> _roots = [];
 
@@ -282,6 +282,90 @@ public sealed class AdvancedDiagnosticsTests : IDisposable
 		var (code, _, error) = Run("lint", File(source + "\nfun main { println(0) }"));
 		Assert.True(code == 0, error);
 		Assert.Contains("KRN2110", error);
+	}
+
+	[Theory]
+	[InlineData("var d = [2 ** 3: 1, 16 / 2: 3]")]
+	[InlineData("var d = [10 % 3: 1, 1: 2]")]
+	[InlineData("var host = 2; dict<str, i32> d = [host, \"host\": 3]")]
+	[InlineData("var d = [\"a\" + \"b\": 1, \"ab\": 2]")]
+	public void Duplicate_keys_point_to_previous_entry(string body)
+	{
+		var (code, _, error) = Run("lint", File("fun main { " + body + " }"));
+		Assert.True(code == 0, error);
+		Assert.Contains("KRN2605", error);
+		Assert.Contains("предыдущая запись здесь", error);
+	}
+
+	[Theory]
+	[InlineData("x / 2")]
+	[InlineData("x % 3")]
+	[InlineData("(x + 1) ** 2")]
+	[InlineData("text + text")]
+	[InlineData("text[0..2]")]
+	public void Repeated_calculations_use_the_same_operands(string expression)
+	{
+		var (code, _, error) = Run("lint", File($"fun test(i32 x, str text) {{ var a = {expression}; var b = {expression} }}"));
+		Assert.True(code == 0, error);
+		Assert.Contains("KRN2611", error);
+		Assert.Contains("первое вычисление здесь", error);
+	}
+
+	[Fact]
+	public void Lint_skips_conditional_keys_and_effectful_or_changed_operands()
+	{
+		var (code, _, error) = Run("lint", File("""
+			fun get_value() -> i32 3
+			fun check(bool ok) {
+				var d = [1: 2 if ok, 1: 3 if !ok]
+				var x = 3
+				var a = x / 2
+				x = 5
+				var b = x / 2
+				var c = get_value() ** 2
+				var e = get_value() ** 2
+				var f = ok && x / 2 > 0
+				var g = ok && x / 2 > 0
+			}
+			"""));
+		Assert.True(code == 0, error);
+		Assert.DoesNotContain("KRN2605", error);
+		Assert.DoesNotContain("KRN2611", error);
+	}
+
+	[Theory]
+	[InlineData("nаme", "0430")]
+	[InlineData("nαme", "03B1")]
+	[InlineData("nａme", "FF41")]
+	public void Confusable_local_and_parameter_show_the_exact_code_point(string name, string point)
+	{
+		var (code, _, error) = Run("lint", File($"fun test(i32 name) {{ if name > 0 {{ var {name} = 2 }} }}"));
+		Assert.True(code == 0, error);
+		Assert.Contains("KRN2610", error);
+		Assert.Contains($"U+{point} вместо U+0061", error);
+	}
+
+	[Fact]
+	public void Iteration_tracks_aliases_through_nested_blocks_and_helper_calls()
+	{
+		var (code, _, error) = Run("lint", File("""
+			fun append(list<i32> xs) { xs.add(1) }
+			fun forward(list<i32> xs) { var copy = xs; append(copy) }
+			fun main {
+				var numbers = [1, 2]
+				var other = [3]
+				var alias = numbers
+				loop var item in alias {
+					var inner = numbers
+					if item > 1 { forward(inner) }
+					append(other)
+				}
+				append(numbers)
+			}
+			"""));
+		Assert.True(code == 0, error);
+		Assert.Equal(1, error.Split("KRN2602").Length - 1);
+		Assert.Contains("'forward'", error);
 	}
 
 	private string File(string source)

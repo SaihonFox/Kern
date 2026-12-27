@@ -301,9 +301,16 @@ public sealed partial class Binder
 
 	private void ApplyTruthinessFacts(FlowState state, BoundExpression operand, bool positive)
 	{
-		if (!positive || operand is not BoundVariableExpression variable)
+		if (operand is not BoundVariableExpression variable)
 			return;
 
+		if (!positive)
+		{
+			// Для неприсвоенной переменной ложная ветвь может означать none.
+			if (LintSource is not null && state.IsAssigned(variable.Slot) && operand.Type is NullableType)
+				state.MarkNil(variable.Slot);
+			return;
+		}
 		state.MarkAssigned(variable.Slot);
 		NarrowNonNull(state, variable, operand.Type);
 	}

@@ -1,5 +1,6 @@
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Declarations;
+using Kern.Compiler.Semantics.Modules;
 using Kern.Compiler.Semantics.Overloads;
 using Kern.Compiler.Semantics.Types;
 using Kern.Compiler.Syntax;
@@ -23,7 +24,9 @@ public sealed partial class Binder
 		IReadOnlyList<TypeSyntax> typeArguments,
 		TextSpan span,
 		IReadOnlySet<FunctionSymbol>? preferred = null,
-		TypeSymbol? clrOwner = null)
+		TypeSymbol? clrOwner = null,
+		TextSpan? memberSpan = null,
+		ModuleScope? qualifier = null)
 	{
 		// Аргументы связываются до проверки кандидатов: иначе ошибки внутри аргументов
 		// терялись бы при неизвестном имени функции.
@@ -54,7 +57,7 @@ public sealed partial class Binder
 
 		RecordCapabilities(resolution.Function!, span);
 		var returnType = CallResultType(resolution.Function!, resolution.ReturnType);
-		WarnDeprecated(resolution.Function!, span);
+		WarnDeprecated(resolution.Function!, span, call, memberSpan, qualifier);
 		return new BoundCallExpression(resolution.Function!, ordered, returnType, span)
 		{
 			TypeArguments = resolution.TypeArguments,

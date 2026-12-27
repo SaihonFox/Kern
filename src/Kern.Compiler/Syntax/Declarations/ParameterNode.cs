@@ -12,5 +12,7 @@ public sealed record ParameterNode(
 {
 	public IReadOnlyList<AttributeNode> FieldAttributes { get; init; } = [];
 
+	public TextSpan? NameSpan { get; init; }
+
 	public string? DefaultText { get; init; }
 }

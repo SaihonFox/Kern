@@ -19,6 +19,7 @@ public sealed partial class Binder
 		WildcardPattern wildcard => new BoundWildcardPattern(wildcard.Span),
 		IdentifierPattern identifier => BindIdentifierPattern(identifier, subject, bindings),
 		LiteralPattern literal => BindLiteralPattern(literal, subject),
+		RegexPattern regex => BindRegexPattern(regex, subject, bindings),
 		TypePattern type => BindTypePattern(type, subject, bindings),
 		ConstructorPattern constructor => BindConstructorPattern(constructor, subject, bindings),
 		StructuralPattern structural => BindStructuralPattern(structural, subject, bindings),
@@ -208,6 +209,7 @@ public sealed partial class Binder
 	private bool OrAlternativeBinds(PatternNode pattern) => pattern switch
 	{
 		BindingPattern => true,
+		RegexPattern { Binding.Name: not "_" } => true,
 		IdentifierPattern identifier => identifier.Name is not ("_" or "true" or "false" or "nil") &&
 			!IsTypeName(identifier.Name),
 		TypePattern type => type.Name.Length > 0 && type.Name != "_",
@@ -220,7 +222,7 @@ public sealed partial class Binder
 	/// <summary>Виды альтернатив, которые срез B4a2 принимает в or-паттерне.</summary>
 	private bool IsSupportedOrAlternative(PatternNode pattern) => pattern switch
 	{
-		LiteralPattern or RangePattern or TypePattern or WildcardPattern => true,
+		LiteralPattern or RegexPattern or RangePattern or TypePattern or WildcardPattern => true,
 		IdentifierPattern identifier => !OrAlternativeBinds(identifier),
 		_ => false
 	};

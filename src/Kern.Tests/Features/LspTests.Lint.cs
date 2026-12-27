@@ -5,6 +5,27 @@ namespace Kern.Tests.Features;
 
 public sealed partial class LspTests
 {
+	[Fact]
+	public void Lint_links_duplicate_key_and_marks_only_the_confusable_character()
+	{
+		const string source = """
+			fun test(i32 name) {
+				var nаme = 1
+				var d = [2 + 2: 3, 4: 1]
+			}
+			""";
+		var server = Create(out List<string> sent);
+		Notify(server, "textDocument/didOpen", Document(source));
+		var items = JsonNode.Parse(sent.Last())!["params"]!["diagnostics"]!.AsArray();
+		var key = Assert.Single(items, d => (string?)d!["code"] == "KRN2605");
+		var note = Assert.Single(key!["relatedInformation"]!.AsArray());
+		Assert.Equal(Uri, (string?)note!["location"]!["uri"]);
+		Assert.Equal(10, (int)note["location"]!["range"]!["start"]!["character"]!);
+		var name = Assert.Single(items, d => (string?)d!["code"] == "KRN2610");
+		Assert.Equal(6, (int)name!["range"]!["start"]!["character"]!);
+		Assert.Equal(7, (int)name["range"]!["end"]!["character"]!);
+	}
+
 	[Theory]
 	[InlineData("KRN2603", 3, 1)]
 	[InlineData("KRN2607", 4, 2)]

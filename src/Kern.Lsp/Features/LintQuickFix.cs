@@ -13,7 +13,13 @@ internal static class LintQuickFix
 
 		return new
 		{
-			title = diagnostic.Code == "KRN2603" ? "Добавить префикс f" : "Расставить аргументы по именам параметров",
+			title = diagnostic.Code switch
+			{
+				"KRN2306" => $"Заменить на {edits[0].After}",
+				"KRN2603" => "Добавить префикс f",
+				"KRN2609" => edits[0].After == "_" ? "Сохранить вычисление без присваивания" : "Удалить бесполезное присваивание",
+				_ => "Расставить аргументы по именам параметров"
+			},
 			kind = "quickfix",
 			edit = new
 			{

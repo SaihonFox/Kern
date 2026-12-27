@@ -77,7 +77,8 @@ public sealed partial class Binder
 					return new BoundErrorExpression(span);
 				}
 
-				return BindTargetlessCall([.. moduleFunctions], member.Member, arguments, typeArguments, span);
+				return BindTargetlessCall([.. moduleFunctions], member.Member, arguments, typeArguments, span,
+					memberSpan: member.Span, qualifier: sourceModule);
 			}
 
 			// `T.method(...)`: приёмник — имя типа, а не выражение (M3-D3b). Локальная
@@ -413,7 +414,7 @@ public sealed partial class Binder
 			ordered.Add(ConvertWithConversion(expression, argument.Parameter.Type, argument.Conversion, expression.Span));
 		}
 
-		WarnDeprecated(resolution.Function!, span);
+		WarnDeprecated(resolution.Function!, span, call, member.Span);
 		RecordCapabilities(resolution.Function!, span);
 		var returnType = CallResultType(resolution.Function!, resolution.ReturnType);
 		if (fromNative && receiver.Type is BuiltinGenericType builtin)

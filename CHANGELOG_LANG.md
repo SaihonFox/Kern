@@ -1,3 +1,8 @@
+## Deprecation and diagnostics
+
+- Add optional `error = true` and `replace = save` to `#[deprecated]`. Validate replacement signatures at declaration time. LSP offers a rename only when the original arguments resolve to the intended replacement.
+- Extend lint with branch and direct-call analysis for writes, collection aliases, captured state, locks and streams. Report related locations for duplicate keys and repeated calculations.
+
 ## Conditional elements, parameter inference and arithmetic
 
 - Collection literals can guard values, pairs and spreads with a trailing `if`.
@@ -369,3 +374,7 @@ Local functions without `-> T` are `void` (spec §3), and the return type is nev
 
 
 - 2026-10-20 Added the optional top-level project a.b: declaration; the parser stores its dotted path on CompilationUnit and requires the declaration to appear first with a trailing colon.
+
+## Regex patterns
+
+- Match strings with `x"…"` or capture the first `regex_match` with `x"…"(m)` in `match` and `is`. Check constant patterns at compile time and report unreachable duplicate arms.

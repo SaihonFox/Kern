@@ -173,6 +173,7 @@ public static class ProjectCompiler
 			scopeResolved?.Invoke(file.Path, scope);
 			var binder = new Binder(scope, file.Table)
 			{
+				ProjectScopes = scopes,
 				LintSource = file.LintSource,
 				ExpressionBound = expressionBound is null ? null : (syntax, value) => expressionBound(file.Path, syntax, value),
 			};

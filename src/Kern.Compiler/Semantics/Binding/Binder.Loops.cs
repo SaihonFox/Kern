@@ -30,8 +30,7 @@ public sealed partial class Binder
 
 			var afterLoop = _flow.Clone();
 			afterLoop.ClearNarrowing();
-			var loopBody = BindLoopBodyWithFlow(null, body, source.Label, increment, out var breaks,
-				LintSource is not null && source.Iterable is IdentifierExpression id ? previousScope.Lookup(id.Name) : null);
+			var loopBody = BindLoopBodyWithFlow(null, body, source.Label, increment, out var breaks);
 
 			var bodyStatements = new List<BoundStatement>(iterationPrefix.Count + assignments.Count + loopBody.Statements.Count + 1);
 			bodyStatements.AddRange(iterationPrefix);
@@ -40,6 +39,8 @@ public sealed partial class Binder
 			bodyStatements.Add(increment);
 
 			var block = new BoundBlock(bodyStatements, null, loopBody.FallsThrough, loopBody.Span);
+			if (LintSource is not null && source.Iterable is IdentifierExpression id && previousScope.Lookup(id.Name) is { } collection)
+				(_lintLoops ??= [])[span] = collection.Slot;
 			statements.Add(new BoundLoopStatement(condition, block, IsDoWhile: false, IsInfinite: false, span)
 			{
 				Label = source.Label?.Name
@@ -552,8 +553,7 @@ public sealed partial class Binder
 		SyntaxNode body,
 		LoopLabel? label,
 		BoundStatement? increment,
-		out List<FlowState> breaks,
-		BoundVariable? lintCollection = null)
+		out List<FlowState> breaks)
 	{
 		var bodyEntry = _flow.Clone();
 		bodyEntry.ClearNarrowing();
@@ -566,14 +566,10 @@ public sealed partial class Binder
 		{
 			_flow = bodyEntry;
 			LintBlock(body);
-			if (lintCollection is not null)
-				(_lintLoops ??= new()).Push((_facts?.Root(lintCollection.Slot) ?? lintCollection.Slot, _frame, _facts));
 			bound = BindLoopBody(body);
 		}
 		finally
 		{
-			if (lintCollection is not null)
-				_lintLoops!.Pop();
 			_loopContexts.Pop();
 		}
 

@@ -1,7 +1,4 @@
-using System.Numerics;
 using Kern.Compiler.Semantics.Bound;
-using Kern.Compiler.Semantics.Types;
-using Kern.Compiler.Semantics.Types.Conversions;
 using Kern.Compiler.Syntax;
 using Kern.Core.Diagnostics;
 
@@ -9,21 +6,19 @@ namespace Kern.Compiler.Semantics.Binding;
 
 public sealed partial class Binder
 {
-	private sealed class LintFacts
+	private sealed class LintFacts(LintFacts? parent = null)
 	{
+		public string? FindName(string key) => Names.GetValueOrDefault(key) ?? parent?.FindName(key);
 		public Dictionary<int, int> Lengths { get; } = [];
-		public Dictionary<int, TextSpan> Writes { get; } = [];
 		public Dictionary<string, string> Names { get; } = new(StringComparer.Ordinal);
-		public Dictionary<int, int> Aliases { get; } = [];
-		public HashSet<string> Computations { get; } = new(StringComparer.Ordinal);
-		public int Root(int slot) => Aliases.GetValueOrDefault(slot, slot);
+		public Dictionary<LintCalculation, TextSpan> Computations { get; } = [];
 	}
 
 	private LintFacts? _facts;
 
 	private int? LintLength(BoundExpression expression) => expression switch
 	{
-		BoundCollectionLiteral list when list.Items.All(i => !i.IsSpread) => list.Items.Count,
+		BoundCollectionLiteral list when list.Items.All(i => !i.IsSpread && i.Condition is null) => list.Items.Count,
 		BoundLiteralExpression { Value: string text } => text.Length,
 		BoundVariableExpression local when _facts is not null && _facts.Lengths.TryGetValue(local.Slot, out var length) => length,
 		_ => null
@@ -40,32 +35,20 @@ public sealed partial class Binder
 		{
 			if (local.Initializer is not { } init)
 				return;
-			if (init is BoundVariableExpression source && source.Type is BuiltinGenericType)
-				facts.Aliases[local.Slot] = facts.Root(source.Slot);
 			if (LintLength(init) is int length)
 				facts.Lengths[local.Slot] = length;
-			if (UnwrapRangeBound(init) is BoundNilExpression)
+			if (LintIsNil(init))
 				_flow.MarkNil(local.Slot);
-			if (init is BoundLiteralExpression or BoundVariableExpression)
-				facts.Writes[local.Slot] = local.Span;
-			if (init is BoundBinaryExpression { Operator: "**", Left: BoundVariableExpression left, Right: var right }
-				&& LintConstant(right) is BigInteger power && left.Type is PrimitiveType)
-			{
-				if (!facts.Computations.Add($"{left.Slot}**{power}"))
-					LintWarning("KRN2611", $"Повторное возведение '{left.Name}' в ту же степень. Можно использовать предыдущий результат.", init.Span);
-			}
+
+			LintCalculationRepeat(init, facts);
 			return;
 		}
-		if (statement is BoundAssignment write && syntax is AssignmentStatement { Operator: "=" })
+		if (statement is BoundAssignment write && syntax is AssignmentStatement { Operator: "=" } assignment)
 		{
-			if (facts.Writes.Remove(write.Slot, out var previous))
-				LintWarning("KRN2609", $"Значение '{write.Name}' перезаписывается до чтения.", previous);
-			if (write.Value is BoundLiteralExpression or BoundVariableExpression)
-				facts.Writes[write.Slot] = write.Span;
+			(_lintStores ??= new(ReferenceEqualityComparer.Instance))[write] = assignment.Target.Span;
 			facts.Lengths.Remove(write.Slot);
-			facts.Aliases.Clear();
 			facts.Computations.Clear();
-			if (UnwrapRangeBound(write.Value) is BoundNilExpression)
+			if (LintIsNil(write.Value))
 				_flow.MarkNil(write.Slot);
 			if (LintLength(write.Value) is int size)
 				facts.Lengths[write.Slot] = size;
@@ -78,24 +61,25 @@ public sealed partial class Binder
 	{
 		if (_facts is not { } facts)
 			return;
-		facts.Writes.Clear();
 		facts.Lengths.Clear();
 		facts.Computations.Clear();
-		facts.Aliases.Clear();
 	}
 
 	private void LintName(string name, TextSpan span, LintFacts facts)
 	{
-		const string cyrillic = "аеорсухіјѕАВЕКМНОРСТХІ";
-		const string latin = "aeopcyxijsABEKMHOPCTXI";
+		const string similar = "аеорсухіјѕАВЕКМНОРСТХІԁԛԝһӏҮΖΑΒΕΗΙΚΜΝΟΡΤΥΧοραχιϲν";
+		const string latin = "aeopcyxijsABEKMHOPCTXIdqwhlYZABEHIKMNOPTYXopaxicv";
 		string key = string.Concat(name.Select(c =>
 		{
-			int i = cyrillic.IndexOf(c);
+			if (c is >= 'Ａ' and <= 'Ｚ' or >= 'ａ' and <= 'ｚ' or >= '０' and <= '９')
+				return (char)(c - 0xFEE0);
+			int i = similar.IndexOf(c);
 			return i >= 0 ? latin[i] : c;
 		}));
-		if (facts.Names.TryAdd(key, name) || facts.Names[key] == name)
+		var original = facts.FindName(key);
+		facts.Names.TryAdd(key, name);
+		if (original is null || original == name)
 			return;
-		var original = facts.Names[key];
 		int index = 0;
 		while (index < name.Length && name[index] == original[index])
 			index++;

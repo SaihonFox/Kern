@@ -99,7 +99,11 @@ public sealed class AnalysisService
 				return Last.Diagnostics;
 			return [.. expanded.Diagnostics, .. Last.Diagnostics.Select(item =>
 				expanded.Origins.GetValueOrDefault(item.Path) is { } map
-					? item with { Diagnostic = item.Diagnostic with { Span = map.Map(item.Diagnostic.Span) } }
+					? item with { Diagnostic = item.Diagnostic with
+					{
+						Span = map.Map(item.Diagnostic.Span),
+						Notes = item.Diagnostic.Notes?.Select(note => note with { Span = map.Map(note.Span) }).ToArray(),
+					} }
 					: item)];
 		}
 		catch (Exception exception)
