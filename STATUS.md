@@ -2,7 +2,7 @@
 
 ## Now
 
-[Example 51](examples/51_attributes/src/main.kern) covers object updates, named and caller arguments, conditional calls, contracts, dimensions, observable and memoized properties, typed scan patterns, strings, formatting and JSON field attributes. See the [language rules](docs/spec/kern.en.md#копирование-атрибуты-и-разбор-строк). Build clean, 1662 tests passed. Next planned work is library examples and integration testing.
+[Example 51](examples/51_attributes/src/main.kern) covers object updates, named and caller arguments, conditional calls, contracts, dimensions, observable and memoized properties, typed scan patterns, strings, formatting and JSON field attributes. See the [language rules](docs/spec/kern.en.md#копирование-атрибуты-и-разбор-строк). Derived JSON readers and builders restore defaults that depend on earlier constructor parameters. Build clean, 1663 tests passed. Next planned work is library examples and integration testing.
 
 GitHub release packages use `-NoTrim` to retain CLR types imported by user programs. Full trimming removed `PersianCalendar` in the win-x64 reproduction. The Windows and Linux jobs now run [the interop check](tools/tests/release-interop.kern). Verified the local win-x64 archive, backend example check and example 50. See [packaging details](docs/DISTRIBUTION.md#trimming-notes).
 

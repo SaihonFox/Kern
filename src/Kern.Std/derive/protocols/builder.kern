@@ -34,6 +34,7 @@ pub fun builder(macro_ctx m) {
 	var factory = m.decl.name + "_builder" + generics
 	var body = ""
 	var checks = ""
+	var parameters = ""
 	var args = ""
 	var updates = ""
 	var copy = ""
@@ -64,15 +65,22 @@ pub fun builder(macro_ctx m) {
 			checks += f"if !${flag} { ret Err(\"Не задано поле ${owner}.${n}\") }\n"
 		}
 		if field.kind == "param" {
-			args += separator
-			separator = ", "
-			if field.has_default && field.default! == "nil" && t.ends_with("?") {
-				args += slot
-			} else if field.has_default {
-				args += f"if ${flag} { ${slot} } else { " + field.default! + " }"
-			} else {
-				args += slot
+			// Вычисляем каждый аргумент один раз, сохраняя порядок параметров.
+			var argument = "__builder_arg_" + n
+			var value = slot
+			if field.has_default && !(field.default! == "nil" && t.ends_with("?")) {
+				var locals = ""
+				loop var prior in m.decl.fields {
+					if prior.name == n { stop }
+					if prior.kind == "param" && field.default!.contains(prior.name) {
+						locals += "var " + prior.name + " = __builder_arg_" + prior.name + "\n"
+					}
+				}
+				value = "if " + flag + " { " + slot + " } else { " + locals + field.default! + " }"
 			}
+			parameters += t + " " + argument + " = " + value + "\n"
+			args += separator + argument
+			separator = ", "
 		} else if field.kind == "field" && required && !field.has_default {
 			if ctor_fields.len > 0 {
 				ctor_fields += ", "
@@ -99,7 +107,7 @@ pub fun builder(macro_ctx m) {
 		updates += "var report = validation.validate(created)\n"
 		updates += "if !report.is_valid { ret Err(report.errors[0].field + \": \" + report.errors[0].message) }\n"
 	}
-	body += f"pub fun try_build() -> result<${owner}, str> {\n${checks}var created = ${owner}(${args})\n${updates}Ok(created)\n}\n"
+	body += f"pub fun try_build() -> result<${owner}, str> {\n${checks}${parameters}var created = ${owner}(${args})\n${updates}Ok(created)\n}\n"
 	body += f"pub fun build() -> ${owner} { match try_build() { Ok(__derive_built) => __derive_built\nErr(__derive_error) => panic(__derive_error) } }"
 	m.top(f"pub type ${factory} {\n${body}\n}")
 }

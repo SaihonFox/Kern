@@ -77,7 +77,23 @@ pub fun json(macro_ctx m) {
 		}
 		if ignore || skip_nil { custom = true }
 		if ignore {
-			if field.has_default { decode += "data[" + original + "] = " + field.default! + "\n" }
+			if field.has_default {
+				var initial = field.default!
+				// Предыдущие параметры уже перенесены под исходными именами.
+				// Типизированная копия восстанавливает их типы после чтения JSON.
+				var locals = ""
+				loop var prior in m.decl.fields {
+					if prior.name == field.name { stop }
+					if prior.kind == "param" && initial.contains(prior.name) {
+						locals += "var " + prior.name + " = __json_partial." + prior.name + "\n"
+					}
+				}
+				if locals.len > 0 {
+					initial = "match json.from_str<" + owner + ">(json.to_str(data)) { " +
+						"Err(__json_error) => { ret Err(__json_error) } Ok(__json_partial) => {\n" + locals + initial + "\n} }"
+				}
+				decode += "data[" + original + "] = " + initial + "\n"
+			}
 			next
 		}
 		var assignment = "data[" + key + "] = $" + field.name

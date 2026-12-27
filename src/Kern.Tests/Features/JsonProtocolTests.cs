@@ -61,6 +61,26 @@ public sealed class JsonProtocolTests
 		Assert.Equal(KValue.Bool(true), StdSourcePipeline.Run(source, "run"));
 	}
 
+	[Fact]
+	public void Ignored_fields_can_use_earlier_constructor_arguments()
+	{
+		const string source = """
+			use kern.derive[derive]
+			use kern.derive.protocols[json, builder, clone]
+			use kern.json[json_ignore, json_name]
+			#[derive(json, builder, clone)]
+			type Box(#[json_name("w")] i32 width, #[json_ignore] i32 height = width + 1,
+				#[json_ignore] i32 area = width * height)
+			fun run() -> i32 {
+				match Box.from_json("{\"w\":4,\"height\":100,\"area\":999}") {
+					Ok(b) => b.area + Box.builder().width(2).build().clone().area
+					Err(e) => panic(e)
+				}
+			}
+			""";
+		Assert.Equal(KValue.I32(26), StdSourcePipeline.Run(source, "run"));
+	}
+
 	[Theory]
 	[InlineData("json(pretty = 1)", "str title", "pretty")]
 	[InlineData("json(unknown = true)", "str title", "pretty")]

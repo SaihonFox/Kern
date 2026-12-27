@@ -4,6 +4,7 @@
 - Support named-only arguments, caller metadata, conditional calls, function contracts and numeric dimensions.
 - Generate change events for observable auto-properties and cache computed properties by dependency values.
 - Add typed `scan` patterns, byte strings, Unicode names, dynamic format width and precision, and custom `to_str(str spec)`.
+- Restore dependent constructor defaults in derived JSON readers and builders before constructing the final value.
 - Support `derive(json(pretty = true))` and explicitly imported JSON field attributes. Preserve unsigned integers beyond the signed 64-bit range when decoding nullable object values.
 - See the [specification](docs/spec/kern.en.md#копирование-атрибуты-и-разбор-строк) and [example 51](examples/51_attributes/src/main.kern).
 
