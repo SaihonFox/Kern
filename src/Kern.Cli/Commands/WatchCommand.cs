@@ -1,5 +1,4 @@
 using System.Diagnostics;
-using System.Reflection;
 using Kern.Cli.Build;
 using Kern.Cli.Infrastructure;
 
@@ -83,17 +82,9 @@ internal static class WatchCommand
 			WorkingDirectory = Environment.CurrentDirectory,
 		};
 		string process = Environment.ProcessPath ?? "kernc";
-		string? entry = Assembly.GetEntryAssembly()?.Location;
-		if (Path.GetFileNameWithoutExtension(process).Equals("dotnet", StringComparison.OrdinalIgnoreCase) &&
-			!string.IsNullOrEmpty(entry))
-		{
-			start.FileName = process;
-			start.ArgumentList.Add(entry);
-		}
-		else
-		{
-			start.FileName = process;
-		}
+		start.FileName = process;
+		if (Path.GetFileNameWithoutExtension(process).Equals("dotnet", StringComparison.OrdinalIgnoreCase))
+			start.ArgumentList.Add(Environment.GetCommandLineArgs()[0]);
 
 		start.ArgumentList.Add("run");
 		foreach (string argument in runArgs)

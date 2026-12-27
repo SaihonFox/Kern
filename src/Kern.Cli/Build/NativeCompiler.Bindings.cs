@@ -37,7 +37,7 @@ internal static partial class NativeCompiler
 			string name = library.GetName().Name!;
 			if (name.Any(c => !char.IsAsciiLetterOrDigit(c) && c is not ('.' or '_' or '-')))
 				throw new BuildException($"Недопустимое имя внешней сборки: {name}");
-			items.Add(new XElement("Reference", new XAttribute("Include", name), new XElement("HintPath", library.Location)));
+			items.Add(new XElement("Reference", new XAttribute("Include", name), new XElement("HintPath", LibraryResolver.RequireExternalPath(library))));
 			items.Add(new XElement("TrimmerRootAssembly", new XAttribute("Include", name)));
 			source.AppendLine($"assemblies.Add(System.Reflection.Assembly.Load({Literal(name)}));");
 		}

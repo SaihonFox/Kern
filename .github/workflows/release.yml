@@ -112,7 +112,8 @@ jobs:
           dotnet-version: 11.0.x
       - name: Package kernc + libs + examples
         shell: pwsh
-        run: ./tools/package-release.ps1 -Rid ${{ matrix.rid }}
+        # use dotnet разрешает типы из пользовательского кода только при запуске.
+        run: ./tools/package-release.ps1 -Rid ${{ matrix.rid }} -NoTrim
       - name: Smoke test
         if: runner.os != 'macOS'
         shell: pwsh
@@ -120,6 +121,11 @@ jobs:
           $exe = Join-Path "dist" "kern-${{ matrix.rid }}" "kernc"
           if ($IsWindows) { $exe += ".exe" }
           & $exe --version
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $actual = & $exe run tools/tests/release-interop.kern
+          if ($LASTEXITCODE -ne 0 -or ($actual -join ",") -ne "true,12") {
+            throw "Не работает импорт CLR в пакете: $actual"
+          }
       # Артефакт-сервис GitHub иногда отвечает таймаутом на CreateArtifact: пять
       # встроенных попыток upload-artifact исчерпываются, и падает весь релиз, хотя
       # сборка цела. Поэтому первый шаг не валит джобу, а второй повторяет загрузку

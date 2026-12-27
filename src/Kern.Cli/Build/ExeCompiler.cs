@@ -77,7 +77,7 @@ internal static class ExeCompiler
 		IReadOnlyList<System.Reflection.Assembly> libraries = LibraryResolver.Resolve(session, target);
 		foreach (System.Reflection.Assembly assembly in libraries)
 		{
-			string? source = Path.GetDirectoryName(assembly.Location);
+			string? source = Path.GetDirectoryName(LibraryResolver.RequireExternalPath(assembly));
 			if (string.IsNullOrEmpty(source) || !Directory.Exists(source))
 				continue;
 			string name = Path.GetFileName(source);

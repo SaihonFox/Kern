@@ -63,8 +63,13 @@ attributes used by runtime-loaded `Kern.Lib.*` assemblies. Without this,
 trimmed builds compile programs with functions that have no bytecode
 (`KRN2201`) or crash while reading custom attributes of a library.
 
-If a third-party library relies on reflection that the trimmer cannot see, use
-`-NoTrim` for the distribution.
+For a general-purpose CLI, pass `-NoTrim` as the release workflow does.
+The compiler discovers CLR imports from user programs after publication.
+Rooting the Kern assemblies alone cannot preserve those framework members.
+For example, full trimming can remove the constructor of `PersianCalendar`.
+The untrimmed executable is larger. To check a package on Windows, run
+`dist/kern-win-x64/kernc.exe run tools/tests/release-interop.kern` and expect
+`true` and `12` on separate lines.
 
 ## What to send
 
@@ -104,9 +109,9 @@ with `KERNW_ALLOW_HTTP=1`.
 
 ## GitHub Releases
 
-`.github/workflows/release.yml` builds `kernc` (self-contained, trimmed single-file) for
+`.github/workflows/release.yml` builds `kernc` (self-contained, untrimmed single-file) for
 `win-x64`, `linux-x64`, `osx-x64` and `osx-arm64`. Each job runs
-`tools/package-release.ps1`, uploads `kern-<rid>.zip` (kernc + `libs/` + `examples/`) and
+`tools/package-release.ps1 -NoTrim`, uploads `kern-<rid>.zip` (kernc + `libs/` + `examples/`) and
 the release job attaches all archives plus `SHA256SUMS.txt` to the GitHub release.
 
 Triggers:

@@ -50,4 +50,10 @@
 			<LogicalName>wasm/%(Identity)</LogicalName>
 		</EmbeddedResource>
 	</ItemGroup>
+	<!-- В kernc сервер работает как библиотека. Конфигурация отдельного хоста kern-lsp здесь не нужна. -->
+	<Target Name="ExcludeStandaloneLspConfig" AfterTargets="PrepareForBundle" Condition="'$(PublishSingleFile)' == 'true'">
+		<ItemGroup>
+			<FilesToBundle Remove="@(FilesToBundle)" Condition="'%(FilesToBundle.RelativePath)' == 'kern-lsp.runtimeconfig.json'" />
+		</ItemGroup>
+	</Target>
 </Project>

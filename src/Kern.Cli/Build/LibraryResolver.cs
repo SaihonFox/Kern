@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Runtime.Loader;
@@ -125,9 +126,17 @@ internal static class LibraryResolver
 		return ResolveNative(assembly, name);
 	}
 
+	// Только внешние DLL имеют путь. Для встроенной сборки поиск продолжает загрузчик .NET.
+	[UnconditionalSuppressMessage("SingleFile", "IL3000", Justification = "Путь нужен только для внешней DLL. Пустой Location обработан явно.")]
+	private static string? ExternalPath(Assembly? assembly) =>
+		assembly is { IsDynamic: false } && assembly.Location is { Length: > 0 } path ? path : null;
+
+	internal static string RequireExternalPath(Assembly assembly) =>
+		ExternalPath(assembly) ?? throw new BuildException($"Нет файла внешней библиотеки '{assembly.GetName().Name}'");
+
 	private static IntPtr ResolveNative(Assembly? assembly, string name)
 	{
-		if (assembly?.Location is { Length: > 0 } location)
+		if (ExternalPath(assembly) is { } location)
 		{
 			string? directory = Path.GetDirectoryName(location);
 			if (directory is not null)

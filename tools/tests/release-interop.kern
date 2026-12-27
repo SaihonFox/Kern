@@ -1,0 +1,10 @@
+use dotnet.System.Globalization[PersianCalendar]
+use dotnet.System.Collections.Generic[List]
+
+fun main {
+	List<i32> xs = List<i32>()
+	xs.Add(2)
+	println(xs.Contains(2))
+	PersianCalendar calendar = PersianCalendar()
+	println(calendar.GetMonthsInYear(1400))
+}
