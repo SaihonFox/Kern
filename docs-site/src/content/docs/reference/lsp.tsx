@@ -28,7 +28,7 @@ kernc lsp --execute-project-code`}
 
 			<h2 id="setup">Editor setup</h2>
 			<p>
-				The VS Code extension lives in <code>editors/vscode</code>. It looks for a built <code>kernc</code> in{" "}
+				The Windows x64 VSIX (0.2.11) bundles <code>kernc</code> and requires the .NET 11 runtime. If the bundled executable is missing, the extension checks trusted workspaces for a build in{" "}
 				<code>src/Kern.Cli/bin/&#123;Release,Debug&#125;/net11.0</code> and then on <code>PATH</code>. Override it
 				when the binary lives elsewhere:
 			</p>
@@ -109,6 +109,24 @@ kernc lsp --execute-project-code`}
 				</tbody>
 			</table>
 
+			<h2 id="fixes">Diagnostics and fixes</h2>
+			<p>Open the Problems panel and press <kbd>Ctrl+.</kbd> on a diagnostic to see available actions.</p>
+			<ul>
+				<li><code>KRN2603</code> adds a missing interpolation prefix for simple names.</li>
+				<li><code>KRN2607</code> restores positional arguments to parameter order.</li>
+				<li><code>KRN2609</code> removes a redundant assignment or keeps the call as <code>_ = work()</code>.</li>
+				<li><code>KRN2605</code> and <code>KRN2611</code> link to the previous key or calculation.</li>
+			</ul>
+			<CodeBlock code={`#[deprecated("Use save", replace = save)]
+fun old_save(str path) { save(path) }
+fun save(str path) { println(path) }
+fun main { old_save(path: "draft") }`} />
+			<p>
+				For <code>KRN2306</code>, the editor offers <code>save(path: "draft")</code> only when the same arguments
+				select the intended replacement unambiguously. Add <code>error = true</code> to reject calls to the old API.
+				The compiler validates the replacement signature even when there are no callers.
+			</p>
+
 			<h2 id="project">Project analysis</h2>
 			<p>
 				Each workspace folder gets its own document and compiler state. Inside a folder the server checks every
@@ -161,7 +179,7 @@ kernc lsp --execute-project-code`}
 				<code>kernc lsp --execute-project-code</code> and to any task runner.
 			</Alert>
 			<p>
-				Read <Link to="/docs/capabilities">Capabilities and security</Link> for the runtime side of the same
+				Read <Link to="/docs/stdlib#permissions">Capabilities and security</Link> for the runtime side of the same
 				model: which directories a program can open and how <code>needs</code> is checked.
 			</p>
 
@@ -169,7 +187,7 @@ kernc lsp --execute-project-code`}
 			<div className="mt-4 grid gap-3 sm:grid-cols-2">
 				<CardLink to="/docs/debugger" title="Debugger" description="Console debugger, breakpoints, attach by PID and DAP." icon={<Terminal className="size-4" />} />
 				<CardLink to="/docs/cli" title="CLI" description="kernc commands, options, outputs and exit codes." icon={<Code2 className="size-4" />} />
-				<CardLink to="/docs/attributes" title="Attributes and macros" description="Why project code runs at compile time and when it is safe." icon={<Layers className="size-4" />} />
+				<CardLink to="/docs/patterns" title="Pattern matching" description="Bind regex captures and handle missing match branches." icon={<Layers className="size-4" />} />
 				<CardLink to="/docs/quickstart" title="Quick start" description="Create a project and run it with the toolchain." icon={<ArrowRight className="size-4" />} />
 			</div>
 		</>

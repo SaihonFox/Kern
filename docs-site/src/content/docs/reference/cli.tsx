@@ -63,6 +63,12 @@ kernc test .`}
 						</tr>
 						<tr>
 							<td>
+								<code>lint [--deny-warnings] &lt;path&gt;</code>
+							</td>
+							<td>Run additional checks on a file or project.</td>
+						</tr>
+						<tr>
+							<td>
 								<code>test [options] &lt;path&gt;</code>
 							</td>
 							<td>Run <code>#[test]</code> functions and methods.</td>
@@ -230,6 +236,24 @@ kernc test .`}
 					</tbody>
 				</table>
 			</div>
+
+			<h2 id="lint">Lint and warnings</h2>
+			<p>Run the same extra checks as the editor across a project. Use the second command in CI to fail on warnings.</p>
+			<CodeBlock language="bash" showLineNumbers={false} code={`kernc lint .
+kernc lint --deny-warnings .`} />
+			<CodeBlock code={`fun main {
+	var labels = [2 ** 3: "first", 8: "last"]
+	println(labels[8])
+}`} />
+			<p>
+				<code>KRN2605</code> points to both keys because both evaluate to 8. The last entry wins.
+				By default, warnings alone return exit code 0. With <code>--deny-warnings</code> they return 1.
+				Use <code>#[allow(KRN2605)]</code> on a declaration to suppress that warning locally.
+			</p>
+			<p>
+				The analyzer follows aliases, stream operations and lock usage through direct synchronous calls in one module.
+				Recursive, virtual and asynchronous calls can hide effects. A clean report cannot rule out data races.
+			</p>
 
 			<h2 id="discovery">Project discovery</h2>
 			<p>

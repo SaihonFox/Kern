@@ -11,6 +11,23 @@ export type Change = {
 
 export const changes: Change[] = [
 	{
+		date: "2026-12-27",
+		title: "Regex patterns and editor diagnostics",
+		tags: ["language", "tooling"],
+		summary: "Bind the first regex match in a guard or branch. The compiler checks constant patterns and reports duplicate arms.",
+		items: [
+			"Lint follows aliases, streams and locks through direct calls and checks for writes before a worker joins.",
+			"VS Code 0.2.11 can preserve calls when removing dead assignments and suggest checked replacements for deprecated functions.",
+		],
+	},
+	{
+		date: "2026-12-26",
+		title: "Collection expressions, ranges and percentages",
+		tags: ["language"],
+		summary: "Use conditional spreads, dictionary patterns, reverse slices and inferred lambda parameters. Defaults can refer to earlier parameters.",
+		items: ["For a price of 200, price +%= 10 raises the value to 220. The expression price *% 50 then returns 110."],
+	},
+	{
 		date: "2026-12-16",
 		title: "NativeAOT bindings, FFI lifetime and multi-client debugger",
 		tags: ["runtime", "tooling", "stdlib"],

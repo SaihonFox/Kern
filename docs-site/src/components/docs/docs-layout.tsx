@@ -1,7 +1,7 @@
 import { ArrowLeft, ArrowRight, ChevronDown } from "lucide-react";
 import { motion, useReducedMotion } from "motion/react";
 import { Suspense, useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { cn } from "../../lib/cn";
 import { docPages, docsNav, type DocPage } from "../../content/docs";
 import { Badge } from "../ui/badge";
@@ -175,6 +175,14 @@ function Toc({ page, active }: { page: DocPage; active: string }) {
 	);
 }
 
+function ArticleAnchor() {
+	const { pathname, hash } = useLocation();
+	useEffect(() => {
+		if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+	}, [pathname, hash]);
+	return null;
+}
+
 export function DocsLayout({ page }: { page: DocPage }) {
 	const active = useActiveHeading(page.toc.map((item) => item.id));
 	const index = docPages.findIndex((item) => item.slug === page.slug);
@@ -209,6 +217,7 @@ export function DocsLayout({ page }: { page: DocPage }) {
 					<div className="prose-kern mt-8">
 						<Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
 							<page.Body />
+							<ArticleAnchor />
 						</Suspense>
 					</div>
 

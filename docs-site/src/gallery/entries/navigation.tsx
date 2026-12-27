@@ -85,7 +85,7 @@ function TabsPillsDemo() {
 function BreadcrumbsDemo() {
 	return (
 		<div className="flex flex-col items-center gap-4">
-			<Breadcrumbs items={[{ label: "Docs", href: "/docs" }, { label: "Language", href: "/docs/language" }, { label: "Types" }]} />
+			<Breadcrumbs items={[{ label: "Docs", href: "/docs" }, { label: "Patterns", href: "/docs/patterns" }, { label: "Guards" }]} />
 			<Breadcrumbs items={[{ label: "Components", href: "/components" }, { label: "Button" }]} />
 		</div>
 	);
@@ -247,8 +247,8 @@ export const navigationEntries: ComponentEntry[] = [
 				description: "The last item is rendered as plain text with `aria-current=\"page\"`.",
 				code: `<Breadcrumbs items={[
 	{ label: "Docs", href: "/docs" },
-	{ label: "Language", href: "/docs/language" },
-	{ label: "Types" },
+	{ label: "Patterns", href: "/docs/patterns" },
+	{ label: "Guards" },
 ]} />`,
 				render: () => <BreadcrumbsDemo />,
 			},

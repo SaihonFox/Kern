@@ -86,7 +86,7 @@ const marquee = [
 	"websocket ready",
 	"native aot",
 	"wasm target",
-	"1,172 tests green",
+	"1,571 tests green",
 	"spec first",
 	"deterministic builds",
 ];
@@ -148,7 +148,7 @@ function HeroTerminal() {
 				<Badge variant="brand" dot>
 					tests green
 				</Badge>
-				<span className="font-mono text-[11px] text-muted">1172/1172</span>
+				<span className="font-mono text-[11px] text-muted">1571/1571</span>
 			</motion.div>
 		</div>
 	);
@@ -304,7 +304,7 @@ export function HomePage() {
 								className="mt-10 grid max-w-lg grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4"
 							>
 								{[
-									{ value: <CountUp to={1172} />, label: "tests green" },
+									{ value: <CountUp to={1571} />, label: "tests green" },
 									{ value: <CountUp to={36} />, label: "stdlib modules" },
 									{ value: <CountUp to={1667} />, label: "signatures" },
 									{ value: <CountUp to={4} />, label: "targets" },

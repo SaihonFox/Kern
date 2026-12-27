@@ -45,6 +45,22 @@ _ => "zero"
 }`}
 			/>
 
+			<h2 id="regex">Regex captures</h2>
+			<p>
+				Use <code>x"…"</code> to search a string. Add anchors to match the entire input.
+				Append <code>(m)</code> to use the first <code>regex_match</code> in a guard or branch.
+			</p>
+			<CodeBlock code={`fun classify(str text) -> str match text {
+	x"^[0-9]+$" => "number"
+	x"^(?<word>[a-z]+)$"(m) if m.len > 1 => m.group("word")!
+	_ => "other"
+}`} />
+			<p>
+				For <code>"kern"</code> the second branch returns <code>"kern"</code>. A single letter fails the guard.
+				Non-string values fall through. The compiler rejects invalid constant patterns with <code>KRN2101</code>.
+				You can also bind a match in a condition such as <code>text is x"^a+"(m) &amp;&amp; m.len == 2</code>.
+			</p>
+
 			<h2 id="types">Types and unions</h2>
 			<CodeBlock
 				code={`type Id = [str, i32]
@@ -62,7 +78,7 @@ i32 n => n.to_str()
 			<h2 id="ranges">Ranges</h2>
 			<p>
 				Integer and <code>char</code> ranges are inclusive with <code>..=</code> and half-open with{" "}
-				<code>..</code>. Ranges never make a match exhaustive on their own.
+				<code>..</code>. Omit a bound for an open range, such as <code>18..</code>. The compiler checks coverage for bounded integer domains.
 			</p>
 			<CodeBlock
 				code={`match letter {
@@ -107,6 +123,13 @@ _ => "other"
 				never make a match exhaustive on their own, so the <code>_</code> branch stays even when the lengths look
 				covered.
 			</p>
+
+			<h2 id="dictionaries">Dictionary patterns</h2>
+			<p>Match required keys and bind the remaining entries with <code>..other</code>. A missing key sends the input to the next branch.</p>
+			<CodeBlock code={`fun endpoint(dict<str, str> config) -> str match config {
+	["host": address, "port": port, ..other] => f"\${address}:\${port}"
+	_ => "missing"
+}`} />
 
 			<h2 id="tuples">Tuple patterns</h2>
 			<CodeBlock

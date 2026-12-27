@@ -226,7 +226,7 @@ println(entries.len)
 								<code>kern.regex</code>
 							</td>
 							<td>
-								<code>regex</code> and <code>try_new</code>; the latter reports a bad pattern as <code>nil</code>.
+								<code>try_new</code> returns <code>nil</code> for an invalid runtime pattern. A constant <Link to="/docs/patterns#regex">regex pattern</Link> in a match is checked at compile time.
 							</td>
 						</tr>
 						<tr>
@@ -608,7 +608,7 @@ loop var error in report.errors {
 				<code>kern.parse</code>, <code>kern.num</code> and the rest of this page — need no linking.
 			</p>
 			<p>
-				The <Link to="/docs/libraries">bundled libraries guide</Link> covers each library, its modules, how to add
+				The <a href="https://github.com/SaihonFox/Kern/blob/master/docs/LIBRARIES.md">bundled libraries guide</a> covers each library, its modules, how to add
 				one to a target and how packages are fetched.
 			</p>
 

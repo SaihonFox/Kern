@@ -81,6 +81,19 @@ list<i32> more = [..numbers, 4, 5]`}
 				protocol (<code>len</code>, <code>is_empty</code>, <code>in</code>, <code>iter</code>, <code>to_list</code>).
 			</p>
 
+			<p>Use a trailing condition to include a value or spread only when needed. A skipped element is never evaluated.</p>
+			<CodeBlock code={`fun main {
+	var enabled = true
+	var extra = [3, 4]
+	var numbers = [1, 2 if enabled, ..extra if enabled]
+	var doubled = numbers.map(fun(x) -> i32 x * 2)
+	println(doubled[3])
+	var indices = 4..=0:-2
+	println("abcde"[indices])
+	println("abcde"[::-1])
+}`} />
+			<p>The lambda infers its parameter type from the list. The reusable range selects <code>eca</code> and the reverse slice returns <code>edcba</code>.</p>
+
 			<h2 id="tuples">Tuples</h2>
 			<p>Tuples group values; fields are positional or named, and destructuring uses the same syntax as literals.</p>
 			<CodeBlock
@@ -92,7 +105,7 @@ list<i32> more = [..numbers, 4, 5]`}
 			/>
 			<p>
 				Named literals take their names from the expected type, or from the literal when the type is unnamed.
-				Use <code>_</code> to skip a component during destructuring.
+				In <code>(width, height, size = width * height)</code>, the first two names come from the variables. Use <code>_</code> to skip a component during destructuring.
 			</p>
 
 			<h2 id="unions">Union types</h2>
@@ -175,6 +188,15 @@ i32 forced = nickname!.len  // asserts non-nil, panics otherwise`}
 				</li>
 			</ul>
 
+			<p>
+				Safe indexing and safe conversion both return a nullable result. Assign a fallback with <code>?:=</code> only if the result is absent.
+			</p>
+			<CodeBlock code={`fun port(dict<str, str> config) -> i32 {
+	i32? value = config?["port"]:?>i32
+	value ?:= 8080
+	value!
+}`} />
+
 			<h2 id="conversions">Conversions</h2>
 			<p>
 				The postfix <code>:&gt;</code> operator converts explicitly: numbers truncate toward zero, narrowing
@@ -194,6 +216,10 @@ str label = f"pi = \${3.14159:.2f}"`}
 			</p>
 
 			<h2 id="functions">Functions and lambdas</h2>
+			<p>
+				Defaults may use earlier parameters. In <code>fun area(i32 width, i32 height = width) -&gt; i32 width * height</code>,
+				the call <code>area(width: 5)</code> returns 25. The width expression runs only once.
+			</p>
 			<p>
 				Functions are values. A function type is written <code>fun(A) -&gt; B</code>, and a lambda is{" "}
 				<code>fun(A a) -&gt; B expr</code>. Both can be passed as arguments, stored in variables and returned from

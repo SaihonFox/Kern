@@ -122,7 +122,7 @@ kernc fmt --check .           # formatting gate`}
 			<h2 id="status">Project status</h2>
 			<p>
 				The language is at specification version 0.1 and is still moving. The compiler, the VM, the core runtime
-				and the tooling are implemented and covered by <strong>1,172 tests</strong>; the bundled libraries are
+				and the tooling are implemented and covered by <strong>1,571 tests</strong>; the bundled libraries are
 				built and linked separately. Macros, the debugger, the language server and the WebAssembly targets all
 				work; a Compose-style GUI toolkit (<code>kern.ui</code>) is the remaining stage-2 area and needs an owner
 				decision before work starts.

@@ -20,7 +20,7 @@ export function Body() {
 			<CodeBlock
 				language="bash"
 				showLineNumbers={false}
-				code={`git clone <repository> kern\ncd kern\ndotnet build Kern.slnx\ndotnet test`}
+				code={`git clone https://github.com/SaihonFox/Kern.git kern\ncd kern\ndotnet build Kern.slnx\ndotnet test`}
 			/>
 			<p>
 				The build produces the <code>kernc</code> CLI, the VM, the standard libraries and the editor server. The
@@ -35,7 +35,7 @@ export function Body() {
 			<CodeBlock
 				language="bash"
 				showLineNumbers={false}
-				code={`kernc help\ndotnet test   # 1,172 tests on the current main`}
+				code={`kernc help\ndotnet test Kern.slnx --no-build`}
 			/>
 			<p>
 				If the suite is green and <code>kernc help</code> prints grouped commands, the toolchain works.
@@ -44,14 +44,15 @@ export function Body() {
 			<h2 id="editor">Editor setup</h2>
 			<p>
 				The VS Code extension talks to <code>kernc lsp</code>, which speaks the language server protocol over
-				stdin and stdout. Point the extension at the built binary or make sure <code>kernc</code> is on
-				<code>PATH</code>; it then provides diagnostics, completion, hover, go to definition and semantic
-				highlighting.
+				stdin and stdout. The Windows x64 package includes the server. Install the local VSIX from the repository root after packaging, then reload VS Code.
+			</p>
+			<CodeBlock language="bash" showLineNumbers={false} code="code --install-extension editors/vscode/kern-language-0.2.11-win32-x64.vsix" />
+			<p>
+				If you configured <code>kern.lsp.command</code>, clear it to use the bundled server.
 			</p>
 			<ul>
 				<li>
-					<strong>Diagnostics</strong> come from the same checker as <code>kernc check</code>, so editor and CI
-					agree.
+					<strong>Diagnostics</strong> include extra lint checks for open files. Run <code>kernc lint .</code> to check the whole project.
 				</li>
 				<li>
 					<strong>Debugging</strong> uses the built-in debug server: launch, attach by PID or DAP, with
