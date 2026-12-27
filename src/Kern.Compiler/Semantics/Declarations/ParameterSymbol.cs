@@ -22,7 +22,13 @@ public sealed record ParameterSymbol(
 	/// <summary>Способ передачи (<c>&amp;T</c>/<c>*T</c>, spec §6); по умолчанию по значению.</summary>
 	public ParameterPassing Passing { get; init; }
 
-	public bool HasDefault => DefaultValue is not null;
+	internal Dimension? Dimension { get; init; }
+
+	public bool IsNamed { get; init; }
+
+	public AttributeNode? Caller { get; init; }
+
+	public bool HasDefault => DefaultValue is not null || Caller is not null;
 
 	public string? DefaultText { get; init; }
 }

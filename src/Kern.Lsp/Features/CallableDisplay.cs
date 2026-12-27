@@ -17,7 +17,10 @@ internal static class CallableDisplay
 		string value = parameter.DefaultText is { } text
 			? " = " + text.Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ')
 			: "";
-		return $"{(parameter.IsVararg ? "..." : "")}{passing}{parameter.Type} {name}{value}";
+		string prefix = parameter.IsNamed ? "#[named] " : "";
+		if (parameter.Caller is { } caller)
+			prefix += caller.Arguments is [var target] ? $"#[{caller.Name}({target})] " : $"#[{caller.Name}] ";
+		return $"{prefix}{(parameter.IsVararg ? "..." : "")}{passing}{parameter.Type} {name}{value}";
 	}
 
 	public static string Signature(FunctionSymbol function, string? name = null, KernType? result = null,

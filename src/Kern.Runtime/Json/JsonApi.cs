@@ -246,7 +246,14 @@ public static partial class JsonApi
 	private static KValue FromNode(JsonNode? node, KType type, TypeFactory factory)
 	{
 		if (type is KNullableType nullable)
+		{
+			// derive(json) переносит поля через dict<str, object?>. Значения за пределами
+			// i64 должны пережить повторную сериализацию без округления до f64.
+			if (nullable.Inner is KPrimType { Prim: PrimKind.Object } && node is JsonValue number &&
+				number.TryGetValue<ulong>(out var unsigned) && unsigned > long.MaxValue)
+				return KValue.U64(unsigned);
 			return node is null ? KValue.Nil : FromNode(node, nullable.Inner, factory);
+		}
 		if (node is null)
 			return KValue.Nil;
 

@@ -338,12 +338,21 @@ public sealed partial class Parser
 		while (!AtEnd && Current.Kind != TokenKind.RightBrace)
 		{
 			var name = Consume(TokenKind.Identifier, "Ожидалось имя поля в with-выражении");
-			Consume(TokenKind.Equals, "Ожидался '=' после имени поля");
-			var value = ParseExpression();
+			var path = new List<Token> { name };
+			while (Match(TokenKind.Dot))
+				path.Add(Consume(TokenKind.Identifier, "Ожидалось имя поля после точки"));
+			ExpressionNode value;
+			if (Match(TokenKind.Colon))
+				value = new IdentifierExpression(path[^1].Text, path[^1].Span);
+			else
+			{
+				Consume(TokenKind.Equals, "Ожидался '=' или ':' после имени поля");
+				value = ParseExpression();
+			}
 			assignments.Add(new WithAssignmentNode(
-				name.Text,
+				path,
 				value,
-				new TextSpan(name.Span.Start, value.Span.End - name.Span.Start)));
+				new TextSpan(name.Span.Start, Previous.Span.End - name.Span.Start)));
 			if (!Match(TokenKind.Comma))
 				break;
 		}

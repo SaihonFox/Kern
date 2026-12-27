@@ -672,10 +672,9 @@ public abstract partial class Lowerer
 		string subject = HoistIfNeeded(Value(with.Target), with.Target.Type);
 		foreach (BoundWithAssignment assignment in with.Assignments)
 		{
-			string name = MemberName(assignment.Field?.Name ?? assignment.Property!.Name);
-			string target = assignment.Field is { Owner: null }
-				? GlobalRef(name)
-				: $"{subject}.{name}";
+			string path = string.Join(".", assignment.Path.Select(member =>
+				MemberName(member.Field?.Name ?? member.Property!.Name)));
+			string target = $"{subject}.{path}";
 			W.Line($"{target} = {StripParens(Value(assignment.Value))}{End}");
 		}
 

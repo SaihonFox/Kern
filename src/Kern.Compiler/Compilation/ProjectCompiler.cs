@@ -174,6 +174,7 @@ public static class ProjectCompiler
 			var binder = new Binder(scope, file.Table)
 			{
 				ProjectScopes = scopes,
+				SourcePath = file.Path,
 				LintSource = file.LintSource,
 				ExpressionBound = expressionBound is null ? null : (syntax, value) => expressionBound(file.Path, syntax, value),
 			};

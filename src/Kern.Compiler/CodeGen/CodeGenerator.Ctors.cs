@@ -26,10 +26,20 @@ public sealed partial class CodeGenerator
 		if (function.Chain is { } chain)
 		{
 			EmitConstructorChain(function, chain);
+			if (function.Symbol.Owner?.ObservableReady is { } ready)
+				EmitObservableReady(ready, false);
 			return;
 		}
 
 		EmitConstructorPrologue(function);
+	}
+
+	private void EmitObservableReady(FieldSymbol ready, bool value)
+	{
+		Emit(OpCode.LoadLocal, 0);
+		Emit(value ? OpCode.PushTrue : OpCode.PushFalse);
+		Emit(OpCode.StoreField, ClassFieldSlot(ready));
+		Emit(OpCode.Pop);
 	}
 
 	/// <summary>

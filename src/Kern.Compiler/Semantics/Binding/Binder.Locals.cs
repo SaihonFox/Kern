@@ -34,6 +34,7 @@ public sealed partial class Binder
 			initializer = Convert(initializer, declared, declaration.Initializer!.Span);
 
 		var variable = DeclareLocal(declaration.Name, type, declaration.IsSingleAssignment, declaration.Span);
+		variable.Dimension = GetDimension(initializer);
 		RecordPatternConstant(variable, initializer);
 		WarnModuleShadowing(declaration.Name, declaration.NameSpan ?? declaration.Span);
 		// Объявленный union важнее типа инициализатора: `result<i32, str> v = Ok(3)` должен
@@ -56,6 +57,7 @@ public sealed partial class Binder
 				extraInitializer = Convert(extraInitializer, declared, binding.Span);
 
 			var extraVariable = DeclareLocal(binding.Name, extraType, declaration.IsSingleAssignment, binding.Span);
+			extraVariable.Dimension = GetDimension(extraInitializer);
 			RecordPatternConstant(extraVariable, extraInitializer);
 			WarnModuleShadowing(binding.Name, new(binding.Span.Start, binding.Name.Length));
 			DeclareFlow(extraVariable, extraInitializer is not null, extraInitializerType);

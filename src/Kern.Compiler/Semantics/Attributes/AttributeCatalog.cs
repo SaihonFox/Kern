@@ -12,6 +12,8 @@ public static class AttributeCatalog
 	private static readonly string[] Names =
 	[
 		"deprecated",
+		"requires", "ensures", "conditional", "unit",
+		"named", "caller_file", "caller_line", "caller_name", "caller_expr",
 		"must_use",
 		"inline",
 		"no_inline",
@@ -19,6 +21,7 @@ public static class AttributeCatalog
 		"if",
 		"allow",
 		"memo",
+		"observable",
 		"needs",
 		"module",
 		"test",
@@ -40,6 +43,7 @@ public static class AttributeCatalog
 		"inject",
 		// Проверка полей и свойств через kern.validation.
 		"required", "email", "url", "range", "length", "pattern", "one_of",
+		"json_name", "json_ignore", "json_skip_nil",
 		// Макросы (spec round 22): маркер функции-макроса; раскрывается до binder'а.
 		"macro"
 	];

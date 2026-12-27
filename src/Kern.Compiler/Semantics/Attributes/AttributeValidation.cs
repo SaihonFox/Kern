@@ -99,6 +99,8 @@ public static class AttributeValidation
 
 		if (attribute.Name == "deprecated")
 			return TryValidateDeprecated(attribute, target, out error);
+		if (attribute.Name == "memo" && target == AttributeTarget.Property)
+			return true; // Имена зависимостей проверяются после сбора членов.
 		return TryValidateArguments(attribute, out error);
 	}
 
@@ -134,8 +136,12 @@ public static class AttributeValidation
 
 	private static bool IsAllowed(string name, AttributeTarget target) => name switch
 	{
+		"json_name" or "json_ignore" or "json_skip_nil" => target == AttributeTarget.Field,
+		"caller_file" or "caller_line" or "caller_name" or "caller_expr" => false,
 		"deprecated" or "must_use" or "cfg" or "if" or "allow" => true,
-		"inline" or "no_inline" or "memo" or "needs" or "test" or "test_case" or "macro" or
+		"observable" => target == AttributeTarget.Property,
+		"memo" => target is AttributeTarget.Function or AttributeTarget.Property,
+		"unit" or "conditional" or "requires" or "ensures" or "named" or "inline" or "no_inline" or "needs" or "test" or "test_case" or "macro" or
 			"get" or "post" or "put" or "patch" or "delete" => target == AttributeTarget.Function,
 		"auth" or "roles" => target is AttributeTarget.Type or AttributeTarget.Function,
 		"controller" or "singleton" or "transient" or "scoped" => target == AttributeTarget.Type,
@@ -147,7 +153,10 @@ public static class AttributeValidation
 
 	private static string AllowedText(string name) => name switch
 	{
-		"inline" or "no_inline" or "memo" or "needs" or "test" or "test_case" or "macro" or
+		"json_name" or "json_ignore" or "json_skip_nil" => "у поля",
+		"observable" => "у свойства",
+		"memo" => "у функции или свойства",
+		"unit" or "conditional" or "requires" or "ensures" or "named" or "inline" or "no_inline" or "needs" or "test" or "test_case" or "macro" or
 			"get" or "post" or "put" or "patch" or "delete" => "у функции",
 		"auth" or "roles" => "у type или функции",
 		"controller" or "singleton" or "transient" or "scoped" => "у type",
@@ -161,6 +170,32 @@ public static class AttributeValidation
 		error = null;
 		switch (attribute.Name)
 		{
+			case "json_name":
+				if (attribute.Arguments is [var jsonKey] && jsonKey.StartsWith('"') &&
+					StringLiteralText.TryDecode(jsonKey, out _, out error))
+					return true;
+				error ??= "В #[json_name] ожидается один строковый литерал";
+				return false;
+			case "json_ignore":
+			case "json_skip_nil":
+				return TryNoArguments(attribute, out error);
+			case "unit":
+				if (Types.Dimension.Read(attribute) is not null)
+					return true;
+				error = "Ожидалась размерность, например #[unit(\"m/s\")]";
+				return false;
+			case "conditional":
+				if (attribute.Arguments is [var token] && IsStringLiteral(token) &&
+					StringLiteralText.TryDecode(token, out var symbol, out _) && !string.IsNullOrWhiteSpace(symbol))
+					return true;
+				error = "#[conditional] требует непустое строковое имя условия";
+				return false;
+			case "requires":
+			case "ensures":
+				if (attribute.Condition is not null)
+					return true;
+				error = $"#[{attribute.Name}] требует условие";
+				return false;
 			case "cfg":
 			case "controller":
 			case "get":
@@ -179,9 +214,11 @@ public static class AttributeValidation
 			case "email":
 			case "url":
 			case "must_use":
+			case "named":
 			case "inline":
 			case "no_inline":
 			case "memo":
+			case "observable":
 			case "auth":
 			case "singleton":
 			case "transient":

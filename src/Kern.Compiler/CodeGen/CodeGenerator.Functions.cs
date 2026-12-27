@@ -42,6 +42,9 @@ public sealed partial class CodeGenerator
 			Emit(OpCode.StoreLocal, parameter.Slot);
 		}
 
+		_contracts = function.Contracts;
+		_resultSlot = function.ResultSlot;
+		EmitContractChecks(false);
 		EmitConstructorEntry(function);
 		var body = function.Body;
 		var leavesValue = body.Value is not null;
@@ -54,16 +57,16 @@ public sealed partial class CodeGenerator
 			if (leavesValue)
 				Emit(OpCode.Pop);
 			Emit(OpCode.PushVoid);
-			Emit(OpCode.Ret);
+			EmitCheckedReturn();
 		}
 		else if (leavesValue)
 		{
-			Emit(OpCode.Ret);
+			EmitCheckedReturn();
 		}
 		else if (body.FallsThrough)
 		{
 			Emit(OpCode.PushVoid);
-			Emit(OpCode.Ret);
+			EmitCheckedReturn();
 		}
 
 		_current.Code = [.. _code];

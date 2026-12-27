@@ -122,3 +122,9 @@ public sealed record BoundMatchExpression(
 /// <summary>Регулярное выражение проверяет строку и при необходимости сохраняет совпадение.</summary>
 public sealed record BoundRegexPattern(
 	string Text, int InputSlot, BoundCallExpression Test, BoundBindingPattern? Binding, TextSpan Span) : BoundPattern(Span);
+
+public sealed record BoundStringCapture(string Name, int Slot, BoundCallExpression Value);
+
+public sealed record BoundStringPattern(
+	int InputSlot, int MatchSlot, BoundCallExpression Test, IReadOnlyList<BoundStringCapture> Captures,
+	TextSpan Span) : BoundPattern(Span);

@@ -1,3 +1,4 @@
+using Kern.Compiler.Lexing;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Semantics.Types;
 using Kern.Core.Diagnostics;
@@ -5,9 +6,16 @@ using Kern.Core.Diagnostics;
 namespace Kern.Compiler.Semantics.Bound;
 
 /// <summary>Замена поля в <c>with</c>-выражении: слот известен после раскладки класса.</summary>
-public sealed record BoundWithAssignment(
+public sealed record BoundWithMember(
 	FieldSymbol? Field,
 	PropertySymbol? Property,
+	KernType Type,
+	TextSpan Span);
+
+/// <summary>Общие части путей представлены одними и теми же экземплярами членов.</summary>
+public sealed record BoundWithAssignment(
+	IReadOnlyList<BoundWithMember> Path,
+	IReadOnlyList<Token> Names,
 	BoundExpression Value);
 
 /// <summary>

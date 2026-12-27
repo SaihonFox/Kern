@@ -1,4 +1,5 @@
 using Kern.Bytecode;
+using Kern.Compiler.Semantics.Attributes;
 using Kern.Compiler.Semantics.Bound;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Semantics.Types;
@@ -9,8 +10,18 @@ namespace Kern.Compiler.CodeGen;
 /// <summary>Вызовы и создание объектов (spec §4/§8): Call/CallVirtual/CallBase и NewObject.</summary>
 public sealed partial class CodeGenerator
 {
+	private readonly HashSet<string> _conditions = new(
+		(Environment.GetEnvironmentVariable("KERN_CONDITIONS") ?? "")
+			.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries), StringComparer.Ordinal);
+
 	private void EmitCall(BoundCallExpression call)
 	{
+		if (AttributeCatalog.Find(call.Function.Attributes, "conditional")?.Args is [{ Ref: string symbol }] &&
+			!_conditions.Contains(symbol))
+		{
+			Emit(OpCode.PushVoid);
+			return;
+		}
 		if (call.Receiver is not null)
 		{
 			EmitExpression(call.Receiver);

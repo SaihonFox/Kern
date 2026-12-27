@@ -75,6 +75,7 @@ public sealed partial class Binder
 		if (IsVoid(_returnType) && !IsError(_returnType) && !IsNever(value.Type))
 			Report("KRN2102", "Выражение возвращает значение из void-функции", unary.Span);
 		value = Convert(value, _returnType, unary.Operand.Span);
+		CheckPostconditions(_current, value);
 		return new BoundReturnExpression(value, unary.Span);
 	}
 }

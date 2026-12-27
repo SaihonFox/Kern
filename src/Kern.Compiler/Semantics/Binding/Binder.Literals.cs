@@ -62,9 +62,33 @@ public sealed partial class Binder
 		if (IsError(value.Type))
 			return;
 
+		if (part.IsFormatNumber && !IsInteger(value.Type))
+		{
+			Report("KRN2101", $"Ширина и точность формата должны быть целыми числами, получен '{value.Type}'", part.Span);
+			return;
+		}
+
 		if (part.Debug)
 			parts.Add(new BoundLiteralExpression(
 				(part.DebugText ?? string.Empty) + "=", null, PrimitiveType.Str, part.Span));
+
+		if (part.FormatTemplate is { } template &&
+			OwnerOf(value.Type) is { Kind: not Semantics.Types.SymbolKind.Native } owner &&
+			owner.Members.GetFunctions(ToStrOperator).Any(method => method.Parameters.Count != 0))
+		{
+			var methods = owner.Members.GetFunctions(ToStrOperator);
+			if (!methods.Any(method => !method.IsStatic && !method.IsAsync &&
+				method.Parameters is [{ Type: var type, Passing: ParameterPassing.Value, IsVararg: false }] &&
+				type.Equals(PrimitiveType.Str) && PrimitiveType.Str.Equals(method.ReturnType)))
+			{
+				Report("KRN2101", $"Для форматирования '{value.Type}' нужен метод 'fun to_str(str spec) -> str'", part.Span);
+				return;
+			}
+
+			var member = new MemberAccessExpression(part.Expression, ToStrOperator, false, part.Span);
+			parts.Add(BindMemberCallOn(value, member, [new CallArgumentNode(null, template, template.Span)], [], part.Span));
+			return;
+		}
 
 		var arity = part.Spec is null ? 1 : 2;
 		if (FormatFunction(arity) is not { } format)
@@ -74,14 +98,15 @@ public sealed partial class Binder
 		}
 
 		var arguments = new List<BoundExpression>(arity) { value };
-		if (part.Spec is not null)
+		if (part.FormatTemplate is { } spec)
 		{
-			if (!KernFormat.TryValidateSpec(part.Spec, out var specError))
+			string shape = string.Concat(spec.Parts.Select(p => p is InterpolationTextPart text ? text.Text : "1"));
+			if (!KernFormat.TryValidateSpec(shape, out var specError))
 				Report(
 					"KRN2101",
 					$"Некорректная спецификация формата '{part.Spec}': {specError}",
 					part.Span);
-			arguments.Add(new BoundLiteralExpression(part.Spec, null, PrimitiveType.Str, part.Span));
+			arguments.Add(BindInterpolatedString(spec));
 		}
 
 		parts.Add(new BoundCallExpression(format, arguments, PrimitiveType.Str, part.Span));
@@ -112,6 +137,23 @@ public sealed partial class Binder
 	/// <summary>Строковый литерал: lexer отдаёт текст с префиксом и кавычками, binder снимает их (spec §3).</summary>
 	private BoundExpression BindStringLiteral(string text, TextSpan span)
 	{
+		if (text.StartsWith("b\"", StringComparison.Ordinal))
+		{
+			if (!StringLiteralText.TryDecodeBytes(text, out var bytes, out var byteError))
+			{
+				Report("KRN2101", byteError ?? "некорректный байтовый литерал", span);
+				return new BoundErrorExpression(span);
+			}
+			var items = new List<BoundCollectionItem>(bytes.Count);
+			foreach (byte item in bytes)
+			{
+				var numeric = NumericLiteralValue.FromInteger(item, PrimitiveKind.U8);
+				items.Add(new BoundCollectionItem(
+					new BoundLiteralExpression(numeric.IntegerValue, numeric, PrimitiveType.U8, span), IsSpread: false));
+			}
+			return new BoundCollectionLiteral(items, new BuiltinGenericType(BuiltinGenericKind.List, [PrimitiveType.U8]), span);
+		}
+
 		if (!StringLiteralText.TryDecode(text, out var value, out var error))
 		{
 			Report("KRN2101", error ?? "некорректный строковый литерал", span);

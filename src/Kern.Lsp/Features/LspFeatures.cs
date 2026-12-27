@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Kern.Compiler.Formatting;
 using Kern.Compiler.Lexing;
+using Kern.Compiler.Semantics.Attributes;
 using Kern.Compiler.Semantics.Types;
 using Kern.Compiler.Syntax;
 using Kern.Core.Diagnostics;
@@ -34,6 +35,13 @@ public static class LspFeatures
 		{
 			if (seen.Add(label))
 				items.Add(new { label, kind, detail });
+		}
+
+		if (AttributeHints.AtName(prefix))
+		{
+			foreach (string name in AttributeCatalog.KnownNames)
+				Add(name, 14, AttributeHints.Detail(name));
+			return items;
 		}
 
 		// `use module[` — символы проекта/модуля.
@@ -148,6 +156,12 @@ public static class LspFeatures
 			return null;
 
 		var map = new TextMap(text);
+		if (AttributeCatalog.IsKnown(found.Text) && AttributeHints.AtName(text[..found.Span.Start]))
+			return new
+			{
+				contents = new { kind = "plaintext", value = AttributeHints.Detail(found.Text) },
+				range = map.Range(found.Span.Start, found.Span.Length),
+			};
 		if ((semantics?.DetailEndingAt(path, found.Span.End) ?? references?.HoverDetail(path, found.Span.Start)) is { } detail)
 			return new
 			{

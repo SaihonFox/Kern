@@ -488,6 +488,9 @@ public sealed partial class Binder
 		KernType? subject,
 		List<BoundPatternBinding> bindings)
 	{
+		if (pattern.Name == "scan" && VisibleType("scan") is null)
+			return BindStringPattern(pattern, subject, bindings);
+
 		var unionAlternative = subject is UnionType subjectUnionForPattern
 			? subjectUnionForPattern.Alternatives
 				.OfType<UnitType>()

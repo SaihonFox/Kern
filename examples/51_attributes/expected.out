@@ -1,0 +1,7 @@
+B (ru) Пермь → Тула
+1 → 2
+main: trip.hours == 48 = true
+2.50
+3
+15
+true

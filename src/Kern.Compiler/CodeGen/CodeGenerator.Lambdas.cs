@@ -84,6 +84,8 @@ public sealed partial class CodeGenerator
 	/// </summary>
 	private void EmitNestedFunction(BoundFunction function)
 	{
+		var savedContracts = _contracts;
+		var savedResult = _resultSlot;
 		var savedCode = _code;
 		var savedCurrent = _current;
 		var savedSymbol = _currentSymbol;
@@ -102,6 +104,8 @@ public sealed partial class CodeGenerator
 		}
 		finally
 		{
+			_contracts = savedContracts;
+			_resultSlot = savedResult;
 			_code = savedCode;
 			_current = savedCurrent;
 			_currentSymbol = savedSymbol;

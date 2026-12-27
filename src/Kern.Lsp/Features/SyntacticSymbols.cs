@@ -285,6 +285,7 @@ internal static class SyntacticSymbols
 		{
 			TokenKind.IntegerLiteral => "i32",
 			TokenKind.NumberLiteral => "f64",
+			TokenKind.StringLiteral when value.Text.StartsWith("b\"", StringComparison.Ordinal) => "list<u8>",
 			TokenKind.StringLiteral => "str",
 			TokenKind.CharLiteral => "char",
 			TokenKind.Identifier when value.Text is "true" or "false" => "bool",

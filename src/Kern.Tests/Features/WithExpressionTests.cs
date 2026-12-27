@@ -11,6 +11,74 @@ namespace Kern.Tests.Features;
 public sealed class WithExpressionTests
 {
 	[Fact]
+	public void Shorthand_uses_local_values_and_round_trips_nested_paths()
+	{
+		const string source = """
+			type Address(str city, str street)
+			unit Contact(Address address)
+			type User(str name, i32 age, Contact contact)
+
+			fun run() -> str {
+				var user = User("A", 20, Contact(Address("x", "y")))
+				var name = "B"
+				var age = 30
+				var street = "z"
+				var v = user:{ name:, contact.address.city = "Москва", age:, contact.address.street: }
+				f"${user.name}${user.age}/${user.contact.address.city}${user.contact.address.street}/${v.name}${v.age}/${v.contact.address.city}${v.contact.address.street}"
+			}
+			""";
+
+		Assert.Equal(KValue.Str("A20/xy/B30/Москваz"), StdPipeline.Run(source, "run"));
+	}
+
+	[Fact]
+	public void Nested_updates_share_accessors_and_preserve_evaluation_order()
+	{
+		const string source = """
+			type Point(i32 x, i32 y)
+			type Box(Point data) {
+				i32 reads = 0
+				i32 writes = 0
+				i32 z = 0
+				Point point {
+					get { reads += 1; data }
+					set(value) { writes += 1; data = value }
+				}
+			}
+			type Counter {
+				i32 n = 0
+				fun next() -> i32 { n += 1; n }
+				fun box() -> Box { n += 1; Box(Point(0, 0)) }
+			}
+
+			fun run() -> str {
+				var c = Counter()
+				var b = c.box():{ point.x = c.next(), z = c.next(), point.y = c.next() }
+				f"${b.reads}/${b.writes}/${b.data.x}/${b.z}/${b.data.y}"
+			}
+			""";
+
+		Assert.Equal(KValue.Str("1/1/2/3/4"), StdPipeline.Run(source, "run"));
+	}
+
+	[Theory]
+	[InlineData("p.x = 1, p.x = 2", "KRN2106")]
+	[InlineData("p.x = 1, p = Point(0)", "KRN2106")]
+	[InlineData("p = Point(0), p.x = 1", "KRN2106")]
+	[InlineData("p.unknown = 1", "KRN2101")]
+	[InlineData("p.x.y = 1", "KRN2101")]
+	public void Invalid_nested_paths_are_rejected(string updates, string code)
+	{
+		string source = $$"""
+			type Point(i32 x)
+			type Box(Point p)
+			fun run() -> Box { Box(Point(1)):{ {{updates}} } }
+			""";
+		Assert.Null(StdPipeline.CompileOrNull(source, out var diagnostics));
+		Assert.Contains(diagnostics, diagnostic => diagnostic.Code == code);
+	}
+
+	[Fact]
 	public void Unit_with_replaces_fields_and_keeps_the_original()
 	{
 		const string source = """

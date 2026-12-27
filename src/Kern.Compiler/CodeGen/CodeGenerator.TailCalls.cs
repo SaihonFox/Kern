@@ -13,7 +13,7 @@ namespace Kern.Compiler.CodeGen;
 public sealed partial class CodeGenerator
 {
 	/// <summary>Можно ли вернуть значение этой ветви хвостовым вызовом (без потери значения).</summary>
-	private bool CanTail(BoundExpression expression) => expression switch
+	private bool CanTail(BoundExpression expression) => _contracts.Count == 0 && expression switch
 	{
 		BoundCallExpression call => IsSelfRecursive(call),
 		BoundIfExpression conditional => CanTail(conditional.Then) ||

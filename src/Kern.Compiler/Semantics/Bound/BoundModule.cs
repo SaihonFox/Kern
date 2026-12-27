@@ -8,6 +8,8 @@ namespace Kern.Compiler.Semantics.Bound;
 /// <summary>Параметр привязанной функции: символ + слот.</summary>
 public sealed record BoundParameter(ParameterSymbol Symbol, int Slot);
 
+public sealed record BoundContract(bool Postcondition, BoundExpression Condition, BoundCallExpression Failure);
+
 /// <summary>Функция после проверки тела. <see cref="Body"/> всегда блок.</summary>
 public sealed record BoundFunction(
 	FunctionSymbol Symbol,
@@ -16,6 +18,10 @@ public sealed record BoundFunction(
 	KernType ReturnType,
 	int LocalCount)
 {
+	public IReadOnlyList<BoundContract> Contracts { get; init; } = [];
+
+	public int ResultSlot { get; init; } = -1;
+
 	public IReadOnlySet<int> BoxedSlots { get; init; } = new HashSet<int>();
 
 	/// <summary>Функция — генератор (<c>yield</c> + <c>seq&lt;T&gt;</c>): тело имеет тип void.</summary>

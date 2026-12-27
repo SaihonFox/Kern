@@ -66,7 +66,9 @@ pub fun builder(macro_ctx m) {
 		if field.kind == "param" {
 			args += separator
 			separator = ", "
-			if field.has_default {
+			if field.has_default && field.default! == "nil" && t.ends_with("?") {
+				args += slot
+			} else if field.has_default {
 				args += f"if ${flag} { ${slot} } else { " + field.default! + " }"
 			} else {
 				args += slot

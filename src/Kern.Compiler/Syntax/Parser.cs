@@ -188,6 +188,7 @@ public sealed partial class Parser
 		}
 		return new CompilationUnit(declarations, new TextSpan(start, Current.Span.End - start))
 		{
+			Source = _source,
 			Project = project,
 			Attributes = moduleAttributes,
 		};
@@ -398,10 +399,22 @@ public sealed partial class Parser
 			{
 				var itemStart = first ? groupStart : Current.Span.Start;
 				first = false;
-				var name = Consume(TokenKind.Identifier, "Ожидалось имя атрибута");
+				var name = Current.Kind == TokenKind.Unit ? Advance() : Consume(TokenKind.Identifier, "Ожидалось имя атрибута");
 				var arguments = new List<string>();
 				var testTypes = new List<TypeSyntax>();
-				if (name.Text == "test" && Match(TokenKind.LeftParen))
+				ExpressionNode? condition = null;
+				if (name.Text is "requires" or "ensures" && Match(TokenKind.LeftParen))
+				{
+					int firstToken = _position;
+					condition = ParseExpression();
+					for (int i = firstToken; i < _position; i++)
+						if (_tokens[i].Text == "ret")
+							Report("PAR010", "В условии контракта нельзя использовать ret");
+					if (condition.Span.End <= _source.Length)
+						arguments.Add(_source[condition.Span.Start..condition.Span.End]);
+					Consume(TokenKind.RightParen, "Ожидалась закрывающая скобка условия контракта");
+				}
+				else if (name.Text == "test" && Match(TokenKind.LeftParen))
 				{
 					if (Current.Kind != TokenKind.RightParen)
 					{
@@ -472,7 +485,7 @@ public sealed partial class Parser
 					}
 				}
 				var itemEnd = Previous.Span.End;
-				attributes.Add(new AttributeNode(name.Text, arguments, new TextSpan(itemStart, itemEnd - itemStart)) { TestTypes = testTypes });
+				attributes.Add(new AttributeNode(name.Text, arguments, new TextSpan(itemStart, itemEnd - itemStart)) { TestTypes = testTypes, Condition = condition });
 				if (!Match(TokenKind.Comma))
 					break;
 			}

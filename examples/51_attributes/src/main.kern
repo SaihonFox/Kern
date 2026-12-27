@@ -1,0 +1,51 @@
+use kern.derive[derive]
+use kern.derive.protocols[json, builder, clone]
+use kern.json[json_name, json_ignore, json_skip_nil]
+
+#[derive(json(pretty = true), builder, clone)]
+type Profile(#[json_name("fullName")] str name, #[json_skip_nil] str? nick,
+	#[json_ignore] str secret = "hidden")
+
+type City(str name)
+type Trip(str title, City destination) {
+	#[observable] i32 days { get; set } = 1
+	#[memo(days)] i32 hours => days * 24
+
+	fun to_str(str spec) -> str f"${title} (${spec})"
+}
+
+#[unit("m/s"), requires(time > 0.0), ensures(result >= 0.0)]
+fun speed(#[unit("m")] f64 distance, #[named] #[unit("s")] f64 time) -> f64 distance / time
+
+#[conditional("debug")]
+fun trace(str message) { println(message) }
+
+fun describe(bool ok, #[caller_expr("ok")] str expr, #[caller_name] str caller) {
+	println(f"${caller}: ${expr} = ${ok}")
+}
+
+fun main() {
+	var original = Trip("A", City("Пермь"))
+	var title = "B"
+	var trip = original:{ title:, destination.name = "Тула" }
+	var arrow = "\N{RIGHTWARDS ARROW}"
+	println(f"${trip:ru} ${original.destination.name} ${arrow} ${trip.destination.name}")
+	trip.days_changed += fun((i32 old_value, i32 new_value) change) {
+		println(f"${change.old_value} ${arrow} ${change.new_value}")
+	}
+	trip.days = 2
+	describe(trip.hours == 48)
+
+	var precision = 2
+	var time = 4.0
+	println(f"${speed(10.0, time:):.{precision}f}")
+	var data = b"Я\xFF"
+	println(data.len)
+	var sum = match "12,3" {
+		scan("{},{}", i32 x, i32 y) => x + y
+		_ => 0
+	}
+	println(sum)
+	println(Profile("Анна", nil).to_json().contains("fullName"))
+	trace("debug")
+}

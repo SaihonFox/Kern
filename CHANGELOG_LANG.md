@@ -1,3 +1,12 @@
+## Object updates, calls, properties and string patterns
+
+- Add shorthand and nested object updates with one copy per shared path.
+- Support named-only arguments, caller metadata, conditional calls, function contracts and numeric dimensions.
+- Generate change events for observable auto-properties and cache computed properties by dependency values.
+- Add typed `scan` patterns, byte strings, Unicode names, dynamic format width and precision, and custom `to_str(str spec)`.
+- Support `derive(json(pretty = true))` and explicitly imported JSON field attributes. Preserve unsigned integers beyond the signed 64-bit range when decoding nullable object values.
+- See the [specification](docs/spec/kern.en.md#копирование-атрибуты-и-разбор-строк) and [example 51](examples/51_attributes/src/main.kern).
+
 ## Deprecation and diagnostics
 
 - Add optional `error = true` and `replace = save` to `#[deprecated]`. Validate replacement signatures at declaration time. LSP offers a rename only when the original arguments resolve to the intended replacement.

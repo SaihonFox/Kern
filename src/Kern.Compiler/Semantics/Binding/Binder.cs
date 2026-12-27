@@ -25,6 +25,7 @@ public sealed partial class Binder : IUserConversionProvider
 	private BoundExpression BindExpression(ExpressionNode expression, KernType? hint)
 	{
 		var result = BindExpressionCore(expression, hint);
+		TrackDimension(result);
 		if (LintSource is not null)
 			LintExpression(expression, result);
 		ExpressionBound?.Invoke(expression, result);
@@ -279,6 +280,7 @@ public sealed partial class Binder : IUserConversionProvider
 			{
 				IsParameter = true,
 				Frame = _frame,
+				Dimension = parameter.Dimension,
 				Passing = parameter.Passing,
 			};
 			if (!_scope.TryDeclare(variable))
@@ -294,6 +296,11 @@ public sealed partial class Binder : IUserConversionProvider
 			? PrimitiveType.Void
 			: symbol.ReturnType ?? PrimitiveType.Void;
 		CheckMainSignature(symbol);
+		ValidateResultUnit(symbol);
+		if (Attributes.AttributeCatalog.Has(symbol.Attributes, "conditional") &&
+			(!IsVoid(_returnType) || symbol.IsAsync || _isGeneratorFunction))
+			Report("KRN2101", "#[conditional] допустим только для синхронной функции без результата", DeclarationSpan(symbol));
+		var contracts = BindContracts(symbol, out int resultSlot);
 
 		// Цепочка конструктора видит `$` и параметры этого конструктора (spec §8, п.829).
 		BoundConstructorChain? chain = symbol.Kind == FunctionKind.Constructor
@@ -321,6 +328,8 @@ public sealed partial class Binder : IUserConversionProvider
 			CheckRequiredFields(symbol, constructedOwner);
 		if (LintSource is not null)
 			LintRecursion(body, symbol);
+		if (body.Value is not null)
+			CheckPostconditions(symbol, body.Value);
 		var localCount = _nextSlot;
 		var isGenerator = _isGeneratorFunction;
 		_current = null;
@@ -331,6 +340,8 @@ public sealed partial class Binder : IUserConversionProvider
 		_generatorElement = null;
 		return new BoundFunction(symbol, parameters, body, _returnType, localCount)
 		{
+			Contracts = contracts,
+			ResultSlot = resultSlot,
 			Initializers = initializers,
 			Chain = chain,
 			BaseCalls = baseCalls,
@@ -623,12 +634,15 @@ public sealed partial class Binder : IUserConversionProvider
 				Report("KRN2105", $"Переменная '{variable.Name}' используется до присваивания", target.Span);
 			var symbol = assignment.Operator.TrimEnd('=');
 			var current = new BoundVariableExpression(variable.Name, variable.Slot, CurrentTypeOf(variable), target.Span);
+			SetDimension(current, variable.Dimension);
 			var combined = BindBinaryOperator(symbol, current, value, assignment.Span);
 			if (combined is BoundErrorExpression)
 				return new BoundBlock([], null, FallsThrough: true, assignment.Span);
+			TrackDimension(combined);
 			value = combined;
 		}
 
+		CheckDimension(variable.Dimension, GetDimension(value), assignment.Span);
 		var valueType = value.Type;
 		value = Convert(value, variable.Type, assignment.Value.Span);
 		if (variable.Passing != ParameterPassing.Ref &&
@@ -638,68 +652,6 @@ public sealed partial class Binder : IUserConversionProvider
 		_flow.MarkAssigned(variable.Slot);
 		ApplyAssignmentNarrowing(variable, valueType);
 		return new BoundAssignment(variable.Name, variable.Slot, variable.Type, value, assignment.Span);
-	}
-
-	private BoundStatement BindFieldAssignment(AssignmentStatement assignment, MemberAccessExpression member)
-	{
-		if (TryBindModulePropertyAssignment(assignment, member) is { } moduleProperty)
-			return moduleProperty;
-
-		// `a.b.c = v`: цепь записи (Q13/M3-D4) — копирование unit и возврат наружу.
-		if (IsNestedStoreTarget(member))
-			return BindChainStore(assignment, member);
-
-		// `T.field = v`: цель — статический член, приёмника-экземпляра нет (M3-D3b).
-		if (TypeReceiverOf(member.Target) is { } staticType)
-			return BindStaticMemberAssignment(assignment, staticType, member);
-
-		if (TryBindPropertyAssignment(assignment, member) is { } propertyAssignment)
-			return propertyAssignment;
-
-		var target = BindMemberAccess(member);
-		if (target is not BoundFieldExpression field)
-		{
-			if (target is not BoundErrorExpression)
-				Report("KRN2106", "Целью присваивания может быть только поле", assignment.Target.Span);
-			return new BoundBlock([], null, FallsThrough: true, assignment.Span);
-		}
-
-		// Запись в поле временного unit-значения ушла бы в копию (Q13/M3-D4).
-		if (field.Receiver is { } temporary && temporary.Type is UnitType { IsImmutable: false } &&
-			!IsPlaceReceiver(temporary))
-		{
-			Report(
-				"KRN2106",
-				$"Нельзя изменить поле '{field.Field.Name}' у временного unit-значения: изменение будет потеряно",
-				assignment.Target.Span);
-			return new BoundBlock([], null, FallsThrough: true, assignment.Span);
-		}
-
-		// Backing-поле init-свойства пишется только при создании объекта (Q15b). Проверяем
-		// и простые, и составные присваивания: оба идут в это поле.
-		var owner = OwnerOf(field.Receiver?.Type ?? _selfType ?? PrimitiveType.Object);
-		if (InitOnlyPropertyOf(owner, field.Field) is { } initProperty)
-			return BindInitFieldAssignment(assignment, field, initProperty);
-
-		var value = assignment.Operator == "="
-			? BindExpression(assignment.Value, field.Type)
-			: BindExpression(assignment.Value);
-		if (assignment.Operator != "=")
-		{
-			var symbol = assignment.Operator.TrimEnd('=');
-			value = BindBinaryOperator(symbol, field, value, assignment.Span);
-		}
-
-		value = Convert(value, field.Type, assignment.Value.Span);
-		if (OwnerOf(field.Receiver?.Type ?? _selfType ?? PrimitiveType.Object) is { IsImmutable: true } immutable &&
-			!(IsSelfReceiver(field.Receiver) && ReferenceEquals(_constructionType, immutable)))
-		{
-			Report("KRN2105", $"Нельзя изменять поле '{field.Field.Name}' неизменяемого unit!-типа", assignment.Span);
-		}
-
-		if (field.Field.IsRequired)
-			_flow.MarkFieldAssigned(field.Field);
-		return new BoundFieldAssignment(field.Receiver, field.Field, field.Type, value, assignment.Span);
 	}
 
 	private BoundStatement BindReturn(ReturnStatement statement)
@@ -718,6 +670,7 @@ public sealed partial class Binder : IUserConversionProvider
 
 		value = Convert(value, _returnType, statement.Expression.Span);
 		_flow.MarkUnreachable();
+		CheckPostconditions(_current, value);
 		return new BoundReturn(value, statement.Span);
 	}
 

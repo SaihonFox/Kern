@@ -1,5 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<ItemGroup>
+		<EmbeddedResource Include="Lexing/UnicodeNames.br" LogicalName="UnicodeNames.br" />
+		<EmbeddedResource Include="Lexing/UnicodeLicense.txt" LogicalName="UnicodeLicense.txt" />
 		<InternalsVisibleTo Include="Kern.Tools.ApiReference" />
 		<ProjectReference Include="../Kern.Core/Kern.Core.csproj" />
 		<ProjectReference Include="../Kern.Bytecode/Kern.Bytecode.csproj" />

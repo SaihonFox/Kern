@@ -12,7 +12,11 @@ public sealed partial class Parser
 			return parameters;
 		while (!AtEnd && Current.Kind != TokenKind.RightParen)
 		{
-			var attributes = primary ? ParseAttributes() : [];
+			var attributes = ParseAttributes();
+			if (!primary)
+				foreach (var attribute in attributes)
+					if (attribute.Name is not ("unit" or "named" or "caller_file" or "caller_line" or "caller_name" or "caller_expr"))
+						_diagnostics.Add(new Diagnostic("KRN2101", $"Недопустимый атрибут параметра #[{attribute.Name}]", attribute.Span));
 			var parameter = ParseParameter() with { FieldAttributes = attributes };
 			if (parameter.DefaultValue?.Span is { Length: > 0 } span && span.End <= _source.Length)
 				parameter = parameter with { DefaultText = _source[span.Start..span.End] };

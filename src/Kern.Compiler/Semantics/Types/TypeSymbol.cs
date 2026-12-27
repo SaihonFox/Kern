@@ -69,6 +69,7 @@ public sealed record TypeSymbol
 
 	/// <summary>Члены типа: методы, поля, свойства, конструкторы, операторы, выбор родителей.</summary>
 	public MemberTable Members { get; internal set; } = MemberTable.Empty;
+	internal FieldSymbol? ObservableReady { get; set; }
 
 	/// <summary>Альтернативы union-алиаса, разрешённые в типы; у остальных типов пусто.</summary>
 	public IReadOnlyList<KernType> UnionAlternatives { get; internal set; } = [];

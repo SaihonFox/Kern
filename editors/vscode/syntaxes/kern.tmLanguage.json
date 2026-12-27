@@ -108,13 +108,13 @@
 						},
 						{
 							"name": "constant.character.escape.kern",
-							"match": "\\\\."
+							"match": "\\\\(?:N\\{[^}]*\\}|x[0-9A-Fa-f]{2}|.)"
 						}
 					]
 				},
 				{
 					"name": "string.quoted.triple.kern",
-					"begin": "(?<![A-Za-z0-9_])(?:[rxv]{1,4})?\"\"\"",
+					"begin": "(?<![A-Za-z0-9_])(?:b|[rxv]{1,4})?\"\"\"",
 					"beginCaptures": {
 						"0": {
 							"name": "punctuation.definition.string.begin.kern"
@@ -148,14 +148,14 @@
 						},
 						{
 							"name": "constant.character.escape.kern",
-							"match": "\\\\.",
+							"match": "\\\\(?:N\\{[^}]*\\}|x[0-9A-Fa-f]{2}|.)",
 							"comment": "В raw-строках обратный слэш буквальный; подсветка не различает префикс."
 						}
 					]
 				},
 				{
 					"name": "string.quoted.double.kern",
-					"begin": "(?<![A-Za-z0-9_])(?:[rxv]{1,4})?\"",
+					"begin": "(?<![A-Za-z0-9_])(?:b|[rxv]{1,4})?\"",
 					"beginCaptures": {
 						"0": {
 							"name": "punctuation.definition.string.begin.kern"
@@ -170,7 +170,7 @@
 					"patterns": [
 						{
 							"name": "constant.character.escape.kern",
-							"match": "\\\\.",
+							"match": "\\\\(?:N\\{[^}]*\\}|x[0-9A-Fa-f]{2}|.)",
 							"comment": "В raw-строках обратный слэш буквальный; подсветка не различает префикс."
 						}
 					]

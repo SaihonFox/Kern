@@ -16,8 +16,10 @@ public sealed class KernMacroField(
 	string type,
 	string kind,
 	string? defaultValue,
-	bool isPublic)
+	bool isPublic,
+	IReadOnlyList<KernMacroAttr>? attrs = null)
 {
+	public IReadOnlyList<KernMacroAttr> Attrs { get; } = attrs ?? [];
 	public string Name { get; } = name;
 	public string Type { get; } = type;
 	public string Kind { get; } = kind;
@@ -261,6 +263,13 @@ public static class MacroDeclApi
 [KernType("macro_field_info")]
 public static class MacroFieldApi
 {
+	[KernProperty]
+	[KernReturn("list<macro_attr_info>")]
+	public static KValue Attrs(Interpreter interpreter, KNativeBox self) =>
+		KValue.Obj(new KList(
+			interpreter.Types.Prim(PrimKind.Object),
+			[.. Require(self).Attrs.Select(attr => KValue.Obj(new KNativeBox(attr)))]));
+
 	[KernProperty]
 	public static string Name(KNativeBox self) => Require(self).Name;
 

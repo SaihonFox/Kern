@@ -2,9 +2,11 @@
 
 ## Now
 
+[Example 51](examples/51_attributes/src/main.kern) covers object updates, named and caller arguments, conditional calls, contracts, dimensions, observable and memoized properties, typed scan patterns, strings, formatting and JSON field attributes. See the [language rules](docs/spec/kern.en.md#копирование-атрибуты-и-разбор-строк). Build clean, 1662 tests passed. Next planned work is library examples and integration testing.
+
 GitHub release packages use `-NoTrim` to retain CLR types imported by user programs. Full trimming removed `PersianCalendar` in the win-x64 reproduction. The Windows and Linux jobs now run [the interop check](tools/tests/release-interop.kern). Verified the local win-x64 archive, backend example check and example 50. See [packaging details](docs/DISTRIBUTION.md#trimming-notes).
 
-Full build clean, 1571 tests passed. Regex patterns in `match` and `is` validate constant templates and optionally bind a `regex_match`. [Syntax and example](docs/spec/kern.en.md#регулярные-выражения-в-паттернах).
+Regex patterns in `match` and `is` validate constant templates and optionally bind a `regex_match`. [Syntax and example](docs/spec/kern.en.md#регулярные-выражения-в-паттернах).
 
 `kernc lint` and LSP share KRN2601–KRN2622. Direct-call analysis tracks mutations, streams and joins. Branch analysis checks dead stores and nullable values. LSP adds related locations, dead-store fixes and verified replacements for `#[deprecated(error = true, replace = save)]`. Packaged VS Code 0.2.11 for Windows x64. Verified six documentation examples with the extracted server. The documentation site builds and covers regex patterns, collection expressions, lint and editor fixes.
 

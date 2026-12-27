@@ -342,6 +342,9 @@ internal static partial class MacroEngine
 				break;
 		}
 
+		static KernMacroAttr[] FieldAttrs(IReadOnlyList<AttributeNode> attributes) =>
+			[.. attributes.Select(attribute => new KernMacroAttr(attribute.Name, attribute.Arguments))];
+
 		var fields = new List<KernMacroField>();
 		foreach (ParameterNode parameter in parameters)
 			fields.Add(new KernMacroField(
@@ -349,7 +352,7 @@ internal static partial class MacroEngine
 				parameter.Type?.ToString() ?? "?",
 				"param",
 				parameter.DefaultValue is null ? null : Slice(text, parameter.DefaultValue.Span),
-				true));
+				true, FieldAttrs(parameter.FieldAttributes)));
 		foreach (SyntaxNode member in members)
 		{
 			switch (member)
@@ -360,7 +363,7 @@ internal static partial class MacroEngine
 						field.Type.ToString(),
 						"field",
 						field.Initializer is null ? null : Slice(text, field.Initializer.Span),
-						field.Accessibility == Accessibility.Public));
+						field.Accessibility == Accessibility.Public, FieldAttrs(field.DeclaredAttributes)));
 					break;
 				case PropertyMemberNode property when !instanceOnly || !property.IsStatic:
 					fields.Add(new KernMacroField(
@@ -368,7 +371,7 @@ internal static partial class MacroEngine
 						property.Type.ToString(),
 						"property",
 						property.ExpressionBody is null ? null : Slice(text, property.ExpressionBody.Span),
-						property.Accessibility == Accessibility.Public));
+						property.Accessibility == Accessibility.Public, FieldAttrs(property.DeclaredAttributes)));
 					break;
 			}
 		}

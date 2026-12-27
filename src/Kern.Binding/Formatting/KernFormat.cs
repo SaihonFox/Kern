@@ -77,9 +77,14 @@ public static class KernFormat
 		var widthStart = index;
 		while (index < spec.Length && char.IsAsciiDigit(spec[index]))
 			index++;
-		var width = index > widthStart
-			? int.Parse(spec[widthStart..index], CultureInfo.InvariantCulture)
-			: 0;
+		// Объём выделяемой строки контролируется также при подстановке чисел во время исполнения.
+		int width = 0;
+		if (index > widthStart && (!int.TryParse(spec.AsSpan(widthStart, index - widthStart),
+			NumberStyles.None, CultureInfo.InvariantCulture, out width) || width > 1_000_000))
+		{
+			error = "ширина формата должна быть в диапазоне 0..=1000000";
+			return false;
+		}
 
 		var precision = -1;
 		if (index < spec.Length && spec[index] == '.')
@@ -94,7 +99,12 @@ public static class KernFormat
 				return false;
 			}
 
-			precision = int.Parse(spec[precisionStart..index], CultureInfo.InvariantCulture);
+			if (!int.TryParse(spec.AsSpan(precisionStart, index - precisionStart),
+				NumberStyles.None, CultureInfo.InvariantCulture, out precision) || precision > 999)
+			{
+				error = "точность формата должна быть в диапазоне 0..=999";
+				return false;
+			}
 		}
 
 		var kind = '\0';

@@ -96,6 +96,7 @@ public sealed partial class DeclarationCollector
 			});
 		}
 
+		ExpandPropertyAttributes(owner, scope, fields, properties, methods);
 		CheckMemberConflicts(owner, fields, properties, methods, parentSelections, operators, constructors);
 
 		var staticInitializer = HasStaticInitializers(fields, properties)
@@ -534,6 +535,9 @@ public sealed partial class DeclarationCollector
 				false,
 				node.Span)
 			{
+				Dimension = Dimension.Read(AttributeCatalog.Find(node.FieldAttributes, "unit")),
+				IsNamed = AttributeCatalog.Has(node.FieldAttributes, "named"),
+				Caller = ValidateCallParameter(node, nodes, type, passing),
 				Passing = passing,
 				DefaultText = node.DefaultText,
 			});
@@ -569,7 +573,8 @@ public sealed partial class DeclarationCollector
 				};
 				fields.Add(field);
 			}
-			if (nodes[index].FieldAttributes is { Count: > 0 } attributes)
+			var attributes = nodes[index].FieldAttributes.Where(x => !IsCallAttribute(x)).ToArray();
+			if (attributes.Length > 0)
 			{
 				ValidateAttributeList(attributes, AttributeTarget.Field, $"полю '{parameter.Name}'");
 				int slot = fields.IndexOf(field);

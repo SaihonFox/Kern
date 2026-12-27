@@ -107,6 +107,40 @@ public sealed partial class CodeGenerator
 				Emit(OpCode.Eq);
 				break;
 
+			case BoundStringPattern text:
+				{
+					var failures = new List<int>();
+					Emit(OpCode.StoreLocal, text.InputSlot);
+					Emit(OpCode.LoadLocal, text.InputSlot);
+					EmitTypeTestOnStack(PrimitiveType.Str, span);
+					failures.Add(EmitJump(OpCode.JmpIfNot));
+					EmitCall(text.Test);
+					Emit(OpCode.Dup);
+					Emit(OpCode.StoreLocal, text.MatchSlot);
+					Emit(OpCode.PushNil);
+					Emit(OpCode.Ne);
+					failures.Add(EmitJump(OpCode.JmpIfNot));
+					foreach (var item in text.Captures)
+					{
+						EmitCall(item.Value);
+						Emit(OpCode.Dup);
+						if (item.Name != "_")
+							RecordLocalName(item.Slot, item.Name);
+						EmitCellIfBoxed(item.Slot);
+						Emit(OpCode.StoreLocal, item.Slot);
+						Emit(OpCode.PushNil);
+						Emit(OpCode.Ne);
+						failures.Add(EmitJump(OpCode.JmpIfNot));
+					}
+					Emit(OpCode.PushTrue);
+					int done = EmitJump(OpCode.Jmp);
+					foreach (int failure in failures)
+						Patch(failure, Position);
+					Emit(OpCode.PushFalse);
+					Patch(done, Position);
+					break;
+				}
+
 			case BoundRegexPattern regex:
 				{
 					Emit(OpCode.StoreLocal, regex.InputSlot);

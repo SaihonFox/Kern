@@ -167,7 +167,9 @@ public sealed partial class Binder
 			return new BoundErrorExpression(identifier.Span);
 		}
 
-		return AccessVariable(variable, identifier.Span);
+		var read = AccessVariable(variable, identifier.Span);
+		SetDimension(read, variable.Dimension);
+		return read;
 	}
 
 	/// <summary>Постфиксный <c>!</c>: <c>T?</c> → <c>T</c>; для не-nullable — ошибка.</summary>

@@ -163,6 +163,7 @@ public sealed partial class DeclarationCollector
 			_globals,
 			extensions)
 		{
+			Source = unit.Source,
 			Uses = [.. unit.Declarations.OfType<UseDeclaration>().Where(ConditionalCompilation.IsIncluded)],
 			Attributes = AttributeValues.Build(unit.Attributes)
 		};

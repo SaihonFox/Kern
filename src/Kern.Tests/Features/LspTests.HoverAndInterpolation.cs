@@ -83,7 +83,8 @@ public sealed partial class LspTests
 		const string source = """
 			fun main {
 				var amount = 5.0
-				println(f"сумма 😀 ${amount:.2f} ${f"вложено ${amount}"}")
+				var digits = 2
+				println(f"сумма 😀 ${amount:.2f} ${amount:.{digits}f} ${f"вложено ${amount}"}")
 			}
 			""";
 		var server = Create(out _);
@@ -101,7 +102,7 @@ public sealed partial class LspTests
 			column = (deltaLine == 0 ? column : 0) + (int)data[index + 1]!;
 			classified.Add((line, column), ((string)types[(int)data[index + 3]!]!, (int)data[index + 2]!));
 		}
-		foreach (string name in new[] { "amount:", "amount}" })
+		foreach (string name in new[] { "amount:", "amount}", "digits}" })
 			Assert.Equal(("variable", 6), classified[map.Position(source.IndexOf(name, StringComparison.Ordinal))]);
 		Assert.Equal(("string", 4), classified[map.Position(source.IndexOf(":.2f", StringComparison.Ordinal))]);
 	}

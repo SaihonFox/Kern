@@ -458,6 +458,7 @@ public sealed partial class Binder
 
 		// `reflect.define_type(...)...build()`: если вся цепочка константна и декларативна,
 		// сохраняем тип в .kbc (см. DynamicTypeCollector). Иначе — runtime-only, как раньше.
+		CheckPreconditions(resolution.Function!, ordered, span);
 		CollectDynamicType(boundCall);
 		return boundCall;
 	}

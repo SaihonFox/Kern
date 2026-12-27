@@ -153,7 +153,7 @@ public sealed partial class CodeGenerator
 					EmitCopyIfUnit(ret.Expression.Type);
 				}
 				EmitDisposalsThrough(0);
-				Emit(OpCode.Ret);
+				EmitCheckedReturn();
 				break;
 
 			case BoundBlock block:

@@ -41,15 +41,62 @@ pub fun from_dict(macro_ctx m) {
 
 #[macro]
 pub fun json(macro_ctx m) {
-	if m.args.len != 0 {
-		m.error("json: аргументы не поддерживаются")
+	var writer = "json.to_str"
+	if m.args.len > 1 {
+		m.error("json: допустим только один параметр pretty")
 		ret
+	}
+	if m.args.len == 1 {
+		var option = text.split(m.args[0], "=")
+		if option.len != 2 || option[0].trim() != "pretty" ||
+			(option[1].trim() != "true" && option[1].trim() != "false") {
+			m.error("json: ожидается pretty = true или pretty = false")
+			ret
+		}
+		if option[1].trim() == "true" { writer = "json.to_str_pretty" }
 	}
 	var generic_args = format_derive_type_args(m)
 	var owner = m.decl.name + generic_args
-	m.member("fun to_json() -> str json.to_str($)")
-	m.member("fun to_json_pretty() -> str json.to_str_pretty($)")
-	m.member("#fun from_json" + generic_args + "(str text) -> result<" + owner + ", str> json.from_str<" + owner + ">(text)")
+	var reader = "#fun from_json" + generic_args + "(str text) -> result<" + owner + ", str> "
+	var custom = false
+	var encode = "{ var data = <str: object?>[]\n"
+	var decode = "{ match json.from_str<dict<str, object?>>(text) { Err(e) => Err(e) Ok(input) => {\nvar data = <str: object?>[]\n"
+	loop var field in m.decl.fields {
+		if field.kind == "property" { next }
+		var original = "\"" + field.name + "\""
+		var key = original
+		var ignore = false
+		var skip_nil = false
+		loop var attr in field.attrs {
+			if attr.name == "json_name" && attr.args.len == 1 && attr.args[0].starts_with("\"") {
+				key = attr.args[0]
+				custom = true
+			}
+			if attr.name == "json_ignore" { ignore = true }
+			if attr.name == "json_skip_nil" { skip_nil = true }
+		}
+		if ignore || skip_nil { custom = true }
+		if ignore {
+			if field.has_default { decode += "data[" + original + "] = " + field.default! + "\n" }
+			next
+		}
+		var assignment = "data[" + key + "] = $" + field.name
+		if field.type.ends_with("?") {
+			assignment = "if $" + field.name + " != nil { " + assignment + "! }"
+			if !skip_nil { assignment += " else { data[" + key + "] = nil }" }
+		}
+		encode += assignment + "\n"
+		decode += "if " + key + " in input { data[" + original + "] = input[" + key + "] }\n"
+	}
+	if !custom {
+		m.member("fun to_json() -> str " + writer + "($)")
+		m.member("fun to_json_pretty() -> str json.to_str_pretty($)")
+		m.member(reader + "json.from_str<" + owner + ">(text)")
+		ret
+	}
+	m.member("fun to_json() -> str " + encode + writer + "(data) }")
+	m.member("fun to_json_pretty() -> str " + encode + "json.to_str_pretty(data) }")
+	m.member(reader + decode + "json.from_str<" + owner + ">(json.to_str(data)) } } }")
 }
 
 // Форматы документов используют стандартное дерево из словарей, списков и скаляров.

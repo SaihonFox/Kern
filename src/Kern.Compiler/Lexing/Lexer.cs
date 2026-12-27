@@ -46,6 +46,8 @@ public sealed class Lexer
 	/// </summary>
 	private static bool IsStringPrefix(string text)
 	{
+		if (text == "b")
+			return true;
 		if (text.Length == 0)
 			return false;
 		bool interpolated = false, raw = false, verbatim = false, regex = false;
@@ -588,7 +590,7 @@ public sealed class Lexer
 		{
 			var prefixLength = 0;
 			while (position + prefixLength < source.Length &&
-				source[position + prefixLength] is 'f' or 'r' or 'x' or 'v')
+				source[position + prefixLength] is 'f' or 'r' or 'x' or 'v' or 'b')
 				prefixLength++;
 			if (prefixLength == 0 ||
 				position + prefixLength >= source.Length ||

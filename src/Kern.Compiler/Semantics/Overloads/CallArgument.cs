@@ -9,6 +9,8 @@ namespace Kern.Compiler.Semantics.Overloads;
 /// </summary>
 public sealed record CallArgument(KernType Type, string? Name = null, NumericLiteralValue? Constant = null)
 {
+	internal TextSpan ValueSpan { get; init; }
+
 	internal bool IsLambdaShape { get; init; }
 
 	public bool IsPositional => Name is null;

@@ -1,3 +1,4 @@
+using Kern.Compiler.Semantics.Attributes;
 using Kern.Compiler.Semantics.Declarations;
 using Kern.Compiler.Semantics.Types;
 using Kern.Compiler.Semantics.Types.Conversions;
@@ -41,6 +42,9 @@ public static class OverloadResolver
 		foreach (var function in candidates)
 			if (TryBind(function, call, userConversions, out var candidate))
 				applicable.Add(candidate);
+
+		if (applicable.Count == 0 && candidates.Count == 1 && MissingName(candidates[0], call) is { } parameter)
+			return Failure("KRN1401", call, $"Аргумент '{parameter.Name}' нужно передать по имени (#[named])");
 
 		if (applicable.Count == 0)
 			return Failure("KRN1401", call, $"Нет подходящей перегрузки '{call.Name ?? "?"}': кандидаты — {Describe(candidates)}");
@@ -91,6 +95,17 @@ public static class OverloadResolver
 				? $"{module}.{candidate.Signature}"
 				: candidate.Signature));
 
+	private static ParameterSymbol? MissingName(FunctionSymbol function, CallArguments call)
+	{
+		if (call.Arguments.Count == 0 || !call.Arguments[0].IsPositional)
+			return null;
+		bool all = AttributeCatalog.Has(function.Attributes, "named");
+		for (int i = 0; i < function.Parameters.Count && i < call.Arguments.Count && call.Arguments[i].IsPositional; i++)
+			if (all || function.Parameters[i].IsNamed)
+				return function.Parameters[i];
+		return null;
+	}
+
 	private static bool TryBind(
 		FunctionSymbol function,
 		CallArguments call,
@@ -98,6 +113,8 @@ public static class OverloadResolver
 		out Candidate candidate)
 	{
 		candidate = null!;
+		if (MissingName(function, call) is not null)
+			return false;
 		var parameters = function.Parameters;
 
 		var receiverTarget = ReceiverTarget(function);
@@ -130,6 +147,8 @@ public static class OverloadResolver
 		out Candidate candidate)
 	{
 		candidate = null!;
+		if (MissingName(function, call) is not null)
+			return false;
 		var parameters = function.Parameters;
 
 		int[] argumentToParameter;

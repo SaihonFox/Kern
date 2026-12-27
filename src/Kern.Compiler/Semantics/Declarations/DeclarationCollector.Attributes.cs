@@ -13,6 +13,8 @@ public sealed partial class DeclarationCollector
 	/// </summary>
 	private void ValidateAttributes(CompilationUnit unit)
 	{
+		_jsonImports = [.. unit.Declarations.OfType<UseDeclaration>()
+			.Where(use => use.Path == "kern.json" && ConditionalCompilation.IsIncluded(use))];
 		ValidateAttributeList(unit.Attributes, AttributeTarget.Module, "модулю");
 		foreach (var declaration in unit.Declarations)
 			ValidateDeclarationAttributes(declaration);
@@ -30,10 +32,12 @@ public sealed partial class DeclarationCollector
 		switch (declaration)
 		{
 			case TypeDeclaration type:
+				ValidateJsonFields(type.PrimaryParameters, type.DeclaredMembers);
 				foreach (var member in type.DeclaredMembers)
 					ValidateDeclarationAttributes(member);
 				break;
 			case UnitDeclaration unitType:
+				ValidateJsonFields(unitType.PrimaryParameters, unitType.DeclaredMembers);
 				foreach (var member in unitType.DeclaredMembers)
 					ValidateDeclarationAttributes(member);
 				break;
@@ -64,6 +68,9 @@ public sealed partial class DeclarationCollector
 	{
 		foreach (var attribute in attributes)
 		{
+			if (IsJsonAttribute(attribute.Name) &&
+				!_jsonImports.Any(use => use.IsWildcard || use.ImportItems.Contains(attribute.Name)))
+				Report("KRN2101", $"Добавьте use kern.json[{attribute.Name}] для #[{attribute.Name}]", attribute.Span);
 			if (!AttributeCatalog.IsKnown(attribute.Name))
 			{
 				if (!IsDeclaredAttribute(attribute.Name))

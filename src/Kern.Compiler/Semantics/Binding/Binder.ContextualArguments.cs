@@ -37,14 +37,14 @@ public sealed partial class Binder
 				var result = lambda.ReturnType is null ? PrimitiveType.Void : _resolver.Resolve(lambda.ReturnType, _typeScope);
 				var shape = new FunctionType(parameters, CallResultTypeForAsync(lambda.IsAsync, result));
 				(deferred ??= []).Add(calls.Count);
-				calls.Add(new CallArgument(shape, argument.Name) { Span = argument.Span, IsLambdaShape = true });
+				calls.Add(new CallArgument(shape, argument.Name) { Span = argument.Span, ValueSpan = argument.Value.Span, IsLambdaShape = true });
 				bound.Add(new BoundErrorExpression(argument.Span));
 				continue;
 			}
 
 			var expression = BindExpression(argument.Value);
 			var constant = (expression as BoundLiteralExpression)?.Numeric;
-			var callArgument = new CallArgument(expression.Type, argument.Name, constant) { Span = argument.Span };
+			var callArgument = new CallArgument(expression.Type, argument.Name, constant) { Span = argument.Span, ValueSpan = argument.Value.Span };
 			bound.Add(expression);
 			calls.Add(callArgument);
 			map[callArgument] = expression;
@@ -68,7 +68,7 @@ public sealed partial class Binder
 						hint = callback;
 				}
 				var expression = BindExpression(argument.Value, hint);
-				calls[index] = new CallArgument(expression.Type, argument.Name) { Span = argument.Span };
+				calls[index] = new CallArgument(expression.Type, argument.Name) { Span = argument.Span, ValueSpan = argument.Value.Span };
 				bound[index] = expression;
 				map[calls[index]] = expression;
 			}

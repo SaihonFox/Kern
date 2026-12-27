@@ -45,10 +45,8 @@ public sealed partial class Parser
 			}
 
 			var innerEnd = close - contentOffset;
-			parts.Add(ParseInterpolationPart(
-				content[innerStart..innerEnd],
-				contentOffset + innerStart,
-				token));
+			string inner = content[innerStart..innerEnd];
+			parts.Add(ParseInterpolationPart(inner, contentOffset + innerStart));
 			index = innerEnd + 1;
 			textStart = index;
 		}
@@ -82,7 +80,7 @@ public sealed partial class Parser
 			parts.Add(new InterpolationTextPart(text, new TextSpan(contentOffset + start, end - start)));
 	}
 
-	private InterpolationPartNode ParseInterpolationPart(string inner, int absoluteStart, Token token)
+	private InterpolationPartNode ParseInterpolationPart(string inner, int absoluteStart)
 	{
 		var colon = StringLiteralText.FindFormatSeparator(inner);
 		var expressionText = colon < 0 ? inner : inner[..colon];
@@ -112,7 +110,34 @@ public sealed partial class Parser
 			return new InterpolationExpressionPart(null, spec, debug, debugText, span);
 
 		var expression = ParseSubExpression(absoluteStart + start, trimmed.Length);
-		return new InterpolationExpressionPart(expression, spec, debug, debugText, span);
+		return new InterpolationExpressionPart(expression, spec, debug, debugText, span)
+		{
+			FormatTemplate = spec is null ? null : ParseFormatTemplate(spec, absoluteStart + inner.TrimEnd().Length - spec.Length),
+		};
+	}
+
+	private static InterpolatedStringExpression ParseFormatTemplate(string spec, int offset)
+	{
+		var parts = new List<InterpolationPartNode>();
+		int start = 0;
+		foreach (var token in StringLiteralText.FormatIdentifiers(spec))
+		{
+			AddText(token.Span.Start - 1);
+			var span = new TextSpan(offset + token.Span.Start, token.Span.Length);
+			parts.Add(new InterpolationExpressionPart(new IdentifierExpression(token.Text, span), null, false, null, span)
+			{
+				IsFormatNumber = true,
+			});
+			start = token.Span.End + 1;
+		}
+		AddText(spec.Length);
+		return new InterpolatedStringExpression(parts, new TextSpan(offset, spec.Length));
+
+		void AddText(int end)
+		{
+			if (end > start)
+				parts.Add(new InterpolationTextPart(spec[start..end], new TextSpan(offset + start, end - start)));
+		}
 	}
 
 	/// <summary>

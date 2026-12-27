@@ -15,6 +15,8 @@ public sealed record ModuleSymbol(
 	IReadOnlyDictionary<string, FieldSymbol> Globals,
 	IReadOnlyDictionary<string, ExtensionGroup> Extensions)
 {
+	internal string Source { get; init; } = "";
+
 	public TypeSymbol? FindType(string name) =>
 		Types.TryGetValue(name, out var type) ? type : null;
 

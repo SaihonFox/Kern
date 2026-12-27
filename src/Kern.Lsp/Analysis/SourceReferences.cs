@@ -143,6 +143,9 @@ public sealed partial class SourceReferences
 					foreach (var binding in local.DeclaredBindings)
 						DeclareLocal(binding.Slot, binding.Name, local.Type, local.Span);
 					break;
+				case BoundStringCapture item when item.Name != "_":
+					DeclareLocal(item.Slot, item.Name, item.Value.Type is NullableType parsed ? parsed.Underlying : item.Value.Type, item.Value.Span);
+					break;
 				case BoundBindingPattern pattern: LocalUse(pattern.Slot, pattern.Name, pattern.Span, true); break;
 				case BoundVariableExpression variable: LocalUse(variable.Slot, variable.Name, variable.Span); break;
 				case BoundAssignment write: LocalUse(write.Slot, write.Name, write.Span); break;
@@ -154,6 +157,17 @@ public sealed partial class SourceReferences
 					Member(call.Function, call.Function.Name, call.Span, call.Receiver?.Span.End);
 					break;
 				case BoundFunctionReferenceExpression reference: Member(reference.Symbol, reference.Symbol.Name, reference.Span); break;
+				case BoundWithAssignment update:
+					for (int i = 0; i < update.Path.Count; i++)
+					{
+						var token = update.Names[i];
+						// В сокращении name: переход ведёт к переменной, задающей значение.
+						if (token.Span == update.Value.Span)
+							continue;
+						var part = update.Path[i];
+						Member((object?)part.Property ?? part.Field!, token.Text, token.Span);
+					}
+					break;
 				case BoundFieldExpression field: Member(field.Field, field.Field.Name, field.Span, field.Receiver?.Span.End); break;
 				case BoundFieldAssignment field: Member(field.Field, field.Field.Name, field.Span, field.Receiver?.Span.End); break;
 				case BoundStaticFieldStoreRoot field: Member(field.Field, field.Field.Name, field.Span); break;

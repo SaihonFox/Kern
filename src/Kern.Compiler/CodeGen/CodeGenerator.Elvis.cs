@@ -69,6 +69,6 @@ public sealed partial class CodeGenerator
 			EmitCopyIfUnit(ret.Value.Type);
 		}
 		EmitDisposalsThrough(0);
-		Emit(OpCode.Ret);
+		EmitCheckedReturn();
 	}
 }

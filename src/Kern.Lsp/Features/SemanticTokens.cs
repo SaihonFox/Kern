@@ -1,4 +1,5 @@
 using Kern.Compiler.Lexing;
+using Kern.Compiler.Semantics.Attributes;
 using Kern.Lsp.Analysis;
 using Kern.Lsp.Protocol;
 
@@ -7,7 +8,7 @@ namespace Kern.Lsp.Features;
 /// <summary>Подсветка Kern в формате последовательности относительных UTF-16 позиций LSP.</summary>
 internal static class SemanticTokens
 {
-	public static readonly string[] Types = ["keyword", "type", "function", "method", "property", "variable", "number", "string", "operator"];
+	public static readonly string[] Types = ["keyword", "type", "function", "method", "property", "variable", "number", "string", "operator", "decorator"];
 
 	public static object Full(string source, LspIndex? index)
 	{
@@ -18,8 +19,10 @@ internal static class SemanticTokens
 		for (int i = 0; i < tokens.Count; i++)
 		{
 			Token token = tokens[i];
-			int kind = Classify(token, i > 0 ? tokens[i - 1].Kind : TokenKind.EndOfFile,
-				i + 1 < tokens.Count ? tokens[i + 1].Kind : TokenKind.EndOfFile, index);
+			int kind = AttributeCatalog.IsKnown(token.Text) && AttributeHints.AtName(tokens, i)
+				? 9
+				: Classify(token, i > 0 ? tokens[i - 1].Kind : TokenKind.EndOfFile,
+					i + 1 < tokens.Count ? tokens[i + 1].Kind : TokenKind.EndOfFile, index);
 			if (kind < 0)
 				continue;
 			int end = token.Span.Start + token.Span.Length;

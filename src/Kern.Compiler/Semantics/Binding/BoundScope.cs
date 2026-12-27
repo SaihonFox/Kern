@@ -18,6 +18,8 @@ internal sealed class BoundVariable(string name, KernType type, int slot, bool i
 
 	public bool IsParameter { get; init; }
 
+	public Dimension? Dimension { get; set; }
+
 	public BoundExpression? PatternConstant { get; set; }
 
 	/// <summary>Способ передачи параметра (spec §6); у локальных переменных — <c>Value</c>.</summary>

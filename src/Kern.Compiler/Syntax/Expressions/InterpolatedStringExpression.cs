@@ -11,7 +11,7 @@ public sealed record InterpolationTextPart(string Text, TextSpan Span) : Interpo
 
 /// <summary>
 /// Выражение внутри <c>${…}</c>. <paramref name="Spec"/> = null, если формат не задан;
-/// иначе — текст после первого двоеточия верхнего уровня (не разбирается как Kern).
+/// иначе — текст после первого двоеточия верхнего уровня.
 /// <paramref name="Debug"/> включает вывод <c>expr=value</c>, <paramref name="DebugText"/> хранит
 /// исходный текст выражения до <c>=</c>. <see cref="Expression"/> = null для пустого <c>${}</c>.
 /// </summary>
@@ -20,7 +20,14 @@ public sealed record InterpolationExpressionPart(
 	string? Spec,
 	bool Debug,
 	string? DebugText,
-	TextSpan Span) : InterpolationPartNode(Span);
+	TextSpan Span) : InterpolationPartNode(Span)
+{
+	/// <summary>Текст формата с подстановками ширины и точности.</summary>
+	public InterpolatedStringExpression? FormatTemplate { get; init; }
+
+	/// <summary>Для ширины и точности допустимы только целые числа.</summary>
+	public bool IsFormatNumber { get; init; }
+}
 
 /// <summary>Интерполированная строка <c>f"…"</c>/<c>fr"…"</c>/<c>fv"…"</c> (spec §3).</summary>
 public sealed record InterpolatedStringExpression(

@@ -55,6 +55,7 @@ public sealed partial class Binder
 		if (ordered is null)
 			return new BoundErrorExpression(span);
 
+		CheckPreconditions(resolution.Function!, ordered, span);
 		RecordCapabilities(resolution.Function!, span);
 		var returnType = CallResultType(resolution.Function!, resolution.ReturnType);
 		WarnDeprecated(resolution.Function!, span, call, memberSpan, qualifier);

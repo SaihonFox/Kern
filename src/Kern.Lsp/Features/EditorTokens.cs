@@ -53,7 +53,18 @@ internal static class EditorTokens
 			int separator = StringLiteralText.FindFormatSeparator(expression);
 			int expressionEnd = separator < 0 ? end : start + separator;
 			Append(text[start..expressionEnd], token.Span.Start + start, tokens);
-			Chunk(expressionEnd, end, TokenKind.StringLiteral);
+			int chunkStart = expressionEnd;
+			if (separator >= 0)
+			{
+				foreach (var name in StringLiteralText.FormatIdentifiers(text[(expressionEnd + 1)..end]))
+				{
+					int nameStart = expressionEnd + 1 + name.Span.Start;
+					Chunk(chunkStart, nameStart, TokenKind.StringLiteral);
+					chunkStart = nameStart + name.Span.Length;
+					Chunk(nameStart, chunkStart, TokenKind.Identifier);
+				}
+			}
+			Chunk(chunkStart, end, TokenKind.StringLiteral);
 			Chunk(end, end + 1, TokenKind.Operator);
 			literal = end + 1;
 			index = end;

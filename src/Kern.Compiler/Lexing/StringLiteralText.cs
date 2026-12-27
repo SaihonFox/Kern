@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Text;
+
 namespace Kern.Compiler.Lexing;
 
 /// <summary>
@@ -22,6 +25,44 @@ public readonly record struct StringLiteralHeader(
 /// </summary>
 public static class StringLiteralText
 {
+	/// <summary>В b"..." только \xNN задаёт байт напрямую. Остальной текст кодируется в UTF-8.</summary>
+	public static bool TryDecodeBytes(string token, out List<byte> bytes, out string? error)
+	{
+		bytes = [];
+		if (!token.StartsWith("b\"", StringComparison.Ordinal))
+		{
+			error = "ожидался байтовый литерал";
+			return false;
+		}
+		if (!TryReadHeader(token[1..], out var header, out error))
+			return false;
+		var content = token[(header.ContentStart + 1)..(header.ContentEnd + 1)];
+		int start = 0;
+		for (int i = 0; i < content.Length; i++)
+		{
+			if (content[i] != '\\' || i + 1 >= content.Length)
+				continue;
+			if (content[++i] != 'x')
+				continue;
+			if (!TryUnescape(content[start..(i - 1)], out var chunk, out error))
+				return false;
+			bytes.AddRange(Encoding.UTF8.GetBytes(chunk));
+			if (i + 2 >= content.Length || !byte.TryParse(content.AsSpan(i + 1, 2),
+				NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out var value))
+			{
+				error = "в \\x escape нужны ровно две шестнадцатеричные цифры";
+				return false;
+			}
+			bytes.Add(value);
+			i += 2;
+			start = i + 1;
+		}
+		if (!TryUnescape(content[start..], out var tail, out error))
+			return false;
+		bytes.AddRange(Encoding.UTF8.GetBytes(tail));
+		return true;
+	}
+
 	/// <summary>Декодировать строковый литерал. <paramref name="error"/> заполняется по-русски.</summary>
 	public static bool TryDecode(string token, out string value, out string? error)
 	{
@@ -186,6 +227,30 @@ public static class StringLiteralText
 				continue;
 			}
 
+			if (index + 1 < content.Length && content[index + 1] == 'N')
+			{
+				if (index + 2 >= content.Length || content[index + 2] != '{')
+				{
+					error = "после \\N ожидалось имя символа Unicode в фигурных скобках";
+					return false;
+				}
+				int end = content.IndexOf('}', index + 3);
+				if (end < 0)
+				{
+					error = "незакрытая последовательность \\N{...}";
+					return false;
+				}
+				var name = content[(index + 3)..end];
+				if (UnicodeNames.Lookup(name) is not { } character)
+				{
+					error = $"неизвестное имя символа Unicode '{name}'";
+					return false;
+				}
+				builder.Append(character);
+				index = end + 1;
+				continue;
+			}
+
 			if (!TryReadEscape(content, ref index, out var symbol, out error))
 				return false;
 			builder.Append(symbol);
@@ -286,11 +351,33 @@ public static class StringLiteralText
 				case TokenKind.RightParen or TokenKind.RightBracket or TokenKind.RightBrace:
 					depth--;
 					break;
-				case TokenKind.Colon when depth == 0 && tokens[index + 1].Kind != TokenKind.LeftBrace:
+				case TokenKind.Operator when depth == 0 && token.Text == ":>" &&
+					token.Span.End < text.Length && (text[token.Span.End] == '{' || char.IsAsciiDigit(text[token.Span.End])):
+					// Перед шириной :> означает выравнивание, перед типом — приведение.
 					return token.Span.Start;
+				case TokenKind.Colon when depth == 0:
+					// В {width} нет присваивания или сокращения поля, обязательных при копировании.
+					if (tokens[index + 1].Kind != TokenKind.LeftBrace ||
+						index + 3 < tokens.Count && tokens[index + 2].Kind == TokenKind.Identifier &&
+						tokens[index + 3].Kind == TokenKind.RightBrace)
+						return token.Span.Start;
+					break;
 			}
 		}
 
 		return -1;
+	}
+
+	/// <summary>Имена ширины и точности внутри фигурных скобок в формате интерполяции.</summary>
+	public static IEnumerable<Token> FormatIdentifiers(string spec)
+	{
+		if (!spec.Contains('{'))
+			yield break;
+		var (tokens, _) = Lexer.Lex(spec);
+		for (int i = 1; i + 1 < tokens.Count; i++)
+			if (tokens[i - 1].Kind == TokenKind.LeftBrace && tokens[i].Kind == TokenKind.Identifier &&
+				tokens[i + 1].Kind == TokenKind.RightBrace && tokens[i - 1].Span.End == tokens[i].Span.Start &&
+				tokens[i].Span.End == tokens[i + 1].Span.Start)
+				yield return tokens[i];
 	}
 }

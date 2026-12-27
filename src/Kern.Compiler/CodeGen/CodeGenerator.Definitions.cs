@@ -309,7 +309,7 @@ public sealed partial class CodeGenerator
 			DefineTestCases(function.Symbol, definition);
 		else if (function.Symbol.Attributes.Any(attribute => attribute.Name == "test_case"))
 			Report("KRN2101", "#[test_case] требует #[test]", function.Symbol.Declaration?.Span ?? default);
-		if (function.Symbol.Attributes.Any(attribute => attribute.Name == "memo"))
+		if (!function.Symbol.IsAccessor && function.Symbol.Attributes.Any(attribute => attribute.Name == "memo"))
 		{
 			if (function.Symbol.Parameters.Any(parameter => parameter.Passing != ParameterPassing.Value))
 				Report(

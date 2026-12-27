@@ -1,10 +1,11 @@
+using Kern.Compiler.Lexing;
 using Kern.Core.Diagnostics;
 
 namespace Kern.Compiler.Syntax;
 
 /// <summary>Замена одного поля в <c>with</c>-выражении (spec round 27).</summary>
 public sealed record WithAssignmentNode(
-	string Name,
+	IReadOnlyList<Token> Path,
 	ExpressionNode Value,
 	TextSpan Span) : SyntaxNode(Span);
 
