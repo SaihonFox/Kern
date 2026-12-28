@@ -93,6 +93,56 @@ public sealed class WasmCommandTests
 	}
 
 	[Fact]
+	public void Async_main_and_timers_link_on_both_targets()
+	{
+		var module = StdPipeline.Compile("async fun main() { await delay(10)\n time.sleep(1) }").Module;
+		Assert.False(WasmCompiler.UsesJsonTools(module));
+		WasmCompiler.CheckProfile(module);
+		WasmCompiler.CheckProfile(module, browser: true);
+	}
+
+	[Theory]
+	[InlineData("fun main() -> i32 { time.sleep(2)\n 17 }")]
+	[InlineData("async fun main() -> i32 { await delay(1)\n time.sleep(2)\n 17 }")]
+	public void Browser_sleep_resumes_the_calling_frame(string source)
+	{
+		var module = StdPipeline.Compile(source).Module;
+		WasmCompiler.LowerBrowserSleep(module);
+		WasmCompiler.CheckProfile(module, browser: true);
+		Assert.DoesNotContain(module.FunctionPool, f => f.NativeKey == "kern.time|sleep|m|1|i32");
+		var vm = new Interpreter(module, new StaticNativeResolver(CoreNativeTable.Create()));
+		var task = vm.StartAsync(KValue.Obj(module.FunctionPool[module.EntryPoint]));
+		Assert.Equal(17, task.GetResult(vm).AsI32);
+	}
+
+	[Fact]
+	public void Wasm_json_tools_match_cli_for_values_and_errors()
+	{
+		const string source = """
+			use kern.json.*
+			fun inspect() -> str {
+				var output = format(json.query("{\"x\":[1,2,null]}", "$.x[*]"))
+				output += format(json.query("[", "$"))
+				output += format(json.patch("[1]", "[{\"op\":\"replace\",\"path\":\"/0\",\"value\":4}]"))
+				output += format(json.patch("{}", "[{\"op\":\"remove\",\"path\":\"/missing\"}]"))
+				output += format(json.validate_schema("1", "{\"type\":\"integer\"}"))
+				output += format(json.validate_schema("false", "{\"type\":\"integer\"}"))
+				output += format(json.validate_schema("1", "{"))
+				output
+			}
+			fun main { println(inspect()) }
+			""";
+		var module = StdPipeline.Compile(source).Module;
+		Assert.True(WasmCompiler.UsesJsonTools(module));
+		WasmCompiler.CheckProfile(module);
+		WasmCompiler.CheckProfile(module, browser: true);
+		var table = CoreNativeTable.Create();
+		table.AddRange(StdNativeTable.Create());
+		var vm = new Interpreter(module, new StaticNativeResolver(table));
+		Assert.Equal(StdPipeline.Run(source, "inspect").AsStr, vm.Run("inspect").AsStr);
+	}
+
+	[Fact]
 	public void Named_js_handlers_link_only_for_browser()
 	{
 		const string source = """
@@ -108,10 +158,35 @@ public sealed class WasmCommandTests
 		Assert.Contains("kern.js", Assert.Throws<BuildException>(() => WasmCompiler.CheckProfile(module)).Message);
 	}
 
+	[Fact]
+	public void Wasi_files_respect_needs_and_are_rejected_in_browser()
+	{
+		string root = Directory.CreateTempSubdirectory("kern-wasi-").FullName;
+		try
+		{
+			string path = Directory.CreateDirectory(Path.Combine(root, "data")).FullName.Replace('\\', '/');
+			string source = $$"""
+				#[needs(fs.read("{{path}}"), fs.write("{{path}}"))]
+				fun main {
+					file.write_lines("{{path}}/lines", ["Раз", "Два"])
+					file.copy("{{path}}/lines", "{{path}}/../outside")
+				}
+				""";
+			var module = StdPipeline.Compile(source).Module;
+			WasmCompiler.CheckProfile(module);
+			Assert.Contains("file.write_lines", Assert.Throws<BuildException>(() => WasmCompiler.CheckProfile(module, browser: true)).Message);
+			var table = CoreNativeTable.Create();
+			table.AddRange(StdNativeTable.Create());
+			table.AddRange(WasiFileTable.Create());
+			var vm = new Interpreter(module, new StaticNativeResolver(table));
+			Assert.Contains("fs.write", Assert.Throws<KernPanic>(() => vm.Run("main")).Message);
+			Assert.Equal("Раз\nДва\n", File.ReadAllText(Path.Combine(path, "lines")));
+		}
+		finally { Directory.Delete(root, true); }
+	}
+
 	[Theory]
-	[InlineData("fun main { println(file.list_dir(\".\")) }", "file.list_dir")]
-	[InlineData("fun main { delay(10) }", "delay")]
-	[InlineData("use kern.json.*\nfun main { println(json.query(\"{}\", \"$\")) }", "json.query")]
+	[InlineData("fun main { println(env.get(\"HOME\")) }", "env.get")]
 	public void Unsupported_calls_fail_before_publish(string source, string member)
 	{
 		var module = StdPipeline.Compile(source).Module;

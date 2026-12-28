@@ -10,6 +10,26 @@ public sealed class Scheduler
 	private readonly Queue<Action> _queue = new();
 #if NETWASM
 	private readonly object _gate = new();
+	private int _pending;
+	private TaskCompletionSource<bool>? _wake;
+
+	// Единственный потребитель — цикл событий хоста. Продолжения не должны
+	// входить в VM повторно из Post или из завершения внешней операции.
+	public Task WaitForExternalAsync()
+	{
+		if (HasWork) return Task.CompletedTask;
+		if (_pending == 0)
+			throw new Kern.Vm.Execution.KernPanic("в WASM нет источника событий для ожидающей задачи");
+		_wake = new(TaskCreationOptions.RunContinuationsAsynchronously);
+		return _wake.Task;
+	}
+
+	private void Wake()
+	{
+		var wake = _wake;
+		_wake = null;
+		wake?.TrySetResult(true);
+	}
 #else
 	private readonly Lock _gate = new();
 	private readonly AutoResetEvent _work = new(false);
@@ -49,7 +69,9 @@ public sealed class Scheduler
 		ArgumentNullException.ThrowIfNull(action);
 		lock (_gate)
 			_queue.Enqueue(action);
-#if !NETWASM
+#if NETWASM
+		Wake();
+#else
 		_work.Set();
 #endif
 	}
@@ -81,8 +103,7 @@ public sealed class Scheduler
 	{
 		RequireOwnerThread();
 #if NETWASM
-		// В wasm нет внешних потоков: ждать нечего, async-срез не поддерживается.
-		return false;
+		throw new Kern.Vm.Execution.KernPanic("для ожидания внешней операции в WASM используйте await");
 #else
 		return _work.WaitOne(timeout);
 #endif
@@ -91,7 +112,12 @@ public sealed class Scheduler
 	/// <summary>Отметить начало работы внешнего потока (диагностика/контракт).</summary>
 	public IDisposable BeginExternal()
 	{
+#if NETWASM
+		_pending++;
+		return new ExternalScope(this);
+#else
 		return new ExternalScope();
+#endif
 	}
 
 	/// <summary>Завершить внешнюю операцию: продолжение будет выполнено в потоке-владельце.</summary>
@@ -108,10 +134,23 @@ public sealed class Scheduler
 				$"планировщик можно выполнять только в потоке-владельце {_ownerThread}, текущий {Environment.CurrentManagedThreadId}");
 	}
 
+#if NETWASM
+	private sealed class ExternalScope(Scheduler owner) : IDisposable
+	{
+		private bool _disposed;
+		public void Dispose()
+		{
+			if (_disposed) return;
+			_disposed = true;
+			if (--owner._pending == 0) owner.Wake();
+		}
+	}
+#else
 	private sealed class ExternalScope : IDisposable
 	{
 		public void Dispose()
 		{
 		}
 	}
+#endif
 }

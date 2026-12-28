@@ -84,11 +84,75 @@ try {
 
 `js.register(name, handler)` принимает функцию `fun(str) -> result<str, str>`. Успешная регистрация возвращает Ok("null"). Повторная регистрация заменяет функцию. Новый Run сбрасывает обработчики Kern. close освобождает обе стороны. Вызывайте функции последовательно. Для проверки запустите `python tools/tests/wasm-browser.py bridge "C:/Program Files/Google/Chrome/Application/chrome.exe" --bridge`.
 
+## Асинхронный запуск
+
+`async fun main` может ожидать задачи, пока очередь VM пуста. Хост возобновляет VM при завершении внешней операции. Если очередь пуста, задача main не завершена и нет зарегистрированных операций, хост сообщает об ошибке. Завершение main заканчивает запуск. Дождитесь нужных задач до выхода.
+
+~~~kern
+use kern.time.*
+
+async fun main() {
+	await delay(25)
+	println("Готово")
+}
+~~~
+
+Для ожидания используйте `await`. Синхронное чтение `task.result` допускается для завершённых задач. Если задача требует внешнего события, синхронное ожидание завершается диагностикой. Указывайте неотрицательное число миллисекунд. В WASI `time.sleep` блокирует поток. В браузере тот же вызов приостанавливает текущую корутину до завершения таймера и оставляет страницу отзывчивой. В синхронных обратных вызовах, например в обработчике `js.register`, нельзя ждать внешних событий.
+
+## Различия целей
+
+| Возможность | CLI | Браузер | WASI Preview 2 |
+| --- | --- | --- | --- |
+| Таймеры и состояние задач | Да | Да | Да |
+| JSONPath, JSON Patch, JSON Schema | Да | Да | Да |
+| Именованные обработчики `kern.js` | Нет | Да | Нет |
+| HTTP-клиент | .NET | Fetch | Нет |
+| `file.*` | Файловая система процесса | Нет | Только открытые хостом каталоги |
+| Потоки, CLR, загрузка DLL | Да | Нет | Нет |
+
+### HTTP в браузере
+
+[Пример клиента](../tools/tests/wasm-http.kern) использует `await http.get("/ok")`. Используйте статические методы `http`. Типизированный `http_client` и прокси в браузерный профиль не входят. Также доступны `post`, `put`, `delete`, `post_json`, `request`. Относительные URL разрешаются относительно страницы. Действуют правила браузера, включая CORS и видимость заголовков. Ответ 2xx даёт Ok с полями status, body, headers и методом header. Другие статусы дают Err с кодом и телом, сетевые ошибки дают Err с сообщением. Отменить запрос можно через `task.cancel()`. Новый запуск и закрытие страницы освобождают запросы. Выполняйте Run последовательно.
+
+### Файлы WASI
+
+Передайте каталог через `--dir`. Например, для приложения с `#[needs(fs.read("data"), fs.write("data"))]` и путями вида `data/report.txt` создайте отдельный рабочий каталог и смонтируйте его как /data.
+
+~~~powershell
+New-Item -ItemType Directory -Force ./work
+wasmtime run --dir "./work::/data" app.wasm
+~~~
+
+Область `#[needs]` дополнительно ограничивает операции VM. Она не предоставляет доступ к каталогам, которые хост не открыл компоненту.
+
+### Проверка в Wasmtime
+
+~~~powershell
+kernc wasm tools/tests/wasm-files.kern -o files.wasm
+kernc wasm tools/tests/wasm-timers.kern -o timers.wasm
+python tools/tests/wasm-wasi.py wasmtime timers.wasm files.wasm
+~~~
+
+Проверка создаёт временный каталог, сверяет содержимое файлов, затем повторяет запуск без доступа к каталогу.
+
+### Проверка в Chrome
+
+~~~powershell
+$chrome = "C:/Program Files/Google/Chrome/Application/chrome.exe"
+kernc wasm tools/tests/wasm-timers.kern --target browser -o timers
+python tools/tests/wasm-browser.py timers $chrome --timers
+kernc wasm tools/tests/wasm-http.kern --target browser -o http-site
+python tools/tests/wasm-browser.py http-site $chrome --http
+kernc wasm tools/tests/wasm-json.kern -o json.wasm
+kernc wasm tools/tests/wasm-json.kern --target browser -o json-site
+python tools/tests/wasm-browser.py json-site $chrome --json kernc wasmtime json.wasm
+~~~
+
 ## Профиль выполнения
 
 - Для обеих целей действует #[if(target = "wasm")]. В обычных сборках действует #[if(target = "cli")]. Условия os и arch по-прежнему описывают машину сборки.
 - Поддержаны файлы, папки по соглашению и проекты build.kern с одной app-целью. Доступны -O0..-O2, -p и --deny-warnings.
-- Доступны функции Kern и статически связанные операции ядра, коллекций, math, num, text, time, random, uuid, а также базовые утверждения `kern.test`, `kern.ansi`, `kern.regex`, `kern.xml` и `kern.color`. Точный список задают таблицы `CoreNativeTable` и `StdNativeTable` в `src/Kern.Runtime/Core` с ограничениями `NativeLinkPolicy`. Проверяются ссылки из скомпилированных функций, включая невызываемые. Сам импорт не означает использование операции.
-- JSON, INI, TOML и YAML поддерживают разбор и сериализацию в памяти. JSON поддерживает `parse`, `from_str<T>`, `to_str` и `to_str_pretty`. JSONPath, JSON Patch и JSON Schema доступны в CLI-профиле.
-- Нет загрузки DLL, вызовов .NET через use dotnet, рефлексии CLR, файлового ввода-вывода, сетевых библиотек, FFI и потоков. Для неподдерживаемой нативной операции компилятор выдаёт ошибку до запуска dotnet publish. Таймеры delay и sleep недоступны. Асинхронный main может завершиться через очередь VM без ожидания внешних событий.
+- Доступны функции Kern и статически связанные операции ядра, коллекций, math, num, text, time, random, uuid, а также базовые утверждения `kern.test`, `kern.ansi`, `kern.regex`, `kern.xml` и `kern.color`. Общий набор задают таблицы `CoreNativeTable` и `StdNativeTable` в `src/Kern.Runtime/Core` с ограничениями `NativeLinkPolicy`. Проверяются ссылки из скомпилированных функций, включая невызываемые. Сам импорт не означает использование операции.
+- JSON, INI, TOML и YAML поддерживают разбор и сериализацию в памяти. JSON поддерживает `parse`, `from_str<T>`, `to_str` и `to_str_pretty`. Для `json.query`, `json.patch` и `json.validate_schema` компилятор автоматически подключает таблицу JsonToolsTable и пакеты JSON при публикации.
+- Для неподдерживаемой нативной операции компилятор выдаёт ошибку до запуска dotnet publish. Браузерные привязки добавляют JsApi и BrowserHttp, а для WASI используется WasiFileTable.
 - Используется несжатый KBC внутри хоста. Обычная запись .kbc сохраняет Brotli. Кеш публикаций находится в Kern/wasm в каталоге LocalApplicationData текущего пользователя. Ключ учитывает версию сборки CLI с исходниками хоста, цель и SHA-256 байткода. Удаление кеша приводит к повторной публикации.

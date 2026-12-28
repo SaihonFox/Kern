@@ -17,6 +17,7 @@ public static partial class KernExports
 	internal static void Bind(NativeTable table)
 	{
 		Handlers.Clear();
+		Kern.Runtime.Http.BrowserHttp.Bind(table);
 		JsApi.Bind(table, Invoke, (name, vm, handler) =>
 		{
 			if (string.IsNullOrWhiteSpace(name))
@@ -50,6 +51,6 @@ public static partial class KernExports
 	public static async Task<int> Run(string[] args)
 	{
 		await Task.Yield();
-		return HostRunner.Run(args);
+		return await HostRunner.RunAsync(args);
 	}
 }

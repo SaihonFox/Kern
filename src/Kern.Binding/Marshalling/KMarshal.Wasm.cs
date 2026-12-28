@@ -57,6 +57,10 @@ public static class KMarshal
 			return (T)(object)(float)RequireFloat(value, ValueKind.F32);
 		if (target == typeof(double))
 			return (T)(object)RequireFloat(value, ValueKind.F64);
+		if (target == typeof(KList<string>))
+			return (T)(object)new KList<string>(value);
+		if (target == typeof(KList<byte>))
+			return (T)(object)new KList<byte>(value);
 		if (target == typeof(KTask))
 			return (T)(object)(value.Ref as KTask
 				?? throw new KernPanic($"ожидалась задача, получено {value.TypeName}"));
@@ -136,32 +140,29 @@ public static class KMarshal
 		return KValue.Obj(new KNativeBox(value));
 	}
 
-	public static KValue FromTask(Task task)
+	public static KValue FromTask(Task task, Scheduler? scheduler = null)
 	{
-		ArgumentNullException.ThrowIfNull(task);
 		KTask result = new();
-		task.ContinueWith(
-			completed =>
-			{
-				if (completed.IsCanceled)
-				{
-					result.TrySetCanceled();
-					return;
-				}
-
-				if (completed.IsFaulted)
-				{
-					Exception error = completed.Exception?.InnerExceptions.Count == 1
-						? completed.Exception.InnerExceptions[0]
-						: completed.Exception ?? new Exception("задача завершилась ошибкой");
-					result.TrySetError(new KernPanic(error.Message, error));
-					return;
-				}
-
-				result.TrySetResult(KValue.Void);
-			},
-			TaskScheduler.Default);
+		_ = CompleteAsync();
 		return KValue.Obj(result);
+
+		async Task CompleteAsync()
+		{
+			using var pending = scheduler?.BeginExternal();
+			try
+			{
+				await task;
+				result.TrySetResult(KValue.Void);
+			}
+			catch (OperationCanceledException)
+			{
+				result.TrySetCanceled();
+			}
+			catch (Exception error)
+			{
+				result.TrySetError(new KernPanic(error.Message, error));
+			}
+		}
 	}
 
 	public static KValue FromReturn(object? value) =>

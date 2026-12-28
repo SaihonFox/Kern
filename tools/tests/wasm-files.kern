@@ -1,0 +1,16 @@
+#[needs(fs.read("data"), fs.write("data"))]
+fun main {
+	println(file.write_text("data/x", "Привет"))
+	println(file.append_text("data/x", "!"))
+	println(file.read_text("data/x"))
+	println(file.list_dir("data"))
+	println(file.write_lines("data/y", ["1","2"]))
+	println(file.read_lines("data/y"))
+	println(file.read_bytes("data/y"))
+	println(file.copy("data/y", "data/z"))
+	println(file.move("data/z", "data/w"))
+	println(file.delete("data/w"))
+	println(file.create_dir("data/tmp"))
+	println(file.delete_dir("data/tmp", false))
+	println(file.exists("data/x"))
+}

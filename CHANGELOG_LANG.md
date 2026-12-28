@@ -1,3 +1,8 @@
+## WebAssembly profiles
+
+- Support external completions in async main, nonnegative delay and sleep intervals, task state and cancellation, and JSON tools on both targets. Use await for pending external tasks.
+- Enable the HTTP client through Fetch on browser pages and file operations in WASI preopened directories subject to Kern permissions. See [WebAssembly](docs/WASM.md).
+
 ## Browser interop
 
 - Add [kern.js](docs/WASM.md) with named page handlers, JSON payloads and result-based errors. Register callbacks with js.register and invoke JavaScript with js.call.

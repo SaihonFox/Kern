@@ -45,7 +45,7 @@
 	</ItemGroup>
 	<Import Project="../Kern.WasmHost/Sources.props" />
 	<ItemGroup>
-		<WasmSource Include="../Kern.WasmHost/Sources.props;../Kern.WasmHost/Kern.WasmHost.csproj;../Kern.WasmHost/index.html;../Kern.WasmHost/run.mjs;../Kern.WasmHost/run.d.mts;../Kern.WasmHost/Program.cs;../Kern.WasmHost/JsExports.cs" />
+		<WasmSource Include="../Kern.WasmHost/Sources.props;../Kern.WasmHost/Kern.WasmHost.csproj;../Kern.WasmHost/index.html;../Kern.WasmHost/run.mjs;../Kern.WasmHost/fetch.mjs;../Kern.WasmHost/run.d.mts;../Kern.WasmHost/Program.cs;../Kern.WasmHost/JsExports.cs" />
 		<EmbeddedResource Include="@(WasmSource)" WithCulture="false">
 			<LogicalName>wasm/%(Identity)</LogicalName>
 		</EmbeddedResource>

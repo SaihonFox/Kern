@@ -32,16 +32,18 @@ public static class StaticNativeTableGenerator
 	public static IReadOnlyDictionary<string, NativeTableGenerationResult> RuntimeTables(NativeCatalog catalog) =>
 		new Dictionary<string, NativeTableGenerationResult>
 		{
+			["WasiFileTable"] = Generate(catalog, d => d.Owner == "file", "Kern.Runtime.Core", "WasiFileTable"),
 			["CoreNativeTable"] = Generate(catalog, d => d.Owner == "kern.core", "Kern.Runtime.Core", "CoreNativeTable"),
+			["JsonToolsTable"] = Generate(catalog, d => d.Owner == "kern.json" && d.Name is "query" or "patch" or "validate_schema",
+				"Kern.Runtime.Core", "JsonToolsTable"),
 			["StdNativeTable"] = Generate(catalog, d =>
-				// Расширения JSON используют пакеты, которых нет в хосте WASM.
-				(d.Owner == "kern.json" && d.Name is "parse" or "from_str" or "to_str" or "to_str_pretty") ||
+				(d.Owner == "kern.json" && d.Name is not ("query" or "patch" or "validate_schema")) ||
 				(d.Owner == "kern.test" && d.Name is "assert" or "assert_eq" or "assert_ne" or "assert_near" or "fail") ||
 				!(d.Owner == "kern.num" && d.Name is "svd" or "least_squares_svd" or "pca" or "minimize") && d.Owner is
 				"derive_slots" or "peg_grammar" or "kern.ini" or "kern.toml" or "kern.yaml" or
 				"string_builder" or "kern.ansi" or "kern.xml" or "xml_node" or "kern.regex" or "regex" or "regex_match" or
 				"kern.color" or "rgba_color" or "kern.math" or "kern.uuid" or "kern.num" or "kern.text" or "str" or "char" or
-				"kern.time" or "duration" or "datetime" or
+				"task" or "kern.time" or "duration" or "datetime" or
 				"local_date" or "local_time" or "time_zone" or "stopwatch" or "kern.random" or "rng",
 				"Kern.Runtime.Core", "StdNativeTable", "CreateRuntime", partial: true),
 			["StdCollectionsNativeTable"] = Generate(catalog, d => d.Owner is "list" or "array" or "dict",
@@ -316,7 +318,7 @@ public static class StaticNativeTableGenerator
 		}
 
 		if (returnType == typeof(Task))
-			return "KMarshal.FromTask(" + call + ")";
+			return "KMarshal.FromTask(" + call + ", interpreter.Scheduler)";
 		if (returnType.IsGenericType && returnType.GetGenericTypeDefinition() == typeof(Task<>))
 			return "KMarshal.FromTask<" + TypeName(returnType.GetGenericArguments()[0]) + ">(" + call + ")";
 		return "KMarshal.From<" + TypeName(returnType) + ">(" + call + ")";

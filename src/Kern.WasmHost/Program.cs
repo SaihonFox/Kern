@@ -2,5 +2,5 @@ namespace Kern.WasmHost;
 
 internal static class Program
 {
-	public static int Main(string[] args) => HostRunner.Run(args);
+	public static Task<int> Main(string[] args) => HostRunner.RunAsync(args);
 }

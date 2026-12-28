@@ -15,7 +15,7 @@ public static class CoreNativeTable
 	{
 		var table = new NativeTable();
 		table.Add("kern.core|delay|m|1|i32", 1, static (interpreter, arguments, typeArguments) =>
-			KMarshal.FromTask(global::Kern.Runtime.Core.CoreModule.Delay(KMarshal.To<int>(arguments[0]))));
+			KMarshal.FromTask(global::Kern.Runtime.Core.CoreModule.Delay(KMarshal.To<int>(arguments[0])), interpreter.Scheduler));
 		table.Add("kern.core|eprintln|m|1|object", 1, static (interpreter, arguments, typeArguments) =>
 			{ global::Kern.Runtime.Core.CoreModule.Eprintln(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])); return KValue.Void; });
 		table.Add("kern.core|exit|m|1|i32", 1, static (interpreter, arguments, typeArguments) =>

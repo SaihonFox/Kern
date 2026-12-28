@@ -1,0 +1,25 @@
+async fun main() {
+	var pending = http.get("/slow")
+	pending.cancel()
+	println(pending.cancelled)
+	match await http.get("/ok") {
+		Ok(reply) => {
+			println(reply.status)
+			println(reply.body)
+			println(reply.header("X-Test"))
+		}
+		Err(message) => println(message)
+	}
+	match await http.get("/missing") {
+		Ok(_) => println("unexpected")
+		Err(message) => println(message)
+	}
+	match await http.get("/offline") {
+		Ok(_) => println("unexpected")
+		Err(message) => println(message.contains("http:"))
+	}
+	match await http.post_json("/echo", 42) {
+		Ok(reply) => println(reply.body)
+		Err(message) => println(message)
+	}
+}

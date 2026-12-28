@@ -276,6 +276,8 @@ public static class KMarshal
 	};
 
 	/// <summary>Обернуть .NET-задачу в Kern `task&lt;void&gt;`.</summary>
+	public static KValue FromTask(Task task, Scheduler scheduler) => FromTask(task);
+
 	public static KValue FromTask(Task task)
 	{
 		ArgumentNullException.ThrowIfNull(task);

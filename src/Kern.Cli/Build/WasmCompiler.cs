@@ -14,6 +14,8 @@ internal static class WasmCompiler
 	{
 		var module = ConditionalCompilation.ForWasm(() => Compile(path, kind, options, stderr));
 		bool browser = options.TargetRid == "browser";
+		if (browser)
+			LowerBrowserSleep(module);
 		CheckProfile(module, browser);
 		string destination = Path.GetFullPath(output ?? DefaultOutput(path, kind, browser));
 		if (browser && Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any()
@@ -30,7 +32,7 @@ internal static class WasmCompiler
 			try
 			{
 				string project = ExtractHost(temporary, payload);
-				string published = Publish(project, temporary, browser, stderr);
+				string published = Publish(project, temporary, browser, UsesJsonTools(module), stderr);
 				Directory.CreateDirectory(Path.GetDirectoryName(cache)!);
 				string staging = cache + "." + Guid.NewGuid().ToString("N");
 				try
@@ -93,6 +95,35 @@ internal static class WasmCompiler
 		return Path.Combine(host, "Kern.WasmHost.csproj");
 	}
 
+	// Вкладка не может блокировать поток на Thread.Sleep. Сохраняем сигнатуру
+	// sleep и индекс функции (в том числе для ссылок), но приостанавливаем
+	// текущую корутину на таймере до возврата из функции.
+	internal static void LowerBrowserSleep(KbcModule module)
+	{
+		var functions = module.FunctionPool;
+		var sleeps = functions.FindAll(f => f.NativeKey == "kern.time|sleep|m|1|i32");
+		if (sleeps.Count == 0) return;
+
+		const string key = "kern.core|delay|m|1|i32";
+		int delay = functions.FindIndex(f => f.NativeKey == key);
+		if (delay < 0)
+		{
+			delay = functions.Count;
+			functions.Add(new FunctionDef
+			{
+				Name = "delay", NativeKey = key, Flags = MemberFlags.Native,
+				ParamTypes = [TypeSig.I32], ReturnType = TypeSig.Object,
+			});
+		}
+		foreach (var sleep in sleeps)
+		{
+			sleep.Flags &= ~MemberFlags.Native;
+			sleep.NativeKey = null;
+			sleep.LocalCount = sleep.MaxStack = 1;
+			sleep.Code = [(int)OpCode.LoadLocal, 0, (int)OpCode.Call, delay, 1, (int)OpCode.Await, (int)OpCode.Ret];
+		}
+	}
+
 	internal static void CheckProfile(KbcModule module, bool browser = false)
 	{
 		if (module.EntryPoint < 0)
@@ -101,7 +132,12 @@ internal static class WasmCompiler
 		var table = CoreNativeTable.Create();
 		table.AddRange(StdNativeTable.Create());
 		if (browser)
+		{
+			Kern.Runtime.Http.BrowserHttp.Bind(table);
 			Kern.Runtime.Js.JsApi.Bind(table, (_, _) => throw new NotSupportedException(), (_, _, _) => throw new NotSupportedException());
+		}
+		else
+			table.AddRange(WasiFileTable.Create());
 		var keys = NativeCompiler.UsedNativeFunctions(module)
 			.Select(index => module.FunctionPool[index].NativeKey).OfType<string>();
 		var issues = NativeLinkPolicy.Check(keys, null, table, NativeLinkTarget.Wasm);
@@ -129,7 +165,14 @@ internal static class WasmCompiler
 		return result.Program!.Module;
 	}
 
-	private static string Publish(string project, string temporary, bool browser, TextWriter stderr)
+	internal static bool UsesJsonTools(KbcModule module)
+	{
+		var tools = JsonToolsTable.Create();
+		return NativeCompiler.UsedNativeFunctions(module)
+			.Any(index => module.FunctionPool[index].NativeKey is string key && tools.TryGet(key, out _));
+	}
+
+	private static string Publish(string project, string temporary, bool browser, bool jsonTools, TextWriter stderr)
 	{
 		string directory = Path.Combine(temporary, "publish");
 		var start = new ProcessStartInfo("dotnet")
@@ -147,6 +190,8 @@ internal static class WasmCompiler
 		start.ArgumentList.Add(directory);
 		if (browser)
 			start.ArgumentList.Add("-p:KernWasmJs=true");
+		if (jsonTools)
+			start.ArgumentList.Add("-p:KernJsonTools=true");
 
 		using Process process = Process.Start(start)
 			?? throw new BuildException("не удалось запустить dotnet publish");
@@ -164,6 +209,7 @@ internal static class WasmCompiler
 		{
 			directory = Path.Combine(directory, "browser");
 			string host = Path.GetDirectoryName(project)!;
+			File.Copy(Path.Combine(host, "fetch.mjs"), Path.Combine(directory, "fetch.mjs"));
 			File.Copy(Path.Combine(host, "index.html"), Path.Combine(directory, "index.html"));
 			// Сохраняем прежний одноразовый вызов run наряду с open и Run.
 			AddRunAdapter(host, directory, ".mjs");

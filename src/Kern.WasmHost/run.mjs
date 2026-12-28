@@ -1,4 +1,5 @@
 import { open as openGuest } from "./Kern.Guest.mjs";
+import { browserHttp } from "./fetch.mjs";
 export * from "./Kern.Guest.mjs";
 
 function encode(value) {
@@ -8,6 +9,9 @@ function encode(value) {
 }
 
 export async function open({ handlers = {}, modules, ...options } = {}) {
+	let active = false;
+	let signal;
+	const http = browserHttp(() => signal);
 	const callbacks = new Map(Object.entries(handlers));
 	function invoke(name, json) {
 		try {
@@ -23,12 +27,25 @@ export async function open({ handlers = {}, modules, ...options } = {}) {
 			return "1" + (error?.message ?? String(error));
 		}
 	}
-	let guest = await openGuest({ ...options, modules: { ...modules, kern: { invoke } } });
+	let guest = await openGuest({ ...options, modules: { ...modules, kern: { invoke, ...http.imports } } });
 	return {
 		failure: guest.failure,
 		async Run(args, options = {}) {
 			if (!guest) throw new Error("Страница закрыта");
-			return guest.Run(args, options);
+			if (active) throw new Error("Программа уже выполняется");
+			http.reset();
+			active = true;
+			signal = options.signal;
+			try {
+				signal?.throwIfAborted();
+				const code = await guest.Run(args, options);
+				signal?.throwIfAborted();
+				return code;
+			} finally {
+				signal = undefined;
+				active = false;
+				http.reset();
+			}
 		},
 		async call(name, value) {
 			try {
@@ -44,6 +61,7 @@ export async function open({ handlers = {}, modules, ...options } = {}) {
 			const page = guest;
 			guest = null;
 			callbacks.clear();
+			http.reset();
 			await page?.close();
 		}
 	};

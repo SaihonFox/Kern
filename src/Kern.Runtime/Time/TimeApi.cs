@@ -373,10 +373,10 @@ public static class TimeModule
 	public static void Sleep(int milliseconds)
 	{
 #if NETWASM
-		throw new KernPanic("sleep недоступен в wasm-профиле");
-#else
-		Thread.Sleep(milliseconds);
+		if (milliseconds < 0)
+			throw new KernPanic("sleep: ожидалось неотрицательное время");
 #endif
+		Thread.Sleep(milliseconds);
 	}
 
 	[KernMember]

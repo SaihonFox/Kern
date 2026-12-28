@@ -9,6 +9,9 @@ public static partial class StdNativeTable
 	{
 		var table = CreateRuntime();
 		table.AddRange(CreateCollections());
+#if !NETWASM || KERN_JSON_TOOLS
+		table.AddRange(JsonToolsTable.Create());
+#endif
 		return table;
 	}
 }

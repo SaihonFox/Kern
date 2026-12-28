@@ -1,0 +1,12 @@
+use kern.json.*
+
+fun main {
+	println(json.query("{\"x\":[1,2,null]}", "$.x[*]"))
+	println(json.query("[", "$"))
+	println(json.patch("[1]", "[{\"op\":\"replace\",\"path\":\"/0\",\"value\":4}]"))
+	println(json.patch("{}", "[{\"op\":\"remove\",\"path\":\"/missing\"}]"))
+	println(json.validate_schema("1", "{\"type\":\"integer\"}"))
+	println(json.validate_schema("false", "{\"type\":\"integer\"}"))
+	println(json.validate_schema("1", "{"))
+	println(json.patch("{}", "[{\"op\":\"add\",\"path\":\"/a\",\"value\":null},{\"op\":\"copy\",\"path\":\"/b\",\"from\":\"/a\"},{\"op\":\"move\",\"path\":\"/c\",\"from\":\"/a\"},{\"op\":\"test\",\"path\":\"/b\",\"value\":null},{\"op\":\"remove\",\"path\":\"/c\"}]"))
+}

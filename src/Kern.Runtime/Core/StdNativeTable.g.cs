@@ -734,6 +734,18 @@ public static partial class StdNativeTable
 			KMarshal.From<string>(global::Kern.Runtime.Text.StringApi.Trim(KMarshal.To<string>(arguments[0]))));
 		table.Add("str|upper|m|1|str", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<string>(global::Kern.Runtime.Text.StringApi.Upper(KMarshal.To<string>(arguments[0]))));
+		table.Add("task|cancelled|g|1|task<object>", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<bool>(global::Kern.Runtime.Tasks.TaskApi.Cancelled(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
+		table.Add("task|cancel|m|1|task<object>", 1, static (interpreter, arguments, typeArguments) =>
+			{ global::Kern.Runtime.Tasks.TaskApi.Cancel(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])); return KValue.Void; });
+		table.Add("task|done|g|1|task<object>", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<bool>(global::Kern.Runtime.Tasks.TaskApi.Done(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
+		table.Add("task|error|g|1|task<object>", 1, static (interpreter, arguments, typeArguments) =>
+			global::Kern.Runtime.Tasks.TaskApi.Error(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])));
+		table.Add("task|failed|g|1|task<object>", 1, static (interpreter, arguments, typeArguments) =>
+			KMarshal.From<bool>(global::Kern.Runtime.Tasks.TaskApi.Failed(KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0]))));
+		table.Add("task|result|g|1|task<object>", 1, static (interpreter, arguments, typeArguments) =>
+			global::Kern.Runtime.Tasks.TaskApi.Result(interpreter, KMarshal.To<global::Kern.Vm.Values.KValue>(arguments[0])));
 		table.Add("time_zone|name|g|1|time_zone", 1, static (interpreter, arguments, typeArguments) =>
 			KMarshal.From<string>(global::Kern.Runtime.Time.TimeZoneApi.Name(KMarshal.To<global::Kern.Vm.Values.KNativeBox>(arguments[0]))));
 		table.Add("time_zone|offset_minutes|g|1|time_zone", 1, static (interpreter, arguments, typeArguments) =>

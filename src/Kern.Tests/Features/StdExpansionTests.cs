@@ -112,6 +112,24 @@ public sealed class StdExpansionTests
 	}
 
 	[Fact]
+	public void Patch_reads_source_before_destination_and_distinguishes_null_from_missing_values()
+	{
+		const string operations = """
+			[
+				{"op":"add","path":"/a","value":2},
+				{"op":"copy","from":"/a","path":"/b"},
+				{"op":"move","from":"/a","path":"/c"},
+				{"op":"test","path":"/c","value":2},
+				{"op":"remove","path":"/c"},
+				{"op":"replace","path":"/b","value":null}
+			]
+			""";
+		Assert.Equal("""{"b":null}""", JsonApi.Patch("{}", operations).Ok);
+		Assert.True(JsonApi.Patch("{}", """[{"op":"add","path":"/a"}]""").IsErr);
+		Assert.True(JsonApi.Patch("{}", """[{"op":"move","path":"/a"}]""").IsErr);
+	}
+
+	[Fact]
 	public void Thin_svd_reconstructs_wide_matrix_and_pca_centers()
 	{
 		Assert.Equal(2, StdPipeline.Run("""

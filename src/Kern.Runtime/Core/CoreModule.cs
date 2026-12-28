@@ -32,7 +32,14 @@ public static class CoreModule
 
 	[KernName("delay")]
 	[KernMember]
-	public static Task Delay(int milliseconds) => Task.Delay(milliseconds);
+	public static Task Delay(int milliseconds)
+	{
+#if NETWASM
+		if (milliseconds < 0)
+			throw new Kern.Vm.Execution.KernPanic("delay: ожидалось неотрицательное время");
+#endif
+		return Task.Delay(milliseconds);
+	}
 
 	[KernName("exit")]
 	[KernMember]

@@ -15,8 +15,11 @@
 		<WasmSource Include="../Kern.Runtime/Parse/**/*.cs" />
 		<WasmSource Include="../Kern.Runtime/Regex/**/*.cs" />
 		<WasmSource Include="../Kern.Runtime/Js/JsApi.cs" />
+		<WasmSource Include="../Kern.Runtime/Tasks/TaskApi.cs" />
+		<WasmSource Include="../Kern.Runtime/Http/BrowserHttp.cs;../Kern.Runtime/Http/HttpReplyApi.cs" />
+		<WasmSource Include="../Kern.Runtime/IO/FileApi.cs" />
 		<WasmSource Include="../Kern.Runtime/Ini/IniApi.cs" />
-		<WasmSource Include="../Kern.Runtime/Json/JsonApi.cs" />
+		<WasmSource Include="../Kern.Runtime/Json/JsonApi*.cs" />
 		<WasmSource Include="../Kern.Runtime/Toml/TomlApi.cs" />
 		<WasmSource Include="../Kern.Runtime/Yaml/YamlApi*.cs" />
 		<WasmSource Include="../Kern.Runtime/Xml/**/*.cs" />
@@ -30,5 +33,16 @@
 		<WasmSource Include="../Kern.Runtime/Time/**/*.cs" Exclude="../Kern.Runtime/Time/obj/**" />
 		<WasmSource Include="../Kern.Runtime/Random/**/*.cs" Exclude="../Kern.Runtime/Random/obj/**" />
 		<WasmSource Include="../Kern.WasmHost/HostRunner.cs" />
+	</ItemGroup>
+	<ItemGroup Condition="'$(MSBuildProjectName)' == 'Kern.WasmHost' and '$(KernJsonTools)' != 'true'">
+		<WasmSource Remove="../Kern.Runtime/Core/JsonToolsTable.g.cs;../Kern.Runtime/Json/JsonApi.Tools.cs" />
+	</ItemGroup>
+	<PropertyGroup Condition="'$(KernJsonTools)' == 'true'">
+		<DefineConstants>$(DefineConstants);KERN_JSON_TOOLS</DefineConstants>
+	</PropertyGroup>
+	<ItemGroup Condition="'$(KernJsonTools)' == 'true'">
+		<PackageReference Include="JsonPatch.Net" Version="5.1.1" />
+		<PackageReference Include="JsonSchema.Net" Version="9.7.3" />
+		<PackageReference Include="JsonPath.Net" Version="3.2.1" />
 	</ItemGroup>
 </Project>
