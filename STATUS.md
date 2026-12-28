@@ -2,7 +2,9 @@
 
 ## Now
 
-NativeAOT now supports [nested specializations, ref/out, returned delegates and Skia](docs/api/native-aot.md). [Example 52](examples/52_native/src/main.kern) covers CLR interop. On win-x64 the build was clean and 1676 tests passed. All 19 focused tests passed with `KERN_TEST_NATIVE_AOT=1`, including actual publication and execution of the interop, PNG, standard library and recursive single-file fallback programs. Linux and macOS native execution remain unverified. Next planned work is library examples and integration testing.
+[Examples 53–59](examples/README.md#примеры-обновлённых-библиотек) cover SVD, regex, PEG, mock predicates, FFI, DI and Kestrel with Redis. Clean win-x64 build, style checks and 1689 tests passed, including six new output comparisons and seven compilation checks. Two Kestrel processes shared a key against a RESP stub (200, 429, 503). Next up are the docs site and live Redis checks, including Lua execution, expiry, ACL and TLS.
+
+NativeAOT now supports [nested specializations, ref/out, returned delegates and Skia](docs/api/native-aot.md). [Example 52](examples/52_native/src/main.kern) covers CLR interop. On win-x64 the build was clean and 1676 tests passed. All 19 focused tests passed with `KERN_TEST_NATIVE_AOT=1`, including actual publication and execution of the interop, PNG, standard library and recursive single-file fallback programs. Linux and macOS native execution remain unverified.
 
 [Example 51](examples/51_attributes/src/main.kern) covers object updates, named and caller arguments, conditional calls, contracts, dimensions, observable and memoized properties, typed scan patterns, strings, formatting and JSON field attributes. See the [language rules](docs/spec/kern.en.md#копирование-атрибуты-и-разбор-строк). Derived JSON readers and builders restore defaults that depend on earlier constructor parameters.
 

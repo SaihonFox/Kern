@@ -1,0 +1,11 @@
+fun main {
+	// Обратная ссылка требует повторения того же слова.
+	var repeat_word = regex(r"\b(?<word>\w+)\s+\k<word>\b")
+	var text = "Сначала проверь проверь текст, потом сохрани сохрани файл."
+	var first = repeat_word.match(text)!
+	loop var name in first.group_names {
+		println(f"${name} = ${first.group(name)!}")
+	}
+	// В строке замены оставляем только первое вхождение каждой пары.
+	println(repeat_word.replace(text, "${word}"))
+}

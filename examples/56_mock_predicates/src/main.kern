@@ -1,0 +1,22 @@
+use kern.test[mock, assert_eq]
+
+@type delivery {
+	@fun send(str channel, str text) -> bool
+}
+
+// Одно правило подходит для разных сообщений в одном канале.
+fun is_mail(list<object> args) -> bool f"${args[0]}" == "mail"
+
+fun main {
+	var service = mock.create<delivery>()
+	mock.returns(service, "send", false)
+	mock.returns_when(service, "send", is_mail, true)
+
+	var accepted = service.send("mail", "Заказ принят")
+	var skipped = service.send("sms", "Заказ отправлен")
+	var delivered = service.send("mail", "Заказ доставлен")
+	assert_eq(true, accepted && !skipped && delivered)
+	mock.verify(service, "send", 3)
+	mock.verify_where(service, "send", is_mail, 2)
+	println(f"Писем из трёх уведомлений — ${mock.calls_where(service, "send", is_mail)}")
+}

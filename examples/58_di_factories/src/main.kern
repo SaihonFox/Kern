@@ -1,0 +1,28 @@
+use kern.di[container]
+
+type settings(str currency)
+type invoice(settings config)
+type request_context(str region)
+
+fun main {
+	var c = container()
+	// Тип результата берётся из <T>. Для фабрики из одного выражения -> T не нужен.
+	c.singleton<settings>(fun() settings("RUB"))
+	c.transient<invoice>(fun(container services) invoice(services.get<settings>()))
+	c.scoped<request_context>(fun() request_context("Урал"))
+
+	var first = c.get<invoice>()
+	var second = c.get<invoice>()
+	println(f"Валюта — ${first.config.currency}")
+	println(f"Один счёт — ${first === second}")
+	println(f"Общие настройки — ${first.config === second.config}")
+
+	var a = c.scope()
+	var b = c.scope()
+	var context = a.get<request_context>()
+	println(f"Контекст внутри области совпадает — ${context === a.get<request_context>()}")
+	println(f"Контекст разных областей совпадает — ${context === b.get<request_context>()}")
+	b.dispose()
+	a.dispose()
+	c.dispose()
+}

@@ -1,0 +1,13 @@
+fun main {
+	// Второй столбец вдвое больше первого. Любая пара с a + 2b = 1 подходит.
+	var rows = [[1.0, 2.0], [2.0, 4.0], [3.0, 6.0]]
+	var observations = [1.0, 2.0, 3.0]
+	var fit = num.least_squares_svd(rows, observations)
+
+	// SVD выбирает пару с наименьшей длиной вектора коэффициентов.
+	println(f"a = ${fit[0]:.2f}, b = ${fit[1]:.2f}")
+	loop var row in rows {
+		var prediction = row[0] * fit[0] + row[1] * fit[1]
+		println(f"${row[0]:.0f}a + ${row[1]:.0f}b = ${prediction:.2f}")
+	}
+}

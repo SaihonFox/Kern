@@ -1,0 +1,26 @@
+use kern.backend[app, ctx, middleware, res]
+use kern.backend.server.*
+use kern.env[env]
+
+// Запустите два экземпляра на разных портах с одним префиксом Redis.
+fun main(list<str> args) {
+	var port = if args.len > 0 { args[0].to_i32() ?: 0 } else { 8091 }
+	if port < 1 || port > 65535 { panic("Нужен порт от 1 до 65535") }
+
+	var url = env.get("KERN_REDIS_URL") ?: "redis://127.0.0.1:6379"
+	var prefix = env.get("KERN_LIMIT_PREFIX") ?: "kern-example-59"
+	app server(port, "127.0.0.1")
+	server.use_kestrel()
+
+	// Проверка доступности сервера не расходует лимит.
+	server.get("/health", fun(ctx c) -> res res.text("ok"))
+	var limited = server.group("/limited")
+	limited.use(middleware.rate_limit_redis(url, prefix, 1, 60))
+	limited.get("/", fun(ctx c) -> res res.text(f"Запрос принят на порту ${port}"))
+
+	server.get("/stop", fun(ctx c) -> res {
+		server.stop()
+		res.text("Остановка")
+	})
+	_ = server.serve()
+}

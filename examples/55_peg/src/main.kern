@@ -1,0 +1,17 @@
+use kern.parse[peg, parse_text]
+
+fun main {
+	// Компилируем грамматику один раз для всех входных строк.
+	var grammar = "point <- '(' number ',' number ')' !.\nnumber <- '-'? [0-9]+"
+	match peg(grammar) {
+		Err(message) => panic(message)
+		Ok(point) => {
+			loop var input in ["(12,-7)", "(12,)", "(0,5)"] {
+				match parse_text(point, input) {
+					Ok(value) => println(f"Точка ${value}")
+					Err(message) => println(f"Ошибка в ${input} — ${message}")
+				}
+			}
+		}
+	}
+}
