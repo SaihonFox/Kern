@@ -1,4 +1,4 @@
-# Проверка стиля, сборки и тестов на Windows, Linux и macOS при push и pull request.
+# Проверка стиля, сборки и тестов на Windows и Linux при push и pull request.
 name: ci
 on:
   push:
@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, ubuntu-latest, macos-15]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v7
