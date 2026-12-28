@@ -40,7 +40,9 @@ export function Body() {
 
 			<h2 id="workspaces">Workspaces</h2>
 			<CodeBlock
-				code={`fun build(workspace w) {
+				code={`use kern.build[workspace, target]
+
+fun build(workspace w) {
 \tw.name = "root"
 \tw.include("libs/mathx")      // a nested project with its own build.kern
 \tw.target("cli", fun(target t) {
@@ -63,7 +65,9 @@ export function Body() {
 			</p>
 			<CodeBlock
 				filename="build.kern"
-				code={`fun build(workspace w) {
+				code={`use kern.build[workspace, target]
+
+fun build(workspace w) {
 \tw.target("app", fun(target t) {
 \t\tt.kind = "app"
 \t\tt.deps = ["core"]                          // source dependency
@@ -101,13 +105,14 @@ export function Body() {
 
 			<h2 id="profiles">Profiles and environment</h2>
 			<p>
-				Workspace and per-target compiler settings have defaults; profiles override them for one build. Two
-				profiles are built in: <code>debug</code> (<code>-O1</code>, the default) and <code>release</code>{" "}
-				(<code>-O2</code>).
+				The default optimization level is <code>-O1</code>. Define a named profile in <code>build.kern</code> before selecting it with <code>-p</code>.
 			</p>
 			<CodeBlock
 				filename="build.kern"
-				code={`fun build(workspace w) {
+				code={`use kern.build[workspace, target, profile]
+
+fun build(workspace w) {
+\tw.target("app", fun(target t) { t.kind = "app" })
 \tw.compiler.optimize = 1
 \tw.profile("release", fun(profile p) {
 \t\tp.optimize = 2
@@ -129,9 +134,7 @@ export function Body() {
 
 			<h2 id="tasks">Tasks</h2>
 			<p>
-				Targets can define tasks; the CLI exposes them through <code>kernc build -p release</code>,{" "}
-				<code>kernc help build</code> and <code>-h</code> on every command. Environment variables set in the build
-				script are forwarded to the program process.
+				List tasks with <code>kernc tasks .</code> and run a named task with <code>kernc do app:hello .</code>. See <a href="/docs/example-11_workspace">the multi-target example</a> for task dependencies.
 			</p>
 			<Alert variant="info" title="Bytecode libraries">
 				Libraries built with <code>kernc dll</code> match types by full name (<code>module.Type</code>), so a consumer

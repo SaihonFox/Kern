@@ -27,3 +27,4 @@ examples/**/*.db
 /hello.txt
 libs/_out/
 .vscode/
+/docs-site/src/generated/

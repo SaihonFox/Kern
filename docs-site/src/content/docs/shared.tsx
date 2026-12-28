@@ -7,7 +7,9 @@ export const helloCode = `fun main {
 	println(f"hello, \${name}!")
 }`;
 
-export const projectCode = `fun build(workspace w) {
+export const projectCode = `use kern.build[workspace, target]
+
+fun build(workspace w) {
 	w.name = "hello"
 	w.target("hello", fun(target t) {
 		t.kind = "app"

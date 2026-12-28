@@ -10,6 +10,8 @@ import { Kbd } from "../ui/kbd";
 
 const links = [
 	{ to: "/docs", label: "Docs", icon: BookOpen },
+	{ to: "/docs/api", label: "API", icon: BookOpen },
+	{ to: "/docs/examples", label: "Examples", icon: Boxes },
 	{ to: "/components", label: "Components", icon: Boxes },
 	{ to: "/docs/changelog", label: "Changelog", icon: History },
 ];

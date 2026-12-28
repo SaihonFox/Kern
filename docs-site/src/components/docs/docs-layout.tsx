@@ -99,6 +99,10 @@ function Toc({ page, active }: { page: DocPage; active: string }) {
 				return;
 			}
 			const top = link.offsetTop;
+			const panel = containerRef.current?.parentElement;
+			if (panel && (top < panel.scrollTop || top > panel.scrollTop + panel.clientHeight - 65)) {
+				panel.scrollTop = top - panel.clientHeight / 2;
+			}
 			const height = link.offsetHeight;
 			setMarker((previous) =>
 				previous && previous.top === top && previous.height === height ? previous : { top, height },
@@ -178,12 +182,24 @@ function Toc({ page, active }: { page: DocPage; active: string }) {
 function ArticleAnchor() {
 	const { pathname, hash } = useLocation();
 	useEffect(() => {
-		if (hash) document.getElementById(hash.slice(1))?.scrollIntoView();
+		if (hash) {
+			let id = hash.slice(1);
+			try { id = decodeURIComponent(id); } catch { /* Сохраняем исходный фрагмент. */ }
+			document.getElementById(id)?.scrollIntoView();
+		}
 	}, [pathname, hash]);
 	return null;
 }
 
 export function DocsLayout({ page }: { page: DocPage }) {
+	const sidebar = useRef<HTMLDivElement>(null);
+	useEffect(() => {
+		const panel = sidebar.current;
+		const link = panel?.querySelector("a[aria-current]");
+		if (!panel || !link || !panel.clientHeight) return;
+		const offset = link.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+		if (offset > panel.clientHeight - 40) panel.scrollTop = offset - panel.clientHeight / 2;
+	}, [page.slug]);
 	const active = useActiveHeading(page.toc.map((item) => item.id));
 	const index = docPages.findIndex((item) => item.slug === page.slug);
 	const previous = index > 0 ? docPages[index - 1] : undefined;
@@ -193,19 +209,19 @@ export function DocsLayout({ page }: { page: DocPage }) {
 		<div className="container-page">
 			<div className="gap-10 py-10 lg:grid lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_190px]">
 				<aside className="hidden lg:block">
-					<div className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pb-10 pr-2">
-						<Sidebar activeSlug={page.slug} />
+					<div ref={sidebar} className="sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto pb-10 pr-2">
+						<Sidebar activeSlug={page.eyebrow === "Examples" ? "examples" : page.slug} />
 					</div>
 				</aside>
 
-				<main className="min-w-0">
+				<article className="min-w-0">
 					<details className="group mb-6 rounded-xl border border-line bg-surface lg:hidden">
 						<summary className="flex cursor-pointer list-none items-center justify-between px-4 py-3 text-sm font-medium text-ink">
 							Documentation menu
 							<ChevronDown className="size-4 text-muted transition-transform group-open:rotate-180" />
 						</summary>
 						<div className="border-t border-line p-3">
-							<Sidebar activeSlug={page.slug} />
+							<Sidebar activeSlug={page.eyebrow === "Examples" ? "examples" : page.slug} />
 						</div>
 					</details>
 
@@ -214,7 +230,7 @@ export function DocsLayout({ page }: { page: DocPage }) {
 					<h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink sm:text-4xl">{page.title}</h1>
 					<p className="mt-3 max-w-2xl text-[15px] leading-relaxed text-muted">{page.description}</p>
 
-					<div className="prose-kern mt-8">
+					<div className="prose-kern mt-8 min-w-0">
 						<Suspense fallback={<p className="text-sm text-muted">Loading…</p>}>
 							<page.Body />
 							<ArticleAnchor />
@@ -247,7 +263,7 @@ export function DocsLayout({ page }: { page: DocPage }) {
 							</Link>
 						)}
 					</div>
-				</main>
+				</article>
 
 				<aside className="hidden xl:block">
 					<Toc page={page} active={active} />

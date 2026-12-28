@@ -67,7 +67,7 @@ as `.kbc` and link through stubs (ask owner before adding).
 ## 4. API surface to implement (module `kern.build`, C# in `Kern.Runtime/Build` + CLI side in `Kern.Cli/Build`)
 - `workspace`: `name`, `version`, `compiler` (`optimize`, `warnings_as_errors`, `macros`, `debug_info`), `include(path)`, `lib_path(path)`, `profile(name, fun)`, `target(name, fun)`, `task(name, after, fun)`, `env(name) -> str?` (process env), `root` (absolute path).
 - `target`: `name`, `kind`, `src`, `entry`, `deps`, `kbc(path)`, `lib(module)`, `lib_path(path)`, `args`, `env` (dict), `task(name, fun)`, per-target `compiler` override.
-- `profile`: `optimize`, `warnings_as_errors`, `env` dict; built-in profiles `debug` (default, `-O1`) and `release` (`-O2`).
+- `profile`: `optimize`, `warnings_as_errors`, `env` dict; declare named profiles with `w.profile(...)`. The default optimization level is `-O1`. Use `-O2` directly for a project without profiles.
 - Built-in tasks per target: `compile`, `run`, `exe`, `dist`, `dll`, `check`, `dis`, `clean`. Workspace: `build` (all targets), `clean`, plus user tasks. (No `test` task in stage 1.)
 - **Up-to-date check:** skip recompilation when the hash of sources + dependency targets + `.kbc` deps + compiler settings + profile + kernc version is unchanged (the old implementation forgot `.kbc` deps in the hash - don't).
 - **CLR imports.** Use `kernc check --verbose <path>` to list skipped CLR signatures. This report is informational even with `--deny-warnings`. With `run`, put the flag before the source path. Ordinary non-generic CLR calls can use NativeAOT. `kernc build --native --verbose <path>` reports the selected publication mode.

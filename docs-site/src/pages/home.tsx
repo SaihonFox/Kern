@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Aurora } from "../components/motion/aurora";
-import { CountUp } from "../components/motion/count-up";
+import { Link } from "react-router-dom";
 import { Reveal, Stagger, StaggerItem } from "../components/motion/reveal";
 import { SpotlightCard } from "../components/motion/spotlight-card";
 import { ButtonLink } from "../components/ui/button-link";
@@ -27,7 +27,6 @@ import { Badge } from "../components/ui/badge";
 import { Card } from "../components/ui/card";
 import { CodeBlock } from "../components/ui/code-block";
 import { Kbd } from "../components/ui/kbd";
-import { Progress } from "../components/ui/progress";
 import { SegmentedControl } from "../components/ui/segmented-control";
 import { Tabs } from "../components/ui/tabs";
 import { TypingCode } from "../components/motion/typing-code";
@@ -61,8 +60,8 @@ const features = [
 	},
 	{
 		icon: Layers,
-		title: "Four targets",
-		text: "Run on the VM, publish NativeAOT, ship WebAssembly, or transpile to C# and Kotlin.",
+		title: "Deployment options",
+		text: "Run bytecode on the VM, publish a native executable or build WebAssembly for WASI and browsers.",
 	},
 	{
 		icon: Wand2,
@@ -72,7 +71,7 @@ const features = [
 	{
 		icon: Library,
 		title: "Batteries included",
-		text: "36 modules cover math, crypto, HTTP, databases, JSON, YAML, TOML, regex and the web.",
+		text: "Use built-in modules for math, JSON and HTTP. Link extra libraries for databases, Kestrel and foreign functions.",
 	},
 ];
 
@@ -86,7 +85,7 @@ const marquee = [
 	"websocket ready",
 	"native aot",
 	"wasm target",
-	"1,571 tests green",
+	"property-based tests",
 	"spec first",
 	"deterministic builds",
 ];
@@ -113,7 +112,7 @@ function HeroTerminal() {
 				<div className="p-5 font-mono text-[12.5px] leading-6 text-white/80">
 					<TypingCode
 						speed={22}
-						lines={["$ kernc run hello.kern", "hello, world!", "", "$ kernc test", "✓ 42 tests passed in 0.18s"]}
+						lines={["$ kernc run hello.kern", "hello, world!", "", "$ kernc build hello.kern", "hello.kbc"]}
 					/>
 				</div>
 				<div className="flex items-center justify-between border-t border-white/[0.07] px-4 py-2 font-mono text-[10px] text-white/35">
@@ -135,7 +134,7 @@ function HeroTerminal() {
 				</span>
 				<div>
 					<p className="text-[10px] uppercase tracking-wider text-muted">Bytecode</p>
-					<p className="font-mono text-[11px] text-ink">8.4 KB · load &lt; 1 ms</p>
+					<p className="font-mono text-[11px] text-ink">hello.kbc</p>
 				</div>
 			</motion.div>
 
@@ -146,9 +145,9 @@ function HeroTerminal() {
 				className="absolute -right-4 -top-5 hidden items-center gap-2 rounded-xl border border-line bg-canvas-elevated px-3 py-2 shadow-xl md:flex"
 			>
 				<Badge variant="brand" dot>
-					tests green
+					Kern VM
 				</Badge>
-				<span className="font-mono text-[11px] text-muted">1571/1571</span>
+				<span className="font-mono text-[11px] text-muted">-O1</span>
 			</motion.div>
 		</div>
 	);
@@ -175,17 +174,14 @@ function ShowcaseCard() {
 					{tab === "domains" && (
 						<div className="space-y-3">
 							{[
-								["kern.num", "matrices, eigen, FFT", 92],
-								["kern.security", "BLAKE3, Ed25519, Argon2id", 78],
-								["kern.http", "routing, SSE, websockets", 66],
-							].map(([name, text, value]) => (
-								<div key={name as string}>
-									<div className="mb-1 flex items-baseline justify-between">
-										<span className="font-mono text-xs text-ink">{name}</span>
-										<span className="text-[10px] text-muted">{text}</span>
-									</div>
-									<Progress value={value as number} size="sm" />
-								</div>
+								["kern.num", "Matrices, SVD and FFT", "/docs/runtime#kernnum"],
+								["kern.security", "BLAKE3, Ed25519 and Argon2id", "/docs/security"],
+								["kern.backend", "Kestrel, SSE and Redis", "/docs/backend"],
+							].map(([name, text, to]) => (
+								<Link key={name} to={to} className="flex items-baseline justify-between gap-2 hover:text-brand">
+									<span className="font-mono text-xs">{name}</span>
+									<span className="text-right text-[10px] text-muted">{text}</span>
+								</Link>
 							))}
 						</div>
 					)}
@@ -204,7 +200,7 @@ function ShowcaseCard() {
 					)}
 					{tab === "tests" && (
 						<div className="space-y-2 font-mono text-[11px]">
-							{["lexer 214", "parser 302", "binder 388", "runtime 267"].map((row) => (
+							{["#[test]", "#[test_case(1, 2)]", "kern.test.for_all", "kernc test ."].map((row) => (
 								<div key={row} className="flex items-center gap-2 text-muted">
 									<span className="text-brand">✓</span> {row}
 								</div>
@@ -255,7 +251,7 @@ export function HomePage() {
 								className="inline-flex items-center gap-2 rounded-full border border-line bg-surface/70 py-1 pl-1 pr-3 text-[11px] backdrop-blur"
 							>
 								<span className="rounded-full bg-brand px-2 py-0.5 text-[10px] font-semibold text-brand-ink">v0.1</span>
-								<span className="text-muted">WebAssembly, parser combinators, typed reflection</span>
+								<span className="text-muted">Browser and WASI builds, NativeAOT, Redis sessions</span>
 								<ChevronRight className="size-3 text-muted" />
 							</motion.div>
 
@@ -287,8 +283,8 @@ export function HomePage() {
 								<ButtonLink to="/docs/quickstart" size="lg" trailing={<ArrowRight className="size-4" />}>
 									Start building
 								</ButtonLink>
-								<ButtonLink to="/components" size="lg" variant="outline" leading={<Boxes className="size-4" />}>
-									Component gallery
+								<ButtonLink to="/docs/api" size="lg" variant="outline" leading={<Boxes className="size-4" />}>
+									API reference
 								</ButtonLink>
 								<span className="flex items-center gap-1.5 text-[11px] text-muted">
 									<Kbd>⌘</Kbd>
@@ -301,18 +297,18 @@ export function HomePage() {
 								initial={{ opacity: 0 }}
 								animate={{ opacity: 1 }}
 								transition={{ delay: 0.4 }}
-								className="mt-10 grid max-w-lg grid-cols-2 gap-x-8 gap-y-5 sm:grid-cols-4"
+								className="mt-10 grid max-w-lg grid-cols-2 gap-x-4 gap-y-5 sm:grid-cols-4"
 							>
 								{[
-									{ value: <CountUp to={1571} />, label: "tests green" },
-									{ value: <CountUp to={36} />, label: "stdlib modules" },
-									{ value: <CountUp to={1667} />, label: "signatures" },
-									{ value: <CountUp to={4} />, label: "targets" },
-								].map((stat) => (
-									<div key={stat.label}>
-										<p className="text-xl font-semibold tracking-tight text-ink">{stat.value}</p>
-										<p className="text-[11px] text-muted">{stat.label}</p>
-									</div>
+									["Examples", "Try a project", "/docs/examples"],
+									["CLI", "Find a command", "/docs/cli"],
+									["WASM", "Browser or WASI", "/docs/wasm"],
+									["NativeAOT", "Publish an app", "/docs/native-aot"],
+								].map(([name, label, to]) => (
+									<Link key={to} to={to} className="group">
+										<p className="text-base font-semibold tracking-tight text-ink group-hover:text-brand">{name}</p>
+										<p className="text-[11px] text-muted">{label}</p>
+									</Link>
 								))}
 							</motion.div>
 						</div>
@@ -369,8 +365,8 @@ export function HomePage() {
 							<p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand">Pipeline</p>
 							<h2 className="mt-2 text-3xl font-semibold tracking-tight text-ink">From source to bytecode, without magic.</h2>
 							<p className="mt-3 text-[15px] leading-relaxed text-muted">
-								Every stage is a separate, testable component. The same bound tree feeds the VM, the transpiler and the
-								API reference generator.
+								Every stage is a separate, testable component. The binder resolves names and types, then the code
+								generator emits bytecode for the VM.
 							</p>
 							<div className="mt-7 flex flex-wrap items-center gap-1.5">
 								{pipeline.map((stage, index) => (
@@ -435,7 +431,7 @@ export function HomePage() {
 								Read the spec, run the tests, ship something.
 							</h2>
 							<p className="mx-auto mt-3 max-w-lg text-[14px] leading-relaxed text-muted">
-								Kern is built from a single specification with a green test suite. Start with the quick start, then
+								Build your first project, then
 								explore the language and the standard library.
 							</p>
 							<div className="mt-6 flex flex-wrap items-center justify-center gap-3">
@@ -448,7 +444,7 @@ export function HomePage() {
 							</div>
 							<div className="mt-6 flex flex-wrap items-center justify-center gap-2 text-[11px] text-muted">
 								<Sparkles className="size-3.5 text-brand" />
-								<span>No runtime dependencies · deterministic builds · spec-first</span>
+								<span>Built with C# and .NET 11</span>
 							</div>
 						</div>
 					</div>

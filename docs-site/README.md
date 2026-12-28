@@ -15,6 +15,18 @@ npm run build    # type-check + production build into dist/
 npm run preview  # serve the production build
 ```
 
+## Source documents and checks
+
+Run the npm scripts from this directory in a full Kern checkout. Before dev, typecheck
+and build, `generate.mjs` reads the API catalog, specification, language changelog,
+manuals and example projects. Restart dev after editing these inputs. Generated JSON
+in `src/generated/` is ignored. Add new API files to the route list in the generator.
+Only include public sample code in the numbered and architecture example directories.
+
+Production builds also render every documentation page in memory with
+`check-links.mjs`. Missing local files, internal routes, section anchors or sidebar
+targets fail the build. External HTTP availability is outside this check.
+
 ## Layout
 
 ```

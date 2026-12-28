@@ -1,4 +1,5 @@
 import { lazy } from "react";
+import manifest from "../../generated/manifest.json";
 import { docMeta, docsNav } from "./meta";
 import type { DocPage } from "./types";
 
@@ -21,6 +22,25 @@ const bodies: Record<string, DocPage["Body"]> = {
 	"lsp": lazy(() => import("./reference/lsp").then((module) => ({ default: module.Body }))),
 	changelog: lazy(() => import("../changelog").then((module) => ({ default: module.Body }))),
 };
+
+for (const group of ["Manuals", "API"]) {
+	docsNav.push({
+		title: group,
+		items: manifest.filter(page => page.eyebrow === group).map(({ slug, title }) => ({ slug, label: title })),
+	});
+}
+
+const articles = import.meta.glob<string>(["../../generated/*.json", "!../../generated/manifest.json", "!../../generated/search.json"], { import: "default" });
+for (const page of manifest) {
+	docMeta.push({ ...page, toc: page.toc.map(item => ({ ...item, level: item.level === 3 ? 3 : 2 })) });
+	bodies[page.slug] = lazy(async () => {
+		const [{ article }, html] = await Promise.all([
+			import("./article"),
+			articles[`../../generated/${page.slug}.json`](),
+		]);
+		return { default: article(html) };
+	});
+}
 
 export const docPages: DocPage[] = docMeta.map((meta) => {
 	const Body = bodies[meta.slug];

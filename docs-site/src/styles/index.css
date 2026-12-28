@@ -581,3 +581,57 @@ body {
 		transition-duration: 0.01ms !important;
 	}
 }
+
+.prose-kern { overflow-wrap: anywhere; }
+.prose-kern table { display: block; overflow-x: auto; }
+.manual h4, .manual h5, .manual h6 {
+	margin-top: 1.5rem;
+	font-weight: 600;
+	color: var(--ink);
+	scroll-margin-top: 6rem;
+}
+.manual pre {
+	background: var(--surface-2);
+	border: 1px solid var(--line);
+	border-radius: 0.8rem;
+	font: 0.84rem/1.7 var(--font-mono);
+	margin-block: 1.25rem;
+	overflow-x: auto;
+	padding: 1rem;
+	color: var(--ink);
+	tab-size: 4;
+}
+.manual pre button {
+	float: right;
+	margin-left: 1rem;
+	padding: 0.15rem 0.55rem;
+	border-radius: 0.4rem;
+	border: 1px solid var(--line-strong);
+	background: var(--surface);
+	font-size: 0.75rem;
+	cursor: pointer;
+}
+.manual pre button:hover { color: var(--brand); }
+.manual hr { margin-block: 2rem; border-color: var(--line); }
+.manual td:first-child:has(a[href^="/docs/example-"]) { min-width: 10rem; }
+.manual h3 code { overflow-wrap: anywhere; }
+.manual a[href^="https://github.com/"] { font-size: 0.85em; }
+
+.manual h2#проекты ~ h3 + ul {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	list-style: none;
+	padding: 0;
+	gap: 0.4rem;
+}
+.manual h2#проекты ~ h3 + ul li { margin: 0; }
+.manual h2#проекты ~ h3 + ul a {
+	display: block;
+	padding: 0.45rem 0.8rem;
+	border: 1px solid var(--line);
+	border-radius: 0.5rem;
+	font-family: var(--font-mono);
+	font-size: 0.85rem;
+	text-decoration: none;
+}
+.manual h2#проекты ~ h3 + ul a:hover { background: var(--surface-2); }

@@ -20,23 +20,17 @@ export function Body() {
 				bytecode which is executed by a VM; the same program can also be transpiled to C#/Kotlin or published as a
 				native executable.
 			</p>
-			<Alert variant="info" title="This site is a preview">
-				The documentation is being migrated from the repository. The{" "}
-				<Link to="/components" className="underline">
-					component gallery
-				</Link>{" "}
-				and the language guides are already complete; recent changes are recorded in the{" "}
-				<Link to="/docs/changelog" className="underline">
-					changelog
-				</Link>
-				.
+			<Alert variant="info" title="Find a working example">
+				Start with the <Link to="/docs/quickstart">quick start</Link> or browse the{" "}
+				<Link to="/docs/examples">example projects</Link>. Use the <Link to="/docs/api">API reference</Link>{" "}
+				to check signatures, overloads and permissions.
 			</Alert>
 
 			<h2 id="pipeline">How it runs</h2>
 			<p>The compiler is a straight line of small stages, each one easy to inspect:</p>
 			<ol>
 				<li>
-					<strong>Lexer → Parser → AST.</strong> Tokens become a typed syntax tree.
+					<strong>Lexer → Parser → AST.</strong> Tokens become a syntax tree.
 				</li>
 				<li>
 					<strong>Declarations and Binder.</strong> Names, overloads and types are resolved; the result is a bound
@@ -54,7 +48,7 @@ export function Body() {
 				language="bash"
 				filename="terminal"
 				showLineNumbers={false}
-				code={`kernc check src/main.kern   # type-check only\nkernc run   src/main.kern   # compile and run\nkernc test                  # run #[test] functions`}
+				code={`kernc check src/main.kern   # type-check only\nkernc run   src/main.kern   # compile and run\nkernc test .                # run #[test] functions`}
 			/>
 
 			<h2 id="principles">Design principles</h2>
@@ -121,11 +115,10 @@ kernc fmt --check .           # formatting gate`}
 
 			<h2 id="status">Project status</h2>
 			<p>
-				The language is at specification version 0.1 and is still moving. The compiler, the VM, the core runtime
-				and the tooling are implemented and covered by <strong>1,571 tests</strong>; the bundled libraries are
-				built and linked separately. Macros, the debugger, the language server and the WebAssembly targets all
-				work; a Compose-style GUI toolkit (<code>kern.ui</code>) is the remaining stage-2 area and needs an owner
-				decision before work starts.
+				Kern 0.1 is under active development. The CLI supports the VM,{" "}
+				<Link to="/docs/native-aot">native publication</Link> and <Link to="/docs/wasm">WebAssembly</Link>.
+				The <Link to="/components">component gallery</Link> documents the React components used by this site.
+				A Kern GUI toolkit is still deferred.
 			</p>
 			<ul>
 				<li>
@@ -136,14 +129,10 @@ kernc fmt --check .           # formatting gate`}
 					<strong>Changing by design.</strong> The spec is the source of truth, and every syntax or semantic
 					change lands in the spec and the changelog together.
 				</li>
-				<li>
-					<strong>Honest diagnostics.</strong> Unsupported constructs fail to compile instead of silently
-					producing different behaviour.
-				</li>
 			</ul>
-			<Alert variant="info" title="What to trust">
-				Examples on this site are compiled with the current <code>kernc</code> before they are published. If a
-				snippet and the specification ever disagree, the specification wins — and the implementation is fixed.
+			<Alert variant="info" title="Check an example">
+				Run <code>kernc check path/to/main.kern</code> for a standalone file. For a project with dependencies,
+				pass the project directory so the compiler can resolve its targets and libraries.
 			</Alert>
 
 			<h2 id="next">Where to next</h2>

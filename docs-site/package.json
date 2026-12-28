@@ -5,9 +5,12 @@
 	"type": "module",
 	"scripts": {
 		"dev": "vite",
-		"build": "tsc -b && vite build",
+		"build": "tsc -b && node check-links.mjs && vite build",
 		"preview": "vite preview",
-		"typecheck": "tsc -b"
+		"typecheck": "tsc -b",
+		"prebuild": "node generate.mjs",
+		"predev": "node generate.mjs",
+		"pretypecheck": "node generate.mjs"
 	},
 	"dependencies": {
 		"clsx": "^2.1.1",
@@ -23,6 +26,8 @@
 		"@types/react": "^19.3.3",
 		"@types/react-dom": "^19.3.0",
 		"@vitejs/plugin-react": "^6.3.1",
+		"github-slugger": "^2.0.0",
+		"marked": "^18.4.4",
 		"tailwindcss": "^4.3.5",
 		"typescript": "^7.0.2",
 		"vite": "^8.4.2"

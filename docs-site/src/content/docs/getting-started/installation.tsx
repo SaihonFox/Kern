@@ -7,7 +7,7 @@ export function Body() {
 			<h2 id="requirements">Requirements</h2>
 			<ul>
 				<li>
-					.NET SDK <strong>11.0</strong> or newer (<code>global.json</code> pins the baseline).
+					.NET SDK <strong>11.0.100</strong> or a later 11.0 feature band (<code>global.json</code> pins the baseline).
 				</li>
 				<li>Git, and a terminal that renders UTF-8.</li>
 				<li>
@@ -20,7 +20,7 @@ export function Body() {
 			<CodeBlock
 				language="bash"
 				showLineNumbers={false}
-				code={`git clone https://github.com/SaihonFox/Kern.git kern\ncd kern\ndotnet build Kern.slnx\ndotnet test`}
+				code={`git clone https://github.com/SaihonFox/Kern.git kern\ncd kern\ndotnet build Kern.slnx`}
 			/>
 			<p>
 				The build produces the <code>kernc</code> CLI, the VM, the standard libraries and the editor server. The
@@ -32,6 +32,12 @@ export function Body() {
 			</Alert>
 
 			<h2 id="verify">Verify</h2>
+			<p>
+				From the repository root, add the Debug output directory to your current shell’s search path.
+				This lets you use <code>kernc</code> after changing directories in the quick start.
+			</p>
+			<CodeBlock language="bash" filename="Bash" showLineNumbers={false} code={'export PATH="$PWD/src/Kern.Cli/bin/Debug/net11.0:$PATH"'} />
+			<CodeBlock language="text" filename="PowerShell" showLineNumbers={false} code={'$env:Path = "$PWD/src/Kern.Cli/bin/Debug/net11.0$([IO.Path]::PathSeparator)$env:Path"'} />
 			<CodeBlock
 				language="bash"
 				showLineNumbers={false}
@@ -76,7 +82,7 @@ export function Body() {
 			<h2 id="troubleshoot">Troubleshooting</h2>
 			<ul>
 				<li>
-					<strong>The wrong SDK is selected.</strong> <code>global.json</code> pins the .NET 11 baseline; run
+					<strong>The wrong SDK is selected.</strong> <code>global.json</code> pins the .NET 11 baseline; run{" "}
 					<code>dotnet --version</code> and install the matching SDK rather than overriding the pin.
 				</li>
 				<li>

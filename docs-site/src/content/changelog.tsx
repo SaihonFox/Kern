@@ -84,7 +84,7 @@ export function Body() {
 			<p>
 				Each entry is a user-visible change: new syntax or semantics, a new standard-library surface, or a tooling
 				behaviour you can observe. Internal refactors are not listed. Every language-visible change also updates{" "}
-				<code>docs/spec/kern.en.md</code> in the same batch.
+				<a href="/docs/spec">docs/spec/kern.en.md</a> in the same batch.
 			</p>
 			{months.map((key) => (
 				<section key={key} id={`month-${key}`} className="scroll-mt-24">
@@ -184,7 +184,7 @@ export function Body() {
 			<ul>
 				<li>
 					<strong>
-						<code>CHANGELOG_LANG.md</code>
+						<a href="/docs/language-changes">CHANGELOG_LANG.md</a>
 					</strong>{" "}
 					is the exhaustive record of language-visible changes, including the exact diagnostics, spec sections and test
 					names for each batch. This page is the curated mirror of its recent entries.

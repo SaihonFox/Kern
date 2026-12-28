@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { Layers, Rocket } from "lucide-react";
 import { Alert } from "../../../components/ui/alert";
 import { CodeBlock } from "../../../components/ui/code-block";
@@ -343,9 +344,9 @@ kernc tasks examples/11_workspace`}
 
 			<h2 id="profiles">Profiles and environment</h2>
 			<p>
-				<code>-p &lt;profile&gt;</code> selects a named profile from <code>build.kern</code>. Two are built in:{" "}
-				<code>debug</code> (<code>-O1</code>, the default) and <code>release</code> (<code>-O2</code>). A profile
-				can change the optimisation level, turn warnings into errors and declare environment variables.
+				<code>-p &lt;profile&gt;</code> selects a named profile from <code>build.kern</code>. For example, the commands
+				below require a <code>release</code> profile declared in the <Link to="/docs/project-model#profiles">project model</Link>.
+				For a new app, use <code>kernc build -O2 .</code> to optimise without defining a profile.
 			</p>
 			<CodeBlock
 				language="bash"
@@ -396,7 +397,7 @@ kernc run --deny net,fs.write .`}
 			<h2 id="tests">Tests</h2>
 			<p>
 				<code>kernc test</code> runs functions and methods marked <code>#[test]</code>. Each case gets a fresh VM
-				and, when needed, a fresh instance of the owning type, so tests cannot leak state into each other.
+				and, when needed, a fresh instance of the owning type, but files and external services can still be shared.
 			</p>
 			<CodeBlock
 				code={`use kern.test[assert_eq]
@@ -510,6 +511,16 @@ assert_eq(expected, clamp(value, min, max))
 				the platform-specific Skia library next to the executable. If the codec is missing, a library is
 				unresolved, a specialization is unknown or the RID differs from the host, the compiler attempts a
 				self-contained single-file build and reports the program, RID and reason on stderr.
+			</p>
+			<p>
+				Run <code>kernc build --native --verbose .</code> and look for <code>native: NativeAOT</code>.
+				The <Link to="/docs/native-aot">NativeAOT guide</Link> covers CLR interop and fallback diagnostics.
+			</p>
+			<p>
+				Both <Link to="/docs/wasm">WebAssembly targets</Link> support async entry points, timers, cancellation
+				and JSON tools. WASI Preview 2 file access requires a directory exposed by the host and permission in Kern.
+				Browser HTTP requests use Fetch. Serve the whole browser output directory over HTTP with MIME types{" "}
+				<code>application/wasm</code> for <code>.wasm</code> and <code>text/javascript</code> for <code>.mjs</code>.
 			</p>
 			<Alert variant="warning" title="Build scripts are code">
 				<code>build.kern</code> runs as a program during <code>build</code>. Only build trusted projects, and use{" "}

@@ -50,8 +50,6 @@
 | 36_std_library_workflows | CSV, числовой разбор, пути, регулярные выражения, JSON, `shared<T>` |
 | 37_reflection_dynamic | динамический тип через `reflect.define_type` |
 
-Примечание: примеры написаны по `docs/spec/kern.en.md` **без запуска** (у автора не было `dotnet`): они могут содержать ошибки. Если пример противоречит спецификации — правьте пример (и сообщите lead), спорное выносите в `DECISIONS_NEEDED.md`. Ожидаемый вывод выводите из спецификации, а не из того, что печатает реализация.
-
 ## 11_workspace — несколько целей и build.kern
 `kernc tasks examples/11_workspace` — список задач; `kernc build examples/11_workspace` — собрать все цели
 (повторная сборка пропускается, если исходники не менялись); `kernc run examples/11_workspace app -- Мир`;
@@ -182,4 +180,4 @@
 | [56_mock_predicates](56_mock_predicates/src/main.kern) | Выбор ответа и подсчёт вызовов `mock` по одному предикату | Нет |
 | [57_ffi_callbacks](57_ffi_callbacks/src/main.kern) | Копирование `i32[4]` из результата `memcpy` и один колбэк для двух вызовов `qsort` | `kern.ffi`, [системная библиотека C, 64 бита](57_ffi_callbacks/README.md) |
 | [58_di_factories](58_di_factories/src/main.kern) | Фабрики без `-> T` и время жизни объектов в `singleton`, `transient` и `scoped` | `kern.di` |
-| [59_kestrel_redis](59_kestrel_redis/src/main.kern) | Общий лимит для одного IP на двух серверах Kestrel | `kern.backend`, ASP.NET Core Runtime 11 и Redis. [Запуск и проверка](59_kestrel_redis/README.md) |
+| [59_kestrel_redis](59_kestrel_redis/src/main.kern) | Общий лимит запросов, сессии и повтор событий SSE на двух серверах Kestrel | `kern.backend`, ASP.NET Core Runtime 11 и Redis. [Запуск и проверка](59_kestrel_redis/README.md) |

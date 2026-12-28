@@ -17,9 +17,9 @@ export function Body() {
 			</p>
 			<p>
 				A few modules (<code>kern.units</code>, <code>kern.parse</code>, <code>kern.csv</code>) are ordinary Kern
-				source shipped with the toolchain, so they can be read and stepped through like your own code. The
-				generated <code>docs/api/Kern.Runtime.md</code> in the repository lists every signature, overload and
-				required permission.
+				source shipped with the toolchain, so they can be read and stepped through like your own code. The{" "}
+				<Link to="/docs/api">API reference</Link> lists module signatures, overloads and the
+				permissions each call needs.
 			</p>
 
 			<h2 id="imports">Importing</h2>
@@ -66,8 +66,8 @@ kernc run --deny fs.write src/main.kern`}
 					environment variables.
 				</li>
 				<li>
-					Capabilities are attached to native calls, so <code>kern.file</code>, <code>kern.io</code> and{" "}
-					<code>kern.http</code> are all covered by the same policy.
+					Capabilities are attached to native calls, so <code>file</code>, <code>kern.io</code> and{" "}
+					<code>http</code> are all covered by the same policy.
 				</li>
 				<li>
 					Linking a bundled library does not grant capabilities by itself: the same checks apply to library
@@ -604,12 +604,30 @@ loop var error in report.errors {
 				is not linked is compile error <code>KRN1101</code>.
 			</p>
 			<p>
-				Modules implemented inside the runtime — <code>kern.security</code>, <code>kern.text</code>,{" "}
-				<code>kern.parse</code>, <code>kern.num</code> and the rest of this page — need no linking.
+				The <Link to="/docs/runtime">runtime modules</Link> include <code>kern.security</code>,{" "}
+				<code>kern.text</code> and <code>kern.num</code>. These require no separate library link.
 			</p>
 			<p>
-				The <a href="https://github.com/SaihonFox/Kern/blob/master/docs/LIBRARIES.md">bundled libraries guide</a> covers each library, its modules, how to add
+				The <Link to="/docs/libraries">bundled libraries guide</Link> covers each library, its modules, how to add
 				one to a target and how packages are fetched.
+			</p>
+
+			<h3>Sharing state between Kestrel instances</h3>
+			<p>
+				The <Link to="/docs/backend">backend API</Link> has three independent Redis integrations. Give the instances
+				the same Redis URL and prefix for each feature you want to share.
+			</p>
+			<ul>
+				<li><code>middleware.rate_limit_redis(url, prefix, 1, 60)</code> allows one request per IP per minute across the group.</li>
+				<li><code>middleware.sessions_redis(url, prefix, 1800)</code> stores sessions with a 30-minute lifetime. Use{" "}
+					<code>session.destroy()</code> for logout. <code>clear()</code> only removes the stored values.</li>
+				<li><code>server.sse_history_redis(url, prefix)</code> shares the last 256 events per route for replay.
+					Live events reach clients connected to the sending instance.</li>
+			</ul>
+			<p>
+				See <Link to="/docs/example-59_kestrel_redis">example 59</Link> for a two-server setup.{" "}
+				<Link to="/docs/examples">Examples 53–58</Link> cover SVD,
+				named regex groups, PEG parsers, predicate mocks, FFI callbacks and DI factories.
 			</p>
 
 			<h2 id="compile-time">Compile-time calls</h2>

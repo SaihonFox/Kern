@@ -37,6 +37,22 @@ bool ready = true`}
 				</li>
 			</ul>
 
+			<h2 id="percentages">Percentage arithmetic</h2>
+			<p>
+				Use <code>+%</code> or <code>-%</code> to adjust a base amount, <code>*%</code> to take a share
+				and <code>/%</code> to recover the whole from a share. For integers, Kern truncates the final
+				result toward zero. For example, <code>99 -% 5</code> gives 94.
+			</p>
+			<CodeBlock code={`fun main() {
+	var price = 200
+	price +%= 10
+	println(price)
+	var half = price *% 50
+	println(half)
+	println(half /% 50)
+}`} />
+			<p>The price rises to 220. Its 50% share is 110, and dividing that share by 50% gives 220 again.</p>
+
 			<h2 id="strings">Strings and text</h2>
 			<p>
 				<code>str</code> is a sequence of UTF-16 code units with a rich method set: indexing, slicing, case
@@ -57,6 +73,23 @@ println(title.pad_left(16, '.'))    // ...Kern Language`}
 				Slices with <code>..</code> are half-open, negative indices count from the end, and every value has{" "}
 				<code>to_str()</code> plus <code>to_debug()</code>, which quotes strings. String literals support
 				interpolation with <code>f"…"</code> and .NET-style formats after a colon.
+			</p>
+
+			<h2 id="format">Bytes and formatting</h2>
+			<CodeBlock code={`fun main() {
+	var data = b"Я\\xFF"
+	println(data.len)
+	var arrow = "\\N{RIGHTWARDS ARROW}"
+	var precision = 2
+	var speed = 2.5
+	println(f"speed \${arrow} \${speed:.{precision}f}")
+}`} />
+			<p>
+				The byte string produces a <code>list&lt;u8&gt;</code> of length 3. The letter Я takes two UTF-8 bytes
+				and <code>\xFF</code> adds one raw byte. A Unicode name in a string supplies the arrow in{" "}
+				<code>speed → 2.50</code>. Integer variables can set precision (0–999) and width (0–1,000,000).
+				A custom instance method <code>fun to_str(str spec) -&gt; str</code> receives the format specifier
+				when you interpolate a user-defined value.
 			</p>
 
 			<h2 id="collections">Collections</h2>
@@ -215,6 +248,57 @@ str label = f"pi = \${3.14159:.2f}"`}
 				is escaped as <code>\${"{"}</code>.
 			</p>
 
+			<h2 id="updates">Copies and change events</h2>
+			<CodeBlock code={`type City(str name)
+type Trip(str title, City destination) {
+	#[observable] i32 days { get; set } = 1
+	#[memo(days)] i32 hours => days * 24
+}
+
+fun main() {
+	var original = Trip("A", City("Perm"))
+	var title = "B"
+	var trip = original:{ title:, destination.name = "Tula" }
+	println(original.destination.name)
+	println(trip.destination.name)
+	trip.days_changed += fun((i32 old_value, i32 new_value) change) {
+		println(change.new_value)
+	}
+	println(trip.hours)
+	trip.days = 2
+	println(trip.hours)
+}`} />
+			<p>
+				<code>title:</code> takes the local variable of the same name. The nested update copies the destination,
+				so the first two lines print Perm and Tula. Updates that share a path copy its common part once.
+				You cannot replace a whole object and one of its fields in the same update.
+			</p>
+			<p>
+				On a <code>type</code> instance, <code>#[observable]</code> raises a change event only when a value
+				changes after initialization. The handler prints 2. <code>#[memo(days)]</code> caches the computed
+				hours per instance. The two reads give 24 and 48 because the dependency changed.
+			</p>
+
+			<h2 id="json">Derived JSON</h2>
+			<CodeBlock code={`use kern.derive[derive]
+use kern.derive.protocols[json]
+use kern.json[json_name, json_ignore, json_skip_nil]
+
+#[derive(json(pretty = true))]
+type Profile(#[json_name("fullName")] str name, #[json_skip_nil] str? nick,
+	#[json_ignore] str secret = "hidden")
+
+fun main() {
+	println(Profile("Anna", nil).to_json())
+}`} />
+			<p>
+				The generated method prints indented JSON with one key, <code>fullName</code>. The reader uses the
+				same name. A nil nickname is omitted on write. The ignored field is skipped in both directions
+				and gets its default when reading. Defaults may reference earlier constructor parameters.
+				These options apply to the generated methods. Calling <code>json.to_str</code> or{" "}
+				<code>json.from_str</code> directly bypasses them.
+			</p>
+
 			<h2 id="functions">Functions and lambdas</h2>
 			<p>
 				Defaults may use earlier parameters. In <code>fun area(i32 width, i32 height = width) -&gt; i32 width * height</code>,
@@ -240,6 +324,39 @@ println([1, 2, 3].map(double))    // [2, 4, 6]
 				dictionaries and sequences. Overloads are resolved by the argument types, and a function can call itself
 				recursively by name.
 			</p>
+			<h2 id="contracts">Named arguments and contracts</h2>
+			<CodeBlock code={`#[unit("m/s"), requires(time > 0.0), ensures(result >= 0.0)]
+fun speed(#[unit("m")] f64 distance, #[named] #[unit("s")] f64 time) -> f64 distance / time
+
+fun main() {
+	var time = 4.0
+	println(speed(10.0, time:))
+}`} />
+			<p>
+				<code>#[named]</code> requires the argument name. Here <code>time:</code> means <code>time: time</code>.
+				The call returns 2.5 metres per second. Known incompatible dimensions fail at compile time.
+				Convert scales explicitly before passing values.
+			</p>
+			<p>
+				<code>requires</code> checks the inputs on entry. <code>ensures</code> checks the computed{" "}
+				<code>result</code> on every normal return. The compiler catches some constant violations.
+				A failed runtime check raises a panic with the function name and condition.
+			</p>
+			<CodeBlock code={`#[conditional("debug")]
+fun trace(bool ok, #[caller_expr("ok")] str expr, #[caller_name] str caller) {
+	println(f"\${caller}: \${expr} = \${ok}")
+}
+
+fun main() {
+	trace(2 + 2 == 4)
+}`} />
+			<p>
+				Include <code>debug</code> in the comma-separated <code>KERN_CONDITIONS</code> environment variable
+				at compile time to print the caller, expression text and value. Omitted <code>#[caller_file]</code> and{" "}
+				<code>#[caller_line]</code> arguments can also record the source path and line. With the symbol
+				disabled, the compiler still type-checks the direct call but skips evaluation of its arguments.
+			</p>
+
 		</>
 	);
 }

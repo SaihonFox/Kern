@@ -61,6 +61,26 @@ _ => "zero"
 				You can also bind a match in a condition such as <code>text is x"^a+"(m) &amp;&amp; m.len == 2</code>.
 			</p>
 
+			<h2 id="scan">Typed string captures</h2>
+			<p>
+				Use <code>scan</code> when the entire input must fit a fixed template. Each placeholder reads a{" "}
+				<code>str</code>, <code>i32</code>, <code>i64</code>, <code>f64</code> or <code>bool</code>.
+				Separate adjacent captures with literal text. Kern splits at the first occurrence of that separator.
+			</p>
+			<CodeBlock code={`fun sum(str text) -> i32 match text {
+	scan("{},{}", i32 x, i32 y) => x + y
+	_ => 0
+}
+
+fun main() {
+	println(sum("12,3"))
+	println(sum("12,x"))
+}`} />
+			<p>
+				The first call prints 15. In the second call the conversion of <code>"x"</code> to an integer fails,
+				so matching continues and the fallback returns 0. Successful captures are in scope in both the guard and the branch.
+			</p>
+
 			<h2 id="types">Types and unions</h2>
 			<CodeBlock
 				code={`type Id = [str, i32]

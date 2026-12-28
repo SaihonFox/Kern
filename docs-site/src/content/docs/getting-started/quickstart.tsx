@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { CodeBlock } from "../../../components/ui/code-block";
 import { helloCode } from "../shared";
 
@@ -8,18 +9,17 @@ export function Body() {
 			<CodeBlock
 				language="bash"
 				showLineNumbers={false}
-				code={`kernc new hello\ncd hello\nkernc run .`}
+				code={`kernc new app hello\ncd hello\nkernc run .`}
 			/>
 			<p>
-				<code>kernc new</code> writes a conventional layout: <code>src/main.kern</code> and an optional{" "}
+				<code>kernc new</code> creates <code>src/main.kern</code> and{" "}
 				<code>build.kern</code>. Plain folders work too — the CLI follows conventions when there is no build script.
 			</p>
 
 			<h2 id="first-program">First program</h2>
 			<CodeBlock code={helloCode} filename="src/main.kern" />
 			<p>
-				<code>fun main</code> is the entry point. String interpolation uses <code>f"…"</code>; the format after{" "}
-				<code>:</code> follows .NET format strings, so <code>{"${value:.2f}"}</code> prints two decimals.
+				<code>fun main</code> is the entry point. String interpolation uses <code>f"…"</code>. In a format expression, <code>{"${value:.2f}"}</code> prints two decimals.
 			</p>
 
 			<h2 id="args">Pass arguments</h2>
@@ -30,9 +30,9 @@ export function Body() {
 			<CodeBlock
 				filename="src/main.kern"
 				code={`fun main(list<str> args) {
-loop var arg in args {
-	println(f"arg = \${arg}")
-}
+\tloop var arg in args {
+\t\tprintln(f"arg = \${arg}")
+\t}
 }`}
 			/>
 			<CodeBlock
@@ -42,7 +42,7 @@ loop var arg in args {
 			/>
 			<p>
 				Everything after <code>--</code> is forwarded untouched, so flags that belong to the program are never
-				parsed by <code>kernc</code>. Without an explicit <code>--</code>, the CLI would treat
+				parsed by <code>kernc</code>. Without an explicit <code>--</code>, the CLI would treat{" "}
 				<code>--verbose</code> as one of its own options.
 			</p>
 
@@ -60,7 +60,7 @@ fun main {
 \tPoint a(3.0, 4.0)
 \tPoint b(1.0, 2.0)
 \tPoint c = a + b
-\tprintln(f"len = \${c.len:.2f}")   // len = 5.00
+\tprintln(f"len = \${c.len:.2f}")   // len = 7.21
 }`}
 			/>
 			<p>
@@ -69,6 +69,7 @@ fun main {
 			</p>
 
 			<h2 id="tests">Write a test</h2>
+			<p>Append this function below <code>main</code> in the point example.</p>
 			<CodeBlock
 				filename="src/main.kern"
 				code={`#[test]
@@ -77,7 +78,7 @@ fun point_length() {
 \tassert(p.len == 5.0)
 }`}
 			/>
-			<CodeBlock language="bash" showLineNumbers={false} code={`kernc test`} />
+			<CodeBlock language="bash" showLineNumbers={false} code={`kernc test .`} />
 			<p>
 				<code>#[test]</code> functions are collected by the test runner. Property-based tests are available via{" "}
 				<code>kern.test.for_all</code>.
@@ -103,7 +104,7 @@ kern> :quit`}
 					<code>:help</code> prints the list of REPL commands.
 				</li>
 				<li>
-					<code>:cancel</code> interrupts a long-running evaluation without losing the session.
+					<code>:cancel</code> discards unfinished multiline input.
 				</li>
 				<li>
 					<code>:quit</code> (or Ctrl+D) leaves the REPL.
@@ -114,11 +115,12 @@ kern> :quit`}
 			<CodeBlock
 				language="bash"
 				showLineNumbers={false}
-				code={`kernc build -p release .\nkernc build --native .          # NativeAOT or single-file host\nkernc wasm .                    # WebAssembly component`}
+				code={`kernc build -O2 .\nkernc build --native .          # NativeAOT or single-file host\nkernc wasm .                    # WASI Preview 2 component\nkernc wasm --target browser .   # Web page and loader`}
 			/>
 			<p>
-				The release build writes <code>.kbc</code> artifacts under <code>dist/</code>. Native publication falls back
-				to a self-contained host when the program uses features that AOT cannot support, and prints the reason.
+				The optimised build writes <code>out/hello.kbc</code>.
+				For the other targets, check the <Link to="/docs/native-aot">NativeAOT prerequisites</Link> and the{" "}
+				<Link to="/docs/wasm">WASI and browser instructions</Link>.
 			</p>
 		</>
 	);

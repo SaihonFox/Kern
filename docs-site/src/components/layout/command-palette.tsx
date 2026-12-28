@@ -16,6 +16,13 @@ type Result = {
 	icon: "component" | "doc";
 };
 
+const guides: Result[] = docPages.filter(page => !["Manuals", "Examples", "API"].includes(page.eyebrow))
+	.flatMap(page => page.toc.map(({ id, label }) => ({
+		id: page.slug + "#" + id, label, description: page.title,
+		href: (page.slug ? "/docs/" + page.slug : "/docs") + "#" + id,
+		group: "Documentation" as const, icon: "doc" as const,
+	})));
+
 const results: Result[] = [
 	...registry.map((entry) => ({
 		id: `component-${entry.slug}`,
@@ -36,24 +43,43 @@ const results: Result[] = [
 ];
 
 export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+	const [sections, setSections] = useState<Result[]>([]);
 	const [query, setQuery] = useState("");
 	const [active, setActive] = useState(0);
 	const inputRef = useRef<HTMLInputElement>(null);
 	const listRef = useRef<HTMLDivElement>(null);
 	const navigate = useNavigate();
 
+	useEffect(() => {
+		if (!open || sections.length) return;
+		void import("../../generated/search.json").then(({ default: items }) => {
+			setSections(items.map(item => ({
+				...item, id: item.href, group: "Documentation", icon: "doc",
+			})));
+		});
+	}, [open, sections.length]);
+
 	const filtered = useMemo(() => {
 		const term = query.trim().toLowerCase();
 		if (!term) return results.slice(0, 12);
-		return results
+		return [...results, ...guides, ...sections]
 			.filter(
 				(item) =>
 					item.label.toLowerCase().includes(term) ||
 					item.description.toLowerCase().includes(term) ||
 					item.group.toLowerCase().includes(term),
 			)
+			.sort((a, b) => {
+				const rank = (item: Result) => {
+					const label = item.label.toLowerCase();
+					if (label === term) return 0;
+					if (label.startsWith(term)) return 1;
+					return label.includes(term) ? 2 : 3;
+				};
+				return rank(a) - rank(b);
+			})
 			.slice(0, 14);
-	}, [query]);
+	}, [query, sections]);
 
 	useEffect(() => {
 		if (!open) return;
@@ -76,7 +102,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
 			}
 			if (event.key === "ArrowDown") {
 				event.preventDefault();
-				setActive((index) => Math.min(index + 1, filtered.length - 1));
+				setActive((index) => Math.max(0, Math.min(index + 1, filtered.length - 1)));
 			}
 			if (event.key === "ArrowUp") {
 				event.preventDefault();

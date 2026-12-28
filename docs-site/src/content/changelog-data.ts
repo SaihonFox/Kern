@@ -11,6 +11,18 @@ export type Change = {
 
 export const changes: Change[] = [
 	{
+		date: "2026-12-28",
+		title: "Redis sessions, replay and WebAssembly profiles",
+		tags: ["runtime", "stdlib"],
+		summary: "Share sessions and replay the latest 256 SSE events per route through Redis. Live delivery stays local. Browser builds use Fetch and WASI builds can access preopened directories within Kern permissions.",
+	},
+	{
+		date: "2026-12-27",
+		title: "Object updates, contracts and NativeAOT",
+		tags: ["language", "tooling"],
+		summary: "Use nested updates, property accessors, scan patterns and JSON derivation. Native publishing now specializes generic calls and reports fallback reasons.",
+	},
+	{
 		date: "2026-12-27",
 		title: "Regex patterns and editor diagnostics",
 		tags: ["language", "tooling"],
