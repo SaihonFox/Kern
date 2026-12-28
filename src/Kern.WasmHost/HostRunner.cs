@@ -16,6 +16,9 @@ internal static class HostRunner
 			var module = KbcReader.Read(WasmProgram.Read());
 			var table = CoreNativeTable.Create();
 			table.AddRange(StdNativeTable.Create());
+#if KERN_BROWSER
+			KernExports.Bind(table);
+#endif
 			var vm = new Interpreter(module, new StaticNativeResolver(table));
 			KValue[] values = module.FunctionPool[module.EntryPoint].ParamCount == 1
 				? [KValue.Obj(new KList(vm.Types.Prim(PrimKind.Str), args.Select(KValue.Str)))]

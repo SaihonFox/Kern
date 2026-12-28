@@ -1,12 +1,8 @@
 # DECISIONS_NEEDED
 
-## Browser interop beyond main and standard streams
+## Решено — браузерные вызовы Kern и JavaScript
 
-The spec does not define how Kern imports JS functions or exposes callbacks. Which contract should we implement?
-
-1. **Recommended** — explicitly registered named handlers per page, JSON values, errors returned as result, release handlers on close.
-2. Typed imports and exports with generated TypeScript declarations, explicit conversion rules and callback disposal.
-3. Keep only main, string arguments, stdout/stderr and the exit code for now.
+Именованные обработчики на странице, передача JSON, ошибки через result, освобождение при close. См. [WASM](docs/WASM.md).
 
 ## Решено — расширения языка
 

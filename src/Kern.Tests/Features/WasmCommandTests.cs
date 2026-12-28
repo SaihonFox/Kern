@@ -92,6 +92,22 @@ public sealed class WasmCommandTests
 		Assert.Equal("Kern/42/{\"enabled\":true}/Kern/7/invalid", vm.Run("inspect").AsStr);
 	}
 
+	[Fact]
+	public void Named_js_handlers_link_only_for_browser()
+	{
+		const string source = """
+			use kern.js.*
+			fun main() {
+				println(js.register("echo", fun(str json) -> result<str, str> {
+					ret js.call("wrap", json)
+				}))
+			}
+			""";
+		var module = StdPipeline.Compile(source).Module;
+		WasmCompiler.CheckProfile(module, browser: true);
+		Assert.Contains("kern.js", Assert.Throws<BuildException>(() => WasmCompiler.CheckProfile(module)).Message);
+	}
+
 	[Theory]
 	[InlineData("fun main { println(file.list_dir(\".\")) }", "file.list_dir")]
 	[InlineData("fun main { delay(10) }", "delay")]

@@ -1773,3 +1773,11 @@ type Profile(#[json_name("fullName")] str name, #[json_skip_nil] str? nick,
 ```
 
 Параметр `pretty` типа `bool` меняет вывод `to_json()` этого типа. По умолчанию вывод компактный. `to_json_pretty()` всегда форматирует с отступами. Атрибуты полей импортируются из `kern.json`. `json_name` задаёт ключ для записи и чтения, повторяющиеся ключи запрещены. `json_skip_nil` пропускает ключ при записи `nil`. `json_ignore` исключает поле из записи и игнорирует входной ключ. При чтении нужно значение по умолчанию или nullable-тип, допускающий `nil`. В `from_json` для исключённых полей и в `builder` значения по умолчанию могут ссылаться на предыдущие параметры основного конструктора. Они вычисляются в порядке объявления. Правила действуют на поля текущего типа в сгенерированных методах. Прямые вызовы `json.to_str` и `json.from_str` не вызывают эти методы.
+
+## Browser JavaScript interop (kern.js)
+
+The browser host exposes named synchronous handlers scoped to a page. Kern passes JSON text.
+`js.call(str name, str json) -> result<str, str>` calls a handler supplied to open and returns its JSON response or an error message.
+`js.register(str name, fun(str)->result<str,str> handler) -> result<str,str>` installs or replaces a Kern handler for a nonblank name and returns Ok("null") on success.
+The page invokes it with `await page.call(name, value)`, receiving `{ok: value}` or `{err: message}`. JSON conversion uses JavaScript JSON.stringify and JSON.parse. Unknown handlers, conversion failures and thrown errors are reported as errors. Promise-returning handlers are unsupported.
+Each Run starts with a fresh Kern handler set. Closing a page releases both sets. WASI rejects these native calls. The CLI returns Err without a browser host.

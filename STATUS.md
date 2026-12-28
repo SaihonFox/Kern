@@ -2,7 +2,7 @@
 
 ## Now
 
-[Browser WASM](docs/WASM.md) exports main via open/Run/close and retains run. Chrome verified arguments, output, repeated runs and pre-cancellation. WASI published but was not executed. Clean build and 1689 tests passed. Example 48 prints the remaining dictionary and reads its mode. General JS callbacks await a contract in DECISIONS_NEEDED.md.
+[Browser WASM](docs/WASM.md) supports named synchronous Kern ↔ JavaScript handlers, JSON and result errors. Chrome verified nested calls, invalid input, exceptions and close. A clean build, 1690 tests and the nine focused WASM tests passed. WASI published successfully but was not executed. Example 48 prints the remaining dictionary and reads its mode. Next WASM work: external events and timers.
 
 [Examples 53–59](examples/README.md#примеры-обновлённых-библиотек) cover SVD, regex, PEG, mock predicates, FFI, DI and Kestrel with Redis. Clean win-x64 build, style checks and 1689 tests passed, including six new output comparisons and seven compilation checks. Two Kestrel processes shared a key against a RESP stub (200, 429, 503). Next up are the docs site and live Redis checks, including Lua execution, expiry, ACL and TLS.
 

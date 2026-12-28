@@ -13,8 +13,8 @@ internal static class WasmCompiler
 	public static string Build(string path, SourceKind kind, string? output, CliOptions options, TextWriter stderr)
 	{
 		var module = ConditionalCompilation.ForWasm(() => Compile(path, kind, options, stderr));
-		CheckProfile(module);
 		bool browser = options.TargetRid == "browser";
+		CheckProfile(module, browser);
 		string destination = Path.GetFullPath(output ?? DefaultOutput(path, kind, browser));
 		if (browser && Directory.Exists(destination) && Directory.EnumerateFileSystemEntries(destination).Any()
 			&& !File.Exists(Path.Combine(destination, "Kern.WasmHost.mjs")))
@@ -93,13 +93,15 @@ internal static class WasmCompiler
 		return Path.Combine(host, "Kern.WasmHost.csproj");
 	}
 
-	internal static void CheckProfile(KbcModule module)
+	internal static void CheckProfile(KbcModule module, bool browser = false)
 	{
 		if (module.EntryPoint < 0)
 			throw new BuildException("для wasm нужна точка входа fun main");
 		KbcModuleValidator.Validate(module);
 		var table = CoreNativeTable.Create();
 		table.AddRange(StdNativeTable.Create());
+		if (browser)
+			Kern.Runtime.Js.JsApi.Bind(table, (_, _) => throw new NotSupportedException(), (_, _, _) => throw new NotSupportedException());
 		var keys = NativeCompiler.UsedNativeFunctions(module)
 			.Select(index => module.FunctionPool[index].NativeKey).OfType<string>();
 		var issues = NativeLinkPolicy.Check(keys, null, table, NativeLinkTarget.Wasm);
@@ -177,7 +179,8 @@ internal static class WasmCompiler
 		string module = Path.Combine(directory, "Kern.WasmHost" + extension);
 		if (!File.Exists(module))
 			throw new BuildException($"NetWasm не создал файл {module}");
-		File.AppendAllText(module, File.ReadAllText(Path.Combine(host, "run" + extension)));
+		File.Move(module, Path.Combine(directory, "Kern.Guest" + extension));
+		File.Copy(Path.Combine(host, "run" + extension), module);
 	}
 
 	private static string DefaultOutput(string path, SourceKind kind, bool browser)

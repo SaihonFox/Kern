@@ -10,6 +10,7 @@
 		<Nullable>enable</Nullable>
 		<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
 		<DefineConstants>$(DefineConstants);NETWASM</DefineConstants>
+		<DefineConstants Condition="'$(KernWasmJs)' == 'true'">$(DefineConstants);KERN_BROWSER</DefineConstants>
 		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
 		<NetWasmJavaScriptHosts Condition="'$(KernWasmJs)' == 'true'">page</NetWasmJavaScriptHosts>
 	</PropertyGroup>
@@ -17,6 +18,7 @@
 	<ItemGroup>
 		<Compile Include="@(WasmSource)" />
 		<Compile Include="Program.cs" Condition="'$(KernWasmJs)' != 'true'" />
+		<NetWasmJavaScriptModule Include="kern" HostSupplied="true" Condition="'$(KernWasmJs)' == 'true'" />
 		<Compile Include="JsExports.cs" Condition="'$(KernWasmJs)' == 'true'" />
 		<Compile Include="WasmProgram.g.cs" Condition="Exists('WasmProgram.g.cs')" />
 	</ItemGroup>

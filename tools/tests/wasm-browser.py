@@ -23,6 +23,28 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
         self.end_headers()
+        if len(sys.argv) > 3 and sys.argv[3] == "--bridge":
+            self.wfile.write(b"""<body><script type="module">
+                import { open } from "./Kern.WasmHost.mjs";
+                try {
+                    const page = await open({ handlers: { wrap(value) {
+                        if (value === false) throw Error("failure");
+                        return { value };
+                    }}});
+                    if (await page.Run([])) throw Error("main");
+                    const data = ["Kern", null, 42, true, { nested: [] }];
+                    const reply = await page.call("echo", data);
+                    if (JSON.stringify(reply) !== JSON.stringify({ok:{value:data}}))
+                        throw Error(JSON.stringify(reply));
+                    if ((await page.call("echo", false)).err !== "failure") throw Error("exception");
+                    if (!(await page.call("missing", 0)).err) throw Error("missing");
+                    if (!(await page.call("echo", 1n)).err) throw Error("invalid JSON");
+                    await page.close();
+                    if (!(await page.call("echo", null)).err) throw Error("closed");
+                    await fetch("/result", {method:"POST", body:"bridge passed"});
+                } catch (e) { await fetch("/result", {method:"POST", body:String(e.stack ?? e)}); }
+            </script>""")
+            return
         self.wfile.write(b"""<body><script type="module">
             import { open, run } from "./Kern.WasmHost.mjs";
             const lines = [];
@@ -70,7 +92,10 @@ handler = functools.partial(Handler, directory=site)
 with http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler) as server:
     threading.Thread(target=server.serve_forever, daemon=True).start()
     try:
-        check(server, "?arg=Kern&arg=JS", ["код выхода 0", "Привет, Kern!\nПривет, JS!", '<pre id="error"></pre>'])
-        check(server, "test", ["|".join(f"WebAssembly|Привет, {arg}!|1|4|9" for arg in "ABC")])
+        if "--bridge" in sys.argv:
+            check(server, "test", ["bridge passed"])
+        else:
+            check(server, "?arg=Kern&arg=JS", ["код выхода 0", "Привет, Kern!\nПривет, JS!", '<pre id="error"></pre>'])
+            check(server, "test", ["|".join(f"WebAssembly|Привет, {arg}!|1|4|9" for arg in "ABC")])
     finally:
         server.shutdown()

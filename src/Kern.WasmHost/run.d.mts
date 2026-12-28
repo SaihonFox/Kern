@@ -1,4 +1,14 @@
+import type { NetWasmPageOpenOptions as Options, NetWasmPageModule as Guest } from "./Kern.Guest.mjs";
+export * from "./Kern.Guest.mjs";
 
+export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
+export interface NetWasmPageOpenOptions extends Options {
+	handlers?: Record<string, (value: Json) => Json>;
+}
+export interface NetWasmPageModule extends Omit<Guest, "Dispatch"> {
+	call(name: string, value: Json): Promise<{ ok: Json } | { err: string }>;
+}
+export declare function open(options?: NetWasmPageOpenOptions): Promise<NetWasmPageModule>;
 export interface NetWasmRunOptions extends NetWasmPageOpenOptions {
 	arguments?: readonly string[];
 	signal?: AbortSignal | null;

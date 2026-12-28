@@ -1,3 +1,7 @@
+## Browser interop
+
+- Add [kern.js](docs/WASM.md) with named page handlers, JSON payloads and result-based errors. Register callbacks with js.register and invoke JavaScript with js.call.
+
 ## NativeAOT and CLR interop
 
 - Close nested CLR types recursively. Resolve generic `ref` and `out` arguments against the exact substituted parameter type, including overloaded `Interlocked` methods.

@@ -41,7 +41,7 @@ try {
 }
 ~~~
 
-Каждый вызов Run создаёт новую VM и вызывает main с массивом строк или без аргументов в зависимости от сигнатуры. Дожидайтесь завершения вызова перед следующим запуском. Обработчики stdout и stderr получают строки. Ошибка выполнения Kern выводится в stderr и возвращает код 1. Ошибки загрузки модуля обрабатывайте через catch. Произвольные функции Kern и JavaScript пока недоступны друг другу.
+Каждый вызов Run создаёт новую VM и вызывает main с массивом строк или без аргументов в зависимости от сигнатуры. Дожидайтесь завершения вызова перед следующим запуском. Обработчики stdout и stderr получают строки. Ошибка выполнения Kern выводится в stderr и возвращает код 1. Ошибки загрузки модуля обрабатывайте через catch.
 
 Для однократного запуска сохранён адаптер run. Он самостоятельно закрывает страницу. Проверяйте и primaryFailure (ошибка хоста), и exitCode (код программы).
 
@@ -62,6 +62,27 @@ python tools/tests/wasm-browser.py site "C:/Program Files/Google/Chrome/Applicat
 ~~~
 
 Без -o каталог по умолчанию — dist/wasm/<имя>. Выбирайте отдельный каталог для каждого приложения. При повторной публикации файлы сборки в нём заменяются.
+
+## Именованные обработчики
+
+Соберите [пример](../tools/tests/wasm-bridge.kern) командой `kernc wasm tools/tests/wasm-bridge.kern --target browser -o bridge`. В нём main регистрирует echo, который вызывает wrap. Для собственной страницы рядом с модулем используйте следующий код.
+
+~~~js
+import { open } from "./Kern.WasmHost.mjs";
+const page = await open({ handlers: { wrap: value => ({ value }) } });
+try {
+    if (await page.Run([]) !== 0) throw new Error("Ошибка main");
+    const reply = await page.call("echo", [1, "Привет", null]);
+    if ("err" in reply) throw new Error(reply.err);
+    console.log(reply.ok.value);
+} finally {
+    await page.close();
+}
+~~~
+
+В Kern обе функции возвращают `result<str, str>`. В `js.call(name, json)` передавайте текст JSON, включая кавычки для строк. Обработчик JavaScript получает разобранное значение и синхронно возвращает значение JSON. Для чисел действует точность JavaScript Number. Передавайте большие целые строками. Исключения, неизвестные имена и ошибки преобразования дают Err. Promise не поддерживается.
+
+`js.register(name, handler)` принимает функцию `fun(str) -> result<str, str>`. Успешная регистрация возвращает Ok("null"). Повторная регистрация заменяет функцию. Новый Run сбрасывает обработчики Kern. close освобождает обе стороны. Вызывайте функции последовательно. Для проверки запустите `python tools/tests/wasm-browser.py bridge "C:/Program Files/Google/Chrome/Application/chrome.exe" --bridge`.
 
 ## Профиль выполнения
 

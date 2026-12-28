@@ -1,0 +1,7 @@
+use kern.js.*
+
+fun main() {
+	println(js.register("echo", fun(str json) -> result<str, str> {
+		ret js.call("wrap", json)
+	}))
+}

@@ -1,4 +1,53 @@
+import { open as openGuest } from "./Kern.Guest.mjs";
+export * from "./Kern.Guest.mjs";
 
+function encode(value) {
+	const json = JSON.stringify(value);
+	if (json === undefined) throw new TypeError("Ожидалось значение JSON");
+	return json;
+}
+
+export async function open({ handlers = {}, modules, ...options } = {}) {
+	const callbacks = new Map(Object.entries(handlers));
+	function invoke(name, json) {
+		try {
+			const handler = callbacks.get(name);
+			if (typeof handler !== "function") throw new Error("Неизвестный обработчик JavaScript: " + name);
+			const value = handler(JSON.parse(json));
+			if (typeof value?.then === "function") {
+				Promise.resolve(value).catch(() => {});
+				throw new Error("Обработчик JavaScript должен быть синхронным");
+			}
+			return "0" + encode(value);
+		} catch (error) {
+			return "1" + (error?.message ?? String(error));
+		}
+	}
+	let guest = await openGuest({ ...options, modules: { ...modules, kern: { invoke } } });
+	return {
+		failure: guest.failure,
+		async Run(args, options = {}) {
+			if (!guest) throw new Error("Страница закрыта");
+			return guest.Run(args, options);
+		},
+		async call(name, value) {
+			try {
+				if (!guest) throw new Error("Страница закрыта");
+				const answer = await guest.Dispatch(name, encode(value));
+				if (answer[0] !== "0") return { err: answer.slice(1) };
+				return { ok: JSON.parse(answer.slice(1)) };
+			} catch (error) {
+				return { err: error?.message ?? String(error) };
+			}
+		},
+		async close() {
+			const page = guest;
+			guest = null;
+			callbacks.clear();
+			await page?.close();
+		}
+	};
+}
 export async function run({ arguments: args = [], signal, ...options } = {}) {
 	const result = { schemaVersion: 1, completionKind: "normal", exitCode: null,
 		primaryFailure: null, cleanupFailures: [] };
