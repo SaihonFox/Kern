@@ -33,6 +33,28 @@ public sealed class CliFlagTests
 	}
 
 	[Fact]
+	public void Native_build_accepts_an_output_directory_only()
+	{
+		string file = TempSource();
+		try
+		{
+			var stderr = new StringWriter();
+			var directory = Path.GetDirectoryName(file)!;
+			Assert.True(SourceArguments.TryParse([file, "-o", directory, "--native"], "build", true, false, stderr,
+				out _, out _, out string? output, out _, out _), stderr.ToString());
+			Assert.Equal(directory, output);
+			Assert.False(SourceArguments.TryParse([file, "--native", "-o", file], "build", true, false, stderr,
+				out _, out _, out _, out _, out _));
+			Assert.False(SourceArguments.TryParse([file, "-o", directory], "build", true, false, stderr,
+				out _, out _, out _, out _, out _));
+		}
+		finally
+		{
+			File.Delete(file);
+		}
+	}
+
+	[Fact]
 	public void Without_flags_defaults_apply()
 	{
 		string file = TempSource();

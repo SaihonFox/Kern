@@ -1,3 +1,9 @@
+## NativeAOT and CLR interop
+
+- Close nested CLR types recursively. Resolve generic `ref` and `out` arguments against the exact substituted parameter type, including overloaded `Interlocked` methods.
+- Generate strongly typed delegate adapters in both directions and preserve the original delegate when passing it back to CLR.
+- [Example 52](examples/52_native/src/main.kern) exercises the [NativeAOT host](docs/api/native-aot.md) and compares its output with the VM.
+
 ## Object updates, calls, properties and string patterns
 
 - Add shorthand and nested object updates with one copy per shared path.

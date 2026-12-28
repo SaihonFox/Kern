@@ -39,6 +39,13 @@ public sealed partial class CodeGenerator
 				EmitCopyIfUnit(argument.Type);
 		}
 
+		// У getter/setter нет явного списка типов, но получатель уже типизирован.
+		// Сохраняем аргументы даже для объектов, созданных фабрикой другого CLR-типа.
+		if (call.TypeArguments.Count == 0 && call.Function.Kind is FunctionKind.Getter or FunctionKind.Setter &&
+			call.Function.NativeKey?.StartsWith("dotnet:", StringComparison.Ordinal) == true &&
+			call.Receiver?.Type is ClassType { Arguments.Count: > 0 } receiver &&
+			receiver.Arguments.Count == call.Function.GenericParameters.Count)
+			call = call with { TypeArguments = receiver.Arguments };
 		int index = NativeCallIndex(call);
 		if (index < 0)
 		{

@@ -247,7 +247,9 @@ public static class OverloadResolver
 			var argumentIndex = Array.IndexOf(argumentToParameter, parameterIndex);
 			bound.Add(argumentIndex >= 0
 				? new BoundArgument(
-					parameters[parameterIndex],
+					parameters[parameterIndex].Passing == ParameterPassing.Ref
+						? parameters[parameterIndex] with { Type = parameterTypes[argumentIndex] }
+						: parameters[parameterIndex],
 					call.Arguments[argumentIndex],
 					conversions[argumentIndex],
 					parameterIndex,

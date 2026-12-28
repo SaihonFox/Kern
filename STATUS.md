@@ -2,7 +2,9 @@
 
 ## Now
 
-[Example 51](examples/51_attributes/src/main.kern) covers object updates, named and caller arguments, conditional calls, contracts, dimensions, observable and memoized properties, typed scan patterns, strings, formatting and JSON field attributes. See the [language rules](docs/spec/kern.en.md#копирование-атрибуты-и-разбор-строк). Derived JSON readers and builders restore defaults that depend on earlier constructor parameters. Build clean, 1663 tests passed. Next planned work is library examples and integration testing.
+NativeAOT now supports [nested specializations, ref/out, returned delegates and Skia](docs/api/native-aot.md). [Example 52](examples/52_native/src/main.kern) covers CLR interop. On win-x64 the build was clean and 1676 tests passed. All 19 focused tests passed with `KERN_TEST_NATIVE_AOT=1`, including actual publication and execution of the interop, PNG, standard library and recursive single-file fallback programs. Linux and macOS native execution remain unverified. Next planned work is library examples and integration testing.
+
+[Example 51](examples/51_attributes/src/main.kern) covers object updates, named and caller arguments, conditional calls, contracts, dimensions, observable and memoized properties, typed scan patterns, strings, formatting and JSON field attributes. See the [language rules](docs/spec/kern.en.md#копирование-атрибуты-и-разбор-строк). Derived JSON readers and builders restore defaults that depend on earlier constructor parameters.
 
 GitHub release packages use `-NoTrim` to retain CLR types imported by user programs. Full trimming removed `PersianCalendar` in the win-x64 reproduction. The Windows and Linux jobs now run [the interop check](tools/tests/release-interop.kern). Verified the local win-x64 archive, backend example check and example 50. See [packaging details](docs/DISTRIBUTION.md#trimming-notes).
 

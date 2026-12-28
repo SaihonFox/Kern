@@ -372,6 +372,21 @@ public static partial class DotnetCatalog
 			keyTypes.Add(keyType);
 		}
 
+		// После стирания Exchange<T>(ref T, T) совпал бы с Exchange(ref object, object).
+		// Сохраняем прежние ключи остальных членов, включая необобщённую перегрузку.
+		if (method.IsGenericMethodDefinition && mapped.Any(p => p.IsByRef) && method.DeclaringType is { } owner)
+		{
+			var flags = BindingFlags.Public | (method.IsStatic ? BindingFlags.Static : BindingFlags.Instance);
+			foreach (var sibling in owner.GetMethods(flags))
+			{
+				if (sibling.Name != method.Name || sibling.IsGenericMethod || sibling.GetParameters().Length != mapped.Count)
+					continue;
+				if (!TryMapParameters(sibling, ownerName, [], out _, out var siblingKeys) || !keyTypes.SequenceEqual(siblingKeys))
+					continue;
+				keyTypes = [.. mapped.Select(p => p.IsByRef ? "*" + p.Type : p.Type)];
+				break;
+			}
+		}
 		return true;
 	}
 
@@ -592,7 +607,7 @@ public static partial class DotnetCatalog
 		}
 
 		// Часть BCL живёт в отдельных сборках; пробуем типовые имена.
-		foreach (string name in new[] { "System.Runtime", "System.Console", "System.IO.FileSystem", "System.Text.RegularExpressions" })
+		foreach (string name in new[] { "System.Runtime", "System.Console", "System.IO.FileSystem", "System.Text.RegularExpressions", "System.Diagnostics.DiagnosticSource" })
 		{
 			try
 			{

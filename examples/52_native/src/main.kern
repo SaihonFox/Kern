@@ -1,0 +1,94 @@
+use dotnet.System[Activator, Array, Int32]
+use dotnet.System.Collections.Generic[List, Dictionary]
+use dotnet.System.Threading[Interlocked, LazyInitializer]
+use dotnet.System.Diagnostics[ActivityListener, ActivitySource]
+
+type Box<T>(T item) {
+	fun count() -> i32 {
+		var xs = List<T>()
+		xs.Add(item)
+		xs.Count
+	}
+}
+
+fun nested_list<T>(T x) -> i32 {
+	var outer = List<List<T>>()
+	var inner = List<T>()
+	inner.Add(x)
+	outer.Add(inner)
+	outer.Count
+}
+
+fun make<T>() -> T Activator.CreateInstance<T>()
+fun nested<T>() -> T make<T>()
+fun wrap<T>(T item) -> i32 {
+	var xs = List<T>()
+	xs.Add(item)
+	xs.Count
+}
+
+fun check_generics() {
+	println(Box<i32>(12).count())
+	println(nested_list<str>("test"))
+	var ys = List<list<i32>>()
+	ys.Add([1, 2])
+	println(ys.Count)
+	var zs = Activator.CreateInstance<List<i64>>()
+	println(zs.Count)
+	println(nested<i32>())
+	println(nested<i64>())
+	println(wrap<i32>(5))
+	println(wrap<str>("test"))
+	var inner = List<i32>()
+	inner.Add(3)
+	var outer = List<List<i32>>()
+	outer.Add(inner)
+	println(outer.Count)
+}
+
+fun check_cells() {
+	var map = Dictionary<str, i32>()
+	map.Add("key", 45)
+	i32 n = 0
+	println(map.TryGetValue("key", *n))
+	println(n)
+	println(map.TryGetValue("absent", *n))
+	println(n)
+	i32 x = 15
+	println(Interlocked.Exchange(*x, 87))
+	println(x)
+	println(Int32.TryParse("123", *n))
+	println(n)
+}
+
+fun check_method() {
+	str text = "before"
+	println(Interlocked.Exchange<str>(*text, "after"))
+	println(text)
+	println(Interlocked.CompareExchange<str>(*text, "done", "after"))
+	println(text)
+	array<i32> values = <i32>[1, 2]
+	Array.Resize<i32>(*values, 4)
+	println(values.len)
+	str x = "value"
+	println(LazyInitializer.EnsureInitialized<str>(*x))
+}
+
+fun check_delegate() {
+	var listener = ActivityListener()
+	listener.ShouldListenTo = fun(ActivitySource source) -> bool true
+	var should = listener.ShouldListenTo
+	var source = ActivitySource("kern", "1")
+	println(should(source))
+	var other = ActivityListener()
+	other.ShouldListenTo = should
+	var again = other.ShouldListenTo
+	println(again(source))
+}
+
+fun main {
+	check_generics()
+	check_cells()
+	check_method()
+	check_delegate()
+}

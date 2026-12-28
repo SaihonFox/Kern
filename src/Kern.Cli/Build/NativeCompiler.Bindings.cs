@@ -62,12 +62,19 @@ internal static partial class NativeCompiler
 	{
 		source = reason = null;
 		var generated = new StringBuilder();
+		Specializations? known = null;
 		var direct = new HashSet<string>(StringComparer.Ordinal);
 		foreach (var (key, descriptor) in UsedDescriptors(program).DistinctBy(x => x.Key))
 		{
 			if (key.StartsWith("dotnet:", StringComparison.Ordinal))
 			{
-				if (!TryAppendClr(generated, program, key, descriptor, out reason))
+				if (known is null)
+				{
+					known = new Specializations(program.Module);
+					if (!known.Collect(out reason))
+						return false;
+				}
+				if (!TryAppendClr(generated, program, key, descriptor, known, out reason))
 					return false;
 				continue;
 			}

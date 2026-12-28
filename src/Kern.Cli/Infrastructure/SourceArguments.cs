@@ -26,7 +26,7 @@ internal sealed record CliOptions
 	/// <summary><c>--profile</c> у <c>run</c>: замерить вызовы и время функций.</summary>
 	public bool RunProfile { get; init; }
 
-	/// <summary><c>--native</c> у <c>build</c>: один самодостаточный исполняемый файл.</summary>
+	/// <summary><c>--native</c> у <c>build</c>: публикация хоста VM в каталог.</summary>
 	public bool Native { get; init; }
 
 	/// <summary><c>--target &lt;rid&gt;</c> для <c>--native</c> (<c>linux-x64</c> и т.п.).</summary>
@@ -98,7 +98,7 @@ internal static class SourceArguments
 			{
 				if (index + 1 >= args.Length || args[index + 1].StartsWith('-'))
 				{
-					stderr.WriteLine(command == "wasm" ? "ошибка: укажите путь после -o" : "ошибка: параметр -o требует путь к файлу .kbc");
+					stderr.WriteLine("ошибка: укажите путь после -o");
 					return false;
 				}
 
@@ -292,7 +292,14 @@ internal static class SourceArguments
 		}
 
 		string extension = command == "wasm" ? ".wasm" : ".kbc";
-		if (output is not null && !(command == "wasm" && options.TargetRid == "browser") && !output.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
+		bool native = command == "build" && options.Native;
+		if (native && output is not null && (string.IsNullOrWhiteSpace(output) || File.Exists(output)))
+		{
+			stderr.WriteLine($"ошибка: для --native укажите после -o каталог: {output}");
+			return false;
+		}
+		if (output is not null && !native && !(command == "wasm" && options.TargetRid == "browser") &&
+			!output.EndsWith(extension, StringComparison.OrdinalIgnoreCase))
 		{
 			stderr.WriteLine($"ошибка: параметр -o принимает файл {extension}: {output}");
 			return false;

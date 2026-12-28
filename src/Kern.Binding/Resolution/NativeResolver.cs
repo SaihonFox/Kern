@@ -535,7 +535,7 @@ public sealed partial class NativeResolver : INativeResolver
 	}
 
 	/// <summary>Reified-тип VM → CLR-тип (для закрытия generic-типов <c>use dotnet</c>).</summary>
-	private static Type? ClrType(KType type) => type switch
+	internal static Type? ClrType(KType type) => type switch
 	{
 		KPrimType primitive => primitive.Prim switch
 		{
@@ -557,7 +557,7 @@ public sealed partial class NativeResolver : INativeResolver
 			PrimKind.Type => typeof(KType),
 			_ => null,
 		},
-		KClassType @class => DotnetCatalog.FindImportedType(@class.Definition.Name) ?? UserObjectType(@class),
+		KClassType @class => CloseClass(@class),
 		KNullableType nullable => ClrType(nullable.Inner) is { IsValueType: true } inner
 			? typeof(Nullable<>).MakeGenericType(inner)
 			: null,
@@ -575,6 +575,16 @@ public sealed partial class NativeResolver : INativeResolver
 			? typeof(KObject)
 			: null;
 
+	private static Type? CloseClass(KClassType type)
+	{
+		Type? definition = DotnetCatalog.FindImportedType(type.Definition.Name);
+		if (definition is null)
+			return UserObjectType(type);
+		if (!definition.IsGenericTypeDefinition)
+			return definition;
+		return CloseGeneric(definition, type.TypeArgs);
+	}
+
 	private static Type? CloseBuiltin(KBuiltinGenericType builtin)
 	{
 		Type definition = builtin.Builtin switch
@@ -584,13 +594,17 @@ public sealed partial class NativeResolver : INativeResolver
 			BuiltinGenericKind.Dict => typeof(KDict<,>),
 			_ => null!,
 		};
-		if (definition is null)
-			return null;
+		return definition is null ? null : CloseGeneric(definition, builtin.TypeArgs);
+	}
 
-		var arguments = new Type[builtin.TypeArgs.Length];
+	private static Type? CloseGeneric(Type definition, KType[] types)
+	{
+		if (types.Length != definition.GetGenericArguments().Length)
+			return null;
+		var arguments = new Type[types.Length];
 		for (var index = 0; index < arguments.Length; index++)
 		{
-			if (ClrType(builtin.TypeArgs[index]) is not { } argument)
+			if (ClrType(types[index]) is not { } argument)
 				return null;
 			arguments[index] = argument;
 		}

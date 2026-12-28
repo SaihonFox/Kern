@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using Kern.Cli.Build;
 using Kern.Cli.Infrastructure;
+using Kern.Tests.Features.Support;
 using Xunit;
 
 namespace Kern.Tests.Features;
@@ -95,6 +96,87 @@ public sealed class NativeCompilerTests
 			new CliOptions { TargetRid = foreign },
 			out string? ridReason));
 		Assert.Contains("текущей платформы", ridReason);
+	}
+
+	[Fact]
+	public async Task Unbounded_specializations_fall_back_before_publishing()
+	{
+		const string source = """
+			use dotnet.System.Collections.Generic[List]
+			fun expand<T>(i32 limit) {
+				var xs = List<T>()
+				println(xs.Count)
+				if limit > 0 { expand<list<T>>(limit - 1) }
+			}
+			fun main { expand<i32>(2) }
+			""";
+		var program = Compile(source);
+		Assert.False(NativeCompiler.AotCompatible(program, null, new CliOptions(), out var reason));
+		Assert.Contains("рекурсивный рост типа", reason);
+		if (Environment.GetEnvironmentVariable("KERN_TEST_NATIVE_AOT") == "1")
+			await VerifyPublished(source, ["0", "0", "0"], fallback: true);
+	}
+
+	[Fact]
+	public async Task Native_interop_example_covers_nested_frames_writeback_and_delegates()
+	{
+		var root = new DirectoryInfo(AppContext.BaseDirectory);
+		while (root is not null && !File.Exists(Path.Combine(root.FullName, "Kern.slnx")))
+			root = root.Parent;
+		Assert.NotNull(root);
+		string example = Path.Combine(root.FullName, "examples", "52_native");
+		string source = Path.Combine(example, "src", "main.kern");
+		var program = Compile(File.ReadAllText(source));
+		Assert.True(NativeCompiler.TryGenerateBindings(program, out var code, out var reason), reason);
+		Assert.Contains("CreateInstance<global::System.Int64>", code);
+		Assert.Contains("CreateInstance<global::System.Int32>", code);
+		Assert.Contains("List<global::System.Collections.Generic.List<global::System.String>>", code);
+		Assert.Contains("List<global::System.Int64>", code);
+		Assert.Contains("KList<global::System.Int32>", code);
+		if (Environment.GetEnvironmentVariable("KERN_TEST_NATIVE_AOT") != "1")
+			return;
+
+		await VerifyPublished(File.ReadAllText(source), File.ReadAllLines(Path.Combine(example, "expected.out")), fallback: false);
+	}
+
+	private static async Task VerifyPublished(string code, string[] expected, bool fallback)
+	{
+		var directory = Directory.CreateTempSubdirectory("kern-interop-");
+		try
+		{
+			string source = Path.Combine(directory.FullName, "interop.kern");
+			File.WriteAllText(source, code);
+			var log = new StringWriter();
+			string exe = NativeCompiler.BuildFile(source, directory.FullName, new CliOptions { Verbose = true }, log);
+			if (fallback)
+			{
+				Assert.Contains("native: single-file", log.ToString());
+				Assert.Contains("interop (", log.ToString());
+				Assert.Contains("рекурсивный рост типа", log.ToString());
+			}
+			else
+			{
+				Assert.Contains("native: NativeAOT", log.ToString());
+				Assert.DoesNotContain("single-file", log.ToString());
+			}
+			using var process = Process.Start(new ProcessStartInfo(exe)
+			{
+				WorkingDirectory = directory.FullName,
+				RedirectStandardOutput = true,
+				RedirectStandardError = true,
+				UseShellExecute = false,
+			})!;
+			var token = TestContext.Current.CancellationToken;
+			var stderr = process.StandardError.ReadToEndAsync(token);
+			string output = await process.StandardOutput.ReadToEndAsync(token);
+			await process.WaitForExitAsync(token);
+			Assert.True(process.ExitCode == 0, await stderr);
+			Assert.Equal(expected, output.Split(Environment.NewLine, StringSplitOptions.RemoveEmptyEntries));
+		}
+		finally
+		{
+			await PublishedTestApp.CleanAsync(directory);
+		}
 	}
 
 	[Fact]

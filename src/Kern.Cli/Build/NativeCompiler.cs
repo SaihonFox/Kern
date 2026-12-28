@@ -6,10 +6,8 @@ using Kern.Cli.Infrastructure;
 namespace Kern.Cli.Build;
 
 /// <summary>
-/// <c>kern build --native [--target &lt;rid&gt;]</c>: собирает программу в один исполняемый
-/// файл, которому не нужен установленный .NET. Байткод встраивается ресурсом
-/// <c>program.kbc</c> в самодостаточный однофайловый хост (VM + std), поэтому программа
-/// запускается на Windows/Linux/macOS без SDK и без соседних файлов.
+/// Самодостаточный хост VM со встроенным байткодом. Для NativeAOT с
+/// <c>kern.image</c> рядом с программой размещается нативный кодек Skia.
 /// </summary>
 internal static partial class NativeCompiler
 {
@@ -33,7 +31,7 @@ internal static partial class NativeCompiler
 				Path.Combine(Path.GetDirectoryName(Path.GetFullPath(source))!, "dist", "native");
 			bool aot = AotCompatible(compiled.Program!, target: null, options, out string? aotReason);
 			if (!aot && aotReason is not null)
-				stderr.WriteLine($"native: {aotReason}; используется single-file host");
+				stderr.WriteLine($"native: {name} ({options.TargetRid ?? CurrentRid()}): {aotReason}; используется single-file host");
 			return Publish(temporary, name, location, options, stderr, compiled.Program!, aot);
 		}
 		finally
@@ -59,7 +57,7 @@ internal static partial class NativeCompiler
 		return BuildProjectInto(session, target, directory, options, stderr);
 	}
 
-	/// <summary>Собрать выбранную app-цель в указанный каталог одним исполняемым файлом.</summary>
+	/// <summary>Собрать выбранную app-цель в указанный каталог.</summary>
 	public static string BuildProjectInto(
 		BuildSession session,
 		TargetModel target,
@@ -82,7 +80,7 @@ internal static partial class NativeCompiler
 		{
 			bool aot = AotCompatible(result.Compile.Program!, target, options, out string? aotReason);
 			if (!aot && aotReason is not null)
-				stderr.WriteLine($"native: {aotReason}; используется single-file host");
+				stderr.WriteLine($"native: {target.Name} ({options.TargetRid ?? CurrentRid()}): {aotReason}; используется single-file host");
 			return Publish(temporary, target.Name, Path.GetFullPath(directory), options, stderr, result.Compile.Program!, aot);
 		}
 		finally
@@ -133,12 +131,12 @@ internal static partial class NativeCompiler
 		start.ArgumentList.Add("-p:PublishTrimmed=true");
 		if (WriteReferences(program, scratch) is { } references)
 			start.ArgumentList.Add($"-p:KernLinkedLibraries={references}");
+		if (WriteRoots(program, scratch) is { } roots)
+			start.ArgumentList.Add($"-p:KernAotRoots={roots}");
 		if (aot)
 		{
 			if (WriteBindings(program, scratch) is { } bindings)
 				start.ArgumentList.Add($"-p:KernDirectBindings={bindings}");
-			if (WriteRoots(program, scratch) is { } roots)
-				start.ArgumentList.Add($"-p:KernAotRoots={roots}");
 			start.ArgumentList.Add("-p:PublishAot=true");
 			start.ArgumentList.Add("-p:TrimMode=full");
 			start.ArgumentList.Add("-p:DebugType=None");
@@ -169,7 +167,7 @@ internal static partial class NativeCompiler
 					stderr.WriteLine(stdout.Result);
 					stderr.WriteLine(errorText.Result);
 				}
-				stderr.WriteLine("native: NativeAOT не удался, используем single-file host");
+				stderr.WriteLine($"native: {programName} ({rid}): NativeAOT не удался (код {process.ExitCode}), используем single-file host");
 				return Publish(bytecode, programName, output, options, stderr, program, aot: false);
 			}
 
@@ -183,6 +181,21 @@ internal static partial class NativeCompiler
 		if (!File.Exists(published))
 			throw new BuildException($"после публикации не найден хост: {published}");
 		string host = Path.Combine(directory, windows ? programName + ".exe" : programName);
+		// Берём именно актив текущего RID из результата publish, без привязки к кешу NuGet.
+		if (aot && UsesSkia(program))
+		{
+			string codec = windows ? "libSkiaSharp.dll" : rid.StartsWith("osx-", StringComparison.OrdinalIgnoreCase)
+				? "libSkiaSharp.dylib" : "libSkiaSharp.so";
+			string library = Path.Combine(publish, codec);
+			if (!File.Exists(library))
+			{
+				stderr.WriteLine($"native: {programName} ({rid}): для kern.image не найден {codec}, используем single-file host");
+				return Publish(bytecode, programName, output, options, stderr, program, aot: false);
+			}
+			File.Copy(library, Path.Combine(directory, codec), overwrite: true);
+			if (options.Verbose)
+				stderr.WriteLine($"native: kern.image ({rid}): распространяйте {codec} рядом с программой");
+		}
 		File.Copy(published, host, overwrite: true);
 		if (options.Verbose)
 			stderr.WriteLine(aot ? "native: NativeAOT" : "native: single-file");
@@ -209,14 +222,11 @@ internal static partial class NativeCompiler
 			return false;
 		}
 
-		// Кодек Skia распространяется отдельной нативной библиотекой.
-		if (UsedDescriptors(program).Any(pair => pair.Descriptor?.Owner is "kern.image" or "bitmap"))
-		{
-			reason = "NativeAOT: для kern.image требуется упаковка нативной DLL Skia";
-			return false;
-		}
 		return TryGenerateBindings(program, out _, out reason);
 	}
+
+	internal static bool UsesSkia(CompiledProgram program) =>
+		UsedDescriptors(program).Any(pair => pair.Descriptor?.Owner is "kern.image" or "bitmap");
 
 	private static IEnumerable<(string Key, NativeFunctionDescriptor? Descriptor)> UsedDescriptors(CompiledProgram program)
 	{

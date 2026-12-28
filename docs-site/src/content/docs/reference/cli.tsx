@@ -505,9 +505,11 @@ assert_eq(expected, clamp(value, min, max))
 			<p>
 				<code>--native</code> embeds the bytecode and the VM into one executable through NativeAOT. It pre-binds
 				used CLR calls, delegate wrappers, native generic specializations, reflection descriptors from bytecode
-				and resolved <code>Kern.Lib.*</code> libraries. Programs that need dynamic specialization, the Skia codec
-				in <code>kern.image</code>, an unresolved library or another RID fall back to a self-contained single-file
-				build and report the reason on stderr.
+				and resolved <code>Kern.Lib.*</code> libraries. Nested generic calls, ref/out updates and returned delegates
+				can use NativeAOT when the compiler can determine the concrete types. For <code>kern.image</code>, ship
+				the platform-specific Skia library next to the executable. If the codec is missing, a library is
+				unresolved, a specialization is unknown or the RID differs from the host, the compiler attempts a
+				self-contained single-file build and reports the program, RID and reason on stderr.
 			</p>
 			<Alert variant="warning" title="Build scripts are code">
 				<code>build.kern</code> runs as a program during <code>build</code>. Only build trusted projects, and use{" "}

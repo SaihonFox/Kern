@@ -87,7 +87,7 @@ internal static partial class EmbeddedProgram
 				return exitCode = 130;
 
 			var interpreter = new Interpreter(module, new ProgramNatives(
-				() => new NativeResolver(NativeCatalog.Scan(RuntimeAssemblies()))));
+				() => new NativeResolver(RuntimeCatalog(module))));
 			if (remote is not null)
 				interpreter.Debugger = remote;
 			KValue[] values = entry.ParamCount == 1
@@ -111,6 +111,21 @@ internal static partial class EmbeddedProgram
 			remote?.Complete(exitCode);
 			remote?.Dispose();
 		}
+	}
+
+	private static NativeCatalog RuntimeCatalog(KbcModule module)
+	{
+		var catalog = NativeCatalog.Scan(RuntimeAssemblies());
+		if (!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported)
+			return catalog;
+
+		// У встроенного хоста нет этапа компиляции исходника. Восстанавливаем
+		// импорт единым набором, чтобы List<T> оставался CLR-объектом, а не IEnumerable.
+		var names = module.FunctionPool.Select(f => f.NativeKey)
+			.Where(key => key?.StartsWith("dotnet:", StringComparison.Ordinal) == true)
+			.Select(key => key!["dotnet:".Length..].Split('|', 2)[0]).Distinct(StringComparer.Ordinal);
+		var types = names.Select(DotnetCatalog.FindType).OfType<Type>().ToArray();
+		return types.Length == 0 ? catalog : DotnetCatalog.Import(catalog, types);
 	}
 
 	/// <summary>
