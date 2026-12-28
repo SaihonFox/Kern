@@ -35,7 +35,7 @@ internal sealed class SessionStore
 				_sessions.Remove(dead);
 			}
 
-			if (id is not null && _sessions.TryGetValue(id, out KernSession? existing))
+			if (id is not null && _sessions.TryGetValue(id, out KernSession? existing) && !existing.Destroyed)
 			{
 				existing.LastAccess = now;
 				created = false;
@@ -47,6 +47,13 @@ internal sealed class SessionStore
 			created = true;
 			return fresh;
 		}
+	}
+
+	public void Finish(KernSession session)
+	{
+		if (session.Destroyed)
+			lock (_sessions) _sessions.Remove(session.Id);
+		Save();
 	}
 
 	public void Save()

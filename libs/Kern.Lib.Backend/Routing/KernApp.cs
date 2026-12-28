@@ -7,6 +7,7 @@ using Kern.Binding.Values;
 using Kern.Lib.Backend.Http;
 using Kern.Lib.Backend.Middleware;
 using Kern.Lib.Backend.Realtime;
+using Kern.Lib.Backend.Redis;
 using Kern.Lib.Di;
 using Kern.Vm.Execution;
 using Kern.Vm.Types;
@@ -29,6 +30,8 @@ public sealed partial class KernApp : KernGroup
 	private readonly Dictionary<KernSocket, RouteEntry> _sockets = [];
 	private readonly List<KernSse> _sse = [];
 	private readonly Dictionary<string, SseHub> _sseHubs = [];
+	private RedisEndpoint? _history;
+	private string _historyPrefix = "";
 	private bool _started;
 	private bool _stopping;
 
@@ -48,6 +51,14 @@ public sealed partial class KernApp : KernGroup
 	public int Connections => _sockets.Count + _sse.Count(sse => !sse.Closed);
 
 	// ---------------------------------------------------------------- lifecycle
+
+	internal void SseHistoryRedis(string url, string prefix)
+	{
+		if (_started) throw new KernPanic("backend: выберите хранилище SSE до запуска");
+		_history = RedisEndpoint.Parse(url, prefix);
+		_historyPrefix = prefix;
+		_sseHubs.Clear();
+	}
 
 	internal void UseKestrel()
 	{
@@ -266,6 +277,10 @@ public sealed partial class KernApp : KernGroup
 				takeover(interpreter);
 				return;
 			}
+			catch (RedisFailure)
+			{
+				res = KernRes.Error(503, "история SSE недоступна");
+			}
 			catch (Exception exception)
 			{
 				res = KernRes.Error(500, "ошибка сервера: " + exception.Message);
@@ -399,13 +414,11 @@ public sealed partial class KernApp : KernGroup
 		long parsedLast = 0;
 		bool hasLast = !string.IsNullOrWhiteSpace(lastHeader) && long.TryParse(lastHeader, out parsedLast);
 		long lastEventId = hasLast ? parsedLast : hub.LastId;
+		IReadOnlyList<SseEvent> replay = hasLast ? hub.After(lastEventId) : [];
 		var sse = new KernSse(ctx.Raw, template, hub, lastEventId);
 		sse.Ping();
-		if (hasLast)
-		{
-			foreach (SseEvent missed in hub.After(lastEventId))
-				sse.WriteEvent(missed.Id, missed.Event, missed.Data);
-		}
+		foreach (SseEvent missed in replay)
+			sse.WriteEvent(missed.Id, missed.Event, missed.Data);
 
 		_sse.Add(sse);
 		Guard(() => onOpen.Invoke(interpreter, sse));
@@ -414,14 +427,17 @@ public sealed partial class KernApp : KernGroup
 	private SseHub Hub(string route)
 	{
 		if (!_sseHubs.TryGetValue(route, out SseHub? hub))
-			_sseHubs[route] = hub = new SseHub();
+			_sseHubs[route] = hub = new SseHub(_history,
+				FormattableString.Invariant($"kern:sse:{_historyPrefix.Length}:{_historyPrefix}:{route}"));
 		return hub;
 	}
 
 	internal int BroadcastSse(string route, string eventName, string data)
 	{
 		SseHub hub = Hub(route);
-		long id = hub.Next(eventName, data);
+		long id;
+		try { id = hub.Next(eventName, data); }
+		catch (RedisFailure) { return 0; }
 		_sse.RemoveAll(sse => sse.Closed);
 		return _sse.Where(sse => sse.Route == route).Count(sse => sse.WriteEvent(id, eventName, data));
 	}
@@ -560,6 +576,12 @@ public static class AppApi
 	[KernName("scan_controllers")]
 	public static int ScanControllers(KNativeBox self, Interpreter interpreter) =>
 		KernApp.Unwrap(self).ScanControllers(interpreter);
+
+	/// <summary>До запуска подключает общую историю последних 256 событий SSE каждого маршрута.</summary>
+	[KernMember]
+	[KernName("sse_history_redis")]
+	public static void SseHistoryRedis(KNativeBox self, string url, string prefix) =>
+		KernApp.Unwrap(self).SseHistoryRedis(url, prefix);
 
 	[KernMember]
 	[KernName("use_kestrel")]

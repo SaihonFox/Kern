@@ -2,6 +2,7 @@ using System.Net;
 using System.Text;
 using Kern.Binding.Attributes;
 using Kern.Lib.Backend.Http;
+using Kern.Lib.Backend.Redis;
 using Kern.Vm.Execution;
 using Kern.Vm.Values;
 
@@ -33,8 +34,13 @@ public sealed class KernSse
 
 	public bool Send(string eventName, string data)
 	{
-		long id = _hub.Next(eventName, data);
-		return WriteEvent(id, eventName, data);
+		if (Closed) return false;
+		try { return WriteEvent(_hub.Next(eventName, data), eventName, data); }
+		catch (RedisFailure)
+		{
+			Close();
+			return false;
+		}
 	}
 
 	public bool SendData(string data) => Send("", data);

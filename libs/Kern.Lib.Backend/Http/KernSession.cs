@@ -6,7 +6,7 @@ using Kern.Vm.Values;
 
 namespace Kern.Lib.Backend.Http;
 
-/// <summary>Сессия (хранится в памяти процесса, идентификатор — cookie <c>kern_sid</c>).</summary>
+/// <summary>Сессия (идентификатор — cookie <c>kern_sid</c>).</summary>
 [KernType("session")]
 public sealed class KernSession(string id)
 {
@@ -17,13 +17,37 @@ public sealed class KernSession(string id)
 
 	public string? Get(string key) => Data.GetValueOrDefault(key);
 
-	public void Set(string key, string value) => Data[key] = value;
+	public void Set(string key, string value)
+	{
+		if (Destroyed) throw new KernPanic("session: сессия завершена");
+		Data[key] = value;
+		Changes?.Add(key);
+	}
 
-	public bool Remove(string key) => Data.Remove(key);
+	public bool Remove(string key)
+	{
+		Changes?.Add(key);
+		return Data.Remove(key);
+	}
 
 	public bool Has(string key) => Data.ContainsKey(key);
 
-	public void Clear() => Data.Clear();
+	internal bool Destroyed { get; private set; }
+	internal bool Cleared { get; private set; }
+	internal HashSet<string>? Changes { get; init; }
+
+	public void Clear()
+	{
+		Data.Clear();
+		Cleared = true;
+		Changes?.Clear();
+	}
+
+	public void Destroy()
+	{
+		Clear();
+		Destroyed = true;
+	}
 
 	internal static KernSession Require(KNativeBox self) => self.Value switch
 	{
@@ -49,6 +73,10 @@ public static class SessionApi
 
 	[KernMember]
 	public static bool Has(KNativeBox self, string key) => KernSession.Require(self).Has(key);
+
+	/// <summary>Завершает сессию и сбрасывает cookie при отправке ответа.</summary>
+	[KernMember]
+	public static void Destroy(KNativeBox self) => KernSession.Require(self).Destroy();
 
 	[KernMember]
 	public static void Clear(KNativeBox self) => KernSession.Require(self).Clear();

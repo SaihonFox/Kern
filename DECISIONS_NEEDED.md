@@ -1,5 +1,10 @@
 # DECISIONS_NEEDED
 
+## Решено — Redis
+
+Независимые middleware.sessions_redis(url, prefix, ttl_seconds) и app.sse_history_redis(url, prefix).
+session.destroy() завершает сессию, clear() только очищает данные.
+
 ## Решено — браузерные вызовы Kern и JavaScript
 
 Именованные обработчики на странице, передача JSON, ошибки через result, освобождение при close. См. [WASM](docs/WASM.md).

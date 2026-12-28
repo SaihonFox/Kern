@@ -1,3 +1,8 @@
+## Shared backend state
+
+- Add independent `middleware.sessions_redis(url, prefix, ttl_seconds)` and `app.sse_history_redis(url, prefix)`. Replay the last 256 events per route across instances. Live broadcasts remain local.
+- Add `session.destroy()` for memory, file and Redis sessions. Keep `clear()` as a data-only operation.
+
 ## WebAssembly profiles
 
 - Support external completions in async main, nonnegative delay and sleep intervals, task state and cancellation, and JSON tools on both targets. Use await for pending external tasks.

@@ -71,67 +71,67 @@ OpenAPI: документ по маршрутам, HTTP-маршрут доку�
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L581)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L603)
 
 ### `app() -> app`
 
 Конструктор.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L464)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L480)
 
 ### `app(i32 port) -> app`
 
 Конструктор.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L468)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L484)
 
 ### `app(i32 port, str host) -> app`
 
 Конструктор.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L472)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L488)
 
 ### `connections -> i32 (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L487)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L503)
 
 ### `controller<T>() -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L557)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L573)
 
 ### `delete(str pattern, fun(ctx)->res handler) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L515)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L531)
 
 ### `get(str pattern, fun(ctx)->res handler) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L499)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L515)
 
 ### `group(str prefix) -> route_group`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L523)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L539)
 
 ### `handle(work work) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L585)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L607)
 
 ### `host -> str (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L478)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L494)
 
 ### `openapi(str path) -> void`
 
@@ -185,85 +185,93 @@ OpenAPI: документ по маршрутам, HTTP-маршрут доку�
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L511)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L527)
 
 ### `port -> i32 (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L475)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L491)
 
 ### `post(str pattern, fun(ctx)->res handler) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L503)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L519)
 
 ### `put(str pattern, fun(ctx)->res handler) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L507)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L523)
 
 ### `quiet -> bool (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L481)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L497)
 
 ### `quiet = bool value -> void (set)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L484)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L500)
 
 ### `route(str method, str pattern, fun(ctx)->res handler) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L519)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L535)
 
 ### `scan_controllers() -> i32`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L562)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L578)
 
 ### `serve() -> task<void>`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L573)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L595)
 
 ### `services(object container) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L549)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L565)
 
 ### `sse(str pattern, fun(sse)->void on_open) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L545)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L561)
 
 ### `sse_broadcast(str route, str event_name, str data) -> i32`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L590)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L612)
+
+### `sse_history_redis(str url, str prefix) -> void`
+
+Метод.
+
+До запуска подключает общую историю последних 256 событий SSE каждого маршрута.
+
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L584)
 
 ### `static_files(str url_prefix, str directory) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L528)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L544)
 
 ### `stop() -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L569)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L591)
 
 ### `swagger_ui(str path) -> void`
 
@@ -293,37 +301,37 @@ OpenAPI: документ по маршрутам, HTTP-маршрут доку�
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L491)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L507)
 
 ### `use(middleware middleware) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L495)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L511)
 
 ### `use_kestrel() -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L566)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L588)
 
 ### `ws(str pattern, fun(socket)->void on_open, fun(socket,str)->void on_message, fun(socket)->void on_close) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L541)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L557)
 
 ### `ws(str pattern, fun(socket,str)->void on_message) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L532)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L548)
 
 ### `ws_broadcast(str route, str text) -> i32`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L595)
+[Реализация](../../libs/Kern.Lib.Backend/Routing/KernApp.cs#L617)
 
 
 ## chain
@@ -349,19 +357,19 @@ OpenAPI: документ по маршрутам, HTTP-маршрут доку�
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L84)
+[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L112)
 
 ### `roles -> list<str> (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L81)
+[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L109)
 
 ### `sub -> str (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L77)
+[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L105)
 
 
 ## ctx
@@ -514,7 +522,7 @@ JWT: `jwt.sign("имя", ["admin"], secret, 3600)`, `jwt.verify(token, secret)`.
 
 HTTP Basic; при успехе `ctx.user = имя`.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L82)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L83)
 
 ### `middleware.bearer(str token) -> middleware`
 
@@ -522,7 +530,7 @@ HTTP Basic; при успехе `ctx.user = имя`.
 
 `Authorization: Bearer <token>`; при совпадении `ctx.user = "bearer"`.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L72)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L73)
 
 ### `middleware.cors() -> middleware`
 
@@ -530,7 +538,7 @@ HTTP Basic; при успехе `ctx.user = имя`.
 
 CORS с origin `*`; preflight (OPTIONS) → 204.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L57)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L58)
 
 ### `middleware.cors(str origin) -> middleware`
 
@@ -538,7 +546,7 @@ CORS с origin `*`; preflight (OPTIONS) → 204.
 
 CORS с указанным origin; preflight (OPTIONS) → 204.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L61)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L62)
 
 ### `middleware.jwt_auth(str secret) -> middleware`
 
@@ -546,7 +554,7 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Проверяет JWT из Bearer; задаёт `ctx.user`/`ctx.roles`; без токена — 401.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L107)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L108)
 
 ### `middleware.jwt_optional(str secret) -> middleware`
 
@@ -554,7 +562,7 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Как `jwt_auth`, но без токена пропускает запрос.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L111)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L112)
 
 ### `middleware.logger() -> middleware`
 
@@ -562,7 +570,7 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Логирует «GET /path 200 3ms».
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L33)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L34)
 
 ### `middleware.rate_limit(i32 max, i32 seconds) -> middleware`
 
@@ -570,7 +578,7 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Не больше `max` запросов с IP за `seconds` секунд; иначе 429.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L160)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L186)
 
 ### `middleware.rate_limit_redis(str host, i32 port, str prefix, i32 max, i32 seconds) -> middleware`
 
@@ -578,7 +586,7 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Общий лимит для серверов с одинаковым префиксом. Redis без AUTH и TLS в доверенной сети.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/MiddlewareApi.Redis.cs#L19)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/MiddlewareApi.Redis.cs#L15)
 
 ### `middleware.rate_limit_redis(str url, str prefix, i32 max, i32 seconds) -> middleware`
 
@@ -586,7 +594,7 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Общий лимит через Redis по URL `redis://[user:password@]host[:port][/db]` или `rediss://...` с TLS и проверкой сертификата.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/MiddlewareApi.Redis.cs#L35)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/MiddlewareApi.Redis.cs#L31)
 
 ### `middleware.recover() -> middleware`
 
@@ -594,7 +602,7 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Ловит panic обработчика и отдаёт 500 JSON-ошибкой.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L43)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L44)
 
 ### `middleware.require_role(str role) -> middleware`
 
@@ -602,7 +610,7 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Требует роль (после jwt/basic auth): нет пользователя — 401, нет роли — 403.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L129)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L130)
 
 ### `middleware.sessions() -> middleware`
 
@@ -610,7 +618,7 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Сессии в памяти: cookie `kern_sid`, TTL 30 минут.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L138)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L139)
 
 ### `middleware.sessions(str path) -> middleware`
 
@@ -618,7 +626,15 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Сессии с сохранением в JSON-файл (`path`); nil — только память.
 
-[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L143)
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L144)
+
+### `middleware.sessions_redis(str url, str prefix, i32 ttl_seconds) -> middleware`
+
+Статический метод.
+
+Общие сессии по cookie kern_sid. Срок жизни в секундах продлевается при обращении.
+
+[Реализация](../../libs/Kern.Lib.Backend/Middleware/KernMiddleware.cs#L153)
 
 
 ## res
@@ -922,43 +938,51 @@ CORS с указанным origin; preflight (OPTIONS) → 204.
 
 Тип `session`.
 
-Сессия (хранится в памяти процесса, идентификатор — cookie `kern_sid`).
+Сессия (идентификатор — cookie `kern_sid`).
 
 ### `clear() -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L54)
+[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L82)
+
+### `destroy() -> void`
+
+Метод.
+
+Завершает сессию и сбрасывает cookie при отправке ответа.
+
+[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L79)
 
 ### `get(str key) -> str?`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L42)
+[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L66)
 
 ### `has(str key) -> bool`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L51)
+[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L75)
 
 ### `id -> str (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L39)
+[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L63)
 
 ### `remove(str key) -> bool`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L48)
+[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L72)
 
 ### `set(str key, str value) -> void`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L45)
+[Реализация](../../libs/Kern.Lib.Backend/Http/KernSession.cs#L69)
 
 
 ## socket
@@ -1020,37 +1044,37 @@ Server-Sent Events: `s.send("tick", "1")`; `s.close()` закрывает пот
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L119)
+[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L125)
 
 ### `id -> str (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L101)
+[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L107)
 
 ### `last_event_id -> i64 (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L108)
+[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L114)
 
 ### `open -> bool (get)`
 
 Свойство.
 
-[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L104)
+[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L110)
 
 ### `send(str event_name, str data) -> bool`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L112)
+[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L118)
 
 ### `send_data(str data) -> bool`
 
 Метод.
 
-[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L116)
+[Реализация](../../libs/Kern.Lib.Backend/Realtime/KernSse.cs#L122)
 
 
 ## work

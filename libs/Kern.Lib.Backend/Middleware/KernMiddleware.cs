@@ -1,6 +1,7 @@
 using System.Text;
 using Kern.Binding.Attributes;
 using Kern.Lib.Backend.Http;
+using Kern.Lib.Backend.Redis;
 using Kern.Vm.Execution;
 using Kern.Vm.Values;
 
@@ -142,17 +143,42 @@ public static partial class MiddlewareApi
 	public static KernMiddleware Sessions(string? path)
 	{
 		var store = new SessionStore(TimeSpan.FromMinutes(30), path);
-		return new KernMiddleware((ctx, next) =>
-		{
-			KernSession session = store.GetOrCreate(ctx.Cookie("kern_sid"), out bool created);
-			ctx.Session = session;
-			KernRes res = next.Next();
-			if (created)
-				res.Cookie("kern_sid", session.Id);
-			store.Save();
-			return res;
-		});
+		return WithSessions(store.GetOrCreate, store.Finish);
 	}
+
+	/// <summary>Общие сессии по cookie kern_sid. Срок жизни в секундах продлевается при обращении.</summary>
+	[KernStatic]
+	[KernName("sessions_redis")]
+	public static KernMiddleware SessionsRedis(string url, string prefix, int ttlSeconds)
+	{
+		if (ttlSeconds <= 0) throw new KernPanic("sessions_redis: срок жизни должен быть положительным");
+		var store = new RedisSessions(RedisEndpoint.Parse(url, prefix), prefix, ttlSeconds);
+		return WithSessions(store.GetOrCreate, store.Finish);
+	}
+
+	private delegate KernSession LoadSession(string? id, out bool created);
+
+	private static KernMiddleware WithSessions(LoadSession load, Action<KernSession> finish) =>
+		new((ctx, next) =>
+		{
+			try
+			{
+				KernSession session = load(ctx.Cookie("kern_sid"), out bool created);
+				ctx.Session = session;
+				KernRes res;
+				try { res = next.Next(); }
+				finally { finish(session); }
+				if (session.Destroyed)
+					res.Cookies.Add("kern_sid=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0");
+				else if (created)
+					res.Cookie("kern_sid", session.Id);
+				return res;
+			}
+			catch (RedisFailure)
+			{
+				return KernRes.Error(503, "хранилище сессий недоступно");
+			}
+		});
 
 	/// <summary>Не больше <paramref name="max"/> запросов с IP за <paramref name="seconds"/> секунд; иначе 429.</summary>
 	[KernStatic]

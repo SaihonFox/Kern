@@ -1,4 +1,4 @@
-use kern.backend[app, ctx, middleware, res]
+use kern.backend[app, ctx, middleware, res, session, sse]
 use kern.backend.server.*
 use kern.env[env]
 
@@ -11,12 +11,30 @@ fun main(list<str> args) {
 	var prefix = env.get("KERN_LIMIT_PREFIX") ?: "kern-example-59"
 	app server(port, "127.0.0.1")
 	server.use_kestrel()
+	server.sse_history_redis(url, prefix)
 
 	// Проверка доступности сервера не расходует лимит.
 	server.get("/health", fun(ctx c) -> res res.text("ok"))
 	var limited = server.group("/limited")
 	limited.use(middleware.rate_limit_redis(url, prefix, 1, 60))
 	limited.get("/", fun(ctx c) -> res res.text(f"Запрос принят на порту ${port}"))
+
+	var profile = server.group("/profile")
+	profile.use(middleware.sessions_redis(url, prefix, 1800))
+	profile.post("/save", fun(ctx c) -> res {
+		c.session!.set("name", c.query("name") ?: "Kern")
+		res.text("Сохранено")
+	})
+	profile.get("/read", fun(ctx c) -> res res.text(c.session!.get("name") ?: "Гость"))
+	profile.post("/logout", fun(ctx c) -> res {
+		c.session!.destroy()
+		res.text("Сессия завершена")
+	})
+
+	server.sse("/events", fun(sse s) {
+		s.send("port", f"Сервер ${port}")
+		s.close()
+	})
 
 	server.get("/stop", fun(ctx c) -> res {
 		server.stop()

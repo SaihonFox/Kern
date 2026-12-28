@@ -69,6 +69,11 @@ public sealed class BackendSessionTests
 
 			Assert.False(created);
 			Assert.Equal("anya", loaded.Get("user"));
+			SessionApi.Destroy(new KNativeBox(loaded));
+			restored.Finish(loaded);
+			Assert.NotEqual(session.Id, restored.GetOrCreate(session.Id, out _).Id);
+			var reopened = new SessionStore(TimeSpan.FromMinutes(5), path);
+			Assert.NotEqual(session.Id, reopened.GetOrCreate(session.Id, out _).Id);
 		}
 		finally
 		{

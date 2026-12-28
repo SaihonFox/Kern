@@ -47,6 +47,7 @@ public sealed class RedisRateLimitTests
 		using var deadline = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
 		deadline.CancelAfter(TimeSpan.FromSeconds(15));
 		var token = deadline.Token;
+		using var connection = new TcpListenerLease(redis);
 		string? previous = null;
 		foreach (var (client, reply, status) in new[]
 		{
@@ -56,8 +57,7 @@ public sealed class RedisRateLimitTests
 		})
 		{
 			var request = client.GetAsync("/limited/", token);
-			using var connection = await redis.AcceptTcpClientAsync(token);
-			using var stream = connection.GetStream();
+			var stream = await connection.Stream(token);
 			string[] args = await ReadCommandAsync(stream, token);
 			Assert.Equal(6, args.Length);
 			Assert.Equal("EVAL", args[0]);
@@ -161,10 +161,10 @@ public sealed class RedisRateLimitTests
 	[Fact]
 	public async Task Real_redis_enforces_one_shared_window_when_configured()
 	{
-		if (!int.TryParse(Environment.GetEnvironmentVariable("KERN_TEST_REDIS_PORT"), out int port)) return;
+		int port = RedisBackendTests.Port;
 		string prefix = "integration-" + Guid.NewGuid().ToString("N");
-		using var first = Start(port, prefix);
-		using var second = Start(port, prefix);
+		using var first = Start(port, prefix, seconds: 2);
+		using var second = Start(port, prefix, seconds: 2);
 		using var a = first.CreateClient();
 		using var b = second.CreateClient();
 		var token = TestContext.Current.CancellationToken;
@@ -172,19 +172,24 @@ public sealed class RedisRateLimitTests
 		using var rejected = await b.GetAsync("/limited/", token);
 		Assert.Equal(HttpStatusCode.OK, allowed.StatusCode);
 		Assert.Equal(HttpStatusCode.TooManyRequests, rejected.StatusCode);
+		Assert.NotNull(rejected.Headers.RetryAfter);
+		await Task.Delay(2100, token);
+		using var renewed = await b.GetAsync("/limited/", token);
+		Assert.Equal(HttpStatusCode.OK, renewed.StatusCode);
 	}
 
-	private static BackendTestServer Start(int redisPort, string prefix, string? redisUrl = null)
+	private static BackendTestServer Start(int redisPort, string prefix, string? redisUrl = null, int seconds = 60)
 	{
 		string limit = redisUrl is null
-			? $$"""middleware.rate_limit_redis("127.0.0.1", {{redisPort}}, "{{prefix}}", 1, 60)"""
-			: $$"""middleware.rate_limit_redis("{{redisUrl}}", "{{prefix}}", 1, 60)""";
+			? $$"""middleware.rate_limit_redis("127.0.0.1", {{redisPort}}, "{{prefix}}", 1, {{seconds}})"""
+			: $$"""middleware.rate_limit_redis("{{redisUrl}}", "{{prefix}}", 1, {{seconds}})""";
 		return BackendTestServer.Start(port => $$"""
 			use kern.backend[app, ctx, res, middleware]
 			use kern.backend.server.*
 
 			fun main {
 				app a({{port}})
+				a.use_kestrel()
 				a.get("/health", fun(ctx c) -> res res.text("ok"))
 				var group = a.group("/limited")
 				group.use({{limit}})
@@ -193,6 +198,38 @@ public sealed class RedisRateLimitTests
 				_ = a.serve()
 			}
 			""");
+	}
+
+	private sealed class TcpListenerLease(TcpListener listener) : IDisposable
+	{
+		private TcpClient? _client;
+		public async Task<Stream> Stream(CancellationToken token) =>
+			(_client ??= await listener.AcceptTcpClientAsync(token)).GetStream();
+		public void Dispose() => _client?.Dispose();
+	}
+
+	[Fact]
+	public async Task Lost_reply_is_not_retried_and_next_request_reconnects()
+	{
+		using var redis = new TcpListener(IPAddress.Loopback, 0);
+		redis.Start();
+		using var server = Start(((IPEndPoint)redis.LocalEndpoint).Port, "disconnect");
+		using var client = server.CreateClient();
+		using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+		timeout.CancelAfter(TimeSpan.FromSeconds(10));
+		var token = timeout.Token;
+		var lost = client.GetAsync("/limited/", token);
+		using (var connection = await redis.AcceptTcpClientAsync(token))
+			Assert.Equal("EVAL", (await ReadCommandAsync(connection.GetStream(), token))[0]);
+		using var failure = await lost;
+		Assert.Equal(HttpStatusCode.ServiceUnavailable, failure.StatusCode);
+		Assert.False(redis.Pending());
+		var next = client.GetAsync("/limited/", token);
+		using var restored = await redis.AcceptTcpClientAsync(token);
+		Assert.Equal("EVAL", (await ReadCommandAsync(restored.GetStream(), token))[0]);
+		await restored.GetStream().WriteAsync(":0\r\n"u8.ToArray(), token);
+		using var success = await next;
+		Assert.Equal(HttpStatusCode.OK, success.StatusCode);
 	}
 
 	private static async Task<string[]> ReadCommandAsync(Stream stream, CancellationToken token)

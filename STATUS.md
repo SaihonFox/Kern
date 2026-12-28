@@ -2,11 +2,13 @@
 
 ## Now
 
+Redis backend complete for the four items in [REMAINING](docs/REMAINING.md). Shared sessions with destroy, SSE replay across instances and pooled connections are available in [example 59](examples/59_kestrel_redis/README.md). Live SSE delivery stays local. Windows build clean, 1702 tests passed with no skips using [the Redis harness](tools/test-redis.ps1) and Redis 8.12.2, including ACL, AUTH, SELECT, TLS, expiry and recovery. Two separate example processes verified 200/429, session sharing, logout and replay. Next independent task is docs-site synchronization.
+
 [WASM](docs/WASM.md) now supports async main, external completions, timers, task state and cancellation, and JSONPath, JSON Patch and JSON Schema. Browser HTTP uses Fetch. WASI file operations respect preopens and Kern scopes. Chrome and Wasmtime 52 verified timers and eight JSON outputs against the CLI. Chrome also passed HTTP failure and cancellation cases and the named JS bridge. Wasmtime verified file access with and without a preopen. Windows build clean, 1695 tests passed.
 
 Example 48 prints the remaining dictionary and reads its mode.
 
-[Examples 53–59](examples/README.md#примеры-обновлённых-библиотек) cover SVD, regex, PEG, mock predicates, FFI, DI and Kestrel with Redis. Clean win-x64 build, style checks and 1689 tests passed, including six new output comparisons and seven compilation checks. Two Kestrel processes shared a key against a RESP stub (200, 429, 503). Next up are the docs site and live Redis checks, including Lua execution, expiry, ACL and TLS.
+[Examples 53–59](examples/README.md#примеры-обновлённых-библиотек) cover SVD, regex, PEG, mock predicates, FFI, DI and Kestrel with Redis. Clean win-x64 build, style checks and 1689 tests passed, including six new output comparisons and seven compilation checks. Two Kestrel processes shared a key against a RESP stub (200, 429, 503).
 
 NativeAOT now supports [nested specializations, ref/out, returned delegates and Skia](docs/api/native-aot.md). [Example 52](examples/52_native/src/main.kern) covers CLR interop. On win-x64 the build was clean and 1676 tests passed. All 19 focused tests passed with `KERN_TEST_NATIVE_AOT=1`, including actual publication and execution of the interop, PNG, standard library and recursive single-file fallback programs. Linux and macOS native execution remain unverified.
 
