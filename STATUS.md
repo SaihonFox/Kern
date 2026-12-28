@@ -2,6 +2,8 @@
 
 ## Now
 
+[Browser WASM](docs/WASM.md) exports main via open/Run/close and retains run. Chrome verified arguments, output, repeated runs and pre-cancellation. WASI published but was not executed. Clean build and 1689 tests passed. Example 48 prints the remaining dictionary and reads its mode. General JS callbacks await a contract in DECISIONS_NEEDED.md.
+
 [Examples 53–59](examples/README.md#примеры-обновлённых-библиотек) cover SVD, regex, PEG, mock predicates, FFI, DI and Kestrel with Redis. Clean win-x64 build, style checks and 1689 tests passed, including six new output comparisons and seven compilation checks. Two Kestrel processes shared a key against a RESP stub (200, 429, 503). Next up are the docs site and live Redis checks, including Lua execution, expiry, ACL and TLS.
 
 NativeAOT now supports [nested specializations, ref/out, returned delegates and Skia](docs/api/native-aot.md). [Example 52](examples/52_native/src/main.kern) covers CLR interop. On win-x64 the build was clean and 1676 tests passed. All 19 focused tests passed with `KERN_TEST_NATIVE_AOT=1`, including actual publication and execution of the interop, PNG, standard library and recursive single-file fallback programs. Linux and macOS native execution remain unverified.

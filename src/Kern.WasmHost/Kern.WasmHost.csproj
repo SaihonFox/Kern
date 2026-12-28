@@ -1,6 +1,8 @@
 <Project Sdk="NetWasm.Sdk/0.18.0">
 	<PropertyGroup>
-		<OutputType>Exe</OutputType>
+		<!-- WASI: компонент Exe; браузер (-p:KernWasmJs=true): JsModule с [JSExport] и страничным хостом. -->
+		<OutputType Condition="'$(KernWasmJs)' == 'true'">JsModule</OutputType>
+		<OutputType Condition="'$(KernWasmJs)' != 'true'">Exe</OutputType>
 		<TargetFramework>net10.0-netwasm</TargetFramework>
 		<RootNamespace>Kern.WasmHost</RootNamespace>
 		<AssemblyName>Kern.WasmHost</AssemblyName>
@@ -8,10 +10,14 @@
 		<Nullable>enable</Nullable>
 		<EnableDefaultCompileItems>false</EnableDefaultCompileItems>
 		<DefineConstants>$(DefineConstants);NETWASM</DefineConstants>
+		<AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+		<NetWasmJavaScriptHosts Condition="'$(KernWasmJs)' == 'true'">page</NetWasmJavaScriptHosts>
 	</PropertyGroup>
 	<Import Project="Sources.props" />
 	<ItemGroup>
 		<Compile Include="@(WasmSource)" />
+		<Compile Include="Program.cs" Condition="'$(KernWasmJs)' != 'true'" />
+		<Compile Include="JsExports.cs" Condition="'$(KernWasmJs)' == 'true'" />
 		<Compile Include="WasmProgram.g.cs" Condition="Exists('WasmProgram.g.cs')" />
 	</ItemGroup>
 	<Target Name="RequireKernProgram" BeforeTargets="CoreCompile" Condition="!Exists('WasmProgram.g.cs')">

@@ -22,7 +22,7 @@ internal static class WasmCompiler
 		byte[] payload = KbcWriter.Write(module, compress: false);
 		string cache = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
 			"Kern", "wasm", typeof(WasmCompiler).Module.ModuleVersionId.ToString("N"),
-			browser ? "browser" : "wasi", Convert.ToHexString(SHA256.HashData(payload)));
+			browser ? "browser-module" : "wasi", Convert.ToHexString(SHA256.HashData(payload)));
 		if (!Directory.Exists(cache))
 		{
 			stderr.WriteLine("wasm: публикация через NetWasm, первая сборка может занять несколько минут…");
@@ -144,7 +144,7 @@ internal static class WasmCompiler
 		start.ArgumentList.Add("-o");
 		start.ArgumentList.Add(directory);
 		if (browser)
-			start.ArgumentList.Add("-p:NetWasmPublishTarget=browser");
+			start.ArgumentList.Add("-p:KernWasmJs=true");
 
 		using Process process = Process.Start(start)
 			?? throw new BuildException("не удалось запустить dotnet publish");
@@ -161,11 +161,23 @@ internal static class WasmCompiler
 		if (browser)
 		{
 			directory = Path.Combine(directory, "browser");
-			File.Copy(Path.Combine(Path.GetDirectoryName(project)!, "index.html"), Path.Combine(directory, "index.html"));
+			string host = Path.GetDirectoryName(project)!;
+			File.Copy(Path.Combine(host, "index.html"), Path.Combine(directory, "index.html"));
+			// Сохраняем прежний одноразовый вызов run наряду с open и Run.
+			AddRunAdapter(host, directory, ".mjs");
+			AddRunAdapter(host, directory, ".d.mts");
 		}
 		if (!Directory.Exists(directory) || !Directory.EnumerateFiles(directory, "*.wasm", SearchOption.AllDirectories).Any())
 			throw new BuildException($"после публикации не найден WASM в {directory}");
 		return directory;
+	}
+
+	private static void AddRunAdapter(string host, string directory, string extension)
+	{
+		string module = Path.Combine(directory, "Kern.WasmHost" + extension);
+		if (!File.Exists(module))
+			throw new BuildException($"NetWasm не создал файл {module}");
+		File.AppendAllText(module, File.ReadAllText(Path.Combine(host, "run" + extension)));
 	}
 
 	private static string DefaultOutput(string path, SourceKind kind, bool browser)

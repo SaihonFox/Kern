@@ -23,12 +23,27 @@ WebAssembly
 
 ~~~powershell
 kernc wasm examples/42_wasm/src/main.kern --target browser -o site
-python -m http.server 8000 --directory site --bind 127.0.0.1
+python -c "import http.server as h, os; os.chdir('site'); h.SimpleHTTPRequestHandler.extensions_map.update({'.mjs':'text/javascript','.wasm':'application/wasm'}); h.ThreadingHTTPServer(('127.0.0.1',8000), h.SimpleHTTPRequestHandler).serve_forever()"
 ~~~
 
 Откройте [локальную страницу](http://127.0.0.1:8000/?arg=Мир). Каждый параметр arg передаётся отдельным элементом списка main. Страница показывает stdout, stderr и код выхода. Для размещения копируйте весь каталог и обслуживайте .wasm с MIME application/wasm. Используйте HTTP, так как загрузчик запрашивает файлы через fetch.
 
-Для собственного интерфейса импортируйте модуль из того же каталога.
+Для собственного интерфейса импортируйте модуль из того же каталога. Сервер должен отдавать .mjs с типом text/javascript. В Windows стандартный сервер Python иногда выбирает text/plain, поэтому команда выше задаёт типы явно.
+
+~~~js
+import { open } from "./Kern.WasmHost.mjs";
+const page = await open({ stdout: console.log, stderr: console.error });
+try {
+    const code = await page.Run(["Мир"]);
+    console.log("Код выхода", code);
+} finally {
+    await page.close();
+}
+~~~
+
+Каждый вызов Run создаёт новую VM и вызывает main с массивом строк или без аргументов в зависимости от сигнатуры. Дожидайтесь завершения вызова перед следующим запуском. Обработчики stdout и stderr получают строки. Ошибка выполнения Kern выводится в stderr и возвращает код 1. Ошибки загрузки модуля обрабатывайте через catch. Произвольные функции Kern и JavaScript пока недоступны друг другу.
+
+Для однократного запуска сохранён адаптер run. Он самостоятельно закрывает страницу. Проверяйте и primaryFailure (ошибка хоста), и exitCode (код программы).
 
 ~~~js
 import { run } from "./Kern.WasmHost.mjs";
@@ -38,6 +53,12 @@ const result = await run({
     stderr: line => console.error(line)
 });
 if (result.primaryFailure) throw new Error(result.primaryFailure.message);
+~~~
+
+Проверка в Chrome после публикации примера 42 в site (Python 3.10+):
+
+~~~powershell
+python tools/tests/wasm-browser.py site "C:/Program Files/Google/Chrome/Application/chrome.exe"
 ~~~
 
 Без -o каталог по умолчанию — dist/wasm/<имя>. Выбирайте отдельный каталог для каждого приложения. При повторной публикации файлы сборки в нём заменяются.

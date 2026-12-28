@@ -28,6 +28,6 @@
 		<WasmSource Include="../Kern.Runtime/Collections/CollectionsApi.cs" />
 		<WasmSource Include="../Kern.Runtime/Time/**/*.cs" Exclude="../Kern.Runtime/Time/obj/**" />
 		<WasmSource Include="../Kern.Runtime/Random/**/*.cs" Exclude="../Kern.Runtime/Random/obj/**" />
-		<WasmSource Include="../Kern.WasmHost/Program.cs" />
+		<WasmSource Include="../Kern.WasmHost/HostRunner.cs" />
 	</ItemGroup>
 </Project>

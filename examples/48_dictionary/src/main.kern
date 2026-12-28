@@ -5,6 +5,7 @@ fun main() {
 	var config = [..defaults, "port": "8080"]
 	match config {
 		["host": address, "port": port, ..other] => {
+			println(other)
 			println(address)
 			println(port)
 			println(other["mode"])

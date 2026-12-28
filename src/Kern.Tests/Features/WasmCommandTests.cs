@@ -37,7 +37,9 @@ public sealed class WasmCommandTests
 			string project = WasmCompiler.ExtractHost(directory.FullName, payload);
 			Assert.True(File.Exists(project));
 			string root = Path.GetDirectoryName(project)!;
-			Assert.True(File.Exists(Path.Combine(root, "index.html")));
+			string[] files = ["Program.cs", "JsExports.cs", "HostRunner.cs", "index.html", "run.mjs", "run.d.mts"];
+			foreach (string file in files)
+				Assert.True(File.Exists(Path.Combine(root, file)), file);
 			Assert.True(File.Exists(Path.Combine(directory.FullName, "Kern.Bytecode", "KbcReader.cs")));
 			Assert.Contains(Convert.ToBase64String(payload), File.ReadAllText(Path.Combine(root, "WasmProgram.g.cs")));
 		}
