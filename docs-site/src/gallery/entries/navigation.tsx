@@ -76,7 +76,7 @@ function TabsPillsDemo() {
 				]}
 			/>
 			<div className="mt-4 rounded-lg border border-line bg-surface-2/60 p-4 font-mono text-xs text-muted">
-				{tab === "code" ? "fun main { println(\"hello, kern\") }" : "Rendered output: hello, kern"}
+				{tab === "code" ? "fun main { println(\"hello, kern\") } // hello, kern" : "Rendered output: hello, kern"}
 			</div>
 		</div>
 	);

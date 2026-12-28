@@ -66,7 +66,7 @@ use kern.test.*
 fun main {
 	var counter = 0
 	var sample = benchmark(1000, 100, fun() { counter += 1 })
-	println(sample.mean_ns)
+	println(sample.mean_ns) // Среднее время вызова в наносекундах, например 4965.6
 	println(counter) // 1100
 }
 ```

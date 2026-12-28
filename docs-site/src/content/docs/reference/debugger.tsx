@@ -45,13 +45,14 @@ kernc debug . input.txt`}
 				line.
 			</p>
 			<CodeBlock
-				language="bash"
+				language="text"
+				filename="Debugger commands"
 				showLineNumbers={false}
-				code={`break 42                 # current file
-break src/main.kern:42   # file and line
-break load_user          # stop when the function is entered
-info                     # list breakpoints
-delete 1                 # remove one
+				code={`break 42
+break src/main.kern:42
+break load_user
+info
+delete 1
 delete all`}
 			/>
 			<table>
@@ -102,16 +103,25 @@ delete all`}
 				fields, indices, calls, <code>match</code> and lambdas.
 			</p>
 			<CodeBlock
-				language="bash"
+				language="text"
+				filename="Debugger commands"
 				showLineNumbers={false}
-				code={`locals                   # local slots of the current frame
-stack                    # call stack (bt, where)
+				code={`locals
+stack
 print(user.name)
 print(scores["ada"] + 1)
 print(items.len)`}
 			/>
 			<p>
-				<code>print</code> is an ordinary call: parentheses are required. A name that is not a local is resolved
+				With <code>user.name</code> set to <code>"ada"</code>, a score of 10 and three items, the debugger prints
+				the following three lines after the locals and stack listings.
+			</p>
+			<CodeBlock language="text" filename="Debugger output" showLineNumbers={false} showCopy={false}
+				code={`user.name = ada
+scores["ada"] + 1 = 11
+items.len = 3`} />
+			<p>
+				The debugger command <code>print</code> requires parentheses. A name that is not a local is resolved
 				through the current frame and its modules, and failures are reported without changing program state.
 			</p>
 

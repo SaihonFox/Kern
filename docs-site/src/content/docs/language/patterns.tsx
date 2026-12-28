@@ -73,8 +73,8 @@ _ => "zero"
 }
 
 fun main() {
-	println(sum("12,3"))
-	println(sum("12,x"))
+	println(sum("12,3"))   // 15
+	println(sum("12,x"))   // 0
 }`} />
 			<p>
 				The first call prints 15. In the second call the conversion of <code>"x"</code> to an integer fails,
@@ -176,7 +176,7 @@ _ => "no match"
 }
 
 if value is Point(x: var x, y: var y) {
-println(f"point at \${x}, \${y}")
+println(f"point at \${x}, \${y}")   // point at 1, 2 for Point(1.0, 2.0)
 }`}
 			/>
 			<p>
@@ -197,14 +197,14 @@ Ok(n * 2)
 }
 
 match parse(-1) {
-Ok(value) => println(f"value = \${value}")
-Err(reason) => println(f"error = \${reason}")
+Ok(value) => println(f"value = \${value}")   // skipped here, value = 6 for parse(3)
+Err(reason) => println(f"error = \${reason}")   // error = negative
 }
 
 str? nickname = nil
 match nickname {
-nil => println("anonymous")
-str name => println(name)
+nil => println("anonymous")   // anonymous
+str name => println(name)   // skipped here, Anna for nickname = "Anna"
 }`}
 			/>
 			<p>

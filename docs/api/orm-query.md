@@ -24,10 +24,10 @@ fun main {
     match page.all() {
         Ok(rows) => {
             loop person row in rows {
-                println(row.name)
+                println(row.name) // Борис, затем Анна на следующей строке
             }
         }
-        Err(message) => println(message)
+        Err(message) => println(message) // Текст ошибки выборки при сбое
     }
 }
 ```
@@ -77,10 +77,10 @@ fun main {
 	match totals.select(["name as buyer", "sum(o.amount) as total", "count(*) as n"]) {
 		Ok(rows) => {
 			loop var row in rows {
-				println(f"${row["buyer"]} — ${row["total"]}")
+				println(f"${row["buyer"]} — ${row["total"]}") // Анна — 150
 			}
 		}
-		Err(message) => println(message)
+		Err(message) => println(message) // Текст ошибки запроса при сбое
 	}
 }
 ```

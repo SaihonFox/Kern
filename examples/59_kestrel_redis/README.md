@@ -29,8 +29,8 @@ kernc run examples/59_kestrel_redis 8092
 Выполните оба запроса подряд. В Windows PowerShell используйте `curl.exe`.
 
 ```sh
-curl -i http://127.0.0.1:8091/limited/
-curl -i http://127.0.0.1:8092/limited/
+curl -i http://127.0.0.1:8091/limited/  # 200, Запрос принят на порту 8091
+curl -i http://127.0.0.1:8092/limited/  # 429, заголовок Retry-After
 ```
 
 Первый сервер ответит `200` и выведет «Запрос принят на порту 8091».
@@ -45,18 +45,18 @@ curl -i http://127.0.0.1:8092/limited/
 Сохраните имя на первом сервере, прочитайте его на втором и завершите сессию. Последний запрос со старой cookie вернёт «Гость».
 
 ```sh
-curl -c cookies.txt -X POST "http://127.0.0.1:8091/profile/save?name=Alice"
-curl -b cookies.txt http://127.0.0.1:8092/profile/read
-curl -b cookies.txt -X POST http://127.0.0.1:8092/profile/logout
-curl -b cookies.txt http://127.0.0.1:8091/profile/read
+curl -c cookies.txt -X POST "http://127.0.0.1:8091/profile/save?name=Alice"  # Сохранено
+curl -b cookies.txt http://127.0.0.1:8092/profile/read  # Alice
+curl -b cookies.txt -X POST http://127.0.0.1:8092/profile/logout  # Сессия завершена
+curl -b cookies.txt http://127.0.0.1:8091/profile/read  # Гость
 ```
 
 Каждое открытие потока добавляет событие с портом. На свежем префиксе последний запрос покажет пропущенное событие 2 и новое событие 3. Для существующей истории подставьте номер из первого ответа.
 
 ```sh
-curl http://127.0.0.1:8091/events
-curl http://127.0.0.1:8091/events
-curl -H "Last-Event-ID: 1" http://127.0.0.1:8092/events
+curl http://127.0.0.1:8091/events  # Событие 1, Сервер 8091
+curl http://127.0.0.1:8091/events  # Событие 2, Сервер 8091
+curl -H "Last-Event-ID: 1" http://127.0.0.1:8092/events  # 2 — Сервер 8091, 3 — Сервер 8092
 ```
 
 Для сессий дополнительно нужны `EXISTS`, `HEXISTS`, `HGETALL`, `HSET`, `HDEL`, `DEL`, для SSE — `LINDEX`, `RPUSH`, `LTRIM`, `LRANGE`. Ключи начинаются с `kern:session:`, `kern:sse:` и `kern:limit:`. История общая для маршрута, без разделения по cookie. Рассылка в реальном времени локальна.
@@ -64,8 +64,8 @@ curl -H "Last-Event-ID: 1" http://127.0.0.1:8092/events
 Остановите оба сервера после проверки.
 
 ```sh
-curl http://127.0.0.1:8091/stop
-curl http://127.0.0.1:8092/stop
+curl http://127.0.0.1:8091/stop  # Остановка
+curl http://127.0.0.1:8092/stop  # Остановка
 ```
 
 ## Интеграционные тесты

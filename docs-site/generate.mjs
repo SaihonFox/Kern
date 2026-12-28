@@ -49,6 +49,34 @@ routes.set("docs/api/security-preview.md", "security");
 for (const name of readdirSync("../docs/api")) {
 	if (name.endsWith(".md") && !routes.has("docs/api/" + name)) throw Error("Missing API page: " + name);
 }
+const samples = JSON.parse(readFileSync("sample-output.json", "utf8"));
+const conditions = {
+	"13_db_web": "при запуске сервера",
+	"15_databases": "без KERN_PG_URL и KERN_MYSQL_URL",
+	"17_http_clients": "при успешных запросах",
+	"19_gui": "после закрытия окна",
+	"25_transpile": "при успешной транспиляции, сокращённо",
+	"27_backend": "после остановки сервера",
+	"42_wasm": "CLI без аргументов",
+};
+function exampleSource(file) {
+	const code = read(file).trimEnd();
+	if (!/^\s*(?:async )?fun main\b/m.test(code)) return code;
+	const [, project] = file.split("/");
+	const key = file.slice("examples/".length);
+	const golden = "examples/" + project + "/expected.out";
+	const lines = samples[key] ?? (existsSync("../" + golden)
+		? read(golden).replace(/\n$/, "").split("\n")
+		: samples[project]);
+	if (!lines) {
+		if (/\bprint(?:ln)?\(/.test(code)) throw Error("Missing sample output for " + file);
+		return code;
+	}
+	const condition = samples[key] ? undefined : conditions[project];
+	const label = condition ? "Вывод (" + condition + ")" : "Вывод";
+	return code + "\n\n// " + label + ":\n" + lines.map(line => line ? "// " + line : "//").join("\n");
+}
+
 const projects = readdirSync("../examples").filter(name => /^(\d+|arch)_/.test(name));
 function sources(dir) {
 	return readdirSync("../" + dir, { withFileTypes: true }).flatMap(entry => {
@@ -87,7 +115,7 @@ for (const page of pages) {
 	}
 	if (files) {
 		markdown = "[Все примеры](../README.md)\n\n" + markdown.replace(/^# .*\n/, "") + files.map(f =>
-			"\n\n## " + f.slice(path.dirname(file).length + 1) + "\n\n````kern\n" + read(f).trimEnd() + "\n````\n").join("");
+			"\n\n## " + f.slice(path.dirname(file).length + 1) + "\n\n````kern\n" + exampleSource(f) + "\n````\n").join("");
 	}
 	const renderer = new Renderer();
 	renderer.html = ({ text }) => /^<br\s*\/?>$/i.test(text) ? "<br>" : escape(text);

@@ -2,7 +2,7 @@
 
 ## Now
 
-[Docs site](docs-site/README.md) synchronized. The production build renders 102 documentation pages, checks internal links and indexes API signatures. Includes 65 example projects. Windows build clean, 1702 tests passed with Redis, no skips. Public deployment remains separate.
+[Docs site](docs-site/README.md) synchronized. The production build renders 102 documentation pages, checks internal links and indexes API signatures. Includes 65 example projects. Guides annotate printed values inline. Project listings append commented output from golden files or documented sample runs. Windows build clean, 1702 tests passed with Redis, no skips. Public deployment remains separate.
 
 Redis backend complete for the four items in [REMAINING](docs/REMAINING.md). Shared sessions with destroy, SSE replay across instances and pooled connections are available in [example 59](examples/59_kestrel_redis/README.md). Live SSE delivery stays local. Windows build clean, 1702 tests passed with no skips using [the Redis harness](tools/test-redis.ps1) and Redis 8.12.2, including ACL, AUTH, SELECT, TLS, expiry and recovery. Two separate example processes verified 200/429, session sharing, logout and replay.
 

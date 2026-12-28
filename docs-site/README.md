@@ -21,6 +21,10 @@ Run the npm scripts from this directory in a full Kern checkout. Before dev, typ
 and build, `generate.mjs` reads the API catalog, specification, language changelog,
 manuals and example projects. Restart dev after editing these inputs. Generated JSON
 in `src/generated/` is ignored. Add new API files to the route list in the generator.
+For project listings the generator appends the contents of `expected.out` as
+Kern comments to the entry point. For projects without a golden file, maintain
+verified runs or environment-dependent output templates in `sample-output.json`.
+Keys are project names or paths relative to `examples/` for secondary programs.
 Only include public sample code in the numbered and architecture example directories.
 
 Production builds also render every documentation page in memory with

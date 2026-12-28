@@ -11,12 +11,12 @@ unit Point(i32 x)
 fun main {
 	var xs = List<i32>()
 	xs.Add(42)
-	xs.ForEach(fun(i32 x) { println(x) })
-	println(Activator.CreateInstance<i32>())
-	println(typeof<Point>().fields.len)
+	xs.ForEach(fun(i32 x) { println(x) }) // 42
+	println(Activator.CreateInstance<i32>()) // 0
+	println(typeof<Point>().fields.len) // 1
 	match json.from_str<Point>("{\"x\":7}") {
-		Ok(p) => println(p.x)
-		Err(e) => println(e)
+		Ok(p) => println(p.x) // 7
+		Err(e) => println(e) // Текст ошибки, если JSON не удалось разобрать
 	}
 }
 ```
@@ -62,7 +62,7 @@ kernc build --native --verbose examples/52_native/src/main.kern -o dist/interop
 use dotnet.System.Collections.Generic[List]
 fun expand<T>(i32 limit) {
 	var xs = List<T>()
-	println(xs.Count)
+	println(xs.Count) // 0 при каждом из трёх вызовов
 	if limit > 0 { expand<list<T>>(limit - 1) }
 }
 fun main { expand<i32>(2) }

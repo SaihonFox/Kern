@@ -41,7 +41,7 @@ export function Body() {
 			<CodeBlock
 				language="bash"
 				showLineNumbers={false}
-				code={`kernc help\ndotnet test Kern.slnx --no-build`}
+				code={`kernc help                         # command groups and usage\ndotnet test Kern.slnx --no-build  # test summary`}
 			/>
 			<p>
 				If the suite is green and <code>kernc help</code> prints grouped commands, the toolchain works.
@@ -77,7 +77,7 @@ export function Body() {
 				the current platform, verifies its checksum and unpacks it into a local cache. An optional{" "}
 				<code>tag=</code> line in <code>kern-version</code> pins an exact release tag:
 			</p>
-			<CodeBlock language="bash" showLineNumbers={false} code={`./kernw --help\n./kernw run examples/01_basics`} />
+			<CodeBlock language="bash" showLineNumbers={false} code={`./kernw --help                  # compiler commands\n./kernw run examples/01_basics  # first line below\n# Привет, Мир! a=10, b=3.50, c=k, ready=true`} />
 
 			<h2 id="troubleshoot">Troubleshooting</h2>
 			<ul>

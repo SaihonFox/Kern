@@ -129,7 +129,7 @@ println(names[-1])                 // grace
 println(names[0..2])               // ["ada", "lin"]
 println(scores.get_or("lin", 0))   // 7
 println("lin" in scores)           // true
-println(names.map(fun(str s) -> str s.upper()))
+println(names.map(fun(str s) -> str s.upper()))  // ["ADA", "LIN", "GRACE"]
 }`}
 			/>
 
@@ -145,7 +145,7 @@ var entries = match file.list_dir(".") {
 	Ok(items) => items
 	Err(reason) => panic(reason)
 }
-println(entries.len)
+println(entries.len)  // entry count, e.g. 3 for a directory with three files
 }`}
 			/>
 			<ul>
@@ -272,12 +272,15 @@ unit User(str name, i32 age)
 fun main {
 User user("ada", 36)
 str text = json.to_str(user)
-println(text)
+println(text)  // {"name":"ada","age":36}
 match json.from_str<User>(text) {
-	Ok(parsed) => println(parsed.name)
-	Err(reason) => println(reason)
+	Ok(parsed) => println(parsed.name)  // ada
+	Err(reason) => println(reason)       // only on a decoding error
 }
-println(json.to_str_pretty(user))
+println(json.to_str_pretty(user))  // {
+                                   //   "name": "ada",
+                                   //   "age": 36
+                                   // }
 }`}
 			/>
 
@@ -590,7 +593,8 @@ if report.is_valid {
 	users.set(1, person)
 }
 loop var error in report.errors {
-	println(f"\${error.field} — \${error.message}")
+	println(f"\${error.field} — \${error.message}")  // email — Некорректный адрес электронной почты
+	                                               // age — Значение: ожидается >= 18
 }
 }`}
 			/>
@@ -642,7 +646,7 @@ if n <= 1 { ret 1 }
 n * factorial(n - 1)
 }
 
-fun main -> i32 factorial(5)`}
+fun main -> i32 factorial(5)  // exit code 120, no console output`}
 			/>
 			<p>
 				A single call is limited to 10 000 instructions and 64 levels of nesting. Anything the evaluator cannot

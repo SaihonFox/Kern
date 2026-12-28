@@ -26,7 +26,7 @@ op meters.:>(i32 value) -> meters meters(value)
 fun main {
 	meters first = 7
 	var second = 12.9:>i32:>meters
-	println(first.value + second.value)
+	println(first.value + second.value) // 19
 }
 ```
 
@@ -43,7 +43,7 @@ fun main {
 	var a = [[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]]
 	var parts = num.qr(a)
 	var restored = num.matmul(parts[0], parts[1])
-	println(restored)
+	println(restored) // Приблизительно [[1, 2, 3], [4, 5, 6]] с погрешностью округления
 }
 ```
 
@@ -131,7 +131,7 @@ var entries = match file.list_dir(".") { Ok(items) => items; Err(e) => panic(e) 
 fun main {
     var t = typeof<str>()
     loop method in t.methods {
-        println(f"${method.name} -> ${method.return_type.full_name}")
+        println(f"${method.name} -> ${method.return_type.full_name}") // По строке на метод, например upper -> str
     }
 }
 ```

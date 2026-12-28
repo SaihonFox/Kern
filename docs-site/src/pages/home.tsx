@@ -39,7 +39,7 @@ const heroCode = `unit Point(f64 x, f64 y) {
 
 fun main {
 	Point a(3.0, 4.0)
-	println(f"len = \${a.len:.2f}")
+	println(f"len = \${a.len:.2f}")  // len = 5.00
 }`;
 
 const features = [

@@ -16,7 +16,7 @@ use kern.ffi[native_lib]
 fun main {
 	var kernel = native_lib("kernel32.dll")
 	var pid = kernel.fn("GetCurrentProcessId", "winapi u32()")
-	println(pid.call(<object>[]))
+	println(pid.call(<object>[])) // PID текущего процесса, например 25588
 	kernel.close()
 }
 ```
@@ -42,10 +42,10 @@ fun main {
 	var cmp = ffi.callback("i32(ptr, ptr)", compare)
 	var values = [5, 1, 3]
 	sort.call(<object>[values, 3, 4, cmp])
-	println(values)
+	println(values) // [1, 3, 5]
 	values[0] = 9
 	sort.call(<object>[values, 3, 4, cmp])
-	println(values)
+	println(values) // [3, 5, 9]
 	cmp.close()
 	lib.close()
 }

@@ -46,10 +46,10 @@ bool ready = true`}
 			<CodeBlock code={`fun main() {
 	var price = 200
 	price +%= 10
-	println(price)
+	println(price)   // 220
 	var half = price *% 50
-	println(half)
-	println(half /% 50)
+	println(half)   // 110
+	println(half /% 50)   // 220
 }`} />
 			<p>The price rises to 220. Its 50% share is 110, and dividing that share by 50% gives 220 again.</p>
 
@@ -78,11 +78,11 @@ println(title.pad_left(16, '.'))    // ...Kern Language`}
 			<h2 id="format">Bytes and formatting</h2>
 			<CodeBlock code={`fun main() {
 	var data = b"Я\\xFF"
-	println(data.len)
+	println(data.len)   // 3
 	var arrow = "\\N{RIGHTWARDS ARROW}"
 	var precision = 2
 	var speed = 2.5
-	println(f"speed \${arrow} \${speed:.{precision}f}")
+	println(f"speed \${arrow} \${speed:.{precision}f}")   // speed → 2.50
 }`} />
 			<p>
 				The byte string produces a <code>list&lt;u8&gt;</code> of length 3. The letter Я takes two UTF-8 bytes
@@ -120,10 +120,10 @@ list<i32> more = [..numbers, 4, 5]`}
 	var extra = [3, 4]
 	var numbers = [1, 2 if enabled, ..extra if enabled]
 	var doubled = numbers.map(fun(x) -> i32 x * 2)
-	println(doubled[3])
+	println(doubled[3])   // 8
 	var indices = 4..=0:-2
-	println("abcde"[indices])
-	println("abcde"[::-1])
+	println("abcde"[indices])   // eca
+	println("abcde"[::-1])   // edcba
 }`} />
 			<p>The lambda infers its parameter type from the list. The reusable range selects <code>eca</code> and the reverse slice returns <code>edcba</code>.</p>
 
@@ -202,7 +202,7 @@ println(area(Rect(2.0, 3.0)))     // 6
 i32 width = nickname?.len ?: 0
 
 if nickname != nil {
-println(nickname.len)   // narrowed to str
+println(nickname.len)   // skipped for nil, prints 4 for "Anna"
 }
 
 i32 forced = nickname!.len  // asserts non-nil, panics otherwise`}
@@ -259,14 +259,14 @@ fun main() {
 	var original = Trip("A", City("Perm"))
 	var title = "B"
 	var trip = original:{ title:, destination.name = "Tula" }
-	println(original.destination.name)
-	println(trip.destination.name)
+	println(original.destination.name)   // Perm
+	println(trip.destination.name)   // Tula
 	trip.days_changed += fun((i32 old_value, i32 new_value) change) {
-		println(change.new_value)
+		println(change.new_value)   // 2 (when trip.days is assigned below)
 	}
-	println(trip.hours)
+	println(trip.hours)   // 24
 	trip.days = 2
-	println(trip.hours)
+	println(trip.hours)   // 48
 }`} />
 			<p>
 				<code>title:</code> takes the local variable of the same name. The nested update copies the destination,
@@ -289,7 +289,9 @@ type Profile(#[json_name("fullName")] str name, #[json_skip_nil] str? nick,
 	#[json_ignore] str secret = "hidden")
 
 fun main() {
-	println(Profile("Anna", nil).to_json())
+	println(Profile("Anna", nil).to_json())   // {
+	//   "fullName": "Anna"
+	// }
 }`} />
 			<p>
 				The generated method prints indented JSON with one key, <code>fullName</code>. The reader uses the
@@ -330,7 +332,7 @@ fun speed(#[unit("m")] f64 distance, #[named] #[unit("s")] f64 time) -> f64 dist
 
 fun main() {
 	var time = 4.0
-	println(speed(10.0, time:))
+	println(speed(10.0, time:))   // 2.5
 }`} />
 			<p>
 				<code>#[named]</code> requires the argument name. Here <code>time:</code> means <code>time: time</code>.
@@ -344,7 +346,7 @@ fun main() {
 			</p>
 			<CodeBlock code={`#[conditional("debug")]
 fun trace(bool ok, #[caller_expr("ok")] str expr, #[caller_name] str caller) {
-	println(f"\${caller}: \${expr} = \${ok}")
+	println(f"\${caller}: \${expr} = \${ok}")   // main: 2 + 2 == 4 = true (debug only)
 }
 
 fun main() {

@@ -9,7 +9,7 @@ export function Body() {
 			<CodeBlock
 				language="bash"
 				showLineNumbers={false}
-				code={`kernc new app hello\ncd hello\nkernc run .`}
+				code={`kernc new app hello  # hello/build.kern and hello/src/main.kern\ncd hello\nkernc run .          # Привет, мир!`}
 			/>
 			<p>
 				<code>kernc new</code> creates <code>src/main.kern</code> and{" "}
@@ -17,6 +17,7 @@ export function Body() {
 			</p>
 
 			<h2 id="first-program">First program</h2>
+			<p>Replace the template in <code>src/main.kern</code> and run <code>kernc run .</code> again.</p>
 			<CodeBlock code={helloCode} filename="src/main.kern" />
 			<p>
 				<code>fun main</code> is the entry point. String interpolation uses <code>f"…"</code>. In a format expression, <code>{"${value:.2f}"}</code> prints two decimals.
@@ -31,14 +32,14 @@ export function Body() {
 				filename="src/main.kern"
 				code={`fun main(list<str> args) {
 \tloop var arg in args {
-\t\tprintln(f"arg = \${arg}")
+\t\tprintln(f"arg = \${arg}")  // arg = --verbose, then arg = input.txt
 \t}
 }`}
 			/>
 			<CodeBlock
 				language="bash"
 				showLineNumbers={false}
-				code={`kernc run . -- --verbose input.txt`}
+				code={`kernc run . -- --verbose input.txt\n# arg = --verbose\n# arg = input.txt`}
 			/>
 			<p>
 				Everything after <code>--</code> is forwarded untouched, so flags that belong to the program are never
@@ -78,7 +79,7 @@ fun point_length() {
 \tassert(p.len == 5.0)
 }`}
 			/>
-			<CodeBlock language="bash" showLineNumbers={false} code={`kernc test .`} />
+			<CodeBlock language="bash" showLineNumbers={false} code={`kernc test .  # тестов: 1, успешно: 1, ошибок: 0`} />
 			<p>
 				<code>#[test]</code> functions are collected by the test runner. Property-based tests are available via{" "}
 				<code>kern.test.for_all</code>.
@@ -115,7 +116,7 @@ kern> :quit`}
 			<CodeBlock
 				language="bash"
 				showLineNumbers={false}
-				code={`kernc build -O2 .\nkernc build --native .          # NativeAOT or single-file host\nkernc wasm .                    # WASI Preview 2 component\nkernc wasm --target browser .   # Web page and loader`}
+				code={`kernc build -O2 .               # out/hello.kbc\nkernc build --native .          # dist/native/hello (.exe on Windows)\nkernc wasm .                    # dist/wasm/hello.wasm (WASI Preview 2)\nkernc wasm --target browser .   # dist/wasm/hello/`}
 			/>
 			<p>
 				The optimised build writes <code>out/hello.kbc</code>.

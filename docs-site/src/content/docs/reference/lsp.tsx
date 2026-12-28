@@ -119,8 +119,8 @@ kernc lsp --execute-project-code`}
 			</ul>
 			<CodeBlock code={`#[deprecated("Use save", replace = save)]
 fun old_save(str path) { save(path) }
-fun save(str path) { println(path) }
-fun main { old_save(path: "draft") }`} />
+fun save(str path) { println(path) }  // draft
+fun main { old_save(path: "draft") }  // warning KRN2306`} />
 			<p>
 				For <code>KRN2306</code>, the editor offers <code>save(path: "draft")</code> only when the same arguments
 				select the intended replacement unambiguously. Add <code>error = true</code> to reject calls to the old API.

@@ -48,7 +48,7 @@ export function Body() {
 				language="bash"
 				filename="terminal"
 				showLineNumbers={false}
-				code={`kernc check src/main.kern   # type-check only\nkernc run   src/main.kern   # compile and run\nkernc test .                # run #[test] functions`}
+				code={`kernc check hello.kern   # no diagnostics\nkernc run   hello.kern   # hello, world!\nkernc test  hello.kern   # тестов нет`}
 			/>
 
 			<h2 id="principles">Design principles</h2>

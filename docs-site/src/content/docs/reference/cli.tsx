@@ -22,10 +22,10 @@ export function Body() {
 			<CodeBlock
 				language="bash"
 				showLineNumbers={false}
-				code={`kernc new app hello
+				code={`kernc new app hello  # hello/build.kern and hello/src/main.kern
 cd hello
-kernc run .
-kernc test .`}
+kernc run .          # Привет, мир!
+kernc test .         # тестов нет`}
 			/>
 			<p>
 				<code>new</code> writes <code>src/main.kern</code> and a <code>build.kern</code>; the folder must be new or
@@ -244,7 +244,7 @@ kernc test .`}
 kernc lint --deny-warnings .`} />
 			<CodeBlock code={`fun main {
 	var labels = [2 ** 3: "first", 8: "last"]
-	println(labels[8])
+	println(labels[8])  // last
 }`} />
 			<p>
 				<code>KRN2605</code> points to both keys because both evaluate to 8. The last entry wins.
@@ -283,9 +283,11 @@ kernc lint --deny-warnings .`} />
 				showLineNumbers={false}
 				code={`kernc run examples/01_basics
 kernc run examples/01_basics/src/main.kern
+# Both commands start with the same line
+# Привет, Мир! a=10, b=3.50, c=k, ready=true
 kernc build examples/11_workspace
 kernc do app:exe examples/11_workspace
-kernc tasks examples/11_workspace`}
+kernc tasks examples/11_workspace  # demo, targets core and app, tasks app:hello and release`}
 			/>
 			<p>
 				<code>kernc tasks</code> prints how a folder was interpreted: included projects, targets, their
@@ -412,8 +414,9 @@ value
 #[test_case(-3, 0, 10, 0)]
 #[test_case(5, 0, 10, 5)]
 fun clamp_cases(i32 value, i32 min, i32 max, i32 expected) {
-assert_eq(expected, clamp(value, min, max))
-}`}
+	assert_eq(expected, clamp(value, min, max))
+}
+// kernc test .  →  тестов: 2, успешно: 2, ошибок: 0`}
 			/>
 			<ul>
 				<li>
@@ -579,7 +582,7 @@ assert_eq(expected, clamp(value, min, max))
 				code={`kernc fmt --check .
 kernc doc . -o docs/api
 kernc dis out/hello.kbc
-kernc explain-type src/main.kern "1 + 2"
+kernc explain-type src/main.kern "1 + 2"  # тип: i32
 kernc lsp`}
 			/>
 			<ul>

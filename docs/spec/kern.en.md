@@ -339,7 +339,7 @@ if !x {
     x = 10
 }
 
-print(x)
+print(x) // 10, без перевода строки
 ```
 
 После `if` `x` рассматривается как `i32`.
@@ -503,8 +503,8 @@ type profile(i32 id, str name)
 fun main {
     var u = user(42, "ann", "secret")
     var p = u:>profile
-    println(profile.from(u).name)
-    println(p.to_builder().name("max").build().to_json())
+    println(profile.from(u).name) // ann
+    println(p.to_builder().name("max").build().to_json()) // {"id":42,"name":"max"}
 }
 ```
 
@@ -776,11 +776,11 @@ fun list<inum>.family() -> str "integer"
 fun list<fnum>.family() -> str "float"
 
 fun main {
-    println([1, 7, 2].largest())
-    println([1.5, 2.5].largest())
-    println(<num>[3.14, 3, 42i16, 45f64].largest())
-    println(<u16>[42].family())
-    println(<f32>[1.5].family())
+    println([1, 7, 2].largest()) // 7
+    println([1.5, 2.5].largest()) // 2.5
+    println(<num>[3.14, 3, 42i16, 45f64].largest()) // 45
+    println(<u16>[42].family()) // integer
+    println(<f32>[1.5].family()) // float
 }
 ```
 
@@ -1418,12 +1418,12 @@ use kern.transpile.*
 var t = transpiler("csharp")           // или "kotlin"
 t.map_script("mappings.kern")          // свои подстановки (необязательно)
 match t.file("sample/shapes.kern") {   // result<str, str>: код всех модулей
-	Ok(code) => println(code)
-	Err(e) => println(e)
+	Ok(code) => println(code) // Сгенерированный код C#
+	Err(e) => println(e) // При ошибке — её текст
 }
 match t.project("sample", "out/cs") {  // result<list<str>, str>: записать файлы + KernRuntime.cs / KernRuntime.kt
-	Ok(files) => println(f"файлов: ${files.len}")
-	Err(e) => println(e)
+	Ok(files) => println(f"файлов: ${files.len}") // файлов: 2, если записаны два файла
+	Err(e) => println(e) // При ошибке — её текст
 }
 t.text("fun main { println(1) }")      // исходник из строки (result<str, str>)
 ```

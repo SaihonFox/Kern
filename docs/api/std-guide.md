@@ -36,7 +36,7 @@ fun main {
 		users.set(1, person)
 	}
 	loop var error in report.errors {
-		println(f"${error.field} — ${error.message}")
+		println(f"${error.field} — ${error.message}") // Сначала «email — Некорректный адрес электронной почты», затем «age — Значение: ожидается >= 18»
 	}
 }
 ```
@@ -69,8 +69,8 @@ fun main {
 	var white = color.hex("#fff")
 	var blue = color.rgb(20, 70, 180)
 	var logo = image.create(128, 64, white).rect(8, 8, 48, 48, blue)
-	println(logo.pixel(10, 10).hex)
-	println(white.contrast(blue))
+	println(logo.pixel(10, 10).hex) // #1446B4
+	println(white.contrast(blue)) // 8.187563635581082
 }
 ```
 
@@ -96,8 +96,8 @@ async fun main {
 	var settings = config.empty()
 	var job = schedule.every(1.seconds, fun() {
 		match config.reload_if_changed("app.json", settings) {
-			Ok(changed) => { if changed { println("Настройки обновлены") } }
-			Err(reason) => println(reason)
+			Ok(changed) => { if changed { println("Настройки обновлены") } } // «Настройки обновлены» при каждом изменении
+			Err(reason) => println(reason) // Причина ошибки загрузки настроек
 		}
 	})
 	await tasks.delay(2500)

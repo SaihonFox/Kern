@@ -93,7 +93,7 @@ use kern.time.*
 
 async fun main() {
 	await delay(25)
-	println("Готово")
+	println("Готово") // Готово
 }
 ~~~
 

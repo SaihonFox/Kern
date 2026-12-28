@@ -25,7 +25,7 @@ f"user #\${id}"
 			<CodeBlock
 				code={`async fun main {
 str name = await load(7)
-println(name)
+println(name)   // user #7
 }`}
 			/>
 			<p>
@@ -53,8 +53,8 @@ value
 async fun main {
 println(await tasks.all([work(10, 1), work(5, 2)]))   // [1, 2]
 match await tasks.timeout(work(500, 9), 10) {
-	Ok(value) => println(f"value = \${value}")
-	Err(reason) => println(f"timeout: \${reason}")
+	Ok(value) => println(f"value = \${value}")   // value = 9 if the task finishes in time
+	Err(reason) => println(f"timeout: \${reason}")   // timeout: таймаут
 }
 }`}
 			/>
@@ -84,7 +84,7 @@ var tok = cancel_token()
 var t = ticker(tok)
 tok.cancel_after(20)
 await delay(60)
-println(f"cancelled = \${tok.cancelled}, failed = \${t.failed}")
+println(f"cancelled = \${tok.cancelled}, failed = \${t.failed}")   // cancelled = true, failed = true
 }`}
 			/>
 			<p>
@@ -110,7 +110,7 @@ _ = tasks.run(async fun {
 	p.close()
 })
 async loop var x in pipe_stream(p)
-	println(x)              // 0, 1, 2
+	println(x)   // 0, 1, 2 on separate lines
 }`}
 			/>
 			<p>
@@ -126,7 +126,7 @@ async loop var x in pipe_stream(p)
 			</p>
 			<CodeBlock
 				code={`async fun main(list<str> args) {
-println(f"args = \${args.len}")
+println(f"args = \${args.len}")   // args = 0 without arguments
 }`}
 			/>
 
@@ -145,8 +145,8 @@ Ok(a / b)
 }
 
 match checked_div(10, 0) {
-Ok(value) => println(f"value = \${value}")
-Err(reason) => println(f"error: \${reason}")
+Ok(value) => println(f"value = \${value}")   // skipped here, value = 5 for checked_div(10, 2)
+Err(reason) => println(f"error: \${reason}")   // error: division by zero
 }`}
 			/>
 			<p>

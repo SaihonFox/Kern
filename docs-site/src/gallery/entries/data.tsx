@@ -72,7 +72,7 @@ fun main {
 	Point a(3.0, 4.0)
 	Point b(1.0, 2.0)
 	Point c = a + b
-	println(f"len = \${c.len:.2f}")
+	println(f"len = \${c.len:.2f}") // len = 7.21
 }`;
 
 function CodeBlockDemo() {

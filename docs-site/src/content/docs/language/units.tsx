@@ -85,8 +85,8 @@ unit! FrozenPoint(i32 x, i32 y)`}
 			</p>
 			<CodeBlock
 				code={`match point {
-Point(var x, var y) => println(f"x = \${x}, y = \${y}")
-_ => println("not a point")
+Point(var x, var y) => println(f"x = \${x}, y = \${y}")   // x = 1, y = 2 for Point(1.0, 2.0)
+_ => println("not a point")   // not a point for other values
 }`}
 			/>
 			<p>

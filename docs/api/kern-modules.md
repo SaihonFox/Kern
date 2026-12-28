@@ -69,8 +69,8 @@ use kern.parse[peg, parse_text]
 
 fun main {
 	match peg("pair <- number ',' number; number <- '-'? [0-9]+") {
-		Ok(p) => println(parse_text(p, "12,-5"))
-		Err(message) => println(message)
+		Ok(p) => println(parse_text(p, "12,-5")) // Ok(value="12,-5")
+		Err(message) => println(message) // Сообщение об ошибке грамматики, если она некорректна
 	}
 }
 ```

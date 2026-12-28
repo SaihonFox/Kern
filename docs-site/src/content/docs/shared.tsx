@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 
 export const helloCode = `fun main {
 	str name = "world"
-	println(f"hello, \${name}!")
+	println(f"hello, \${name}!")  // hello, world!
 }`;
 
 export const projectCode = `use kern.build[workspace, target]

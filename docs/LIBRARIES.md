@@ -87,8 +87,8 @@ StringBuilder b = StringBuilder()
 b.Append("a")
 b.Capacity = 64
 array<str> parts = <str>["a", "b"]
-println(String.Join("-", parts))
-println(b.Length)
+println(String.Join("-", parts)) // a-b
+println(b.Length) // 1
 ```
 
 *Открытые generic-типы и продвинутые сигнатуры:* `use dotnet.System.Collections.Generic[List, Dictionary]`
