@@ -4,8 +4,8 @@
 #  * push тега v*   -> обычный релиз с этим тегом (он же становится latest);
 #  * workflow_dispatch -> то же, что push в master, но версию можно задать вручную.
 #
-# Перед упаковкой запускаются style/build/test, поэтому сломанный коммит
-# релиз не публикует. Архивы: kern-<rid>.zip (kernc + libs/ + examples/)
+# Упаковка идёт параллельно со style/build/test. При ошибке проверки
+# релиз не публикуется. Архивы: kern-<rid>.zip (kernc + libs/ + examples/)
 # и SHA256SUMS.txt.
 name: release
 
@@ -78,6 +78,13 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
+          cache: true
+          cache-dependency-path: |
+            global.json
+            Directory.Build.props
+            libs/Directory.Build.props
+            src/*/*.csproj
+            libs/*/*.csproj
       - uses: actions/setup-node@v7
         with:
           node-version: 22
@@ -89,7 +96,7 @@ jobs:
         run: dotnet test Kern.slnx -c Release --no-build --nologo
 
   package:
-    needs: [prepare, verify]
+    needs: prepare
     strategy:
       fail-fast: false
       matrix:
@@ -98,11 +105,10 @@ jobs:
             rid: win-x64
           - os: ubuntu-latest
             rid: linux-x64
-          # macos-14 больше не поддерживается GitHub (2026): x64 — macos-15-intel,
-          # arm64 — macos-15. Оба образа есть и для публичных, и для приватных репозиториев.
-          - os: macos-15-intel
+          # .NET публикует self-contained Mach-O для целевого RID без macOS-раннера.
+          - os: ubuntu-latest
             rid: osx-x64
-          - os: macos-15
+          - os: ubuntu-latest
             rid: osx-arm64
     runs-on: ${{ matrix.os }}
     steps:
@@ -114,8 +120,23 @@ jobs:
         shell: pwsh
         # use dotnet разрешает типы из пользовательского кода только при запуске.
         run: ./tools/package-release.ps1 -Rid ${{ matrix.rid }} -NoTrim
+      - name: Check macOS executable
+        if: startsWith(matrix.rid, 'osx-')
+        shell: pwsh
+        env:
+          RID: ${{ matrix.rid }}
+        run: |
+          $exe = "dist/kern-$env:RID/kernc"
+          $cpu = if ($env:RID -eq "osx-arm64") { 0x0100000c } else { 0x01000007 }
+          # Заголовок Mach-O 64, тип процессора и MH_EXECUTE.
+          [byte[]]$header = Get-Content $exe -AsByteStream -TotalCount 16
+          if ([BitConverter]::ToUInt32($header, 0) -ne 0xfeedfacfu -or
+              [BitConverter]::ToUInt32($header, 4) -ne $cpu -or
+              [BitConverter]::ToUInt32($header, 12) -ne 2) {
+            throw "Неверный формат или архитектура $exe"
+          }
       - name: Smoke test
-        if: runner.os != 'macOS'
+        if: matrix.rid == 'win-x64' || matrix.rid == 'linux-x64'
         shell: pwsh
         run: |
           $exe = Join-Path "dist" "kern-${{ matrix.rid }}" "kernc"
@@ -153,7 +174,7 @@ jobs:
           overwrite: true
 
   release:
-    needs: [prepare, package]
+    needs: [prepare, verify, package]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v8
@@ -165,7 +186,8 @@ jobs:
         shell: bash
         run: |
           cd artifacts
-          sha256sum *.zip > SHA256SUMS.txt
+          set -euo pipefail
+          sha256sum kern-{win-x64,linux-x64,osx-x64,osx-arm64}.zip > SHA256SUMS.txt
           cat SHA256SUMS.txt
       - name: Create or update release
         uses: softprops/action-gh-release@v3
@@ -175,9 +197,7 @@ jobs:
           prerelease: ${{ needs.prepare.outputs.prerelease }}
           make_latest: ${{ needs.prepare.outputs.prerelease == 'false' }}
           generate_release_notes: true
-      # Загрузка по одному файлу с проверкой состояния: GitHub иногда оставляет
-      # ассет в состоянии starter (скачивание 404), хотя softprops отчитывается
-      # об успехе. Такой ассет удаляется и загружается заново.
+      # Независимые загрузки архивов. Контрольные суммы публикуем последними.
       - name: Upload assets
         shell: bash
         env:
@@ -186,17 +206,12 @@ jobs:
           TAG: ${{ needs.prepare.outputs.tag }}
         run: |
           set -euo pipefail
-          shopt -s nullglob
-          files=(artifacts/*.zip artifacts/SHA256SUMS.txt)
-          if [ ${#files[@]} -eq 0 ]; then
-            echo "::error::нет файлов для загрузки"
-            exit 1
-          fi
           asset_state() {
             gh api "repos/$GH_REPO/releases/tags/$TAG" \
               --jq ".assets[] | select(.name == \"$1\") | .state" 2>/dev/null || true
           }
-          for file in "${files[@]}"; do
+          upload_asset() {
+            local file="$1" name uploaded attempt state
             name="$(basename "$file")"
             uploaded=0
             for attempt in 1 2 3; do
@@ -221,5 +236,16 @@ jobs:
               exit 1
             fi
             echo "загружено: $name"
+          }
+          pids=()
+          for file in artifacts/*.zip; do
+            upload_asset "$file" &
+            pids+=("$!")
           done
+          failed=0
+          for pid in "${pids[@]}"; do
+            wait "$pid" || failed=1
+          done
+          if [ "$failed" -ne 0 ]; then exit 1; fi
+          upload_asset artifacts/SHA256SUMS.txt
           gh release view "$TAG" --json assets --jq '.assets[] | "\(.name) \(.state)"'

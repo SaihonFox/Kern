@@ -114,6 +114,13 @@ with `KERNW_ALLOW_HTTP=1`.
 `tools/package-release.ps1 -NoTrim`, uploads `kern-<rid>.zip` (kernc + `libs/` + `examples/`) and
 the release job attaches all archives plus `SHA256SUMS.txt` to the GitHub release.
 
+Packaging runs alongside verification. Publication requires all four packages
+and successful style, build and test steps. The Windows and Linux jobs run the
+packaged CLI. Ubuntu runners cross-publish both macOS targets and check their
+Mach-O headers and CPU types. This does not test execution on macOS.
+The release job uploads archives concurrently, retries each failed upload
+independently and publishes checksums after all archives are available.
+
 Triggers:
 
 | Событие | Тег релиза | Тип |

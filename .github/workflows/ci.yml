@@ -3,6 +3,9 @@ name: ci
 on:
   push:
   pull_request:
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   build-test:
     strategy:
@@ -15,6 +18,13 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: 11.0.x
+          cache: true
+          cache-dependency-path: |
+            global.json
+            Directory.Build.props
+            libs/Directory.Build.props
+            src/*/*.csproj
+            libs/*/*.csproj
       - uses: actions/setup-node@v7
         with:
           node-version: 22
