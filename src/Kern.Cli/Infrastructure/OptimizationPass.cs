@@ -28,8 +28,11 @@ internal static class OptimizationPass
 			note = "оптимизация -O1: проход ConstantFolder ещё не подключён в компиляторе";
 		if (level >= 2)
 		{
+			if (module.EntryPoint >= 0)
+				Devirtualizer.Apply(module);
 			module = Inliner.Inline(module);
 			TryApply(PeepholeType, "Optimize", ref module, ref note);
+			ConstantFolder.Fold(module);
 			module = DeadFunctionEliminator.Eliminate(module);
 		}
 

@@ -2,6 +2,8 @@
 
 ## Now
 
+[Issue #3](docs/ISSUE_3.md) implemented for the documented cases. Added optimized scalar and loop paths, VM dispatch caching, lint and LSP checks, six standard modules alongside existing CLI support and [Kern.Embedding](docs/api/embedding.md). Windows build clean, style passed, 1723 tests passed with Redis 8.12.2, none skipped. The loop sample printed 595 at all three optimization levels. The six-module sample produced identical output at -O0 and -O2. Use an updated VM for ArraySumI32 and process isolation for hard limits on untrusted scripts.
+
 [Docs site](docs-site/README.md) synchronized. The production build renders 102 documentation pages, checks internal links and indexes API signatures. Includes 65 example projects. Guides annotate printed values inline. Project listings append commented output from golden files or documented sample runs. Windows build clean, 1702 tests passed with Redis, no skips. Public deployment remains separate.
 
 Redis backend complete for the four items in [REMAINING](docs/REMAINING.md). Shared sessions with destroy, SSE replay across instances and pooled connections are available in [example 59](examples/59_kestrel_redis/README.md). Live SSE delivery stays local. Windows build clean, 1702 tests passed with no skips using [the Redis harness](tools/test-redis.ps1) and Redis 8.12.2, including ACL, AUTH, SELECT, TLS, expiry and recovery. Two separate example processes verified 200/429, session sharing, logout and replay.

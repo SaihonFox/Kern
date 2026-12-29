@@ -1,0 +1,49 @@
+project kern.tui:
+
+/// Индикатор заполнения с ограничением значения по краям.
+pub fun progress_bar(i32 percent, i32 width) -> str {
+	if width <= 0 { ret "[]" }
+	i64 filled = (percent:>i64) * width / 100
+	var result_text = string_builder()
+	result_text.append("[")
+	loop i32 i in 0..width {
+		result_text.append(if i < filled { "#" } else { "-" })
+	}
+	result_text.append("]")
+	result_text.to_str()
+}
+
+/// Меню можно перерисовывать после каждой команды или тестировать без терминала.
+pub type menu(list<str> labels) {
+	i32 selected = 0
+
+	fun move(i32 delta) {
+		if labels.len > 0 {
+			selected = (selected + delta) % labels.len
+			if selected < 0 { selected += labels.len }
+		}
+	}
+
+	fun render() -> str {
+		var lines = <str>[]
+		loop i32 i in 0..labels.len {
+			var prefix = if i == selected { "> " } else { "  " }
+			lines.add(prefix + labels[i])
+		}
+		lines.join("\n")
+	}
+
+	fun choose() -> i32 {
+		loop labels.len > 0 {
+			println(render())
+			println("j — вниз, k — вверх, Enter — выбрать, q — отмена")
+			if io.eof() { ret -1 }
+			var command = io.readln()
+			if command == "q" { ret -1 }
+			if command == "" { ret selected }
+			if command == "j" { move(1) }
+			if command == "k" { move(-1) }
+		}
+		-1
+	}
+}

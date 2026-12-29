@@ -98,6 +98,8 @@ public sealed partial class CodeGenerator
 			for (var index = 0; index < block.Statements.Count; index++)
 			{
 				var statement = block.Statements[index];
+				if (OptimizeLoops && statement is BoundBlock nested && TryEmitReduction(block.Statements, ref index, nested))
+					continue;
 				var isTailValue = leaveValue &&
 					block.Value is not null &&
 					index == block.Statements.Count - 1 &&

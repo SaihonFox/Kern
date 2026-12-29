@@ -10,7 +10,7 @@ namespace Kern.Compiler.Optimization;
 /// строк пересчитываются; инструкции, бывшие целями, не исчезают молча — переход на удалённую
 /// пару ведёт на следующую оставшуюся инструкцию, что эквивалентно.
 /// </summary>
-public static class PeepholeOptimizer
+public static partial class PeepholeOptimizer
 {
 	/// <summary>Оптимизировать все функции модуля; возвращает тот же модуль (in-place).</summary>
 	public static KbcModule Optimize(KbcModule module)
@@ -33,10 +33,12 @@ public static class PeepholeOptimizer
 		for (var index = 0; index < instructions.Count; index++)
 			byStart[instructions[index].Start] = index;
 
+		OptimizeLocals(instructions);
 		ThreadJumps(instructions, byStart);
-		FuseNotJump(instructions);
+		var targets = instructions.Where(i => OpCodeInfo.IsJump(i.Op)).Select(i => i.Operands[0]).ToHashSet();
+		FuseNotJump(instructions, targets);
 		RemoveJumpToNext(instructions);
-		RemoveLoadPop(instructions, byStart);
+		RemoveLoadPop(instructions, targets);
 		RemoveUnreachable(instructions);
 
 		Compact(function, instructions);
@@ -80,13 +82,13 @@ public static class PeepholeOptimizer
 		}
 	}
 
-	private static void FuseNotJump(List<Instruction> instructions)
+	private static void FuseNotJump(List<Instruction> instructions, HashSet<int> targets)
 	{
 		for (var index = 0; index + 1 < instructions.Count; index++)
 		{
 			Instruction current = instructions[index];
 			Instruction next = instructions[index + 1];
-			if (current.Op != OpCode.Not || next.Op != OpCode.JmpIf)
+			if (current.Op != OpCode.Not || next.Op != OpCode.JmpIf || targets.Contains(next.Start))
 				continue;
 			current.Op = OpCode.Nop;
 			current.Operands = [];
@@ -102,7 +104,7 @@ public static class PeepholeOptimizer
 				instructions[index].Removed = true;
 	}
 
-	private static void RemoveLoadPop(List<Instruction> instructions, Dictionary<int, int> byStart)
+	private static void RemoveLoadPop(List<Instruction> instructions, HashSet<int> targets)
 	{
 		for (var index = 0; index + 1 < instructions.Count; index++)
 		{
@@ -113,7 +115,7 @@ public static class PeepholeOptimizer
 
 			// `Pop` не должен быть целью перехода: иначе переход «починил бы» стек,
 			// которого больше нет.
-			if (IsTarget(instructions, byStart, pop.Start))
+			if (targets.Contains(pop.Start))
 				continue;
 
 			load.Removed = true;
@@ -216,10 +218,6 @@ public static class PeepholeOptimizer
 
 		return result;
 	}
-
-	private static bool IsTarget(List<Instruction> instructions, Dictionary<int, int> byStart, int start) =>
-		instructions.Any(instruction =>
-			!instruction.Removed && OpCodeInfo.IsJump(instruction.Op) && instruction.Operands[0] == start);
 
 	private static bool IsPurePush(OpCode op) => op is
 		OpCode.PushConst or OpCode.PushI32 or OpCode.PushI64 or OpCode.PushF64 or

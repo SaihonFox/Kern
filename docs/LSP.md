@@ -69,7 +69,7 @@ LSP даёт редактору то, чего не даёт обычный те
 | `textDocument/semanticTokens/full` | UTF-16 delta-encoded tokens for keywords, types, calls, properties, variables, literals and operators, including expressions embedded in interpolated strings |
 | `workspace/didChangeWatchedFiles` | refreshes project diagnostics and the index when a project file changes on disk |
 | `textDocument/formatting` | full-document edit from `SourceFormatter` (tabs/CRLF/trailing spaces) |
-| `textDocument/codeAction` | Insert missing `match` branches (KRN2110), replace a deprecated callee when resolution is unambiguous (KRN2306), add an interpolation prefix (KRN2603), reorder arguments (KRN2607), or remove a dead assignment while preserving a call (KRN2609). |
+| `textDocument/codeAction` | Insert missing `match` branches (KRN2110), replace a deprecated callee when resolution is unambiguous (KRN2306), add an interpolation prefix (KRN2603), reorder arguments (KRN2607), remove a dead assignment while preserving a call (KRN2609), or replace the length of a literal collection with its count (KRN2623). |
 | `shutdown` / `exit` | standard lifecycle |
 
 ## Syntax highlighting

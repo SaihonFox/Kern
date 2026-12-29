@@ -12,9 +12,7 @@ namespace Kern.Vm.Execution;
 /// расходиться. Поэтому оба опкода вызывают <see cref="BeginCall"/>.
 /// </para>
 /// <para>
-/// Резолв виртуального вызова не кэшируется: модуль и <c>TypeFactory</c> общие для
-/// <c>Interpreter.Fork()</c> (DECISIONS, раунд 24), а обход <c>TypeDef.Methods</c> и
-/// <c>TypeDef.Parents</c> только читает неизменяемые данные.
+/// Кэш вызовов принадлежит экземпляру интерпретатора. Fork разделяет только данные модуля и типов.
 /// </para>
 /// </summary>
 public sealed partial class Interpreter
@@ -56,12 +54,23 @@ public sealed partial class Interpreter
 	/// дженерика. Совпадение — имя и число параметров статической цели (spec §8:
 	/// динамический диспатч по имени/арности). Нет совпадения — вызывается статическая цель.
 	/// </summary>
-	private FunctionDef ResolveVirtualTarget(FunctionDef target, KValue receiver)
+	private FunctionDef ResolveVirtualTarget(FunctionDef caller, int pc, FunctionDef target, KValue receiver)
 	{
 		if (receiver.Ref is not KObject instance || instance.Type is not KClassType runtime)
 			return target;
-		return FindVirtualMethod(runtime, target.Name, target.ParamCount, 0) ?? target;
+		var cache = _virtualSites ??= new VirtualSite[64];
+		ref VirtualSite site = ref cache[pc & 63];
+		if (site.Caller == caller && site.Pc == pc && ReferenceEquals(site.Runtime, runtime) && site.Target == target)
+			return site.Method;
+		var method = FindVirtualMethod(runtime, target.Name, target.ParamCount, 0) ?? target;
+		site = new VirtualSite(caller, pc, runtime, target, method);
+		return method;
 	}
+
+	private readonly record struct VirtualSite(FunctionDef Caller, int Pc, KClassType Runtime,
+		FunctionDef Target, FunctionDef Method);
+
+	private VirtualSite[]? _virtualSites;
 
 	private FunctionDef? FindVirtualMethod(KClassType type, string name, int parameterCount, int depth)
 	{

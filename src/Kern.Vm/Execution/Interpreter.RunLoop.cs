@@ -38,6 +38,9 @@ public sealed partial class Interpreter
 				Profiler?.Sample(function, instruction);
 				switch (op)
 				{
+					case OpCode.ArraySumI32:
+						ArraySumI32(ref stack);
+						break;
 					// ---------- стек ----------
 					case OpCode.Nop:
 						break;
@@ -84,6 +87,12 @@ public sealed partial class Interpreter
 					// ---------- локальные ----------
 					case OpCode.LoadLocal:
 						stack.Push(locals[code[pc++]]);
+						// Две загрузки за одну диспетчеризацию вне пошагового режима.
+						if (Debugger is null && Profiler is null && pc + 1 < code.Length && code[pc] == (int)OpCode.LoadLocal)
+							{
+							stack.Push(locals[code[pc + 1]]);
+							pc += 2;
+						}
 						break;
 					case OpCode.StoreLocal:
 						locals[code[pc++]] = stack.Pop();
@@ -261,13 +270,11 @@ public sealed partial class Interpreter
 							FunctionDef callee = _module.FunctionPool[calleeIndex];
 							if (op is OpCode.CallVirtual or OpCode.CallVirtualGeneric)
 							{
-								// Получатель — первый аргумент, он же слот 0 кадра вызываемого.
-								// При недопустимой базе кадра резолв пропускаем: BeginCall ниже
-								// сообщит об ошибке тем же путём, что и для Call.
+								// Первый аргумент — получатель. Некорректную базу проверит BeginCall.
 								KValue receiver = argc > 0 && stack.Count - argc >= stackBase
 									? stack.At(stack.Count - argc)
 									: KValue.None;
-								callee = ResolveVirtualTarget(callee, receiver);
+								callee = ResolveVirtualTarget(function, instruction, callee, receiver);
 							}
 							else if (op == OpCode.CallBase &&
 								argc > 0 && stack.Count - argc >= stackBase &&

@@ -1,3 +1,9 @@
+## Issue #3
+
+- Add optional import-cycle and literal-length warnings (KRN2624 and KRN2623), with a guarded LSP fix for literal lengths.
+- Add standard modules for TUI, block graphs, localization, streams, observable values and vector search. See [coverage and scope](docs/ISSUE_3.md).
+- Extend optimized code generation and VM execution without changing source syntax.
+
 ## Shared backend state
 
 - Add independent `middleware.sessions_redis(url, prefix, ttl_seconds)` and `app.sse_history_redis(url, prefix)`. Replay the last 256 events per route across instances. Live broadcasts remain local.

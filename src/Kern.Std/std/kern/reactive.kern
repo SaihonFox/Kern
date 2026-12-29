@@ -1,0 +1,26 @@
+project kern.reactive:
+use kern.events[event]
+
+/// Синхронный поток. Для отписки передайте тот же обработчик.
+pub type event_stream<T> {
+	event<T> updates = event<T>()
+
+	fun emit(T item) { updates.emit(item) }
+	fun subscribe(fun(T) handler) { updates += handler }
+	fun unsubscribe(fun(T) handler) { updates -= handler }
+
+	fun filter(fun(T) -> bool accept) -> event_stream<T> {
+		var output = event_stream<T>()
+		subscribe(fun(T item) {
+			bool accepted = accept(item)
+			if accepted { output.emit(item) }
+		})
+		output
+	}
+
+	fun map<U>(fun(T) -> U convert_item) -> event_stream<U> {
+		var output = event_stream<U>()
+		subscribe(fun(T item) { output.emit(convert_item(item)) })
+		output
+	}
+}

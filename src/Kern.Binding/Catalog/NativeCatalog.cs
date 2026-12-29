@@ -192,50 +192,55 @@ public sealed class NativeCatalog
 	public static NativeCatalog Scan(IEnumerable<Assembly> assemblies)
 	{
 		ArgumentNullException.ThrowIfNull(assemblies);
-		var modules = new List<NativeModuleDescriptor>();
-		var types = new List<NativeTypeDescriptor>();
 		var diagnostics = new List<string>();
+		return BuildCatalog(assemblies.Distinct().SelectMany(assembly => SafeTypes(assembly, diagnostics)), [], diagnostics);
+	}
 
-		foreach (Assembly assembly in assemblies.Distinct())
+	/// <summary>Регистрация отдельных типов и модулей хоста без сканирования остальных типов сборки.</summary>
+	public static NativeCatalog FromExports(IEnumerable<Type> exports, params NativeModuleDescriptor[] modules) =>
+		BuildCatalog(exports.Distinct(), [.. modules], []);
+
+	private static NativeCatalog BuildCatalog(IEnumerable<Type> exports, List<NativeModuleDescriptor> modules,
+		List<string> diagnostics)
+	{
+		var types = new List<NativeTypeDescriptor>();
+		foreach (Type type in exports)
 		{
-			foreach (Type type in SafeTypes(assembly, diagnostics))
+			KernModuleAttribute? moduleAttribute = type
+				.GetCustomAttributes(typeof(KernModuleAttribute), inherit: false)
+				.OfType<KernModuleAttribute>()
+				.FirstOrDefault();
+			if (moduleAttribute is not null)
 			{
-				KernModuleAttribute? moduleAttribute = type
-					.GetCustomAttributes(typeof(KernModuleAttribute), inherit: false)
-					.OfType<KernModuleAttribute>()
-					.FirstOrDefault();
-				if (moduleAttribute is not null)
+				IReadOnlyList<NativeFunctionDescriptor> functions = BuildModule(moduleAttribute.Name, type, diagnostics);
+				if (functions.Count > 0)
+					modules.Add(new NativeModuleDescriptor { Name = moduleAttribute.Name, ClrType = type, Functions = functions });
+				continue;
+			}
+
+			KernTypeAttribute? typeAttribute = type
+				.GetCustomAttributes(typeof(KernTypeAttribute), inherit: false)
+				.OfType<KernTypeAttribute>()
+				.FirstOrDefault();
+			if (typeAttribute is not null)
+			{
+				if (type.IsGenericTypeDefinition)
 				{
-					IReadOnlyList<NativeFunctionDescriptor> functions = BuildModule(moduleAttribute.Name, type, diagnostics);
-					if (functions.Count > 0)
-						modules.Add(new NativeModuleDescriptor { Name = moduleAttribute.Name, ClrType = type, Functions = functions });
+					diagnostics.Add($"тип '{type.FullName}' — открытый generic; укажите конкретные члены в отдельном классе");
 					continue;
 				}
 
-				KernTypeAttribute? typeAttribute = type
-					.GetCustomAttributes(typeof(KernTypeAttribute), inherit: false)
-					.OfType<KernTypeAttribute>()
-					.FirstOrDefault();
-				if (typeAttribute is not null)
+				IReadOnlyList<NativeFunctionDescriptor> members = BuildNativeType(typeAttribute, type, diagnostics);
+				types.Add(new NativeTypeDescriptor
 				{
-					if (type.IsGenericTypeDefinition)
-					{
-						diagnostics.Add($"тип '{type.FullName}' — открытый generic; укажите конкретные члены в отдельном классе");
-						continue;
-					}
-
-					IReadOnlyList<NativeFunctionDescriptor> members = BuildNativeType(typeAttribute, type, diagnostics);
-					types.Add(new NativeTypeDescriptor
-					{
-						Name = typeAttribute.Name,
-						ClrType = type,
-						IsBuiltin = typeAttribute.IsBuiltin,
-						GenericArity = NativeArity(typeAttribute),
-						GenericParameterNames = NativeTypeParameters(typeAttribute),
-						Parents = NativeParents(typeAttribute, type),
-						Members = members,
-					});
-				}
+					Name = typeAttribute.Name,
+					ClrType = type,
+					IsBuiltin = typeAttribute.IsBuiltin,
+					GenericArity = NativeArity(typeAttribute),
+					GenericParameterNames = NativeTypeParameters(typeAttribute),
+					Parents = NativeParents(typeAttribute, type),
+					Members = members,
+				});
 			}
 		}
 

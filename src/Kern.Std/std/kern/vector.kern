@@ -1,0 +1,84 @@
+project kern.vector:
+
+/// Лексическое представление текста с хешированием слов.
+pub fun embed_text(str text, i32 dimensions) -> list<f64> {
+	if dimensions <= 0 { panic("Размерность должна быть положительной") }
+	var features = <f64>[]
+	loop i32 i in 0..dimensions features.add(0.0)
+	var words = text.lower().replace("\n", " ").replace("\r", " ").replace("\t", " ").split(" ")
+	loop var word in words {
+		if word.len == 0 { next }
+		i64 hash_code = 0
+		loop var letter in word.chars() {
+			hash_code = (hash_code * 31 + letter.code) % dimensions
+		}
+		var pos = hash_code:>i32
+		features[pos] = features[pos] + 1.0
+	}
+	features
+}
+
+pub type vector_hit(str id, f64 score)
+
+/// Точный поиск по косинусному сходству без внешних зависимостей.
+pub type vector_index(i32 dimensions) {
+	list<str> keys = <str>[]
+	list<list<f64>> rows = <list<f64>>[]
+
+	fun normalize(list<f64> values) -> list<f64> {
+		if dimensions <= 0 || values.len != dimensions { panic("Неверная размерность вектора") }
+		var scale = 0.0
+		loop var val in values {
+			if val > scale { scale = val }
+			if -val > scale { scale = -val }
+		}
+		if scale == 0.0 { panic("Нулевой вектор") }
+		var norm = 0.0
+		loop var val in values {
+			var part = val / scale
+			norm += part * part
+		}
+		norm = norm ** 0.5
+		if norm != norm { panic("Неконечный вектор") }
+		var result_row = <f64>[]
+		loop var val in values result_row.add(val / scale / norm)
+		result_row
+	}
+
+	fun put(str id, list<f64> values) {
+		var row = normalize(values)
+		loop i32 i in 0..keys.len {
+			if keys[i] == id {
+				rows[i] = row
+				ret
+			}
+		}
+		keys.add(id)
+		rows.add(row)
+	}
+
+	fun search(list<f64> query, i32 limit) -> list<vector_hit> {
+		var hits = <vector_hit>[]
+		if limit <= 0 { ret hits }
+		var target = normalize(query)
+		loop i32 i in 0..keys.len {
+			var row = rows[i]
+			var score = 0.0
+			loop i32 j in 0..dimensions {
+				score += target[j] * row[j]
+			}
+			var pos = hits.len
+			loop pos > 0 && hits[pos - 1].score < score { pos -= 1 }
+			if pos >= limit { next }
+			var hit = vector_hit(keys[i], score)
+			if hits.len < limit { hits.add(hit) }
+			var dst = hits.len - 1
+			loop dst > pos {
+				hits[dst] = hits[dst - 1]
+				dst -= 1
+			}
+			hits[pos] = hit
+		}
+		hits
+	}
+}

@@ -101,6 +101,8 @@ public static class StackAnalyzer
 	private static (int Pop, int Push) Effect(Instruction instruction, KbcModule module) =>
 		instruction.Op switch
 		{
+			OpCode.ArraySumI32 => (3, 2),
+
 			// Без изменений стека.
 			OpCode.Nop or OpCode.Swap or OpCode.Jmp or OpCode.SaveSp or OpCode.Stop
 				or OpCode.RestoreSp or OpCode.CopyUnit or OpCode.TypeOfValue or OpCode.IsType

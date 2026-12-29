@@ -43,6 +43,14 @@ public sealed partial class Binder
 
 		if (value is not BoundCallExpression { Function.IsNative: true } call)
 			return;
+		if (call is { Function.Name: "len", Receiver: BoundCollectionLiteral literal } &&
+			literal.Items.All(item => !item.IsSpread && item.Condition is null && item.Value is BoundLiteralExpression))
+		{
+			string before = LintSource!.Substring(call.Span.Start, call.Span.Length);
+			string after = literal.Items.Count.ToString(System.Globalization.CultureInfo.InvariantCulture);
+			LintWarning("KRN2623", $"Для получения длины {after} не нужно создавать коллекцию.", call.Span,
+				before.Contains("//") || before.Contains("/*") ? null : [(call.Span, before, after)]);
+		}
 		if (call is { Function.Name: "to_list", Receiver: BoundCallExpression { Function.Name: "to_list", Function.IsNative: true } })
 			LintWarning("KRN2618", "Повторный вызов to_list() может создать лишнюю копию.", call.Span);
 		if (_loopContexts.Count > 0 && call is { Function.Name: "reverse" or "slice" or "to_list" or "to_array",

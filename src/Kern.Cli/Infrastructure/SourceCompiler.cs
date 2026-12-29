@@ -132,7 +132,8 @@ internal static class SourceCompiler
 			};
 		}
 
-		var generated = new CodeGenerator().Generate(result.Module, result.Bundle, result.PackageSources);
+		var generated = new CodeGenerator { OptimizeLoops = options.Optimize >= 2 }
+			.Generate(result.Module, result.Bundle, result.PackageSources);
 		foreach (var diagnostic in generated.Diagnostics)
 			messages.AddRange(FormatLines(null, diagnostic));
 		if (generated.Diagnostics.Any(diagnostic => diagnostic.IsError))

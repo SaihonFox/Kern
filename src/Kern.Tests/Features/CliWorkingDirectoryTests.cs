@@ -4,6 +4,7 @@ using Xunit;
 namespace Kern.Tests.Features;
 
 /// <summary>Запуск программы использует каталог исходника как текущий каталог.</summary>
+[Collection("timing")]
 public sealed class CliWorkingDirectoryTests
 {
 	[Fact]

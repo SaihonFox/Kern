@@ -1,0 +1,46 @@
+project kern.i18n:
+
+/// Каталог с поиском по региону, языку и резервной локали.
+pub type catalog(str fallback) {
+	dict<str, str> entries = <str: str>[]
+
+	fun put(str locale, str key, str text) {
+		entries[locale.lower() + ":" + key] = text
+	}
+
+	fun translate(str locale, str key) -> str {
+		var code = locale.lower()
+		loop var lang in [code, code.split("-")[0], fallback.lower()] {
+			var name = lang + ":" + key
+			if entries.contains_key(name) { ret entries[name] }
+		}
+		key
+	}
+
+	fun plural(str locale, str key, i32 count) -> str {
+		var code = locale.lower()
+		loop var lang in [code, code.split("-")[0], fallback.lower()] {
+			var name = lang + ":" + key + "." + plural_form(lang, count)
+			if entries.contains_key(name) {
+				ret entries[name].replace("{count}", count.to_str())
+			}
+		}
+		key
+	}
+
+	fun plural_form(str locale, i32 count) -> str {
+		var form = "other"
+		i32 last = count % 10
+		i32 pair = count % 100
+		if last < 0 { last = -last }
+		if pair < 0 { pair = -pair }
+		if locale.lower().split("-")[0] == "ru" {
+			form = "many"
+			if last == 1 && pair != 11 { form = "one" }
+			if last >= 2 && last <= 4 && (pair < 12 || pair > 14) { form = "few" }
+		} else {
+			if count == 1 || count == -1 { form = "one" }
+		}
+		form
+	}
+}

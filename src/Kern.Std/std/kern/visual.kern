@@ -1,0 +1,65 @@
+project kern.visual:
+
+/// Узлы добавляются после входов, поэтому цикл создать нельзя.
+pub type block_graph {
+	list<str> expressions = <str>[]
+	list<i32> left = <i32>[]
+	list<i32> right = <i32>[]
+
+	fun number(i32 value) -> i32 {
+		expressions.add(value.to_str())
+		left.add(-1)
+		right.add(-1)
+		expressions.len - 1
+	}
+
+	fun binary(str symbol, i32 a, i32 b) -> i32 {
+		if a < 0 || b < 0 || a >= expressions.len || b >= expressions.len {
+			panic("Блок с таким номером не существует")
+		}
+		if symbol != "+" && symbol != "-" && symbol != "*" {
+			panic("Ожидался оператор +, - или *")
+		}
+		expressions.add("n" + a.to_str() + " " + symbol + " n" + b.to_str())
+		left.add(a)
+		right.add(b)
+		expressions.len - 1
+	}
+
+	/// Экспортировать программу, которая печатает значение выбранного узла.
+	fun generate(i32 output) -> str {
+		if output < 0 || output >= expressions.len { panic("Неизвестный выход") }
+		var code = string_builder()
+		code.append("fun main {\n")
+		loop i32 i in 0..(output + 1) {
+			code.append("\ti32 n" + i.to_str() + " = " + expressions[i] + "\n")
+		}
+		code.append("\tprintln(n" + output.to_str() + ")\n}\n")
+		code.to_str()
+	}
+
+	/// Схема со связями. Данные узлов состоят только из чисел и операторов.
+	fun svg() -> str {
+		var height = (expressions.len * 70 + 10).to_str()
+		var drawing = string_builder()
+		drawing.append("<svg xmlns='http://www.w3.org/2000/svg' width='420' height='" + height + "'>")
+		loop i32 i in 0..expressions.len {
+			var y = 10 + i * 70
+			if left[i] >= 0 {
+				drawing.append(wire(left[i], i, 80, 20))
+				drawing.append(wire(right[i], i, 340, 400))
+			}
+			drawing.append("<rect x='80' y='" + y.to_str() + "' rx='8' width='260' height='44' fill='#173451'/>")
+			drawing.append("<text x='100' y='" + (y + 28).to_str() + "' fill='white'>n" + i.to_str() + " = " + expressions[i] + "</text>")
+		}
+		drawing.append("</svg>")
+		drawing.to_str()
+	}
+
+	fun wire(i32 source, i32 target, i32 x, i32 side) -> str {
+		var y1 = (source * 70 + 32).to_str()
+		var y2 = (target * 70 + 32).to_str()
+		var path_data = "M" + x.to_str() + " " + y1 + " H" + side.to_str() + " V" + y2 + " H" + x.to_str()
+		"<path d='" + path_data + "' fill='none' stroke='#007e87' stroke-width='2'/>"
+	}
+}

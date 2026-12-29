@@ -1,0 +1,23 @@
+project kern.observable:
+use kern.events[event]
+use kern.collections[observable]
+
+/// Наблюдаемое значение. Уведомляем после записи, включая повторную запись.
+pub type observable_property<T>(T initial) {
+	T current = initial
+	event<T> changed = event<T>()
+
+	T value => current
+
+	fun update(T item) {
+		current = item
+		changed.emit(item)
+	}
+}
+
+/// Создать наблюдаемый список с начальными значениями.
+pub fun observable_list<T>(list<T> items) -> observable<T> {
+	var result_list = observable<T>()
+	loop var item in items result_list.add(item)
+	result_list
+}

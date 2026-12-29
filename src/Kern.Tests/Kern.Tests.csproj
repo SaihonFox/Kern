@@ -18,6 +18,7 @@
 		<ProjectReference Include="../Kern.Binding/Kern.Binding.csproj" />
 		<ProjectReference Include="../Kern.Runtime/Kern.Runtime.csproj" />
 		<ProjectReference Include="../Kern.Compiler/Kern.Compiler.csproj" />
+		<ProjectReference Include="../Kern.Embedding/Kern.Embedding.csproj" />
 		<ProjectReference Include="../Kern.Cli/Kern.Cli.csproj" />
 		<ProjectReference Include="../Kern.Std/Kern.Std.csproj" />
 		<ProjectReference Include="../Kern.Lsp/Kern.Lsp.csproj" />

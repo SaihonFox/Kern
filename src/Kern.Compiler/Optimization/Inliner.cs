@@ -33,12 +33,16 @@ public static class Inliner
 		var offsetMap = new Dictionary<int, int>(instructions.Length);
 		var jumps = new List<(int At, int Target)>();
 		var nextLocal = caller.LocalCount;
+		var targets = instructions.Where(i => OpCodeInfo.IsJump(i.Op)).Select(i => i.Operands[0]).ToHashSet();
+		bool literal = false;
 		foreach (Instruction instruction in instructions)
 		{
+			bool specialize = literal && !targets.Contains(instruction.Start);
+			literal = instruction.Op is OpCode.PushI32 or OpCode.PushTrue or OpCode.PushFalse;
 			int outputStart = output.Count;
 			offsetMap[instruction.Start] = outputStart;
 			if (instruction.Op == OpCode.Call &&
-				TryInline(module, callerIndex, caller, instruction, outputStart, ref nextLocal, out List<Instruction> replacement))
+				TryInline(module, callerIndex, caller, instruction, specialize, outputStart, ref nextLocal, out List<Instruction> replacement))
 			{
 				foreach (Instruction item in replacement)
 				{
@@ -69,6 +73,7 @@ public static class Inliner
 		int callerIndex,
 		FunctionDef caller,
 		Instruction call,
+		bool specialize,
 		int outputStart,
 		ref int nextLocal,
 		out List<Instruction> replacement)
@@ -82,7 +87,8 @@ public static class Inliner
 			return false;
 		FunctionDef callee = module.FunctionPool[targetIndex];
 		if (targetIndex == callerIndex ||
-			!callee.Attributes.Any(attribute => attribute.Name == "inline") ||
+			(!callee.Attributes.Any(attribute => attribute.Name == "inline") &&
+				!(specialize && CanSpecialize(callee))) ||
 			callee.Attributes.Any(attribute => attribute.Name == "no_inline") ||
 			!CanInline(callee, argc) || HasScopeBarrier(caller) || HasScopeBarrier(callee) ||
 			!SameProvenance(caller, callee))
@@ -168,6 +174,14 @@ public static class Inliner
 				return attribute;
 		return null;
 	}
+
+	// Специализируем короткие скалярные функции с известным последним аргументом.
+	// Следующий проход подставит литерал в тело, сохраняя вычисление остальных аргументов.
+	private static bool CanSpecialize(FunctionDef callee) =>
+		callee.OwnerType < 0 && callee.ParamCount > 0 && callee.Code.Length <= 24 &&
+		Decode(callee.Code).All(i => i.Op is OpCode.LoadLocal or OpCode.PushI32 or OpCode.PushTrue
+			or OpCode.PushFalse or OpCode.Add or OpCode.Sub or OpCode.Mul or OpCode.Eq or OpCode.Lt
+			or OpCode.Ret or OpCode.Jmp or OpCode.JmpIf or OpCode.JmpIfNot);
 
 	private static bool CanInline(FunctionDef callee, int argc)
 	{

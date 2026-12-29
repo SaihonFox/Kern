@@ -103,7 +103,7 @@ public static class ProjectCompiler
 			source => source.ModuleName,
 			source => source.Types,
 			StringComparer.Ordinal);
-		var orderedSources = OrderByImports(parsedSources);
+		var orderedSources = OrderByImports(parsedSources, diagnostics);
 		var nativeTypes = NativeSymbolBuilder.CreateTypeSymbols(catalog);
 		var dictionaryChecks = new List<(string Path, TypeResolver Resolver)>();
 
@@ -254,7 +254,7 @@ public static class ProjectCompiler
 				SymbolTable Table,
 				string ModuleName,
 				IReadOnlyDictionary<DeclarationNode, TypeSymbol> Primes,
-				Dictionary<string, TypeSymbol> Types)> sources)
+				Dictionary<string, TypeSymbol> Types)> sources, List<ProjectDiagnostic> diagnostics)
 	{
 		var byName = sources
 			.GroupBy(source => source.ModuleName, StringComparer.Ordinal)
@@ -269,17 +269,37 @@ public static class ProjectCompiler
 		var visited = new HashSet<string>(StringComparer.Ordinal);
 		var visiting = new HashSet<string>(StringComparer.Ordinal);
 
+		List<string> path = [];
 		void Visit(string moduleName)
 		{
-			if (!byName.TryGetValue(moduleName, out var source) || !visiting.Add(moduleName))
+			if (visited.Contains(moduleName) || !byName.TryGetValue(moduleName, out var source) || !visiting.Add(moduleName))
 				return;
+			path.Add(moduleName);
 			foreach (var use in source.Tree.Declarations.OfType<UseDeclaration>().Where(ConditionalCompilation.IsIncluded))
 			{
 				if (use.Path.StartsWith("dotnet.", StringComparison.Ordinal))
 					continue;
-				Visit(use.Path);
+				if (visiting.Contains(use.Path))
+				{
+					var cycle = path.Skip(path.IndexOf(use.Path)).Append(use.Path).ToArray();
+					for (int i = 0; i + 1 < cycle.Length; i++)
+					{
+						var participant = byName[cycle[i]];
+						if (!participant.File.Lint)
+							continue;
+						var edge = participant.Tree.Declarations.OfType<UseDeclaration>()
+							.First(u => u.Path == cycle[i + 1] && ConditionalCompilation.IsIncluded(u));
+						diagnostics.Add(new ProjectDiagnostic(participant.File.RelativePath,
+							new Diagnostic("KRN2624", $"Цикл импортов: {string.Join(" → ", cycle)}.",
+								edge.Span, DiagnosticSeverity.Warning)));
+						break;
+					}
+				}
+				else
+					Visit(use.Path);
 			}
 
+			path.RemoveAt(path.Count - 1);
 			visiting.Remove(moduleName);
 			if (visited.Add(moduleName))
 				ordered.Add(source);

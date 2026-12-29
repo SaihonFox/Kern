@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<ItemGroup>
+		<ProjectReference Include="../Kern.Compiler/Kern.Compiler.csproj" />
+	</ItemGroup>
+</Project>

@@ -74,7 +74,7 @@ internal static class StdPipeline
 
 	internal sealed record Outcome(CodegenResult? Module, IReadOnlyList<Diagnostic> Diagnostics);
 
-	internal static Outcome CompileWithDiagnostics(string source, NativeCatalog catalog)
+	internal static Outcome CompileWithDiagnostics(string source, NativeCatalog catalog, bool optimizeLoops = false)
 	{
 		var diagnostics = new List<Diagnostic>();
 		var parsed = Parser.Parse(source);
@@ -102,7 +102,7 @@ internal static class StdPipeline
 		if (HasErrors(diagnostics))
 			return new Outcome(null, diagnostics);
 
-		var generated = new CodeGenerator().Generate(bound);
+		var generated = new CodeGenerator { OptimizeLoops = optimizeLoops }.Generate(bound);
 		diagnostics.AddRange(generated.Diagnostics);
 		return HasErrors(diagnostics)
 			? new Outcome(null, diagnostics)

@@ -27,6 +27,7 @@ public sealed partial class LspTests
 	}
 
 	[Theory]
+	[InlineData("KRN2623", 5, 1)]
 	[InlineData("KRN2603", 3, 1)]
 	[InlineData("KRN2607", 4, 2)]
 	public void Lint_publishes_warnings_and_precise_edits(string code, int line, int count)
@@ -37,6 +38,7 @@ public sealed partial class LspTests
 				var width = 3; var height = 4
 				println("${width}")
 				resize(height, width)
+				println([1, 2, 3].len)
 			}
 			""";
 		var server = Create(out List<string> sent);
@@ -54,6 +56,6 @@ public sealed partial class LspTests
 		var action = Assert.Single(result!.AsArray());
 		var edits = action!["edit"]!["changes"]![Uri]!.AsArray();
 		Assert.Equal(count, edits.Count);
-		Assert.Equal(count == 1 ? "f\"${width}\"" : "width", (string?)edits[0]!["newText"]);
+		Assert.Equal(code == "KRN2623" ? "3" : count == 1 ? "f\"${width}\"" : "width", (string?)edits[0]!["newText"]);
 	}
 }
