@@ -112,11 +112,12 @@ public static class DeadFunctionEliminator
 	}
 
 	/// <summary>Сохранить весь пользовательский код и только нужные ему нативные привязки.</summary>
-	public static KbcModule CompactNatives(KbcModule module)
+	public static KbcModule CompactNatives(KbcModule module, bool reflectMembers = false)
 	{
 		if (module.EntryPoint < 0)
 			return module;
-		bool[] kept = [.. module.FunctionPool.Select(f => !f.IsNative || f.OwnerType >= 0)];
+		bool[] kept = [.. module.FunctionPool.Select(f => !f.IsNative || f.OwnerType >= 0 ||
+			reflectMembers && f.Attributes.Any(a => a.Name is "kern.native_method" or "kern.native_property"))];
 		kept[module.EntryPoint] = true;
 		if (module.StaticInit >= 0)
 			kept[module.StaticInit] = true;

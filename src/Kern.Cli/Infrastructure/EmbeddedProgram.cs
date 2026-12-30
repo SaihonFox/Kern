@@ -83,8 +83,12 @@ internal static partial class EmbeddedProgram
 			if (remote is { WaitOnStart: true } && !remote.WaitForDebugger(stderr))
 				return exitCode = 130;
 
+#if KERN_STATIC_HOST
+			var interpreter = new Interpreter(module, new StaticNativeResolver(KernDirectBindings.Create()));
+#else
 			var interpreter = new Interpreter(module, new ProgramNatives(
 				() => new NativeResolver(RuntimeCatalog(module))));
+#endif
 			if (remote is not null)
 				interpreter.Debugger = remote;
 			KValue[] values = entry.ParamCount == 1

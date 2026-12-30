@@ -2,7 +2,7 @@
 
 ## Now
 
-[Compact application builds](docs/BUILDER.md). The CLI drops unreferenced native functions after linking and packages ordinary framework-dependent apps with a compressed VM host. Windows x64 Debug, example 18: 21,305 → 1,948 bytes for KBC, 27,993,212 → 578,143 bytes for EXE. Both match expected.out. Build clean, style passed and 1777/1777 tests passed with Redis. Full hosts remain for self-contained releases, reflection, CLR, image and external libraries. Linux and macOS packaging remain unverified.
+[Compact application builds](docs/BUILDER.md) and [NativeAOT](docs/api/native-aot.md). Local `exe` uses the compressed VM host for all project types. `build --native` publishes Kern.AppHost with direct bindings when possible. Windows x64, example 30: 580,552 bytes with .NET 11, 4,170,240 bytes standalone. Verified managed output for eight examples and standalone output for 18, 26, 30, 37 and 38. Build and style clean, 1780/1780 tests passed with Redis. Separate publication run with KERN_TEST_NATIVE_AOT=1 passed all 17 NativeCompilerTests and NativeImageTests. Dynamic reflection and external libraries can require a larger host. A prepublished single-file CLI still copies itself for `exe`. Linux and macOS packaging remain unverified.
 
 CLI bytecode and packaging. `run` and `exe` accept application bytecode, `expand` prints macro output or disassembly, and `exe` embeds bytecode in one host with optional external libraries. Windows x64 development and self-contained hosts verified, including `kern.di`. Updated general and per-command help with bytecode and macro examples. Build clean, 1773/1773 tests with Redis, docs site built. Linux and macOS packaging remain unverified.
 

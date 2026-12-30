@@ -12,7 +12,9 @@ internal static class Program
 		ConsoleSetup.UseUtf8();
 		try
 		{
+#if !KERN_EMBEDDED_HOST
 			LoadRuntime();
+#endif
 			return Run(args);
 		}
 		catch (Exception ex) when (ex is IOException or InvalidDataException or BadImageFormatException)
@@ -26,6 +28,7 @@ internal static class Program
 	[MethodImpl(MethodImplOptions.NoInlining)]
 	private static int Run(string[] args) => EmbeddedProgram.Run(args, Console.Error);
 
+#if !KERN_EMBEDDED_HOST
 	private static void LoadRuntime()
 	{
 		using var file = File.OpenRead(Environment.ProcessPath!);
@@ -50,4 +53,5 @@ internal static class Program
 			AssemblyLoadContext.Default.LoadFromStream(assembly);
 		}
 	}
+#endif
 }

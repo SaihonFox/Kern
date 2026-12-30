@@ -16,16 +16,17 @@ then write the problem + options to `DECISIONS_NEEDED.md` (do not silently chang
 - `kernc run app.kbc [args…]` validates and runs compiled bytecode in its directory. Both `run` and `exe` require an entry point.
 - `kernc exe app.kbc` writes `dist/app[.exe]` relative to the bytecode file. Project and task builds use the project root.
   The executable embeds the VM host and bytecode. Local framework-dependent builds need .NET 11.
-  For ordinary applications the local CLI packs the VM, debugger and required managed dependencies
-  in one file. The host loads the Brotli-compressed assemblies in memory. Programs using image codecs,
-  reflection, CLR imports, external libraries or unknown bindings use the full host.
+  The local CLI packs the VM, debugger and required managed dependencies in one file, including for
+  reflection, CLR imports and projects using libraries. The host loads Brotli-compressed assemblies in memory.
+  Image applications include the native Skia codec. A library can pull in additional assemblies such as
+  Kern.Compiler for the transpiler.
   A self-contained single-file CLI still includes its own .NET runtime in each executable.
   To distribute just the application to machines with Kern installed, use `kernc build` and ship the `.kbc`.
   External libraries go in `dist/libs/`. Rebuild older bytecode to record `t.lib` names. For custom library paths set `KERN_LIBS` when using standalone bytecode.
   Existing files from earlier builds are preserved.
 - Application bytecode keeps user functions, types, source maps and referenced native bindings.
-  After linking, the compiler drops unused native entries unless runtime reflection or unresolved
-  descriptors require the catalog. Library bytecode retains the catalog. The KBC2 v4 format is unchanged.
+  After linking, the compiler drops unused native entries. Runtime reflection and unresolved
+  descriptors retain method and property metadata. Library bytecode retains the catalog. The KBC2 v4 format is unchanged.
 - `kernc expand file.kern` or `kernc expand <dir>` prints sources after macro expansion. Build scripts and macros may execute, but the application entry point does not run.
   `kernc expand app.kbc` shows VM instructions like `kernc dis`.
 - `kernc run file.kern` — compile that single file (+ std) and run its `main`.
@@ -86,7 +87,7 @@ as `.kbc` and link through stubs (ask owner before adding).
 - Built-in tasks per target: `compile`, `run`, `exe`, `dist`, `dll`, `check`, `dis`, `clean`. Workspace: `build` (all targets), `clean`, plus user tasks. (No `test` task in stage 1.)
 - **Up-to-date check:** skip recompilation when the hash of sources + dependency targets + `.kbc` deps + compiler settings + profile + kernc version is unchanged (the old implementation forgot `.kbc` deps in the hash - don't).
 - **CLR imports.** Use `kernc check --verbose <path>` to list skipped CLR signatures. This report is informational even with `--deny-warnings`. With `run`, put the flag before the source path. Ordinary non-generic CLR calls can use NativeAOT. `kernc build --native --verbose <path>` reports the selected publication mode.
-- **Native output:** `kernc build --native [--target <rid>]` builds `.kbc` and publishes it *inside* an executable. Compatible programs use **NativeAOT** (`PublishAot`, VM + std + bytecode, no installed .NET); generic natives, external `Kern.Lib.*` DLLs, generic CLR calls, delegate parameters, Kern reflection and a foreign RID fall back to a self-contained single-file host with the reason printed to stderr. Result `<project>/dist/native/<name>[.exe]`; `--target linux-x64|win-x64|osx-arm64` selects the RID.
+- **Native output:** `kernc build --native [--target <rid>]` builds `.kbc` and publishes it *inside* an executable. Compatible programs use **NativeAOT** with no installed .NET. The publisher builds Kern.AppHost with just the direct bindings when possible. Dynamic member invocation, CLR interop and external libraries can require a larger runtime catalog. A foreign RID or an unsupported specialization uses a compressed self-contained single-file host with the reason printed to stderr. Result `<project>/dist/native/<name>[.exe]`; `--target linux-x64|win-x64|osx-arm64` selects the RID.
 - Task ordering: `after` list = prerequisite tasks (topological, cycle → clear error).
 
 ## 5. Multi-project [FINAL: wanted] [PROPOSED shape]

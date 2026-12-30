@@ -25,7 +25,7 @@ internal static partial class NativeCompiler
 		string name = Path.GetFileNameWithoutExtension(source);
 		string temporary = Path.Combine(Path.GetTempPath(), $"kern-native-{Guid.NewGuid():N}", name + ".kbc");
 		Directory.CreateDirectory(Path.GetDirectoryName(temporary)!);
-		File.WriteAllBytes(temporary, KbcWriter.Write(compiled.Program!.Module));
+		File.WriteAllBytes(temporary, ApplicationBytecode.Write(compiled.Program!));
 		try
 		{
 			string location = output ??
@@ -103,18 +103,20 @@ internal static partial class NativeCompiler
 		CliOptions options,
 		TextWriter stderr,
 		CompiledProgram program,
-		bool aot)
+		bool aot,
+		bool tryStaticHost = true)
 	{
 		string project = FindProject()
 			?? throw new BuildException(
-				"--native требует исходники kernc (src/Kern.Cli/Kern.Cli.csproj): из установленного архива используйте kernc exe");
+				"--native требует исходники kernc (src/Kern.AppHost/Kern.AppHost.csproj): из установленного архива используйте kernc exe");
 		string rid = options.TargetRid ?? CurrentRid();
 		string directory = output ??
 			Path.Combine(Path.GetDirectoryName(bytecode)!, "native");
 		Directory.CreateDirectory(directory);
 
 		string scratch = Path.GetDirectoryName(bytecode)!;
-		string publish = Path.Combine(scratch, aot ? "aot" : "single");
+		string? direct = aot && tryStaticHost ? StaticHostBindings(program) : null;
+		string publish = Path.Combine(scratch, direct is not null ? "static" : aot ? "aot" : "single");
 		var start = new ProcessStartInfo("dotnet")
 		{
 			RedirectStandardOutput = true,
@@ -136,9 +138,17 @@ internal static partial class NativeCompiler
 			start.ArgumentList.Add($"-p:KernAotRoots={roots}");
 		if (aot)
 		{
-			if (WriteBindings(program, scratch) is { } bindings)
+			if (direct is not null)
+			{
+				start.ArgumentList.Add("-p:KernStaticHost=true");
+				string file = Path.Combine(scratch, "KernDirectBindings.g.cs");
+				File.WriteAllText(file, direct);
+				start.ArgumentList.Add($"-p:KernDirectBindings={file}");
+			}
+			else if (WriteBindings(program, scratch) is { } bindings)
 				start.ArgumentList.Add($"-p:KernDirectBindings={bindings}");
 			start.ArgumentList.Add("-p:PublishAot=true");
+			start.ArgumentList.Add("-p:OptimizationPreference=Size");
 			start.ArgumentList.Add("-p:TrimMode=full");
 			start.ArgumentList.Add("-p:DebugType=None");
 			start.ArgumentList.Add("-p:DebugSymbols=false");
@@ -147,6 +157,7 @@ internal static partial class NativeCompiler
 		else
 		{
 			start.ArgumentList.Add("-p:PublishSingleFile=true");
+			start.ArgumentList.Add("-p:EnableCompressionInSingleFile=true");
 			start.ArgumentList.Add("-p:IncludeNativeLibrariesForSelfExtract=true");
 		}
 		start.ArgumentList.Add($"-p:KernEmbedProgram={bytecode}");
@@ -168,6 +179,11 @@ internal static partial class NativeCompiler
 					stderr.WriteLine(stdout.Result);
 					stderr.WriteLine(errorText.Result);
 				}
+				if (direct is not null && TryGenerateBindings(program, out _, out _))
+				{
+					stderr.WriteLine($"native: {programName} ({rid}): компактный хост не собран, повторяем с полным NativeAOT");
+					return Publish(bytecode, programName, output, options, stderr, program, aot: true, tryStaticHost: false);
+				}
 				stderr.WriteLine($"native: {programName} ({rid}): NativeAOT не удался (код {process.ExitCode}), используем single-file host");
 				return Publish(bytecode, programName, output, options, stderr, program, aot: false);
 			}
@@ -178,7 +194,7 @@ internal static partial class NativeCompiler
 		}
 
 		bool windows = rid.StartsWith("win-", StringComparison.OrdinalIgnoreCase);
-		string published = Path.Combine(publish, windows ? "kernc.exe" : "kernc");
+		string published = Path.Combine(publish, windows ? "Kern.AppHost.exe" : "Kern.AppHost");
 		if (!File.Exists(published))
 			throw new BuildException($"после публикации не найден хост: {published}");
 		string host = Path.Combine(directory, windows ? programName + ".exe" : programName);
@@ -199,7 +215,7 @@ internal static partial class NativeCompiler
 		}
 		File.Copy(published, host, overwrite: true);
 		if (options.Verbose)
-			stderr.WriteLine(aot ? "native: NativeAOT" : "native: single-file");
+			stderr.WriteLine(direct is not null ? "native: NativeAOT (компактный хост)" : aot ? "native: NativeAOT" : "native: single-file");
 		return host;
 	}
 
@@ -223,7 +239,7 @@ internal static partial class NativeCompiler
 			return false;
 		}
 
-		return TryGenerateBindings(program, out _, out reason);
+		return StaticHostBindings(program) is not null || TryGenerateBindings(program, out _, out reason);
 	}
 
 	internal static bool UsesSkia(CompiledProgram program) =>
@@ -295,13 +311,13 @@ internal static partial class NativeCompiler
 		return $"{os}-{architecture}";
 	}
 
-	/// <summary>Репозиторий разработки: ищем Kern.Cli.csproj от текущего каталога вверх.</summary>
+	/// <summary>Репозиторий разработки: ищем Kern.AppHost.csproj от текущего каталога вверх.</summary>
 	private static string? FindProject()
 	{
 		string? directory = AppContext.BaseDirectory;
 		while (!string.IsNullOrEmpty(directory))
 		{
-			string candidate = Path.Combine(directory, "src", "Kern.Cli", "Kern.Cli.csproj");
+			string candidate = Path.Combine(directory, "src", "Kern.AppHost", "Kern.AppHost.csproj");
 			if (File.Exists(candidate))
 				return candidate;
 			directory = Path.GetDirectoryName(directory);
@@ -310,7 +326,7 @@ internal static partial class NativeCompiler
 		directory = Environment.CurrentDirectory;
 		while (!string.IsNullOrEmpty(directory))
 		{
-			string candidate = Path.Combine(directory, "src", "Kern.Cli", "Kern.Cli.csproj");
+			string candidate = Path.Combine(directory, "src", "Kern.AppHost", "Kern.AppHost.csproj");
 			if (File.Exists(candidate))
 				return candidate;
 			directory = Path.GetDirectoryName(directory);

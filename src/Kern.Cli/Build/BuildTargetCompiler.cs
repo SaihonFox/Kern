@@ -271,7 +271,7 @@ internal static class BuildTargetCompiler
 		IReadOnlyDictionary<string, PackageProvenance>? kbcProvenance = null)
 	{
 		var builder = new StringBuilder();
-		builder.Append("compact-1|").Append(KernCli.Version).Append('|')
+		builder.Append("compact-2|").Append(KernCli.Version).Append('|')
 			.Append(target.Name).Append('|')
 			.Append(target.Kind).Append('|')
 			.Append(target.Entry ?? "").Append('|')

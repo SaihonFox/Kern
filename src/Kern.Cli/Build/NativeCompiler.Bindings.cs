@@ -48,6 +48,24 @@ internal static partial class NativeCompiler
 
 	private static string Literal(string value) => "\"" + JsonEncodedText.Encode(value) + "\"";
 
+	// Для закрытого набора вызовов триммер может удалить неиспользуемые части std.
+	internal static string? StaticHostBindings(CompiledProgram program)
+	{
+		if (LinkedAssemblies(program).Length != 0)
+			return null;
+		var keys = new HashSet<string>(StringComparer.Ordinal);
+		foreach (var (key, descriptor) in UsedDescriptors(program))
+		{
+			if (descriptor?.Method is null || key.StartsWith("dotnet:", StringComparison.Ordinal) ||
+				descriptor is { Owner: "method_info", Name: "call" or "call_static" } or { Owner: "property_info", Name: "get" or "set" })
+				return null;
+			keys.Add(key);
+		}
+		var table = StaticNativeTableGenerator.Generate(program.Catalog, d => keys.Contains(d.NativeKey),
+			"Kern.Cli.Infrastructure", "KernDirectBindings", emitEmpty: true, nativeAot: true);
+		return table.Diagnostics.Count == 0 && keys.SetEquals(table.Keys) ? table.Source : null;
+	}
+
 	private static string? WriteBindings(CompiledProgram program, string scratch)
 	{
 		if (!TryGenerateBindings(program, out string? source, out string? reason))

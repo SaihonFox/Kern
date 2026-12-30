@@ -22,7 +22,7 @@
 | Kern.Compiler | `Kern.Compiler.*` | Core, Bytecode, Binding | Lexing, Syntax (AST), Parsing, Semantics, CodeGen, Optimization (ConstantFolder, PeepholeOptimizer), Formatting (`kernc fmt`) |
 | Kern.Std | — | — | `.kern`-исходники std (`std/kern/ansi.kern`, `csv.kern`, `parse.kern`, `units.kern`; `StdSources` читает EmbeddedResource `std/**`), C#-версии пока остаются для совместимости |
 | libs/* | `Kern.Lib.*` | Runtime | внешние библиотеки: Db, Di, Backend, Ffi, Transpile, Tui, Visual реализованы; Ui — замысел |
-| Kern.AppHost | `Kern.AppHost` | Runtime | Компактный хост `kernc exe` для установленной .NET 11. Загружает сжатые сборки в память и использует общий с CLI код запуска и отладки байткода. |
+| Kern.AppHost | `Kern.AppHost` | Runtime | Хост `kernc exe` для установленной .NET 11 и автономных приложений `build --native`. Загружает сжатые сборки в память либо связывает вызовы при публикации. Использует общий с CLI код запуска и отладки байткода. |
 | Kern.Cli | `Kern.Cli` | Runtime, Compiler, Vm, Binding | `kernc`: run, check, test, build, exe, dll, dis, fmt, repl, clean, tasks, do, help, version; соглашения проекта и сценарии `build.kern` (`docs/BUILDER.md`); поиск внешних библиотек (`LibraryResolver`) |
 | Kern.Tests | `Kern.Tests.*` | все | C#-тесты + прогон `*.kern` тестов |
 

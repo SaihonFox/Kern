@@ -1,14 +1,36 @@
 <Project Sdk="Microsoft.NET.Sdk">
 	<PropertyGroup>
 		<OutputType>Exe</OutputType>
+		<Optimize>true</Optimize>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(KernEmbedProgram)' == ''">
 		<UseAppHost>false</UseAppHost>
 		<GenerateDependencyFile>false</GenerateDependencyFile>
 		<GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
-		<Optimize>true</Optimize>
+	</PropertyGroup>
+	<PropertyGroup Condition="'$(KernEmbedProgram)' != ''">
+		<DefineConstants>$(DefineConstants);KERN_EMBEDDED_HOST</DefineConstants>
+		<DefineConstants Condition="'$(KernStaticHost)' == 'true'">$(DefineConstants);KERN_STATIC_HOST</DefineConstants>
 	</PropertyGroup>
 	<ItemGroup>
 		<ProjectReference Include="../Kern.Runtime/Kern.Runtime.csproj" />
 		<Compile Include="../Kern.Cli/Infrastructure/ConsoleSetup.cs;../Kern.Cli/Infrastructure/EmbeddedProgram.cs;../Kern.Cli/Infrastructure/ProgramBundle.Payload.cs;../Kern.Cli/Infrastructure/ProgramNatives.cs" />
 		<Compile Include="../Kern.Cli/Debug/*.cs" Exclude="../Kern.Cli/Debug/*Client.cs;../Kern.Cli/Debug/ConsoleDebugger.cs" />
+	</ItemGroup>
+	<!-- При динамическом вызове оставляем метаданные привязок VM и стандартной библиотеки. -->
+	<ItemGroup Condition="'$(KernEmbedProgram)' != '' and '$(KernStaticHost)' != 'true'">
+		<TrimmerRootAssembly Include="Kern.Core;Kern.Bytecode;Kern.Vm;Kern.Binding;Kern.Runtime" />
+		<TrimmerRootDescriptor Include="../Kern.Cli/Properties/ILLink.Descriptors.xml" />
+	</ItemGroup>
+	<!-- Режим native: байткод встраивается в однофайловый хост. -->
+	<ItemGroup Condition="'$(KernEmbedProgram)' != ''">
+		<EmbeddedResource Include="$(KernEmbedProgram)" LogicalName="program.kbc" />
+	</ItemGroup>
+	<ItemGroup Condition="'$(KernAotRoots)' != ''">
+		<Compile Include="$(KernAotRoots)" Link="KernAotRoots.g.cs" />
+	</ItemGroup>
+	<Import Project="$(KernLinkedLibraries)" Condition="'$(KernLinkedLibraries)' != ''" />
+	<ItemGroup Condition="'$(KernDirectBindings)' != ''">
+		<Compile Include="$(KernDirectBindings)" Link="KernDirectBindings.g.cs" />
 	</ItemGroup>
 </Project>

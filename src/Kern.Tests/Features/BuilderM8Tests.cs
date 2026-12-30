@@ -165,6 +165,17 @@ public sealed class BuilderM8Tests : IDisposable
 		var build = Run("build", Path.Combine(root, "main.kern"));
 		Assert.True(build.Code == 0, build.Stderr);
 		Assert.Equal(37, Run("run", path).Code);
+		var exe = Run("exe", path);
+		Assert.True(exe.Code == 0, exe.Stderr);
+		string host = exe.Stdout.Trim();
+		Assert.InRange(new FileInfo(host).Length, 1, 1024 * 1024);
+		using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(host)
+		{
+			UseShellExecute = false,
+			CreateNoWindow = true,
+		})!;
+		Assert.True(process.WaitForExit(15000));
+		Assert.Equal(37, process.ExitCode);
 	}
 
 	[Theory]

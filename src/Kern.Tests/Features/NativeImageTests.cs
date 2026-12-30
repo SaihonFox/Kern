@@ -36,6 +36,7 @@ public sealed class NativeImageTests
 		var result = SourceCompiler.CompileFiles([("main.kern", source)], "app", StdPipeline.Catalog(), CompileOptions.Default);
 		Assert.True(result.Success, string.Join('\n', result.ProjectMessages));
 		Assert.Equal(usesSkia, NativeCompiler.UsesSkia(result.Program!));
+		Assert.Equal(usesSkia, ProgramBundle.RuntimeFiles(result.Program!.Module, []).Contains("SkiaSharp"));
 		Assert.True(NativeCompiler.AotCompatible(result.Program!, null, new CliOptions(), out var reason), reason);
 	}
 

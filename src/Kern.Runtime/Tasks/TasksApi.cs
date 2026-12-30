@@ -360,5 +360,5 @@ public static partial class TasksApi
 				KValue.Str(completed.Error?.Message ?? "задача отменена"));
 
 	private static List<KTask> Unwrap<T>(KList<KTask<T>> tasks) =>
-		[.. tasks.Select(task => task.Task)];
+		[.. tasks.Raw.Items.Select(value => new KTask<T>(value).Task)];
 }

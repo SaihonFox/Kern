@@ -44,17 +44,6 @@
 	<ItemGroup>
 		<EmbeddedResource Include="$(IntermediateOutputPath)kern-host-files.txt" LogicalName="kern-host-files.txt" WithCulture="false" />
 	</ItemGroup>
-	<!-- Режим native: байткод встраивается в однофайловый хост. -->
-	<ItemGroup Condition="'$(KernEmbedProgram)' != ''">
-		<EmbeddedResource Include="$(KernEmbedProgram)" LogicalName="program.kbc" />
-	</ItemGroup>
-	<ItemGroup Condition="'$(KernAotRoots)' != ''">
-		<Compile Include="$(KernAotRoots)" Link="KernAotRoots.g.cs" />
-	</ItemGroup>
-	<Import Project="$(KernLinkedLibraries)" Condition="'$(KernLinkedLibraries)' != ''" />
-	<ItemGroup Condition="'$(KernDirectBindings)' != ''">
-		<Compile Include="$(KernDirectBindings)" Link="KernDirectBindings.g.cs" />
-	</ItemGroup>
 	<Import Project="../Kern.WasmHost/Sources.props" />
 	<ItemGroup>
 		<WasmSource Include="../Kern.WasmHost/Sources.props;../Kern.WasmHost/Kern.WasmHost.csproj;../Kern.WasmHost/index.html;../Kern.WasmHost/run.mjs;../Kern.WasmHost/fetch.mjs;../Kern.WasmHost/run.d.mts;../Kern.WasmHost/Program.cs;../Kern.WasmHost/JsExports.cs" />

@@ -20,6 +20,41 @@ public sealed class NativeCompilerTests
 		Assert.True(NativeCompiler.AotCompatible(program, null, new CliOptions(), out _));
 	}
 
+	[Theory]
+	[InlineData("30_threads")]
+	[InlineData("38_attribute_metadata")]
+	public void Standalone_host_can_bind_threads_and_metadata(string example)
+	{
+		var root = new DirectoryInfo(AppContext.BaseDirectory);
+		while (root is not null && !File.Exists(Path.Combine(root.FullName, "Kern.slnx")))
+			root = root.Parent;
+		Assert.NotNull(root);
+		string path = Path.Combine(root.FullName, "examples", example, "src", "main.kern");
+		CompiledProgram program = Compile(File.ReadAllText(path));
+		Assert.True(NativeCompiler.AotCompatible(program, null, new CliOptions(), out var reason), reason);
+		string? source = NativeCompiler.StaticHostBindings(program);
+		Assert.NotNull(source);
+		Assert.DoesNotContain("SkiaSharp", source);
+		Assert.DoesNotContain("BouncyCastle", source);
+		if (example == "30_threads")
+		{
+			Assert.Contains("ThreadApi.Spawn<object>", source);
+			Assert.Contains("ParallelApi.Reduce<object>", source);
+		}
+	}
+
+	[Fact]
+	public void Indirect_native_calls_require_the_runtime_catalog()
+	{
+		var program = Compile("""
+			fun main {
+				var method = typeof<str>().get_method("upper")!
+				println(method.call("kern", <object>[]))
+			}
+			""");
+		Assert.Null(NativeCompiler.StaticHostBindings(program));
+	}
+
 	[Fact]
 	public void Non_generic_dotnet_members_can_use_aot()
 	{

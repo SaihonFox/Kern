@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices;
-using System.Text.Json;
 using Kern.Bytecode;
 using Kern.Cli.Build;
 using Microsoft.NET.HostModel.Bundle;
@@ -43,10 +42,8 @@ internal static partial class ProgramBundle
 				string file = Path.Combine(staging, host);
 				if (IsSingleFile())
 					File.Copy(Environment.ProcessPath!, file);
-				else if (libraries.Count == 0 && RuntimeFiles(module) is { } runtime)
-					BundleRuntime(staging, host, runtime);
 				else
-					BundleDevelopmentHost(staging, host);
+					BundleRuntime(staging, host, RuntimeFiles(module, libraries));
 				using (var writer = new BinaryWriter(File.Open(file, FileMode.Append)))
 				{
 					writer.Write(bytes);
@@ -70,29 +67,6 @@ internal static partial class ProgramBundle
 
 	[System.Diagnostics.CodeAnalysis.UnconditionalSuppressMessage("SingleFile", "IL3000", Justification = "Определение однофайлового хоста.")]
 	private static bool IsSingleFile() => typeof(ProgramBundle).Assembly.Location.Length == 0;
-
-	// В сборке из исходников apphost и управляемые зависимости ещё не объединены.
-	private static void BundleDevelopmentHost(string staging, string host)
-	{
-		string root = AppContext.BaseDirectory;
-		string template = OperatingSystem.IsWindows() ? "kernc.exe" : "kernc";
-		var files = new List<FileSpec> { new(Path.Combine(root, template), host) };
-		var names = new HashSet<string> { "kernc.deps.json", "kernc.runtimeconfig.json" };
-		using var deps = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(root, "kernc.deps.json")));
-		string target = deps.RootElement.GetProperty("runtimeTarget").GetProperty("name").GetString()!;
-		foreach (var library in deps.RootElement.GetProperty("targets").GetProperty(target).EnumerateObject())
-			if (library.Value.TryGetProperty("runtime", out JsonElement runtime))
-				foreach (var asset in runtime.EnumerateObject())
-					names.Add(Path.GetFileName(asset.Name));
-		foreach (string name in names)
-			files.Add(new FileSpec(Path.Combine(root, name), name));
-		string native = Path.Combine(root, "runtimes", RuntimeInformation.RuntimeIdentifier, "native");
-		if (Directory.Exists(native))
-			foreach (string file in Directory.EnumerateFiles(native))
-				if (Path.GetExtension(file) is ".dll" or ".so" or ".dylib")
-					files.Add(new FileSpec(file, Path.GetFileName(file)));
-		Bundle(staging, host, files);
-	}
 
 	private static void Bundle(string staging, string host, List<FileSpec> files)
 	{

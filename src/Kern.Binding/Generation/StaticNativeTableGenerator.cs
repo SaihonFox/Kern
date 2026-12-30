@@ -59,6 +59,7 @@ public static class StaticNativeTableGenerator
 	/// <param name="className">Имя сгенерированного статического класса.</param>
 	/// <param name="methodName">Имя фабричного метода; у partial-таблиц — своё на каждый файл.</param>
 	/// <param name="partial">Объявить класс <c>partial</c> (несколько файлов одной таблицы).</param>
+	/// <param name="nativeAot">Для NativeAOT закрывать обёртки VM так же, как NativeResolver.</param>
 	/// <param name="emitEmpty">Сгенерировать исходник, даже если список привязок пуст.</param>
 	public static NativeTableGenerationResult Generate(
 		NativeCatalog catalog,
@@ -67,7 +68,8 @@ public static class StaticNativeTableGenerator
 		string className = "GeneratedNativeTable",
 		string methodName = "Create",
 		bool partial = false,
-		bool emitEmpty = false)
+		bool emitEmpty = false,
+		bool nativeAot = false)
 	{
 		ArgumentNullException.ThrowIfNull(catalog);
 		ArgumentException.ThrowIfNullOrEmpty(namespaceName);
@@ -87,7 +89,7 @@ public static class StaticNativeTableGenerator
 				continue;
 			}
 
-			if (TryDescribeUnsupported(descriptor, out string? reason))
+			if (TryDescribeUnsupported(descriptor, out string? reason, nativeAot))
 			{
 				diagnostics.Add($"натив '{NativeKey.Describe(descriptor.NativeKey)}' не поддержан статической таблицей: {reason}");
 				continue;
@@ -122,7 +124,7 @@ public static class StaticNativeTableGenerator
 		source.Append("\t{\n");
 		source.Append("\t\tvar table = new NativeTable();\n");
 		foreach ((string key, NativeFunctionDescriptor descriptor) in entries)
-			AppendEntry(source, key, descriptor);
+			AppendEntry(source, key, descriptor, nativeAot);
 		source.Append("\t\treturn table;\n");
 		source.Append("\t}\n");
 		source.Append("}\n");
@@ -134,7 +136,7 @@ public static class StaticNativeTableGenerator
 	}
 
 	/// <summary>Почему член нельзя вызвать из статической таблицы (W2b).</summary>
-	internal static bool TryDescribeUnsupported(NativeFunctionDescriptor descriptor, out string? reason)
+	internal static bool TryDescribeUnsupported(NativeFunctionDescriptor descriptor, out string? reason, bool nativeAot = false)
 	{
 		reason = null;
 		MethodInfo? method = descriptor.Method;
@@ -151,7 +153,7 @@ public static class StaticNativeTableGenerator
 			// такие члены принимают KValue/KNativeBox, а аргументы типа уже стёрты в ключе.
 			// Generic-метод закрывается object'ом, только если T не входит в CLR-подпись
 			// (например, random.choice<T> возвращает KValue).
-			if (RequiresInstantiation(method))
+			if (RequiresInstantiation(method) && !(nativeAot && CanEraseWrappers(method)))
 			{
 				reason = "generic-натив: нужно фиксированное инстанцирование";
 				return true;
@@ -206,6 +208,24 @@ public static class StaticNativeTableGenerator
 		return false;
 	}
 
+	// Как и NativeResolver, передаём настоящие типы через KernTypeArgs.
+	// У обёрток замыканий, задач и списков внутри остаётся исходное значение VM.
+	private static bool CanEraseWrappers(MethodInfo method) =>
+		method.ReturnType == typeof(KValue) &&
+		method.GetGenericArguments().All(t => t.GenericParameterAttributes == GenericParameterAttributes.None &&
+			t.GetGenericParameterConstraints().Length == 0) &&
+		method.GetParameters().All(p => !p.ParameterType.ContainsGenericParameters ||
+			p.ParameterType.IsGenericParameter || IsWrapper(p.ParameterType));
+
+	private static bool IsWrapper(Type type)
+	{
+		if (!type.IsGenericType) return false;
+		Type definition = type.GetGenericTypeDefinition();
+		return definition == typeof(KFunc<>) || definition == typeof(KFunc<,>) || definition == typeof(KFunc<,,>) ||
+			definition == typeof(KAction<>) || definition == typeof(KAction<,>) ||
+			definition == typeof(KList<>) || definition == typeof(KTask<>);
+	}
+
 	private static bool ContainsGenericParameter(Type type)
 	{
 		if (type.IsGenericParameter)
@@ -219,7 +239,8 @@ public static class StaticNativeTableGenerator
 	private static void AppendEntry(
 		StringBuilder source,
 		string key,
-		NativeFunctionDescriptor descriptor)
+		NativeFunctionDescriptor descriptor,
+		bool nativeAot)
 	{
 		MethodInfo? method = descriptor.Method;
 		if (method is { IsGenericMethodDefinition: true })
@@ -257,7 +278,7 @@ public static class StaticNativeTableGenerator
 
 			string argument = "arguments[" + argumentIndex++.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]";
 			Type type = parameter.ParameterType;
-			callArguments.Add(type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KFunc<,>)
+			callArguments.Add(nativeAot && IsWrapper(type) || type.IsGenericType && type.GetGenericTypeDefinition() == typeof(KFunc<,>)
 				? $"new {TypeName(type)}({argument})"
 				: $"KMarshal.To<{TypeName(type)}>({argument})");
 		}
