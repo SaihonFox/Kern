@@ -13,6 +13,8 @@ logs/*.kern
 logs/*.kbc
 logs/*.wasm
 logs/*.dis
+logs/*.dis.txt
+logs/*.kbc.hash
 logs/*.out
 logs/*.err
 logs/*/

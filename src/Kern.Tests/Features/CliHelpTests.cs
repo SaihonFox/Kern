@@ -37,6 +37,18 @@ public sealed class CliHelpTests
 		Assert.Contains("--deny-warnings", direct.ToString());
 	}
 
+	[Theory]
+	[InlineData("run", "kernc run app.kbc", "без компиляции")]
+	[InlineData("exe", "kernc exe app.kbc", "dist/libs/")]
+	[InlineData("expand", "kernc expand main.kern", "kernc dis")]
+	public void Overview_and_topics_document_bytecode_and_expansion(string command, string example, string detail)
+	{
+		Assert.Contains(example, HelpText.General(48));
+		Assert.True(HelpText.TryGet(command, out string? help));
+		Assert.Contains(example, help);
+		Assert.Contains(detail, help);
+	}
+
 	[Fact]
 	public void Unknown_topic_is_a_usage_error()
 	{

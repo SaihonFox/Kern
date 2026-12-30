@@ -19,12 +19,14 @@ internal static class HelpText
 
 				В шаблоне есть build.kern. Папка должна быть пустой или новой.
 				""", "new app hello"),
-			new("run", "Запустить программу", "[параметры] <путь> [аргументы…]", """
+			new("run", "Запуск .kern или .kbc", "[параметры] <файл.kern|папка|файл.kbc> [аргументы…]", """
 				Запускает fun main из файла .kern, готового .kbc или папки проекта.
+				Готовый .kbc выполняется без компиляции в каталоге файла.
+				Параметры компиляции применяются только к исходникам.
 				Аргументы получает main(list<str> args). Для флагов программы используйте --.
 
 				Параметры запуска
-				  --watch              Перезапускать при изменении исходников
+				  --watch              Перезапускать при изменении исходников или .kbc
 				  --profile            Показать время функций и горячие строки
 				  --deny <список>      Запретить возможности, например net,fs.write
 
@@ -35,7 +37,7 @@ internal static class HelpText
 
 				Режим --watch несовместим с отладкой. Если main возвращает i32,
 				значение становится кодом выхода процесса.
-				""", "run hello", "run --watch main.kern", "run --debug-wait ."),
+				""", "run hello", "run app.kbc -- --verbose", "run --watch main.kern", "run --debug-wait ."),
 			new("lint", "Анализ кода", "[параметры] <путь>", """
 				Проверяет файл или проект без запуска и сообщает о подозрительных конструкциях.
 				Флаг --deny-warnings делает предупреждения ошибкой проверки.
@@ -103,14 +105,19 @@ internal static class HelpText
 				Байткод с интерфейсными исходниками сохраняется в out/<имя>.kbc.
 				Для подключения используйте t.kbc("../mathx/out/mathx.kbc").
 				""", "dll mathx"),
-			new("exe", "Собрать приложение", "<папка|файл.kbc> [-O0..-O2] [-p <профиль>]", """
+			new("exe", "EXE из проекта или .kbc", "<папка> [-O0..-O2] [-p <профиль>] | <файл.kbc>", """
 				Создаёт dist/<имя>[.exe] со встроенным байткодом.
-				Внешние библиотеки проекта помещаются в dist/libs/.
+				Для проекта dist находится в его корне, для .kbc — рядом с файлом.
+				Нужна точка входа main. Готовый .kbc не перекомпилируется.
+				Если создан каталог dist/libs/, переносите его вместе с программой.
+				Для поиска внешних библиотек можно задать KERN_LIBS.
 				""", "exe .", "exe app.kbc"),
 			new("expand", "Раскрыть макросы", "<файл.kern|папка|файл.kbc>", """
 				Печатает исходники после раскрытия макросов без запуска main.
-				Для готового .kbc показывает инструкции виртуальной машины.
-				""", "expand .", "expand main.kern"),
+				Для проекта могут выполняться build.kern и макросы.
+				Для .kbc выводит инструкции VM, как kernc dis.
+				Чтобы сохранить результат, перенаправьте стандартный вывод в файл.
+				""", "expand .", "expand main.kern > expanded.kern", "expand app.kbc"),
 			new("dist", "Подготовить поставку", "<папка> [--native [--target <rid>]] [-O0..-O2] [-p <профиль>]", """
 				В dist/<имя>/ помещаются хост, program.kbc и внешние библиотеки в libs/.
 				С --native создаётся один автономный исполняемый файл. Параметр --target
@@ -239,6 +246,12 @@ internal static class HelpText
 		text.AppendLine(width >= 66
 			? "  kernc new app hello   →   kernc run hello   →   kernc test hello"
 			: "  kernc new app hello\n  kernc run hello\n  kernc test hello".ReplaceLineEndings());
+		text.AppendLine();
+		text.AppendLine("Байткод и раскрытие макросов");
+		text.AppendLine("  kernc build main.kern -o app.kbc");
+		text.AppendLine("  kernc run app.kbc");
+		text.AppendLine("  kernc exe app.kbc");
+		text.AppendLine("  kernc expand main.kern");
 		text.AppendLine();
 		return text.Append(width >= 61
 			? "Подробнее о команде   kernc help run   или   kernc run --help"

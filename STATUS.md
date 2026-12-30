@@ -2,7 +2,7 @@
 
 ## Now
 
-CLI bytecode and packaging. `run` and `exe` accept application bytecode, `expand` prints macro output or disassembly, and `exe` embeds bytecode in one host with optional external libraries. Windows x64 development and self-contained hosts verified, including `kern.di`. Build clean, 1770/1770 tests with Redis, docs site built. Linux and macOS packaging remain unverified.
+CLI bytecode and packaging. `run` and `exe` accept application bytecode, `expand` prints macro output or disassembly, and `exe` embeds bytecode in one host with optional external libraries. Windows x64 development and self-contained hosts verified, including `kern.di`. Updated general and per-command help with bytecode and macro examples. Build clean, 1773/1773 tests with Redis, docs site built. Linux and macOS packaging remain unverified.
 
 [Observable properties](examples/60_observable/src/main.kern). Added counter, order tracking and reactive cart total examples using the existing attribute. Output matches the golden file at -O0, -O1 and -O2. Windows build clean, 1765 tests passed with Redis (zero skips).
 
