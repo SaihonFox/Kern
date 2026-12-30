@@ -2,7 +2,9 @@
 
 ## Now
 
-[Issue #2](docs/api/issue3-libraries.md). Added optional [Tui](docs/api/tui-widgets.md) and [Visual](docs/api/visual-graph.md) assemblies, typed CLI commands, locale profiles and disposable reactive streams. Windows build clean, style passed, 1763 tests passed with Redis (zero skips). Ran each guide with only its required libraries. Terminal mouse reports tested synthetically. Native terminal input, full locale data and the proposed observable attribute remain outside this verification.
+[Observable properties](examples/60_observable/src/main.kern). Added counter, order tracking and reactive cart total examples using the existing attribute. Output matches the golden file at -O0, -O1 and -O2. Windows build clean, 1765 tests passed with Redis (zero skips).
+
+[Issue #2](docs/api/issue3-libraries.md). Added optional [Tui](docs/api/tui-widgets.md) and [Visual](docs/api/visual-graph.md) assemblies, typed CLI commands, locale profiles and disposable reactive streams. Windows build clean, style passed, 1763 tests passed with Redis (zero skips). Ran each guide with only its required libraries. Terminal mouse reports tested synthetically. Native terminal input and full locale data remain outside this verification.
 
 [Optimization follow-up and benchmarks](docs/BENCHMARKS.md). Extended -O2 for stepped ranges, indexed reductions, ordered float reductions with SIMD squares, primitive generic and constant specialization, nonescaping tuples and mutual tail calls. Windows build clean, 1746 tests passed with Redis (zero skips). Ten Release workloads verified across three levels in three processes. Median speedup vs -O1 ranged from 1.00x for the control to 76.79x for repeated integer sum of squares. See [limits](docs/ISSUE_3.md) before extrapolating.
 

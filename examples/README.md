@@ -170,7 +170,7 @@
 ## Примеры обновлённых библиотек
 
 Из корня репозитория запустите нужную папку командой `kernc run`. Например, `kernc run examples/53_svd`.
-Для примеров 53–58 ожидаемый вывод лежит в `expected.out`. Пример 59 проверяется HTTP-запросами к двум процессам.
+Для примеров 53–58 и 60 ожидаемый вывод лежит в `expected.out`. Пример 59 проверяется HTTP-запросами к двум процессам.
 
 | Проект | Что показывает | Зависимости помимо стандартной библиотеки |
 |---|---|---|
@@ -181,3 +181,4 @@
 | [57_ffi_callbacks](57_ffi_callbacks/src/main.kern) | Копирование `i32[4]` из результата `memcpy` и один колбэк для двух вызовов `qsort` | `kern.ffi`, [системная библиотека C, 64 бита](57_ffi_callbacks/README.md) |
 | [58_di_factories](58_di_factories/src/main.kern) | Фабрики без `-> T` и время жизни объектов в `singleton`, `transient` и `scoped` | `kern.di` |
 | [59_kestrel_redis](59_kestrel_redis/src/main.kern) | Общий лимит запросов, сессии и повтор событий SSE на двух серверах Kestrel | `kern.backend`, ASP.NET Core Runtime 11 и Redis. [Запуск и проверка](59_kestrel_redis/README.md) |
+| [60_observable](60_observable/src/main.kern) | `#[observable]` на счётчике и статусе заказа, отписка и пересчёт суммы через `computed` | Нет |

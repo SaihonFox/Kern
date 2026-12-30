@@ -1,0 +1,58 @@
+use kern.reactive[computed]
+
+// 1. Событие получает старое и новое значения. Повторная запись не вызывает событие.
+type counter {
+	#[observable] i32 count { get; set } = 0
+}
+
+fun watch_counter() {
+	var c = counter()
+	c.count_changed += fun((i32 old_value, i32 new_value) change) {
+		println(f"Счётчик: ${change.old_value} → ${change.new_value}")
+	}
+	c.count += 1
+	c.count = 1
+	c.count = 5
+}
+
+// 2. Для отписки сохраняем тот же обработчик.
+type order {
+	#[observable] str status { get; set } = "Создан"
+}
+
+fun track_order() {
+	var item = order()
+	var notify = fun((str old_value, str new_value) change) {
+		println(f"Заказ: ${change.old_value} → ${change.new_value}")
+	}
+	item.status_changed += notify
+	item.status = "Оплачен"
+	item.status = "Отправлен"
+	item.status_changed -= notify
+	item.status = "Доставлен"
+	println(f"Статус после отписки: ${item.status}")
+}
+
+// 3. Сумма пересчитывается при изменении количества.
+type cart_line(i32 price) {
+	#[observable] i32 quantity { get; set } = 1
+}
+
+fun update_total() {
+	var line = cart_line(150)
+	(i32 old_value, i32 new_value) initial = (line.quantity, line.quantity)
+	var total = computed<(i32 old_value, i32 new_value), i32>(initial, line.quantity_changed,
+		fun((i32 old_value, i32 new_value) change) -> i32 change.new_value * line.price)
+	println(f"Начальная сумма: ${total.value} ₽")
+	total.changed += fun(i32 amount) { println(f"Новая сумма: ${amount} ₽") }
+	line.quantity = 3
+	line.quantity = 3
+	line.quantity = 2
+	total.dispose()
+}
+
+fun main {
+	watch_counter()
+	track_order()
+	update_total()
+}
