@@ -6,6 +6,7 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<InternalsVisibleTo Include="Kern.Tests" />
+		<InternalsVisibleTo Include="Kern.Benchmarks" />
 	</ItemGroup>
 	<!--
 		Нативные модули и типы находятся рефлексией по [KernModule]/[KernType]/[KernMember],

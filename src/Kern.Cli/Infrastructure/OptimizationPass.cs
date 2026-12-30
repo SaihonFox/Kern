@@ -30,10 +30,12 @@ internal static class OptimizationPass
 		{
 			if (module.EntryPoint >= 0)
 				Devirtualizer.Apply(module);
+			PeepholeOptimizer.Optimize(module);
 			module = Inliner.Inline(module);
 			TryApply(PeepholeType, "Optimize", ref module, ref note);
 			ConstantFolder.Fold(module);
 			module = DeadFunctionEliminator.Eliminate(module);
+			MutualTailCalls.Optimize(module);
 		}
 
 		StackAnalyzer.Compute(module);

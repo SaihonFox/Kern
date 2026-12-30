@@ -38,8 +38,8 @@ public sealed partial class Interpreter
 				Profiler?.Sample(function, instruction);
 				switch (op)
 				{
-					case OpCode.ArraySumI32:
-						ArraySumI32(ref stack);
+					case >= OpCode.ArraySumI32 and <= OpCode.ArrayProductSquares:
+						ReduceArray(op, ref stack);
 						break;
 					// ---------- стек ----------
 					case OpCode.Nop:
@@ -331,28 +331,15 @@ public sealed partial class Interpreter
 							typeArgs = FrameTypeArguments(called, locals, callTypeArgs);
 							break;
 						}
-					// Хвостовая саморекурсия (spec §6, раунд 27): аргументы уже на стеке,
-					// новый кадр не создаётся — переиспользуются текущий кадр и его база.
 					case OpCode.TailCall:
 						{
-							int calleeIndex = code[pc++];
-							int argc = code[pc++];
-							FunctionDef callee = _module.FunctionPool[calleeIndex];
-							if (!ReferenceEquals(callee, function))
-								throw new KernPanic(
-									$"TailCall: цель '{callee.Name}' не совпадает с текущей функцией '{function.Name}'");
-							if (argc != callee.ParamCount)
-								throw new KernPanic(
-									$"TailCall '{callee.Name}': argc={argc}, параметров {callee.ParamCount}");
-							if (stack.Count - argc != stackBase)
-								throw new KernPanic(
-									$"нарушен баланс стека перед TailCall в '{callee.Name}': " +
-									$"глубина {stack.Count}, ожидалось {stackBase + argc}");
-
-							KValue[] calleeLocals = AllocateLocals(callee);
-							stack.CopyTo(stackBase, calleeLocals, argc);
-							stack.Truncate(stackBase);
-							locals = calleeLocals;
+							FunctionDef callee = _module.FunctionPool[code[pc++]];
+							locals = TransferTailFrame(function, callee, code[pc++], ref stack, stackBase, locals);
+							if (!ReferenceEquals(function, callee))
+							{
+								captures = null;
+								typeArgs = null;
+							}
 							function = callee;
 							code = callee.Code;
 							pc = 0;

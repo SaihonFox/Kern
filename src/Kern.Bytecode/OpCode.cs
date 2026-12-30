@@ -176,7 +176,7 @@ public enum OpCode
 	ListSet,          // нет операндов: [list/array, индекс i32, значение] -> пусто; отрицательный индекс с конца
 
 	// --- хвостовая саморекурсия (spec §6, раунд 27) ---
-	TailCall,         // functionIdx, argc: как Call, но переиспользует текущий кадр (только сама функция)
+	TailCall,         // functionIdx, argc: как Call, но переиспользует текущий кадр (включая взаимные переходы -O2)
 
 	// --- генераторы (spec §6, раунд 27) ---
 	Yield,            // нет операндов: снять значение и приостановить состояние до следующего next()
@@ -230,8 +230,13 @@ public enum OpCode
 	PercentSub,
 	PercentMul,
 	PercentDiv,
-	/// <summary>Массив, аккумулятор и переменная цикла → сумма i32 и последняя переменная.</summary>
+	/// <summary>Массив, аккумулятор и переменная цикла → результат и последняя переменная. Имя первой команды сохранено для совместимости.</summary>
 	ArraySumI32,
+	ArraySubtract,
+	ArrayProduct,
+	ArraySumSquares,
+	ArraySubtractSquares,
+	ArrayProductSquares,
 }
 
 /// <summary>Раскладка операндов и вспомогательные проверки для <see cref="OpCode"/>.</summary>
@@ -265,7 +270,7 @@ public static class OpCodeInfo
 	public static bool IsJump(OpCode op) => op is OpCode.Jmp or OpCode.JmpIf or OpCode.JmpIfNot;
 
 	/// <summary>Известен ли номер опкода (защита от мусора в .kbc).</summary>
-	public static bool IsDefined(int value) => value >= 0 && value <= (int)OpCode.ArraySumI32;
+	public static bool IsDefined(int value) => value >= 0 && value <= (int)OpCode.ArrayProductSquares;
 
 	public static bool IsDefined(OpCode op) => IsDefined((int)op);
 }

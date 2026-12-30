@@ -20,15 +20,16 @@ public static partial class PeepholeOptimizer
 		{
 			if ((function.Flags & MemberFlags.Native) != 0 || function.Code.Length == 0)
 				continue;
-			OptimizeFunction(function);
+			OptimizeFunction(module, function);
 		}
 
 		return module;
 	}
 
-	private static void OptimizeFunction(FunctionDef function)
+	private static void OptimizeFunction(KbcModule module, FunctionDef function)
 	{
 		List<Instruction> instructions = Decode(function.Code);
+		ReplaceTuples(module, function, instructions);
 		Dictionary<int, int> byStart = [];
 		for (var index = 0; index < instructions.Count; index++)
 			byStart[instructions[index].Start] = index;
@@ -235,5 +236,7 @@ public static partial class PeepholeOptimizer
 		public bool Removed { get; set; }
 
 		public int NewStart { get; set; }
+
+		public int ExtraStores { get; set; }
 	}
 }

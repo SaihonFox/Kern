@@ -137,6 +137,11 @@ public sealed class FunctionDef
 
 	public bool IsNative => (Flags & MemberFlags.Native) != 0;
 
+	/// <summary>Обычная функция без собственного контекста пакета, разрешений или кэша.</summary>
+	public bool CanTransferTailFrame => OwnerType < 0 && Code.Length != 0 &&
+		(Flags & ~(MemberFlags.Static | MemberFlags.Pub | MemberFlags.Priv)) == 0 &&
+		!Attributes.Exists(a => a.Name is not (AttributeUse.DebugSource or "kern.param_names"));
+
 	/// <summary>Строка исходника для смещения кода (последняя запись с Offset &lt;= offset).</summary>
 	public int? LineAt(int offset)
 	{

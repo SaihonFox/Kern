@@ -34,15 +34,13 @@ public static class Inliner
 		var jumps = new List<(int At, int Target)>();
 		var nextLocal = caller.LocalCount;
 		var targets = instructions.Where(i => OpCodeInfo.IsJump(i.Op)).Select(i => i.Operands[0]).ToHashSet();
-		bool literal = false;
-		foreach (Instruction instruction in instructions)
+		for (int index = 0; index < instructions.Length; index++)
 		{
-			bool specialize = literal && !targets.Contains(instruction.Start);
-			literal = instruction.Op is OpCode.PushI32 or OpCode.PushTrue or OpCode.PushFalse;
+			var instruction = instructions[index];
 			int outputStart = output.Count;
 			offsetMap[instruction.Start] = outputStart;
-			if (instruction.Op == OpCode.Call &&
-				TryInline(module, callerIndex, caller, instruction, specialize, outputStart, ref nextLocal, out List<Instruction> replacement))
+			if (instruction.Op is OpCode.Call or OpCode.CallGeneric &&
+				TryInline(module, callerIndex, caller, instructions, index, targets, outputStart, ref nextLocal, out List<Instruction> replacement))
 			{
 				foreach (Instruction item in replacement)
 				{
@@ -72,23 +70,29 @@ public static class Inliner
 		KbcModule module,
 		int callerIndex,
 		FunctionDef caller,
-		Instruction call,
-		bool specialize,
+		Instruction[] instructions,
+		int index,
+		HashSet<int> targets,
 		int outputStart,
 		ref int nextLocal,
 		out List<Instruction> replacement)
 	{
 		replacement = [];
-		if (call.Operands.Length != 2)
-			return false;
+		var call = instructions[index];
 		int targetIndex = call.Operands[0];
 		int argc = call.Operands[1];
 		if ((uint)targetIndex >= (uint)module.FunctionPool.Count)
 			return false;
 		FunctionDef callee = module.FunctionPool[targetIndex];
+		bool generic = call.Op == OpCode.CallGeneric;
+		bool scalar = CanSpecialize(callee);
+		int[] types = generic ? module.TypeSigListPool[call.Operands[2]] : [];
+		if (generic && (!scalar || types.Any(t => module.TypeSigPool[t] is not TypeSig.PrimSig)))
+			return false;
+		var known = scalar ? KnownArguments(instructions, index, argc, targets) : null;
 		if (targetIndex == callerIndex ||
 			(!callee.Attributes.Any(attribute => attribute.Name == "inline") &&
-				!(specialize && CanSpecialize(callee))) ||
+				!generic && known is null) ||
 			callee.Attributes.Any(attribute => attribute.Name == "no_inline") ||
 			!CanInline(callee, argc) || HasScopeBarrier(caller) || HasScopeBarrier(callee) ||
 			!SameProvenance(caller, callee))
@@ -101,9 +105,23 @@ public static class Inliner
 
 		// Аргументы лежат на стеке в порядке arg0..argN-1; снимаем с конца.
 		for (int argument = argc - 1; argument >= 0; argument--)
-			replacement.Add(new Instruction(0, OpCode.StoreLocal, [parameterBase + argument]));
+			replacement.Add(known?.ContainsKey(argument) == true
+				? new Instruction(0, OpCode.Pop, [])
+				: new Instruction(0, OpCode.StoreLocal, [parameterBase + argument]));
 
 		Instruction[] body = Decode(callee.Code);
+		for (int i = 0; i < body.Length; i++)
+		{
+			var op = body[i];
+			if (op.Op == OpCode.LoadLocal && known is not null && known.TryGetValue(op.Operands[0], out var value))
+				body[i] = value with { Start = op.Start };
+			if (generic && op.Op == OpCode.TypeOfParam)
+			{
+				if ((uint)op.Operands[0] >= types.Length)
+					return false;
+				body[i] = new Instruction(op.Start, OpCode.TypeOfSig, [types[op.Operands[0]]]);
+			}
+		}
 		var newStart = new Dictionary<int, int>(body.Length);
 		var position = outputStart;
 		foreach (Instruction store in replacement)
@@ -175,12 +193,27 @@ public static class Inliner
 		return null;
 	}
 
-	// Специализируем короткие скалярные функции с известным последним аргументом.
-	// Следующий проход подставит литерал в тело, сохраняя вычисление остальных аргументов.
+	// Не пересекаем цели переходов и выражения с неизвестным эффектом на стек.
+	private static Dictionary<int, Instruction>? KnownArguments(Instruction[] code, int call, int argc, HashSet<int> targets)
+	{
+		Dictionary<int, Instruction>? values = null;
+		for (int pos = call, arg = argc - 1; arg >= 0 && pos > 0 && !targets.Contains(code[pos].Start); arg--)
+		{
+			var item = code[--pos];
+			if (item.Op is OpCode.PushI32 or OpCode.PushTrue or OpCode.PushFalse or OpCode.PushI64 or OpCode.PushF64)
+				(values ??= []).Add(arg, item);
+			else if (item.Op is not (OpCode.LoadLocal or OpCode.PushConst or OpCode.PushNil))
+				break;
+		}
+		return values;
+	}
+
+	// Только тела без записи в параметры и зависимостей от скрытого контекста кадра.
 	private static bool CanSpecialize(FunctionDef callee) =>
-		callee.OwnerType < 0 && callee.ParamCount > 0 && callee.Code.Length <= 24 &&
+		!callee.IsNative && callee.OwnerType < 0 && callee.Code.Length is > 0 and <= 48 &&
 		Decode(callee.Code).All(i => i.Op is OpCode.LoadLocal or OpCode.PushI32 or OpCode.PushTrue
-			or OpCode.PushFalse or OpCode.Add or OpCode.Sub or OpCode.Mul or OpCode.Eq or OpCode.Lt
+			or OpCode.PushFalse or OpCode.PushI64 or OpCode.PushF64 or OpCode.TypeOfParam
+			or >= OpCode.Add and <= OpCode.Not or >= OpCode.ConvI8 and <= OpCode.ConvBool
 			or OpCode.Ret or OpCode.Jmp or OpCode.JmpIf or OpCode.JmpIfNot);
 
 	private static bool CanInline(FunctionDef callee, int argc)

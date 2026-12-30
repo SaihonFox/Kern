@@ -96,7 +96,8 @@ public sealed class Profiler
 				frame.Caller.ChildMilliseconds += milliseconds;
 			frame.Node.Milliseconds += milliseconds;
 			frame.Node.SelfMilliseconds += self;
-			if (_functions.TryGetValue(function, out Entry? entry))
+			// При хвостовом переходе время относится к функции, открывшей кадр.
+			if (_functions.TryGetValue(frame.Function, out Entry? entry))
 			{
 				entry.Milliseconds += milliseconds;
 				entry.SelfMilliseconds += self;

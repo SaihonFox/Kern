@@ -186,6 +186,32 @@ public sealed partial class Interpreter
 		return new CallStart(callee, calleeLocals, callBase);
 	}
 
+	// Даже при загрузке готового байткода переход не должен обходить границы пакетов,
+	// разрешения, конструкторы, мемоизацию или специальную диспетчеризацию.
+	private KValue[] TransferTailFrame(FunctionDef caller, FunctionDef callee, int argc,
+		ref OperandStack stack, int stackBase, KValue[] previous)
+	{
+		if (!ReferenceEquals(caller, callee) &&
+			(!caller.CanTransferTailFrame || !callee.CanTransferTailFrame || caller.ReturnType != callee.ReturnType))
+			throw new KernPanic($"TailCall: недопустимый переход из '{caller.Name}' в '{callee.Name}'");
+		if (argc != callee.ParamCount)
+			throw new KernPanic($"TailCall '{callee.Name}': argc={argc}, параметров {callee.ParamCount}");
+		if (stack.Count - argc != stackBase)
+			throw new KernPanic($"нарушен баланс стека перед TailCall в '{callee.Name}': " +
+				$"глубина {stack.Count}, ожидалось {stackBase + argc}");
+
+		// Только короткие тела без адреса локального слота. Совпадение операнда
+		// с номером RefLocal даёт консервативный отказ от повторного использования.
+		bool reuse = Debugger is null && previous.Length == callee.LocalCount &&
+			caller.Code.Length <= 128 && !caller.Code.AsSpan().Contains((int)OpCode.RefLocal);
+		KValue[] locals = reuse ? previous : AllocateLocals(callee);
+		if (reuse)
+			locals.AsSpan(argc).Clear();
+		stack.CopyTo(stackBase, locals, argc);
+		stack.Truncate(stackBase);
+		return locals;
+	}
+
 	/// <summary>
 	/// Результат <see cref="BeginCall"/>: новый кадр (<see cref="Function"/> = null —
 	/// нативный вызов уже выполнен, кадр не создавался).

@@ -1,3 +1,8 @@
+## Optimized calls and reductions
+
+- At `-O2` eligible mutually recursive tail calls share a frame. Other optimization levels retain the previous depth limit for mutual calls.
+- New reduction opcodes require an updated VM. Floating-point accumulation preserves source order.
+
 ## Issue #3
 
 - Add optional import-cycle and literal-length warnings (KRN2624 and KRN2623), with a guarded LSP fix for literal lengths.

@@ -61,16 +61,40 @@ public sealed class LoopOptimizationTests
 		Assert.Contains(OpCode.ArraySumI32, code);
 	}
 
-	private static List<OpCode> Check(string source)
+	[Theory]
+	[InlineData("i32", "*=", "x", OpCode.ArrayProduct)]
+	[InlineData("i32", "-=", "x * x", OpCode.ArraySubtractSquares)]
+	[InlineData("i32", "*=", "x * x", OpCode.ArrayProductSquares)]
+	[InlineData("f32", "+=", "x * x", OpCode.ArraySumSquares)]
+	[InlineData("f32", "-=", "x", OpCode.ArraySubtract)]
+	[InlineData("f64", "+=", "x * x", OpCode.ArraySumSquares)]
+	[InlineData("f64", "*=", "x", OpCode.ArrayProduct)]
+	public void Vectorized_reductions_preserve_scalar_order_and_tail(string type, string op, string expression, OpCode expected)
 	{
-		var expected = StdPipeline.Run(source, "main");
+		string initial = type == "i32" ? "7" : "0.125" + type;
+		string values = string.Join(", ", Enumerable.Range(1, 37)
+			.Select(i => type == "i32" ? (2 * i + 1).ToString() : $"{i}.3{type}"));
+		var code = Check($$"""
+			fun reduce() -> {{type}} {
+				array<{{type}}> xs = <{{type}}>[{{values}}]
+				{{type}} total = {{initial}}
+				loop x in xs { total {{op}} {{expression}} }
+				total
+			}
+			""", "reduce");
+		Assert.Contains(expected, code);
+	}
+
+	private static List<OpCode> Check(string source, string function = "main")
+	{
+		var expected = StdPipeline.Run(source, function);
 		var catalog = StdPipeline.Catalog();
 		var result = StdPipeline.CompileWithDiagnostics(source, catalog, optimizeLoops: true);
 		Assert.NotNull(result.Module);
 		var module = result.Module.Module;
 		KbcModuleValidator.Validate(module);
-		Assert.Equal(expected, new Interpreter(module, new NativeResolver(catalog)).Run("main"));
-		Assert.True(module.TryFindFunction("main", 0, out var index));
+		Assert.Equal(expected, new Interpreter(module, new NativeResolver(catalog)).Run(function));
+		Assert.True(module.TryFindFunction(function, 0, out var index));
 		var code = module.FunctionPool[index].Code;
 		List<OpCode> ops = [];
 		for (int pc = 0; pc < code.Length; pc += OpCodeInfo.InstructionSize((OpCode)code[pc]))

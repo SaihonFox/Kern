@@ -11,17 +11,6 @@ public sealed partial class CodeGenerator
 
 	// Рассматриваем только точную форму, которую создаёт Binder.BindIterationLoop.
 	// Единственный эффект тела — запись арифметического результата в обычный слот.
-	private bool IsReduction(BoundAssignment item, BoundAssignment update)
-	{
-		bool Plain(int slot) => !_boxedSlots.Contains(slot) && !_refSlots.Contains(slot);
-
-		return item.Type.Equals(PrimitiveType.I32) && update.Type.Equals(PrimitiveType.I32) &&
-			item.Slot != update.Slot && Plain(item.Slot) && Plain(update.Slot) &&
-			update.Value is BoundBinaryExpression(
-				BoundVariableExpression left, "+" or "-" or "*", BoundVariableExpression right, _, _) &&
-			left.Slot == update.Slot && right.Slot == item.Slot;
-	}
-
 	private bool TryEmitArraySum(BoundBlock block)
 	{
 		if (block.Statements is not [
@@ -31,11 +20,22 @@ public sealed partial class CodeGenerator
 			BoundLoopStatement { Body.Statements: [
 				BoundAssignment { Value: BoundIndexExpression(BoundVariableExpression target,
 					BoundVariableExpression index, _, _) } item,
-				BoundAssignment { Value: BoundBinaryExpression { Operator: "+" } } update,
+				BoundAssignment { Value: BoundBinaryExpression binary } update,
 				BoundAssignment] }] ||
 			!array.Name.StartsWith("#iter", StringComparison.Ordinal) || target.Slot != array.Slot ||
 			!counter.Name.StartsWith("#index", StringComparison.Ordinal) || index.Slot != counter.Slot ||
-			!IsReduction(item, update))
+			!item.Type.Equals(update.Type) || !item.Value.Type.Equals(item.Type) ||
+			item.Type is not PrimitiveType { Primitive: PrimitiveKind.I32 or PrimitiveKind.F32 or PrimitiveKind.F64 } ||
+			item.Slot == update.Slot || _boxedSlots.Contains(item.Slot) || _refSlots.Contains(item.Slot) ||
+			_boxedSlots.Contains(update.Slot) || _refSlots.Contains(update.Slot) ||
+			binary.Left is not BoundVariableExpression accumulator || accumulator.Slot != update.Slot ||
+			binary.Operator is not ("+" or "-" or "*"))
+			return false;
+
+		bool IsItem(BoundExpression expression) => expression is BoundVariableExpression v && v.Slot == item.Slot;
+		bool square = binary.Right is BoundBinaryExpression(var left, "*", var right, _, _) &&
+			IsItem(left) && IsItem(right);
+		if (!square && !IsItem(binary.Right))
 			return false;
 
 		// Источник может изменить аккумулятор. Вычисляем его ровно один раз до загрузки слотов.
@@ -43,91 +43,20 @@ public sealed partial class CodeGenerator
 		EmitExpression(source);
 		Emit(OpCode.LoadLocal, update.Slot);
 		Emit(OpCode.LoadLocal, item.Slot);
-		Emit(OpCode.ArraySumI32);
+		Emit(ArrayReductionOp(binary.Operator, square));
 		Emit(OpCode.StoreLocal, item.Slot);
 		Emit(OpCode.StoreLocal, update.Slot);
 		return true;
 	}
 
-	private sealed record RangeReduction(int Start, int Count, BoundLoopStatement Loop,
-		BoundAssignment Item, BoundAssignment Update)
+	private static OpCode ArrayReductionOp(string op, bool square) => (op, square) switch
 	{
-		public bool Independent(RangeReduction other) =>
-			Start == other.Start && Count == other.Count &&
-			Item.Slot != other.Item.Slot && Item.Slot != other.Update.Slot &&
-			Update.Slot != other.Item.Slot && Update.Slot != other.Update.Slot;
-	}
-
-	private RangeReduction? MatchRange(BoundBlock block)
-	{
-		if (block.Statements is not [
-			BoundLocalDeclaration { Initializer: BoundRangeOperation(OpCode.NewRange, [
-				BoundLiteralExpression { Numeric: { IsFloat: false } start },
-				BoundLiteralExpression { Numeric: { IsFloat: false } end },
-				BoundLiteralExpression { Numeric: { IsFloat: false } step },
-				BoundLiteralExpression { Value: bool inclusive }], _, _) } range,
-			BoundLocalDeclaration, BoundLocalDeclaration,
-			BoundLoopStatement { Body.Statements: [
-				BoundAssignment { Value: BoundRangeOperation(OpCode.RangeAt, [BoundVariableExpression target, _], _, _) } item,
-				BoundAssignment update, BoundAssignment] } loop] ||
-			!range.Name.StartsWith("#range", StringComparison.Ordinal) || target.Slot != range.Slot ||
-			!item.Value.Type.Equals(PrimitiveType.I32) || !step.IntegerValue.IsOne || !IsReduction(item, update))
-			return null;
-
-		var count = end.IntegerValue - start.IntegerValue + (inclusive ? 1 : 0);
-		if (count < 0 || count > int.MaxValue || start.IntegerValue < int.MinValue || end.IntegerValue > int.MaxValue)
-			return null;
-		return new RangeReduction((int)start.IntegerValue, (int)count, loop, item, update);
-	}
-
-	private bool TryEmitReduction(IReadOnlyList<BoundStatement> statements, ref int index, BoundBlock block)
-	{
-		if (TryEmitArraySum(block))
-			return true;
-		if (MatchRange(block) is not { } first)
-			return false;
-
-		RangeReduction? second = null;
-		if (index + 1 < statements.Count && statements[index + 1] is BoundBlock next &&
-			MatchRange(next) is { } candidate && first.Independent(candidate))
-		{
-			second = candidate;
-			index++;
-		}
-
-		if (first.Count <= 8)
-		{
-			for (var i = 0; i < first.Count; i++)
-			{
-				EmitIteration(first, first.Start + i);
-				if (second is not null)
-					EmitIteration(second, second.Start + i);
-			}
-			return true;
-		}
-
-		if (second is null)
-			return false;
-		// Оставляем счётчик первого цикла. Переменная второго может быть видна после цикла.
-		for (var i = 0; i < 3; i++)
-			EmitStatement(block.Statements[i], false);
-		var copy = second.Item with
-		{
-			Value = new BoundVariableExpression(first.Item.Name, first.Item.Slot, first.Item.Type, first.Item.Span)
-		};
-		var body = first.Loop.Body with
-		{
-			Statements = [first.Item, first.Update, copy, second.Update, first.Loop.Body.Statements[^1]]
-		};
-		EmitLoopStatement(first.Loop with { Body = body });
-		return true;
-	}
-
-	private void EmitIteration(RangeReduction reduction, int value)
-	{
-		RecordLine(reduction.Item.Span);
-		Emit(OpCode.PushI32, value);
-		Emit(OpCode.StoreLocal, reduction.Item.Slot);
-		EmitStatement(reduction.Update, false);
-	}
+		("+", false) => OpCode.ArraySumI32,
+		("-", false) => OpCode.ArraySubtract,
+		("*", false) => OpCode.ArrayProduct,
+		("+", true) => OpCode.ArraySumSquares,
+		("-", true) => OpCode.ArraySubtractSquares,
+		("*", true) => OpCode.ArrayProductSquares,
+		_ => throw new InvalidOperationException("Неизвестная операция свёртки массива")
+	};
 }
