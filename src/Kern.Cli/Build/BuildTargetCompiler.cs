@@ -170,7 +170,7 @@ internal static class BuildTargetCompiler
 
 		if (session.OptionsFor(target).DebugInfo)
 			AddDebugSources(compiled.Program!.Module, files.Select(file => (file.ModulePath, file.FullPath)));
-		Write(compiled.Program!.Module, path);
+		Write(compiled.Program!, path);
 		SaveHash(path, hash);
 		return new BuildTargetResult(target, compiled, path);
 	}
@@ -256,7 +256,7 @@ internal static class BuildTargetCompiler
 			AddDebugSources(compiled.Program!.Module, project.Files.Select(file => (
 				file.Path,
 				Path.GetFullPath(Path.Combine(project.Root, file.Path.Replace('/', Path.DirectorySeparatorChar))))));
-		Write(compiled.Program!.Module, path);
+		Write(compiled.Program!, path);
 		SaveHash(path, hash);
 		return new BuildTargetResult(target, compiled, path);
 	}
@@ -271,7 +271,7 @@ internal static class BuildTargetCompiler
 		IReadOnlyDictionary<string, PackageProvenance>? kbcProvenance = null)
 	{
 		var builder = new StringBuilder();
-		builder.Append(KernCli.Version).Append('|')
+		builder.Append("compact-1|").Append(KernCli.Version).Append('|')
 			.Append(target.Name).Append('|')
 			.Append(target.Kind).Append('|')
 			.Append(target.Entry ?? "").Append('|')
@@ -440,14 +440,14 @@ internal static class BuildTargetCompiler
 		}
 	}
 
-	private static void Write(KbcModule module, string path)
+	private static void Write(CompiledProgram program, string path)
 	{
 		try
 		{
 			string? directory = Path.GetDirectoryName(Path.GetFullPath(path));
 			if (directory is { Length: > 0 })
 				Directory.CreateDirectory(directory);
-			File.WriteAllBytes(path, KbcWriter.Write(module));
+			File.WriteAllBytes(path, ApplicationBytecode.Write(program));
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{

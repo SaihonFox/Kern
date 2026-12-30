@@ -2,6 +2,7 @@ using System.Diagnostics;
 using Kern.Binding.Catalog;
 using Kern.Bytecode;
 using Kern.Cli.Infrastructure;
+using Kern.Compiler.Optimization;
 
 namespace Kern.Cli.Build;
 
@@ -228,7 +229,7 @@ internal static partial class NativeCompiler
 	internal static bool UsesSkia(CompiledProgram program) =>
 		UsedDescriptors(program).Any(pair => pair.Descriptor?.Owner is "kern.image" or "bitmap");
 
-	private static IEnumerable<(string Key, NativeFunctionDescriptor? Descriptor)> UsedDescriptors(CompiledProgram program)
+	internal static IEnumerable<(string Key, NativeFunctionDescriptor? Descriptor)> UsedDescriptors(CompiledProgram program)
 	{
 		var descriptors = new Dictionary<string, NativeFunctionDescriptor>(StringComparer.Ordinal);
 		foreach (var descriptor in program.Catalog.Functions)
@@ -276,28 +277,8 @@ internal static partial class NativeCompiler
 		return path;
 	}
 
-	/// <summary>Индексы нативных функций, реально вызываемых из кода модуля.</summary>
-	internal static IEnumerable<int> UsedNativeFunctions(KbcModule module)
-	{
-		var used = new HashSet<int>();
-		foreach (FunctionDef function in module.FunctionPool)
-		{
-			if ((function.Flags & MemberFlags.Native) != 0 || function.Code.Length == 0)
-				continue;
-			var offset = 0;
-			while (offset < function.Code.Length)
-			{
-				var op = (OpCode)function.Code[offset];
-				int count = OpCodeInfo.OperandCount(op);
-				if (op is OpCode.Call or OpCode.CallVirtual or OpCode.CallBase or OpCode.TailCall
-					or OpCode.CallGeneric or OpCode.CallVirtualGeneric or OpCode.MakeFunc or OpCode.MakeClosure)
-					used.Add(function.Code[offset + 1]);
-				offset += 1 + count;
-			}
-		}
-
-		return used;
-	}
+	internal static IEnumerable<int> UsedNativeFunctions(KbcModule module) =>
+		DeadFunctionEliminator.ReferencedFunctions(module);
 
 	/// <summary>RID текущей платформы (без вызова `dotnet --info`).</summary>
 	private static string CurrentRid()

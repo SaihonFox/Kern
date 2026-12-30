@@ -102,6 +102,31 @@ internal sealed class RemoteDebugHost : IDebugHook, IDisposable
 
 	internal bool IsDapLaunch => _program is null;
 
+	internal bool WaitForDebugger(TextWriter stderr)
+	{
+		using var cancellation = new CancellationTokenSource();
+		ConsoleCancelEventHandler handler = (_, args) =>
+		{
+			args.Cancel = true;
+			cancellation.Cancel();
+		};
+		Console.CancelKeyPress += handler;
+		try
+		{
+			if (!IsDapLaunch)
+				stderr.WriteLine("отладка: ожидание подключения перед запуском программы; Ctrl+C — отмена");
+			return WaitForDebugger(cancellation.Token);
+		}
+		catch (OperationCanceledException)
+		{
+			return false;
+		}
+		finally
+		{
+			Console.CancelKeyPress -= handler;
+		}
+	}
+
 	public bool WaitForDebugger(CancellationToken cancellation)
 	{
 		_readyToRun.Wait(cancellation);

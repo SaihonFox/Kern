@@ -197,7 +197,7 @@ internal static class RunCommand
 			return 1;
 		}
 
-		if (debugger is RemoteDebugHost { WaitOnStart: true } remote && !WaitForDebugger(remote, stderr))
+		if (debugger is RemoteDebugHost { WaitOnStart: true } remote && !remote.WaitForDebugger(stderr))
 			return 130;
 
 		FunctionDef entryPoint = program.Module.FunctionPool[entry];
@@ -250,31 +250,6 @@ internal static class RunCommand
 				Directory.SetCurrentDirectory(previousDirectory);
 			for (var index = applied.Count - 1; index >= 0; index--)
 				Environment.SetEnvironmentVariable(applied[index].Name, applied[index].Old);
-		}
-	}
-
-	internal static bool WaitForDebugger(RemoteDebugHost remote, TextWriter stderr)
-	{
-		using var cancellation = new CancellationTokenSource();
-		ConsoleCancelEventHandler handler = (_, args) =>
-		{
-			args.Cancel = true;
-			cancellation.Cancel();
-		};
-		Console.CancelKeyPress += handler;
-		try
-		{
-			if (!remote.IsDapLaunch)
-				stderr.WriteLine("отладка: ожидание подключения перед запуском программы; Ctrl+C — отмена");
-			return remote.WaitForDebugger(cancellation.Token);
-		}
-		catch (OperationCanceledException)
-		{
-			return false;
-		}
-		finally
-		{
-			Console.CancelKeyPress -= handler;
 		}
 	}
 

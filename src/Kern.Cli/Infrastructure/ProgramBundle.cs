@@ -1,4 +1,3 @@
-using System.Buffers.Binary;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Kern.Bytecode;
@@ -8,37 +7,8 @@ using Microsoft.NET.HostModel.Bundle;
 namespace Kern.Cli.Infrastructure;
 
 /// <summary>После однофайлового хоста записаны байткод, его длина и сигнатура.</summary>
-internal static class ProgramBundle
+internal static partial class ProgramBundle
 {
-	private static ReadOnlySpan<byte> Marker => "KERN-KBC-END"u8;
-	private static readonly int PayloadLength = FindPayload();
-	public static bool HasPayload => PayloadLength > 0;
-
-	private static int FindPayload()
-	{
-		if (Environment.ProcessPath is not { } path)
-			return 0;
-		using var file = File.OpenRead(path);
-		Span<byte> tail = stackalloc byte[sizeof(int) + Marker.Length];
-		if (file.Length < tail.Length)
-			return 0;
-		file.Seek(-tail.Length, SeekOrigin.End);
-		file.ReadExactly(tail);
-		int length = BinaryPrimitives.ReadInt32LittleEndian(tail);
-		return tail[sizeof(int)..].SequenceEqual(Marker) && length <= file.Length - tail.Length ? length : 0;
-	}
-
-	public static byte[]? ReadPayload()
-	{
-		if (!HasPayload)
-			return null;
-		using var file = File.OpenRead(Environment.ProcessPath!);
-		file.Seek(-(long)PayloadLength - sizeof(int) - Marker.Length, SeekOrigin.End);
-		byte[] bytes = new byte[PayloadLength];
-		file.ReadExactly(bytes);
-		return bytes;
-	}
-
 	public static (KbcModule Module, byte[] Bytes) Load(string path)
 	{
 		try
@@ -73,6 +43,8 @@ internal static class ProgramBundle
 				string file = Path.Combine(staging, host);
 				if (IsSingleFile())
 					File.Copy(Environment.ProcessPath!, file);
+				else if (libraries.Count == 0 && RuntimeFiles(module) is { } runtime)
+					BundleRuntime(staging, host, runtime);
 				else
 					BundleDevelopmentHost(staging, host);
 				using (var writer = new BinaryWriter(File.Open(file, FileMode.Append)))
@@ -119,6 +91,11 @@ internal static class ProgramBundle
 			foreach (string file in Directory.EnumerateFiles(native))
 				if (Path.GetExtension(file) is ".dll" or ".so" or ".dylib")
 					files.Add(new FileSpec(file, Path.GetFileName(file)));
+		Bundle(staging, host, files);
+	}
+
+	private static void Bundle(string staging, string host, List<FileSpec> files)
+	{
 		OSPlatform platform = OperatingSystem.IsWindows() ? OSPlatform.Windows :
 			OperatingSystem.IsMacOS() ? OSPlatform.OSX : OSPlatform.Linux;
 		var bundler = new Bundler(host, staging, BundleOptions.BundleNativeBinaries, platform,

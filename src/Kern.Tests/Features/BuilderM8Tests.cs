@@ -1,4 +1,5 @@
 using System.Text;
+using Kern.Bytecode;
 using Kern.Cli;
 using Kern.Cli.Build;
 using Kern.Tests.Features.Support;
@@ -115,6 +116,8 @@ public sealed class BuilderM8Tests : IDisposable
 		var exe = Run("exe", path);
 		Assert.True(exe.Item1 == 0, exe.Item3);
 		string host = Assert.Single(Directory.GetFileSystemEntries(Path.Combine(root, "dist")));
+		Assert.InRange(new FileInfo(path).Length, 1, 4096);
+		Assert.InRange(new FileInfo(host).Length, 1, 1024 * 1024);
 		File.Delete(path);
 		using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(host, "run")
 		{
@@ -123,6 +126,45 @@ public sealed class BuilderM8Tests : IDisposable
 		})!;
 		Assert.True(process.WaitForExit(15000));
 		Assert.Equal(37, process.ExitCode);
+	}
+
+	[Theory]
+	[InlineData("-O0")]
+	[InlineData("-O1")]
+	[InlineData("-O2")]
+	public void Compact_application_keeps_time_calls_and_closures(string level)
+	{
+		string root = Create(("src/main.kern", """
+			use kern.time[time, duration]
+			fun main() -> i32 {
+				var d = duration.from_seconds(90)
+				var took = time.measure(fun { time.sleep(1) })
+				if d.total_ms == 90000 && took.total_ms >= 0 { 37 } else { 8 }
+			}
+			"""));
+		string path = Path.Combine(root, "time.kbc");
+		var build = Run("build", root, level, "-o", path);
+		Assert.True(build.Code == 0, build.Stderr);
+		KbcModule module = KbcReader.Read(File.ReadAllBytes(path));
+		Assert.InRange(module.FunctionPool.Count, 3, 16);
+		Assert.Contains(module.FunctionPool, f => f.NativeKey?.StartsWith("duration|") == true);
+		Assert.Equal(37, Run("run", path).Code);
+	}
+
+	[Fact]
+	public void Bytecode_keeps_native_members_for_reflection()
+	{
+		string root = Create(("main.kern", """
+			fun main() -> i32 {
+				var method = typeof<str>().get_method("upper")!
+				var result = format(method.call("kern", <object>[]))
+				if result == "KERN" { 37 } else { 8 }
+			}
+			"""));
+		string path = Path.Combine(root, "main.kbc");
+		var build = Run("build", Path.Combine(root, "main.kern"));
+		Assert.True(build.Code == 0, build.Stderr);
+		Assert.Equal(37, Run("run", path).Code);
 	}
 
 	[Theory]

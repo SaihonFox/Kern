@@ -27,6 +27,9 @@
 		<TrimmerRootDescriptor Include="Properties/ILLink.Descriptors.xml" />
 	</ItemGroup>
 	<ItemGroup>
+		<ProjectReference Include="../Kern.AppHost/Kern.AppHost.csproj" ReferenceOutputAssembly="false"
+			OutputItemType="EmbeddedResource" LogicalName="Kern.AppHost.dll"
+			Private="false" Condition="'$(PublishSingleFile)' != 'true' and '$(PublishAot)' != 'true'" />
 		<ProjectReference Include="../Kern.Compiler/Kern.Compiler.csproj" />
 		<ProjectReference Include="../Kern.Lsp/Kern.Lsp.csproj" />
 		<ProjectReference Include="../Kern.Runtime/Kern.Runtime.csproj" />

@@ -15,9 +15,17 @@ then write the problem + options to `DECISIONS_NEEDED.md` (do not silently chang
 ## 2. Convention (no build.kern) [FINAL]
 - `kernc run app.kbc [args…]` validates and runs compiled bytecode in its directory. Both `run` and `exe` require an entry point.
 - `kernc exe app.kbc` writes `dist/app[.exe]` relative to the bytecode file. Project and task builds use the project root.
-  The executable embeds the VM host and bytecode. Local framework-dependent builds need .NET 11. Self-contained releases carry their runtime.
+  The executable embeds the VM host and bytecode. Local framework-dependent builds need .NET 11.
+  For ordinary applications the local CLI packs the VM, debugger and required managed dependencies
+  in one file. The host loads the Brotli-compressed assemblies in memory. Programs using image codecs,
+  reflection, CLR imports, external libraries or unknown bindings use the full host.
+  A self-contained single-file CLI still includes its own .NET runtime in each executable.
+  To distribute just the application to machines with Kern installed, use `kernc build` and ship the `.kbc`.
   External libraries go in `dist/libs/`. Rebuild older bytecode to record `t.lib` names. For custom library paths set `KERN_LIBS` when using standalone bytecode.
   Existing files from earlier builds are preserved.
+- Application bytecode keeps user functions, types, source maps and referenced native bindings.
+  After linking, the compiler drops unused native entries unless runtime reflection or unresolved
+  descriptors require the catalog. Library bytecode retains the catalog. The KBC2 v4 format is unchanged.
 - `kernc expand file.kern` or `kernc expand <dir>` prints sources after macro expansion. Build scripts and macros may execute, but the application entry point does not run.
   `kernc expand app.kbc` shows VM instructions like `kernc dis`.
 - `kernc run file.kern` — compile that single file (+ std) and run its `main`.

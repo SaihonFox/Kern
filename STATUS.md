@@ -2,6 +2,8 @@
 
 ## Now
 
+[Compact application builds](docs/BUILDER.md). The CLI drops unreferenced native functions after linking and packages ordinary framework-dependent apps with a compressed VM host. Windows x64 Debug, example 18: 21,305 → 1,948 bytes for KBC, 27,993,212 → 578,143 bytes for EXE. Both match expected.out. Build clean, style passed and 1777/1777 tests passed with Redis. Full hosts remain for self-contained releases, reflection, CLR, image and external libraries. Linux and macOS packaging remain unverified.
+
 CLI bytecode and packaging. `run` and `exe` accept application bytecode, `expand` prints macro output or disassembly, and `exe` embeds bytecode in one host with optional external libraries. Windows x64 development and self-contained hosts verified, including `kern.di`. Updated general and per-command help with bytecode and macro examples. Build clean, 1773/1773 tests with Redis, docs site built. Linux and macOS packaging remain unverified.
 
 [Observable properties](examples/60_observable/src/main.kern). Added counter, order tracking and reactive cart total examples using the existing attribute. Output matches the golden file at -O0, -O1 and -O2. Windows build clean, 1765 tests passed with Redis (zero skips).

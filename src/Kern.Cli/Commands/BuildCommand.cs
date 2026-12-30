@@ -1,4 +1,3 @@
-using Kern.Bytecode;
 using Kern.Cli.Build;
 using Kern.Cli.Infrastructure;
 
@@ -112,7 +111,7 @@ internal static class BuildCommand
 		try
 		{
 			Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(target))!);
-			File.WriteAllBytes(target, KbcWriter.Write(result.Program!.Module));
+			File.WriteAllBytes(target, ApplicationBytecode.Write(result.Program!));
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
 		{

@@ -3,7 +3,6 @@ using System.Text;
 using Kern.Binding.Catalog;
 using Kern.Binding.Resolution;
 using Kern.Bytecode;
-using Kern.Cli.Commands;
 using Kern.Cli.Debug;
 using Kern.Runtime.Core;
 using Kern.Vm.Async;
@@ -81,7 +80,7 @@ internal static partial class EmbeddedProgram
 					$"подключение: kernc debug --attach {Environment.ProcessId}");
 			}
 
-			if (remote is { WaitOnStart: true } && !RunCommand.WaitForDebugger(remote, stderr))
+			if (remote is { WaitOnStart: true } && !remote.WaitForDebugger(stderr))
 				return exitCode = 130;
 
 			var interpreter = new Interpreter(module, new ProgramNatives(

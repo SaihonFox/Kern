@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>Exe</OutputType>
+		<UseAppHost>false</UseAppHost>
+		<GenerateDependencyFile>false</GenerateDependencyFile>
+		<GenerateRuntimeConfigurationFiles>false</GenerateRuntimeConfigurationFiles>
+		<Optimize>true</Optimize>
+	</PropertyGroup>
+	<ItemGroup>
+		<ProjectReference Include="../Kern.Runtime/Kern.Runtime.csproj" />
+		<Compile Include="../Kern.Cli/Infrastructure/ConsoleSetup.cs;../Kern.Cli/Infrastructure/EmbeddedProgram.cs;../Kern.Cli/Infrastructure/ProgramBundle.Payload.cs;../Kern.Cli/Infrastructure/ProgramNatives.cs" />
+		<Compile Include="../Kern.Cli/Debug/*.cs" Exclude="../Kern.Cli/Debug/*Client.cs;../Kern.Cli/Debug/ConsoleDebugger.cs" />
+	</ItemGroup>
+</Project>

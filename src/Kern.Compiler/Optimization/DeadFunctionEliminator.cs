@@ -86,6 +86,58 @@ public static class DeadFunctionEliminator
 				kept[index] = true;
 		}
 
+		return Compact(module, kept);
+	}
+
+	/// <summary>Индексы функций, на которые ссылаются инструкции модуля.</summary>
+	public static IEnumerable<int> ReferencedFunctions(KbcModule module)
+	{
+		var used = new HashSet<int>();
+		foreach (FunctionDef function in module.FunctionPool)
+		{
+			if ((function.Flags & MemberFlags.Native) != 0 || function.Code.Length == 0)
+				continue;
+			var offset = 0;
+			while (offset < function.Code.Length)
+			{
+				var op = (OpCode)function.Code[offset];
+				int count = OpCodeInfo.OperandCount(op);
+				if (ReferencesFunction(op))
+					used.Add(function.Code[offset + 1]);
+				offset += 1 + count;
+			}
+		}
+
+		return used;
+	}
+
+	/// <summary>Сохранить весь пользовательский код и только нужные ему нативные привязки.</summary>
+	public static KbcModule CompactNatives(KbcModule module)
+	{
+		if (module.EntryPoint < 0)
+			return module;
+		bool[] kept = [.. module.FunctionPool.Select(f => !f.IsNative || f.OwnerType >= 0)];
+		kept[module.EntryPoint] = true;
+		if (module.StaticInit >= 0)
+			kept[module.StaticInit] = true;
+		foreach (int index in ReferencedFunctions(module))
+			kept[index] = true;
+		foreach (TypeDef type in module.TypePool)
+		{
+			foreach (int index in type.Methods.Concat(type.Ctors))
+				kept[index] = true;
+		}
+		foreach (PropertyDef property in module.PropertyPool.Concat(module.TypePool.SelectMany(t => t.Properties)))
+		{
+			if (property.Getter >= 0) kept[property.Getter] = true;
+			if (property.Setter >= 0) kept[property.Setter] = true;
+			if (property.Init >= 0) kept[property.Init] = true;
+		}
+		return Compact(module, kept);
+	}
+
+	private static KbcModule Compact(KbcModule module, bool[] kept)
+	{
 		var map = new Dictionary<int, int>();
 		var pool = new List<FunctionDef>(module.FunctionPool.Count);
 		for (var index = 0; index < module.FunctionPool.Count; index++)
@@ -109,20 +161,24 @@ public static class DeadFunctionEliminator
 		{
 			type.Methods = [.. type.Methods.Where(map.ContainsKey).Select(index => map[index])];
 			type.Ctors = [.. type.Ctors.Where(map.ContainsKey).Select(index => map[index])];
-			foreach (PropertyDef property in type.Properties)
-			{
-				if (map.TryGetValue(property.Getter, out int getter))
-					property.Getter = getter;
-				if (map.TryGetValue(property.Setter, out int setter))
-					property.Setter = setter;
-				if (map.TryGetValue(property.Init, out int init))
-					property.Init = init;
-			}
+		}
+		foreach (PropertyDef property in module.PropertyPool.Concat(module.TypePool.SelectMany(t => t.Properties)).Distinct())
+		{
+			if (map.TryGetValue(property.Getter, out int getter))
+				property.Getter = getter;
+			if (map.TryGetValue(property.Setter, out int setter))
+				property.Setter = setter;
+			if (map.TryGetValue(property.Init, out int init))
+				property.Init = init;
 		}
 
 		module.FunctionPool = pool;
 		return module;
 	}
+
+	private static bool ReferencesFunction(OpCode op) =>
+		op is OpCode.Call or OpCode.CallVirtual or OpCode.CallBase or OpCode.TailCall
+			or OpCode.CallGeneric or OpCode.CallVirtualGeneric or OpCode.MakeFunc or OpCode.MakeClosure;
 
 	private static void RemapFunctionIndices(FunctionDef function, Dictionary<int, int> map)
 	{
@@ -131,9 +187,7 @@ public static class DeadFunctionEliminator
 		{
 			var op = (OpCode)function.Code[offset];
 			int count = OpCodeInfo.OperandCount(op);
-			if (count > 0 &&
-				op is OpCode.Call or OpCode.CallGeneric or OpCode.CallVirtualGeneric or OpCode.CallVirtual or OpCode.CallBase or OpCode.TailCall
-					or OpCode.MakeFunc or OpCode.MakeClosure)
+			if (ReferencesFunction(op))
 			{
 				int old = function.Code[offset + 1];
 				if (map.TryGetValue(old, out int mapped))
