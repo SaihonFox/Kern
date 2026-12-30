@@ -63,6 +63,31 @@ public sealed class EmbeddedLibraryTests
 		Assert.Equal("42\n", Run(text[start..]));
 	}
 
+	[Fact]
+	public void Locale_switch_changes_translation_and_formatting()
+	{
+		const string source = """
+			use kern.i18n[catalog]
+			use kern.time[datetime]
+			fun main {
+				var c = catalog("en")
+				c.put("en", "title", "Items")
+				c.put("ru", "item.few", "{count} штуки")
+				var day = datetime.of(2026, 12, 30)
+				println(c.date(day))
+				println(c.currency(2.5, "$"))
+				c.select_locale("ru-RU")
+				println(c.text("title"))
+				println(c.quantity("item", 22))
+				println(c.currency(2.5, "₽"))
+				println(c.date(day))
+				c.select_locale("en-GB")
+				println(c.date(day))
+			}
+			""";
+		Assert.Equal("12/30/2026\n$2.50\nItems\n22 штуки\n2,50 ₽\n30.12.2026\n30/12/2026\n", Run(source));
+	}
+
 	private static string Run(string source)
 	{
 		string directory = Directory.CreateTempSubdirectory("kern-libraries-").FullName;

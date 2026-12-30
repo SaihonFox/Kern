@@ -413,7 +413,7 @@
 
 `cli.args() -> list<str>`: аргументы без имени программы.
 
-[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L294)
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L423)
 
 ### `kern.cli.parser(str name, str description) -> cli_parser`
 
@@ -421,7 +421,7 @@
 
 `cli.parser(name, description)`: новый парсер.
 
-[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L299)
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L428)
 
 
 ## kern.color
@@ -4042,13 +4042,31 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Члены `cli_parser`; первый параметр — `self`.
 
+### `argument(str name, str kind, str help) -> void`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L141)
+
+### `command(str name, str description) -> cli_parser`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L128)
+
+### `complete(str prefix) -> list<str>`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L159)
+
 ### `flag(str long_name, str short_name, str help) -> void`
 
 Метод.
 
 `p.flag(long, short, help)`: объявить флаг без значения.
 
-[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L99)
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L169)
 
 ### `option(str long_name, str short_name, str default_value, str help) -> void`
 
@@ -4056,7 +4074,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `p.option(long, short, default, help)`: объявить опцию со значением.
 
-[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L104)
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L174)
 
 ### `parse(list<str> arguments) -> result<cli_values,str>`
 
@@ -4064,7 +4082,13 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `p.parse(args) -> result<cli_values, str>`.
 
-[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L134)
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L215)
+
+### `typed_option(str name, str alias, str kind, str fallback, str help) -> void`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L155)
 
 ### `usage() -> str`
 
@@ -4072,7 +4096,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `p.usage()`: строка справки в стиле `Usage: name [options] …`.
 
-[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L109)
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L178)
 
 
 ## cli_values
@@ -4083,13 +4107,25 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 Члены `cli_values`; первый параметр — `self`.
 
+### `boolean(str name) -> bool`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L369)
+
+### `command() -> str`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L352)
+
 ### `flag(str name) -> bool`
 
 Метод.
 
 `v.flag(name)`: был ли указан флаг.
 
-[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L245)
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L374)
 
 ### `has(str name) -> bool`
 
@@ -4097,7 +4133,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `v.has(name)`: опция или флаг были указаны явно.
 
-[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L270)
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L399)
 
 ### `help_requested -> bool (get)`
 
@@ -4105,7 +4141,19 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `v.help_requested`: встретились ли `-h`/`--help`.
 
-[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L275)
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L404)
+
+### `integer(str name) -> i32`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L359)
+
+### `number(str name) -> f64`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L364)
 
 ### `option(str name) -> str`
 
@@ -4113,7 +4161,7 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `v.option(name)`: значение опции или её значение по умолчанию.
 
-[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L254)
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L383)
 
 ### `positional() -> list<str>`
 
@@ -4121,7 +4169,13 @@ QR-разложение отражениями Хаусхолдера. Для м
 
 `v.positional()`: позиционные аргументы в порядке появления.
 
-[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L265)
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L394)
+
+### `usage() -> str`
+
+Метод.
+
+[Реализация](../../src/Kern.Runtime/Cli/CliApi.cs#L355)
 
 
 ## collection

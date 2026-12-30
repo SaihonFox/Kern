@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+	  <RootNamespace>Kern.Lib.Visual</RootNamespace>
+	  <AssemblyName>Kern.Lib.Visual</AssemblyName>
+	</PropertyGroup>
+	<ItemGroup>
+	  <ProjectReference Include="../../src/Kern.Runtime/Kern.Runtime.csproj">
+	    <Private>false</Private>
+	  </ProjectReference>
+	</ItemGroup>
+</Project>

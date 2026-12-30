@@ -8,8 +8,10 @@
 - [Снимки и тестовые наборы](test-extras.md) · [Запросы ORM](orm-query.md) · [OpenAPI и Swagger UI](backend-openapi.md)
 - [Стандартная библиотека](Kern.Runtime.md) содержит встроенные и нативные типы, модули, перегрузки, свойства, конструкторы и разрешения.
 - [Криптография](security.md) описывает BLAKE3, Ed25519, Argon2id и bcrypt, включая форматы ключей и записей.
-- Поставляемые отдельно библиотеки: [Backend](Kern.Lib.Backend.md), [DB](Kern.Lib.Db.md), [DI](Kern.Lib.Di.md), [FFI](Kern.Lib.Ffi.md), [Transpile](Kern.Lib.Transpile.md). Подключение и примеры описаны в [LIBRARIES.md](../LIBRARIES.md).
+- Поставляемые отдельно библиотеки: [Backend](Kern.Lib.Backend.md), [DB](Kern.Lib.Db.md), [DI](Kern.Lib.Di.md), [FFI](Kern.Lib.Ffi.md), [Transpile](Kern.Lib.Transpile.md), [Tui](Kern.Lib.Tui.md), [Visual](Kern.Lib.Visual.md). Подключение и примеры описаны в [LIBRARIES.md](../LIBRARIES.md).
 - [Синтаксис и семантика языка](../spec/kern.en.md), [сборка](../BUILDER.md) и [разрешения](../CAPABILITIES.md) дополняют справочник API.
+
+[Команды CLI](cli-extensions.md) · [Реактивные потоки](reactive-extensions.md) · [Локализация](issue3-libraries.md#локализация) · [Терминальные окна](tui-widgets.md) · [Графы](visual-graph.md)
 
 ## Примеры
 
@@ -41,7 +43,7 @@
 
 ## Обновление страниц API
 
-Из корня репозитория запусти команду ниже. Она читает каталог из стандартной библиотеки и всех пяти поставляемых отдельно библиотек. Генератор сверяет число записанных сигнатур с числом экспортов каталога.
+Из корня репозитория запусти команду ниже. Она читает каталог из стандартной библиотеки и всех семи поставляемых отдельно библиотек. Генератор сверяет число записанных сигнатур с числом экспортов каталога.
 
 ```powershell
 dotnet run --project tools/ApiReference/Kern.Tools.ApiReference.csproj -p:GenerateDocumentationFile=true -p:NoWarn=1591 -- docs/api

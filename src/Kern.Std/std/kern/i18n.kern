@@ -1,8 +1,45 @@
 project kern.i18n:
+use kern.time[datetime]
 
 /// Каталог с поиском по региону, языку и резервной локали.
 pub type catalog(str fallback) {
 	dict<str, str> entries = <str: str>[]
+
+	str locale = ""
+
+	fun select_locale(str code) { locale = code.lower() }
+
+	fun current_locale() -> str {
+		if locale == "" { ret fallback.lower() }
+		locale
+	}
+
+	fun text(str key) -> str { translate(current_locale(), key) }
+
+	fun quantity(str key, i32 count) -> str { plural(current_locale(), key, count) }
+
+	fun number(f64 value) -> str {
+		var digits = f"${value:.2f}"
+		var lang = current_locale().split("-")[0]
+		if lang == "ru" || lang == "de" || lang == "fr" { ret digits.replace(".", ",") }
+		digits
+	}
+
+	fun currency(f64 value, str symbol) -> str {
+		var amount = number(value)
+		var lang = current_locale().split("-")[0]
+		if lang == "ru" || lang == "de" || lang == "fr" { ret amount + " " + symbol }
+		symbol + amount
+	}
+
+	fun date(datetime instant) -> str {
+		var code = current_locale()
+		var lang = code.split("-")[0]
+		if lang == "ru" || lang == "de" { ret instant.format("dd.MM.yyyy") }
+		if lang == "fr" || code == "en-gb" { ret instant.format("dd/MM/yyyy") }
+		if lang == "en" { ret instant.format("MM/dd/yyyy") }
+		instant.format("yyyy-MM-dd")
+	}
 
 	fun put(str locale, str key, str text) {
 		entries[locale.lower() + ":" + key] = text

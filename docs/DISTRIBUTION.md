@@ -4,7 +4,7 @@ Kern has two parts at run time:
 
 1. `kernc` — the compiler/VM (a single self-contained executable);
 2. native libraries in `libs/` — `Kern.Lib.Db`, `Kern.Lib.Di`, `Kern.Lib.Backend`,
-   `Kern.Lib.Ffi`, `Kern.Lib.Transpile` (each folder is self-contained, including
+   `Kern.Lib.Ffi`, `Kern.Lib.Transpile`, `Kern.Lib.Tui`, `Kern.Lib.Visual` (each folder is self-contained, including
    third-party packages and `runtimes/<rid>/native`).
 
 `kernc` finds libraries in this order (see `LibraryResolver`): `KERN_LIBS`,

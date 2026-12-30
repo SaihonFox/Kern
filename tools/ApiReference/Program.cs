@@ -12,7 +12,7 @@ internal static class Program
 	private static readonly string[] AssemblyNames =
 	[
 		"Kern.Runtime", "Kern.Lib.Backend", "Kern.Lib.Db",
-		"Kern.Lib.Di", "Kern.Lib.Ffi", "Kern.Lib.Transpile"
+		"Kern.Lib.Di", "Kern.Lib.Ffi", "Kern.Lib.Transpile", "Kern.Lib.Tui", "Kern.Lib.Visual"
 	];
 
 	private static int Main(string[] args)

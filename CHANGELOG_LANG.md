@@ -1,3 +1,8 @@
+## Application libraries (issue #2)
+
+- Added command trees and typed CLI parameters, active catalog locales and formatting, disposable reactive operators, computed values and async event reads.
+- Added optional Kern.Lib.Tui and Kern.Lib.Visual assemblies. Existing menu, progress_bar and block_graph imports remain independent of native extensions.
+
 ## Optimized calls and reductions
 
 - At `-O2` eligible mutually recursive tail calls share a frame. Other optimization levels retain the previous depth limit for mutual calls.

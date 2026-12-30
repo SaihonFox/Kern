@@ -1,8 +1,10 @@
 # Внешние библиотеки Kern — частично реализованы
 
-> `Kern.Lib.Db`, `Kern.Lib.Di`, `Kern.Lib.Backend`, `Kern.Lib.Ffi` и `Kern.Lib.Transpile` реализованы и собираются в этом репозитории; `Ui` пока остаётся замыслом (`reference/libs`). Поиск библиотек — без `kern.toml` (см. `docs/BUILDER.md` §6).
+> `Kern.Lib.Db`, `Kern.Lib.Di`, `Kern.Lib.Backend`, `Kern.Lib.Ffi`, `Kern.Lib.Transpile`, `Kern.Lib.Tui` и `Kern.Lib.Visual` реализованы и собираются в этом репозитории; `Ui` пока остаётся замыслом (`reference/libs`). Поиск библиотек — без `kern.toml` (см. `docs/BUILDER.md` §6).
 
 Ядро (`src/`) содержит только язык, компилятор, VM и базовую стандартную библиотеку. Всё остальное — внешние библиотеки в `libs/`.
+
+Для [терминальных окон](api/tui-widgets.md) добавьте `t.lib("kern.tui")` в цель сборки. Для [типизированных графов](api/visual-graph.md) используйте `t.lib("kern.visual")`. Эти сборки независимы. Простое меню, индикатор выполнения и арифметические блоки из [стандартных модулей](api/issue3-libraries.md) работают без них.
 
 ## Раскладка
 
@@ -10,6 +12,8 @@
       Directory.Build.props   — вывод каждой библиотеки в libs/_out/<имя>/ (DLL + её зависимости)
       Kern.Libs.slnx          — решение для сборки всех библиотек
       Kern.Lib.Db/            — kern.db, kern.db.sqlite, kern.db.postgres, kern.db.mysql (реализовано)
+      Kern.Lib.Tui/           — kern.tui.widgets
+      Kern.Lib.Visual/        — kern.visual.graph
       Kern.Lib.Ui/            — kern.ui (Avalonia; замысел)
       Kern.Lib.Ffi/           — kern.ffi (вызов C/C++ DLL; реализовано)
       Kern.Lib.Transpile/     — kern.transpile (Kern → C# / Kotlin; реализовано)

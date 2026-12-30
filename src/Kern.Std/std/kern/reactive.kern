@@ -1,26 +1,187 @@
 project kern.reactive:
-use kern.events[event]
+use kern.events[event, signal]
+use kern.time[stopwatch]
+use kern.tasks[pipe]
+
+/// Подписка отключается только один раз.
+pub type subscription {
+	signal cleanup = signal()
+	bool closed = false
+
+	fun attach(subscription child) {
+		cleanup += fun() { child.dispose() }
+	}
+
+	fun dispose() {
+		if !closed {
+			closed = true
+			cleanup.emit()
+			cleanup.clear()
+		}
+	}
+}
+
+/// Последнее вычисленное значение и уведомления о пересчёте.
+pub type computed_value<T>(T initial) {
+	T current = initial
+	T value => current
+	event<T> changed = event<T>()
+	subscription link = subscription()
+
+	fun dispose() {
+		link.dispose()
+		changed.clear()
+	}
+}
+
+/// Пересчёт при каждом уведомлении от свойства.
+pub fun computed<T, U>(T initial, event<T> changes, fun(T) -> U convert_item) -> computed_value<U> {
+	var output = computed_value<U>(convert_item(initial))
+	var handler = fun(T item) {
+		output.current = convert_item(item)
+		output.changed.emit(output.current)
+	}
+	var events = changes
+	events += handler
+	var token = output.link
+	token.cleanup += fun() { events -= handler }
+	output
+}
 
 /// Синхронный поток. Для отписки передайте тот же обработчик.
 pub type event_stream<T> {
 	event<T> updates = event<T>()
+	subscription lifetime = subscription()
 
-	fun emit(T item) { updates.emit(item) }
-	fun subscribe(fun(T) handler) { updates += handler }
+	fun emit(T item) { if !lifetime.closed { updates.emit(item) } }
+	fun subscribe(fun(T) handler) { if !lifetime.closed { updates += handler } }
 	fun unsubscribe(fun(T) handler) { updates -= handler }
+
+	fun listen(fun(T) handler) -> subscription {
+		var link = subscription()
+		var source = updates
+		if lifetime.closed {
+			link.dispose()
+		} else {
+			source += handler
+			link.cleanup += fun() { source -= handler }
+		}
+		link
+	}
+
+	fun dispose() {
+		lifetime.dispose()
+		updates.clear()
+	}
+
+	/// Ждём первое событие или завершение потока.
+	fun next_value() -> task<T?> {
+		var inbox = pipe<T>(1)
+		var token = lifetime
+		if token.closed {
+			inbox.close()
+		} else {
+			var source = updates
+			var close_inbox = fun() { inbox.close() }
+			token.cleanup += close_inbox
+			var link = subscription()
+			var handler = fun(T item) {
+				link.dispose()
+				_ = inbox.send(item)
+			}
+			link.cleanup += fun() {
+				source -= handler
+				token.cleanup -= close_inbox
+			}
+			source += handler
+		}
+		inbox.recv()
+	}
 
 	fun filter(fun(T) -> bool accept) -> event_stream<T> {
 		var output = event_stream<T>()
-		subscribe(fun(T item) {
+		var link = listen(fun(T item) {
 			bool accepted = accept(item)
 			if accepted { output.emit(item) }
 		})
+		output.lifetime.attach(link)
 		output
 	}
 
 	fun map<U>(fun(T) -> U convert_item) -> event_stream<U> {
 		var output = event_stream<U>()
-		subscribe(fun(T item) { output.emit(convert_item(item)) })
+		var link = listen(fun(T item) { output.emit(convert_item(item)) })
+		output.lifetime.attach(link)
 		output
+	}
+
+	/// После первого события с каждой стороны используем последние значения.
+	fun combine<U, R>(event_stream<U> other, fun(T, U) -> R merge_items) -> event_stream<R> {
+		var output = event_stream<R>()
+		list<T> left = []
+		list<U> right = []
+		var first = listen(fun(T item) {
+			if left.len == 0 { left.add(item) } else { left[0] = item }
+			if right.len > 0 { output.emit(merge_items(item, right[0])) }
+		})
+		var second = other.listen(fun(U item) {
+			if right.len == 0 { right.add(item) } else { right[0] = item }
+			if left.len > 0 { output.emit(merge_items(left[0], item)) }
+		})
+		output.lifetime.attach(first)
+		output.lifetime.attach(second)
+		output
+	}
+
+	fun throttle(i32 ms) -> event_stream<T> {
+		if ms < 0 { panic("throttle: отрицательный интервал") }
+		var output = event_stream<T>()
+		stopwatch watch()
+		i64 next_ms = 0
+		var link = listen(fun(T item) {
+			var now_ms = watch.elapsed.total_ms
+			if now_ms >= next_ms {
+				next_ms = now_ms + ms
+				output.emit(item)
+			}
+		})
+		output.lifetime.attach(link)
+		output
+	}
+
+	fun debounce(i32 ms) -> event_stream<T> {
+		if ms < 0 { panic("debounce: отрицательный интервал") }
+		var output = event_stream<T>()
+		stopwatch timer()
+		var window = debounce_window<T>(ms, output, timer)
+		var link = listen(fun(T item) { window.push(item) })
+		output.lifetime.attach(link)
+		output
+	}
+}
+
+/// Один таймер на серию событий, последнее значение заменяет предыдущее.
+type debounce_window<T>(i32 ms, event_stream<T> output, stopwatch watch) {
+	list<T> pending = <T>[]
+
+	fun push(T item) {
+		watch.reset()
+		if pending.len > 0 {
+			pending[0] = item
+		} else {
+			pending.add(item)
+			_ = flush()
+		}
+	}
+
+	async fun flush() {
+		await delay(ms)
+		loop !output.lifetime.closed && watch.elapsed.total_ms < ms {
+			var remaining = ms - watch.elapsed.total_ms
+			if remaining > 0 { await delay(remaining:>i32) }
+		}
+		var item = pending[0]
+		pending.clear()
+		output.emit(item)
 	}
 }
