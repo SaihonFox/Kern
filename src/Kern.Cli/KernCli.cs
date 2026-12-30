@@ -20,8 +20,8 @@ public static class KernCli
 		ArgumentNullException.ThrowIfNull(stdout);
 		ArgumentNullException.ThrowIfNull(stderr);
 
-		// `kernc exe` кладёт рядом с хостом program.kbc: без команды запускаем его.
-		if (EmbeddedProgram.Exists && (args.Length == 0 || !KnownCommand(args[0])))
+		// У однофайлового приложения даже имена команд CLI являются аргументами main.
+		if (ProgramBundle.HasPayload || EmbeddedProgram.Exists && (args.Length == 0 || !KnownCommand(args[0])))
 			return EmbeddedProgram.Run(args, stderr);
 
 		if (args.Length == 0)
@@ -43,6 +43,7 @@ public static class KernCli
 		{
 			"help" => Help(args[1..], stdout, stderr),
 			"version" => ShowVersion(stdout),
+			"expand" => ExpandCommand.Run(args[1..], stdout, stderr),
 			"run" => RunCommand.Run(args[1..], stdout, stderr),
 			"debug" => DebugCommand.Run(args[1..], stdout, stderr),
 			"lint" => CheckCommand.Run(args[1..], stdout, stderr, lint: true),

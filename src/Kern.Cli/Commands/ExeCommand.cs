@@ -3,7 +3,7 @@ using Kern.Cli.Infrastructure;
 
 namespace Kern.Cli.Commands;
 
-/// <summary><c>kernc exe &lt;папка&gt;</c>: <c>dist/&lt;имя&gt;[.exe]</c> = хост + program.kbc.</summary>
+/// <summary>Упаковать проект или готовый байткод в исполняемый файл.</summary>
 internal static class ExeCommand
 {
 	public static int Run(string[] args, TextWriter stdout, TextWriter stderr)
@@ -12,14 +12,21 @@ internal static class ExeCommand
 			args, "exe", allowOutput: false, allowProgramArguments: false, stderr,
 			out string path, out SourceKind kind, out _, out _, out CliOptions options))
 			return 2;
-		if (kind != SourceKind.Project)
+		if (kind == SourceKind.File)
 		{
-			stderr.WriteLine("ошибка: exe принимает папку проекта: kernc exe <папка>");
+			stderr.WriteLine("ошибка: kernc exe принимает папку проекта или файл .kbc");
 			return 2;
 		}
 
 		try
 		{
+			if (kind == SourceKind.Bytecode)
+			{
+				string directory = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "dist");
+				stdout.WriteLine(ProgramBundle.Write(path, directory, Path.GetFileNameWithoutExtension(path)));
+				return 0;
+			}
+
 			BuildSession session = BuildSession.Open(path);
 			session.OptimizeOverride = options.Optimize;
 			session.ProfileName = options.Profile;

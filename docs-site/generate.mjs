@@ -36,6 +36,17 @@ const api = {
 	"Kern.Lib.Transpile": ["transpile", "Kern.Lib.Transpile"],
 	security: ["security", "kern.security"],
 	"test-extras": ["testing", "Snapshots & test cases"],
+	"cli-extensions": ["cli-extensions", "CLI commands and parameters"],
+	embedding: ["embedding", "Embedding Kern"],
+	"issue3-libraries": ["application-modules", "Application modules"],
+	"Kern.Lib.Tui": ["tui", "Kern.Lib.Tui"],
+	"Kern.Lib.Visual": ["visual", "Kern.Lib.Visual"],
+	"tui-widgets": ["tui-widgets", "Terminal widgets"],
+	"visual-graph": ["visual-graph", "Flow graphs"],
+	"reactive-extensions": ["reactive-extensions", "Reactive streams"],
+	"loop-optimizations": ["loop-optimizations", "Loop optimizations"],
+	"ranges-optimization": ["ranges-optimization", "Range optimization"],
+	"tail-optimization": ["tail-optimization", "Tail calls"],
 	"native-aot": ["native-aot", "NativeAOT"],
 };
 for (const [name, [slug, title]] of Object.entries(api)) {

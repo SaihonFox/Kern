@@ -54,7 +54,7 @@ kernc test .         # тестов нет`}
 							<td>
 								<code>run [options] &lt;path&gt; [args…]</code>
 							</td>
-							<td>Compile and execute <code>main</code>.</td>
+							<td>Run <code>main</code> from source, a project or a compiled <code>.kbc</code> file.</td>
 						</tr>
 						<tr>
 							<td>
@@ -118,9 +118,9 @@ kernc test .         # тестов нет`}
 						</tr>
 						<tr>
 							<td>
-								<code>exe &lt;folder&gt;</code>
+								<code>exe &lt;folder|file.kbc&gt;</code>
 							</td>
-							<td>Build the host and <code>program.kbc</code>.</td>
+							<td>Embed bytecode in the application executable.</td>
 						</tr>
 						<tr>
 							<td>
@@ -207,6 +207,12 @@ kernc test .         # тестов нет`}
 								Debugger with <code>--attach &lt;pid&gt;</code>, <code>--dap &lt;port&gt;</code> and{" "}
 								<code>--dap-stdio</code>.
 							</td>
+						</tr>
+						<tr>
+							<td>
+								<code>expand &lt;path&gt;</code>
+							</td>
+							<td>Show Kern source after macro expansion or disassemble a compiled <code>.kbc</code>.</td>
 						</tr>
 						<tr>
 							<td>
@@ -476,7 +482,7 @@ fun clamp_cases(i32 value, i32 min, i32 max, i32 expected) {
 								<code>exe</code>
 							</td>
 							<td>
-								<code>dist/&lt;name&gt;</code> and <code>program.kbc</code>; ship both together
+								<code>dist/&lt;name&gt;[.exe]</code> with embedded bytecode and optional <code>libs/</code>
 							</td>
 						</tr>
 						<tr>
@@ -581,6 +587,9 @@ fun clamp_cases(i32 value, i32 min, i32 max, i32 expected) {
 				showLineNumbers={false}
 				code={`kernc fmt --check .
 kernc doc . -o docs/api
+kernc expand .
+kernc run out/hello.kbc
+kernc exe out/hello.kbc  # out/dist/hello[.exe]
 kernc dis out/hello.kbc
 kernc explain-type src/main.kern "1 + 2"  # тип: i32
 kernc lsp`}

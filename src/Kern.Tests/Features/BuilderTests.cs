@@ -367,7 +367,7 @@ public sealed class BuilderTests : IDisposable
 		Assert.Equal(0, code);
 		Assert.Equal(string.Empty, stderr);
 		Assert.True(File.Exists(Path.Combine(root, "dist", OperatingSystem.IsWindows() ? "app.exe" : "app")));
-		Assert.True(File.Exists(Path.Combine(root, "dist", "program.kbc")));
+		Assert.Single(Directory.GetFileSystemEntries(Path.Combine(root, "dist")));
 		Assert.Contains("app", stdout, StringComparison.Ordinal);
 	}
 

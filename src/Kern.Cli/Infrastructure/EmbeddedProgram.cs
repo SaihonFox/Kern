@@ -44,9 +44,7 @@ internal static partial class EmbeddedProgram
 		KbcModule module;
 		try
 		{
-			byte[] bytes = File.Exists(path)
-				? File.ReadAllBytes(path)
-				: ReadResource() ?? throw new IOException($"не найден {FileName} ни рядом с хостом, ни во встроенных ресурсах");
+			byte[] bytes = ProgramBundle.ReadPayload() ?? ReadResource() ?? File.ReadAllBytes(path);
 			module = KbcReader.Read(bytes);
 			KbcModuleValidator.Validate(module);
 		}
@@ -113,9 +111,11 @@ internal static partial class EmbeddedProgram
 		}
 	}
 
-	private static NativeCatalog RuntimeCatalog(KbcModule module)
+	internal static NativeCatalog RuntimeCatalog(KbcModule module, IReadOnlyList<Assembly>? libraries = null)
 	{
-		var catalog = NativeCatalog.Scan(RuntimeAssemblies());
+		var catalog = NativeCatalog.Scan(libraries is null
+			? RuntimeAssemblies()
+			: [typeof(CoreModule).Assembly, .. libraries]);
 		if (!System.Runtime.CompilerServices.RuntimeFeature.IsDynamicCodeSupported)
 			return catalog;
 
@@ -180,7 +180,7 @@ internal static partial class EmbeddedProgram
 	}
 
 	/// <summary>Карта исходников из модуля (<c>kern.debug.source</c>) для точек останова DAP/CLI.</summary>
-	private static Dictionary<string, string> ReadSourcePaths(KbcModule module)
+	internal static Dictionary<string, string> ReadSourcePaths(KbcModule module)
 	{
 		var paths = new Dictionary<string, string>(StringComparer.Ordinal);
 		foreach (AttributeUse attribute in module.Attributes)

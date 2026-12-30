@@ -27,7 +27,7 @@ internal static class RunCommand
 		IDebugHook? debugger = null,
 		string commandName = "run")
 	{
-		if (commandName == "run" && args.Contains("--watch"))
+		if (commandName == "run" && args.TakeWhile(arg => arg != "--").Contains("--watch"))
 		{
 			if (args.Contains("--debug") || args.Contains("--debug-port") || args.Contains("--debug-wait"))
 			{
@@ -66,6 +66,24 @@ internal static class RunCommand
 			// При пошаговой отладке и профилировании сохраняем вызовы, если уровень не задан явно.
 			if ((debugger is not null || options.RunProfile) && options.Optimize is null)
 				options = options with { Optimize = 0 };
+
+			if (kind == SourceKind.Bytecode)
+			{
+				try
+				{
+					KbcModule module = ProgramBundle.Load(path).Module;
+					remote?.SetSourcePaths(EmbeddedProgram.ReadSourcePaths(module));
+					var program = new CompiledProgram(module, EmbeddedProgram.RuntimeCatalog(module, LibraryResolver.ResolveBytecode(path, module)));
+					return exitCode = Execute(program, kind, programArguments, stdout, stderr,
+						workingDirectory: Path.GetDirectoryName(Path.GetFullPath(path)),
+						profile: options.RunProfile, debugger: debugger, capabilities: Policy(options));
+				}
+				catch (BuildException exception)
+				{
+					stderr.WriteLine($"ошибка: {exception.Message}");
+					return 1;
+				}
+			}
 
 			if (kind == SourceKind.Project && File.Exists(Path.Combine(path, BuildSession.ScriptName)))
 				return exitCode = RunProject(path, programArguments, options, stdout, stderr, debugger, Policy(options));

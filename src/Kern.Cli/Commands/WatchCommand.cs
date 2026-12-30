@@ -122,7 +122,7 @@ internal sealed class WatchSet
 	public static WatchSet Create(string path, SourceKind kind)
 	{
 		var files = new Dictionary<string, (long Tick, long Length)>(StringComparer.OrdinalIgnoreCase);
-		if (kind == SourceKind.File)
+		if (kind is SourceKind.File or SourceKind.Bytecode)
 		{
 			Add(files, path);
 			return new WatchSet(files);

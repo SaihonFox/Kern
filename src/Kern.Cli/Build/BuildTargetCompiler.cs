@@ -150,6 +150,8 @@ internal static class BuildTargetCompiler
 			return new BuildTargetResult(target, compiled, null);
 
 		ValidateApp(target, compiled, files);
+		foreach (string library in target.Libs)
+			compiled.Program!.Module.Attributes.Add(new AttributeUse(LibraryResolver.LibraryAttribute, KConst.Str(library)));
 
 		if (target.IsLibrary)
 		{
@@ -277,6 +279,8 @@ internal static class BuildTargetCompiler
 			.Append(options.WarningsAsErrors).Append('|')
 			.Append(options.Macros).Append('|')
 			.Append(options.DebugInfo).Append('|');
+		foreach (string library in target.Libs)
+			builder.Append("runtime-lib:").Append(library).Append('\0');
 		string ownStamp = PackageStamp(package);
 		if (ownStamp.Length > 0)
 			builder.Append("package:").Append(ownStamp).Append('\0');
@@ -399,6 +403,7 @@ internal static class BuildTargetCompiler
 		return new CompileResult
 		{
 			Program = result.Program,
+			ExpandedFiles = result.ExpandedFiles,
 			Diagnostics = result.Diagnostics,
 			NativeProblems = result.NativeProblems,
 			ProjectMessages = messages,

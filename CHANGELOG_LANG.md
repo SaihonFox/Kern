@@ -1,3 +1,9 @@
+## CLI bytecode and macro inspection
+
+- Run and package compiled applications directly. Record external library names as module attributes.
+- Embed bytecode in the executable for `exe` and `:exe`. Keep the separate host layout for `dist`.
+- Show expanded Kern sources or disassemble bytecode with `kernc expand`.
+
 ## Application libraries (issue #2)
 
 - Added command trees and typed CLI parameters, active catalog locales and formatting, disposable reactive operators, computed values and async event reads.

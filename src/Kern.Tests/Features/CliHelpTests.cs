@@ -15,7 +15,7 @@ public sealed class CliHelpTests
 		Assert.All(lines, line => Assert.True(line.Length <= width, line));
 		Assert.Equal(columns, lines.Any(line => line.Contains("Запуск и проверка") && line.Contains("Сборка и публикация")));
 		string[] commands = ["new", "run", "check", "test", "repl", "build", "wasm", "dll", "exe", "dist",
-			"tasks", "do", "clean", "fmt", "doc", "help", "debug", "dis", "explain-type", "lsp", "version"];
+			"tasks", "do", "clean", "fmt", "doc", "help", "debug", "expand", "dis", "explain-type", "lsp", "version"];
 		foreach (string name in commands)
 		{
 			Assert.Single(lines, line => line.Contains($"  {name}   "));

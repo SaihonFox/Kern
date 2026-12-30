@@ -13,6 +13,13 @@ then write the problem + options to `DECISIONS_NEEDED.md` (do not silently chang
 - `build.kern` is executed by the VM at build time (it can run arbitrary code — document this in `kernc help build`).
 
 ## 2. Convention (no build.kern) [FINAL]
+- `kernc run app.kbc [args…]` validates and runs compiled bytecode in its directory. Both `run` and `exe` require an entry point.
+- `kernc exe app.kbc` writes `dist/app[.exe]` relative to the bytecode file. Project and task builds use the project root.
+  The executable embeds the VM host and bytecode. Local framework-dependent builds need .NET 11. Self-contained releases carry their runtime.
+  External libraries go in `dist/libs/`. Rebuild older bytecode to record `t.lib` names. For custom library paths set `KERN_LIBS` when using standalone bytecode.
+  Existing files from earlier builds are preserved.
+- `kernc expand file.kern` or `kernc expand <dir>` prints sources after macro expansion. Build scripts and macros may execute, but the application entry point does not run.
+  `kernc expand app.kbc` shows VM instructions like `kernc dis`.
 - `kernc run file.kern` — compile that single file (+ std) and run its `main`.
 - `kernc run <dir>` / `kernc build <dir>`: sources = `<dir>/src/**/*.kern`; if there is no `src/`, `<dir>/*.kern`.
   Entry = module `main` (`main.kern`, containing `fun main`). Project name = folder name. Kind = `app` if a `main` exists, otherwise `lib`.

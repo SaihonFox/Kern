@@ -4,8 +4,7 @@ namespace Kern.Cli.Build;
 
 /// <summary>
 /// <c>kernc exe</c> и встроенная задача <c>&lt;цель&gt;:exe</c> (docs/BUILDER.md §2):
-/// <c>dist/&lt;имя&gt;[.exe]</c> = хост kernc + соседний <c>program.kbc</c>. Хост при запуске
-/// без команды подхватывает <c>program.kbc</c> рядом с собой и выполняет его.
+/// <c>dist/&lt;имя&gt;[.exe]</c> содержит однофайловый хост и байткод.
 /// </summary>
 internal static class ExeCompiler
 {
@@ -16,13 +15,26 @@ internal static class ExeCompiler
 			?? throw new BuildException("в build.kern нет app-цели для exe");
 		if (selected.IsLibrary)
 			throw new BuildException($"цель '{selected.Name}' — библиотека; exe требует app-цель");
-		return BuildInto(session, selected, Path.Combine(session.Root, "dist"));
+		string directory = Path.Combine(session.Root, "dist");
+		DirectoryInfo temporary = Directory.CreateTempSubdirectory("kern-exe-");
+		try
+		{
+			string path = Path.Combine(temporary.FullName, "program.kbc");
+			BuildTargetResult compiled = BuildTargetCompiler.Compile(session, selected, path, write: true);
+			if (!compiled.Compile.Success)
+				throw new BuildException(Describe(compiled.Compile, selected));
+			return ProgramBundle.Write(path, directory, selected.Name, LibraryResolver.Resolve(session, selected));
+		}
+		finally
+		{
+			temporary.Delete(recursive: true);
+		}
 	}
 
 	/// <summary>
 	/// Собрать приложение в указанный каталог: <c>&lt;dir&gt;/program.kbc</c>, хост
 	/// <c>&lt;dir&gt;/&lt;имя&gt;[.exe]</c> и внешние библиотеки в <c>&lt;dir&gt;/libs</c>.
-	/// Используется <c>exe</c>, <c>dist</c> и встроенными задачами.
+	/// Используется командой и задачей <c>dist</c>.
 	/// </summary>
 	public static string BuildInto(BuildSession session, TargetModel selected, string directory)
 	{
@@ -45,7 +57,7 @@ internal static class ExeCompiler
 		if (!compiled.Compile.Success)
 			throw new BuildException(Describe(compiled.Compile, selected));
 		CopyHost(directory, HostName(selected.Name));
-		CopyLibraries(session, selected, directory);
+		CopyLibraries(LibraryResolver.Resolve(session, selected), directory);
 		return Path.Combine(directory, HostName(selected.Name));
 	}
 
@@ -72,26 +84,47 @@ internal static class ExeCompiler
 		File.Copy(host, Path.Combine(dist, hostName), overwrite: true);
 	}
 
-	private static void CopyLibraries(BuildSession session, TargetModel target, string directory)
+	internal static void CopyLibraries(IReadOnlyList<System.Reflection.Assembly> libraries, string directory, bool bundled = false)
 	{
-		IReadOnlyList<System.Reflection.Assembly> libraries = LibraryResolver.Resolve(session, target);
+		if (libraries.Count == 0)
+			return;
+		var included = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+		if (bundled)
+		{
+			using var reader = new StreamReader(typeof(ExeCompiler).Assembly.GetManifestResourceStream("kern-host-files.txt")!);
+			while (reader.ReadLine() is { } line)
+				included.Add(line);
+		}
 		foreach (System.Reflection.Assembly assembly in libraries)
 		{
-			string? source = Path.GetDirectoryName(LibraryResolver.RequireExternalPath(assembly));
-			if (string.IsNullOrEmpty(source) || !Directory.Exists(source))
-				continue;
-			string name = Path.GetFileName(source);
-			CopyDirectory(source, Path.Combine(directory, "libs", name));
+			string source = Path.GetDirectoryName(LibraryResolver.RequireExternalPath(assembly))!;
+			string target = Path.Combine(directory, "libs", Path.GetFileName(source));
+			if (!Path.GetFullPath(target).Equals(source, StringComparison.OrdinalIgnoreCase))
+				CopyDirectory(source, target, bundled ? included : null);
 		}
 	}
 
-	private static void CopyDirectory(string source, string target)
+	private static void CopyDirectory(string source, string target, HashSet<string>? included)
 	{
-		Directory.CreateDirectory(target);
 		foreach (string file in Directory.EnumerateFiles(source))
-			File.Copy(file, Path.Combine(target, Path.GetFileName(file)), overwrite: true);
+		{
+			string name = Path.GetFileName(file);
+			if (included is not null && (included.Contains(name) ||
+				Path.GetExtension(file) is ".pdb" or ".xml" or ".cs" or ".kern" or ".kbc" ||
+				name.EndsWith(".deps.json", StringComparison.OrdinalIgnoreCase) ||
+				name.StartsWith("kernc.", StringComparison.OrdinalIgnoreCase)))
+				continue;
+			Directory.CreateDirectory(target);
+			File.Copy(file, Path.Combine(target, name), overwrite: true);
+		}
 		foreach (string child in Directory.EnumerateDirectories(source))
-			CopyDirectory(child, Path.Combine(target, Path.GetFileName(child)));
+		{
+			string name = Path.GetFileName(child);
+			if (included is not null && name is not ("runtimes" or "native" or "lib") &&
+				name != System.Runtime.InteropServices.RuntimeInformation.RuntimeIdentifier)
+				continue;
+			CopyDirectory(child, Path.Combine(target, name), included);
+		}
 	}
 
 	private static string Describe(CompileResult result, TargetModel target)

@@ -2,6 +2,8 @@
 
 ## Now
 
+CLI bytecode and packaging. `run` and `exe` accept application bytecode, `expand` prints macro output or disassembly, and `exe` embeds bytecode in one host with optional external libraries. Windows x64 development and self-contained hosts verified, including `kern.di`. Build clean, 1770/1770 tests with Redis, docs site built. Linux and macOS packaging remain unverified.
+
 [Observable properties](examples/60_observable/src/main.kern). Added counter, order tracking and reactive cart total examples using the existing attribute. Output matches the golden file at -O0, -O1 and -O2. Windows build clean, 1765 tests passed with Redis (zero skips).
 
 [Issue #2](docs/api/issue3-libraries.md). Added optional [Tui](docs/api/tui-widgets.md) and [Visual](docs/api/visual-graph.md) assemblies, typed CLI commands, locale profiles and disposable reactive streams. Windows build clean, style passed, 1763 tests passed with Redis (zero skips). Ran each guide with only its required libraries. Terminal mouse reports tested synthetically. Native terminal input and full locale data remain outside this verification.

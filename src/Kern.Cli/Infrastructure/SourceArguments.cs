@@ -5,6 +5,7 @@ internal enum SourceKind
 {
 	File,
 	Project,
+	Bytecode,
 }
 
 /// <summary>Флаги компиляции из командной строки (docs/BUILDER.md §7): <c>-O0..-O2</c>, <c>--time</c>, <c>-p</c>.</summary>
@@ -257,16 +258,22 @@ internal static class SourceArguments
 				rest.Add(argument);
 		}
 
+		string input = command switch
+		{
+			"run" or "expand" => "файл .kern, .kbc или папку проекта",
+			"exe" => "файл .kbc или папку проекта",
+			_ => "файл .kern или папку проекта",
+		};
 		if (first is null)
 		{
-			stderr.WriteLine($"ошибка: укажите файл .kern или папку проекта: {Usage(command, allowOutput, allowProgramArguments)}");
+			stderr.WriteLine($"ошибка: укажите {input}: {Usage(command, allowOutput, allowProgramArguments)}");
 			return false;
 		}
 
 		if (rest.Count > 0)
 		{
 			stderr.WriteLine(
-				$"ошибка: команда {command} принимает один файл .kern или папку проекта, получено аргументов: {rest.Count + 1}");
+				$"ошибка: команда {command} принимает {input}, получено аргументов: {rest.Count + 1}");
 			return false;
 		}
 
@@ -278,9 +285,11 @@ internal static class SourceArguments
 		else
 		{
 			kind = SourceKind.File;
-			if (!source.EndsWith(".kern", StringComparison.OrdinalIgnoreCase))
+			if (command is "run" or "exe" or "expand" && source.EndsWith(".kbc", StringComparison.OrdinalIgnoreCase))
+				kind = SourceKind.Bytecode;
+			else if (!source.EndsWith(".kern", StringComparison.OrdinalIgnoreCase))
 			{
-				stderr.WriteLine($"ошибка: kernc {command} принимает файл .kern или папку проекта: {source}");
+				stderr.WriteLine($"ошибка: kernc {command} принимает {input}: {source}");
 				return false;
 			}
 
@@ -311,6 +320,10 @@ internal static class SourceArguments
 
 	private static string Usage(string command, bool allowOutput, bool allowProgramArguments)
 	{
+		if (command == "exe")
+			return "kernc exe <файл.kbc|папка>";
+		if (command is "run" or "expand")
+			return $"kernc {command} <файл.kern|файл.kbc|папка>" + (allowProgramArguments ? " [аргумент ...]" : "");
 		if (command == "wasm")
 			return "kernc wasm <файл.kern|папка> [-o путь] [--target wasi|browser]";
 		string file = allowOutput

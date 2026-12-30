@@ -103,7 +103,73 @@ public sealed class BuilderM8Tests : IDisposable
 	}
 
 	[Fact]
-	public void Exe_writes_host_and_program_kbc()
+	public void Bytecode_runs_and_packages_without_source()
+	{
+		string root = Create(("main.kern", "fun main(list<str> args) -> i32 { if args[0] == \"run\" { 37 } else { 8 } }"));
+		string path = Path.Combine(root, "demo.kbc");
+		var build = Run("build", Path.Combine(root, "main.kern"), "-o", path);
+		Assert.True(build.Item1 == 0, build.Item3);
+		File.Delete(Path.Combine(root, "main.kern"));
+		Assert.Equal(37, Run("run", path, "run").Item1);
+		Assert.Contains("main", Run("expand", path).Item2);
+		var exe = Run("exe", path);
+		Assert.True(exe.Item1 == 0, exe.Item3);
+		string host = Assert.Single(Directory.GetFileSystemEntries(Path.Combine(root, "dist")));
+		File.Delete(path);
+		using var process = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(host, "run")
+		{
+			UseShellExecute = false,
+			CreateNoWindow = true,
+		})!;
+		Assert.True(process.WaitForExit(15000));
+		Assert.Equal(37, process.ExitCode);
+	}
+
+	[Theory]
+	[InlineData("run")]
+	[InlineData("exe")]
+	public void Invalid_bytecode_is_rejected(string command)
+	{
+		string root = Create(("bad.kbc", "bad"));
+		var result = Run(command, Path.Combine(root, "bad.kbc"));
+		Assert.Equal(1, result.Item1);
+		Assert.Contains("bad.kbc", result.Item3);
+		Assert.False(Directory.Exists(Path.Combine(root, "dist")));
+	}
+
+	[Fact]
+	public void Library_bytecode_cannot_be_run_or_packaged()
+	{
+		string root = Create(("src/util.kern", "pub fun answer -> i32 42"));
+		string path = Path.Combine(root, "library.kbc");
+		var build = Run("dll", root, "-o", path);
+		Assert.True(build.Item1 == 0, build.Item3);
+		foreach (string command in (string[])["run", "exe"])
+		{
+			var result = Run(command, path);
+			Assert.Equal(1, result.Item1);
+			Assert.Contains("точки входа", result.Item3);
+		}
+	}
+
+	[Fact]
+	public void Expand_prints_generated_expression_without_running_main()
+	{
+		string root = Create(("src/main.kern", "fun main { println(sq!(4)) }"),
+			("src/macros.kern", """
+				use kern.macro[macro_ctx]
+				#[macro("expr")]
+				fun sq(macro_ctx m) -> str { f"(${m.args[0]}) * (${m.args[0]})" }
+				"""));
+		var result = Run("expand", root);
+		Assert.True(result.Item1 == 0, result.Item3);
+		Assert.Contains("(4) * (4)", result.Item2);
+		Assert.DoesNotContain("sq!(4)", result.Item2);
+		Assert.False(Directory.Exists(Path.Combine(root, "out")));
+	}
+
+	[Fact]
+	public void Exe_writes_only_the_application()
 	{
 		string root = Create(("src/main.kern", "fun main { println(\"exe\") }"));
 
@@ -114,7 +180,7 @@ public sealed class BuilderM8Tests : IDisposable
 		string name = Path.GetFileName(root);
 		string host = Path.Combine(root, "dist", OperatingSystem.IsWindows() ? name + ".exe" : name);
 		Assert.True(File.Exists(host));
-		Assert.True(File.Exists(Path.Combine(root, "dist", "program.kbc")));
+		Assert.Single(Directory.GetFileSystemEntries(Path.Combine(root, "dist")));
 		Assert.Contains(host, stdout, StringComparison.Ordinal);
 	}
 

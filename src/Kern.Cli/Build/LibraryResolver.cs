@@ -19,13 +19,29 @@ internal static class LibraryResolver
 	private static bool _nativeResolverInstalled;
 	private static bool _managedResolverInstalled;
 
-	public static IReadOnlyList<Assembly> Resolve(BuildSession session, TargetModel target)
+	public static IReadOnlyList<Assembly> Resolve(BuildSession session, TargetModel target) =>
+		Resolve(session.Root, target, session.Workspace.LibPaths);
+
+	internal const string LibraryAttribute = "kern.runtime.library";
+
+	public static IReadOnlyList<Assembly> ResolveBytecode(string path, Kern.Bytecode.KbcModule module)
+	{
+		string[] names = [.. module.Attributes
+			.Where(a => a.Name == LibraryAttribute && a.Args.Count == 1 && a.Args[0].Kind == Kern.Bytecode.KConstKind.Str)
+			.Select(a => a.Args[0].AsStr).Distinct(StringComparer.Ordinal)];
+		foreach (string name in names)
+			if (name.Length == 0 || name.EndsWith('.') || name.Any(c => !char.IsLetterOrDigit(c) && c is not ('.' or '_' or '-')))
+				throw new BuildException($"некорректное имя библиотеки в .kbc: {name}");
+		return Resolve(Path.GetDirectoryName(Path.GetFullPath(path))!, new TargetModel { Name = Path.GetFileNameWithoutExtension(path), Libs = names }, []);
+	}
+
+	private static IReadOnlyList<Assembly> Resolve(string directory, TargetModel target, IReadOnlyList<string> paths)
 	{
 		if (target.Libs.Count == 0)
 			return [];
 
 		InstallNativeResolver();
-		var roots = SearchRoots(session, target);
+		var roots = SearchRoots(directory, target, paths);
 		lock (Gate)
 		{
 			foreach (string root in roots)
@@ -158,7 +174,7 @@ internal static class LibraryResolver
 		return IntPtr.Zero;
 	}
 
-	private static IReadOnlyList<string> SearchRoots(BuildSession session, TargetModel target)
+	private static IReadOnlyList<string> SearchRoots(string project, TargetModel target, IReadOnlyList<string> paths)
 	{
 		var roots = new List<string>();
 		string? environment = Environment.GetEnvironmentVariable("KERN_LIBS");
@@ -177,11 +193,11 @@ internal static class LibraryResolver
 
 		roots.Add(Path.Combine(
 			Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".kern", "libs"));
-		roots.Add(Path.Combine(session.Root, "libs"));
-		roots.Add(Path.Combine(session.Root, "libs", "_out"));
-		foreach (string path in session.Workspace.LibPaths.Concat(target.LibPaths))
-			roots.Add(Path.IsPathRooted(path) ? path : Path.GetFullPath(Path.Combine(session.Root, path)));
-		for (DirectoryInfo? directory = Directory.GetParent(session.Root); directory is not null; directory = directory.Parent)
+		roots.Add(Path.Combine(project, "libs"));
+		roots.Add(Path.Combine(project, "libs", "_out"));
+		foreach (string path in paths.Concat(target.LibPaths))
+			roots.Add(Path.IsPathRooted(path) ? path : Path.GetFullPath(Path.Combine(project, path)));
+		for (DirectoryInfo? directory = Directory.GetParent(project); directory is not null; directory = directory.Parent)
 		{
 			roots.Add(Path.Combine(directory.FullName, "libs"));
 			roots.Add(Path.Combine(directory.FullName, "libs", "_out"));

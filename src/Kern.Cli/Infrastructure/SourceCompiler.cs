@@ -88,6 +88,7 @@ internal static class SourceCompiler
 			files = expansion.Files;
 		}
 
+		var expandedFiles = files;
 		int lintCount = options.Lint ? files.Count : 0;
 		files = StdSources.Include(files);
 
@@ -175,7 +176,7 @@ internal static class SourceCompiler
 		return new CompileResult
 		{
 			Sources = result.Bundle,
-			ExpandedFiles = files,
+			ExpandedFiles = expandedFiles,
 			ProjectMessages = messages,
 			Program = new CompiledProgram(module, catalog),
 		};
