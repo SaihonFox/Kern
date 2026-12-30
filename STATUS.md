@@ -2,6 +2,8 @@
 
 ## Now
 
+[Experimental Tiny VM](docs/api/native-aot.md#tiny-vm). `build --tiny` and `dist --tiny` link a standalone C++ interpreter for a checked subset of Kern on Windows x64. Examples 05, 18 and 30 produced 182,272, 217,088 and 294,400 bytes with only KERNEL32.dll imported. Output matched `kernc run`. Build and style clean, 1785/1785 tests passed with Redis and KERN_TEST_TINY=1. Use `--native` for reflection, CLR, external libraries, unsupported bytecode or other platforms. Further work includes wider opcode coverage and parity checks for scheduling and formatting.
+
 [Compact application builds](docs/BUILDER.md) and [NativeAOT](docs/api/native-aot.md). Local `exe` uses the compressed VM host for all project types. `build --native` publishes Kern.AppHost with direct bindings when possible. Windows x64, example 30: 580,552 bytes with .NET 11, 4,170,240 bytes standalone. Verified managed output for eight examples and standalone output for 18, 26, 30, 37 and 38. Build and style clean, 1780/1780 tests passed with Redis. Separate publication run with KERN_TEST_NATIVE_AOT=1 passed all 17 NativeCompilerTests and NativeImageTests. Dynamic reflection and external libraries can require a larger host. A prepublished single-file CLI still copies itself for `exe`. Linux and macOS packaging remain unverified.
 
 CLI bytecode and packaging. `run` and `exe` accept application bytecode, `expand` prints macro output or disassembly, and `exe` embeds bytecode in one host with optional external libraries. Windows x64 development and self-contained hosts verified, including `kern.di`. Updated general and per-command help with bytecode and macro examples. Build clean, 1773/1773 tests with Redis, docs site built. Linux and macOS packaging remain unverified.

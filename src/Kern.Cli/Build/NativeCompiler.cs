@@ -30,6 +30,8 @@ internal static partial class NativeCompiler
 		{
 			string location = output ??
 				Path.Combine(Path.GetDirectoryName(Path.GetFullPath(source))!, "dist", "native");
+			if (options.Tiny)
+				return Tiny.TinyCompiler.Publish(temporary, location, options, stderr);
 			bool aot = AotCompatible(compiled.Program!, target: null, options, out string? aotReason);
 			if (!aot && aotReason is not null)
 				stderr.WriteLine($"native: {name} ({options.TargetRid ?? CurrentRid()}): {aotReason}; используется single-file host");
@@ -79,6 +81,12 @@ internal static partial class NativeCompiler
 			throw new BuildException($"цель '{target.Name}' не скомпилировалась");
 		try
 		{
+			if (options.Tiny)
+			{
+				if (target.Libs.Count != 0)
+					throw Tiny.TinyCompiler.Unsupported("внешние библиотеки");
+				return Tiny.TinyCompiler.Publish(temporary, directory, options, stderr);
+			}
 			bool aot = AotCompatible(result.Compile.Program!, target, options, out string? aotReason);
 			if (!aot && aotReason is not null)
 				stderr.WriteLine($"native: {target.Name} ({options.TargetRid ?? CurrentRid()}): {aotReason}; используется single-file host");

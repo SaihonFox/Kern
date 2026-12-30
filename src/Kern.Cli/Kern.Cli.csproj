@@ -6,6 +6,7 @@
 	</PropertyGroup>
 	<ItemGroup>
 		<Reference Include="Microsoft.NET.HostModel" HintPath="$(MSBuildBinPath)/Microsoft.NET.HostModel.dll" />
+		<EmbeddedResource Include="../Kern.Tiny/*.h" LogicalName="Tiny.%(Filename)%(Extension)" />
 		<InternalsVisibleTo Include="Kern.Tests" />
 		<InternalsVisibleTo Include="Kern.Benchmarks" />
 	</ItemGroup>

@@ -30,6 +30,8 @@ internal sealed record CliOptions
 	/// <summary><c>--native</c> у <c>build</c>: публикация хоста VM в каталог.</summary>
 	public bool Native { get; init; }
 
+	public bool Tiny { get; init; }
+
 	/// <summary><c>--target &lt;rid&gt;</c> для <c>--native</c> (<c>linux-x64</c> и т.п.).</summary>
 	public string? TargetRid { get; init; }
 
@@ -184,6 +186,12 @@ internal static class SourceArguments
 				continue;
 			}
 
+			if (argument == "--tiny" && command is "build" or "dist")
+			{
+				options = options with { Native = true, Tiny = true };
+				continue;
+			}
+
 			if (argument == "--native")
 			{
 				options = options with { Native = true };
@@ -304,7 +312,7 @@ internal static class SourceArguments
 		bool native = command == "build" && options.Native;
 		if (native && output is not null && (string.IsNullOrWhiteSpace(output) || File.Exists(output)))
 		{
-			stderr.WriteLine($"ошибка: для --native укажите после -o каталог: {output}");
+			stderr.WriteLine($"ошибка: для {(options.Tiny ? "--tiny" : "--native")} укажите после -o каталог: {output}");
 			return false;
 		}
 		if (output is not null && !native && !(command == "wasm" && options.TargetRid == "browser") &&
