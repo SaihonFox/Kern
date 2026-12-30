@@ -134,6 +134,20 @@ public sealed class NativeCompilerTests
 	}
 
 	[Fact]
+	public async Task Trimmed_native_host_returns_list_of_regex_group_names()
+	{
+		const string source = """
+			fun main {
+				var found = regex(r"(?<word>\w+)").match("kern")!
+				loop var name in found.group_names { println(name) }
+			}
+			""";
+		Assert.NotNull(NativeCompiler.StaticHostBindings(Compile(source)));
+		if (Environment.GetEnvironmentVariable("KERN_TEST_NATIVE_AOT") == "1")
+			await VerifyPublished(source, ["word"], fallback: false);
+	}
+
+	[Fact]
 	public async Task Unbounded_specializations_fall_back_before_publishing()
 	{
 		const string source = """
@@ -182,7 +196,7 @@ public sealed class NativeCompilerTests
 			string source = Path.Combine(directory.FullName, "interop.kern");
 			File.WriteAllText(source, code);
 			var log = new StringWriter();
-			string exe = NativeCompiler.BuildFile(source, directory.FullName, new CliOptions { Verbose = true }, log);
+			string exe = NativeCompiler.BuildFile(source, directory.FullName, new CliOptions { Verbose = true, Full = true }, log);
 			if (fallback)
 			{
 				Assert.Contains("native: single-file", log.ToString());
@@ -251,7 +265,7 @@ public sealed class NativeCompilerTests
 		try
 		{
 			var stderr = new StringWriter();
-			string exe = NativeCompiler.BuildFile(source, Path.Combine(directory, "out"), new CliOptions { Verbose = true }, stderr);
+			string exe = NativeCompiler.BuildFile(source, Path.Combine(directory, "out"), new CliOptions { Verbose = true, Full = true }, stderr);
 			Assert.Contains("native: NativeAOT", stderr.ToString());
 			Assert.DoesNotContain("single-file", stderr.ToString());
 			Assert.True(File.Exists(exe), stderr.ToString());

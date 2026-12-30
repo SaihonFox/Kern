@@ -6,10 +6,62 @@ using static Kern.Cli.Build.Tiny.TinyCompiler;
 namespace Kern.Cli.Build.Tiny;
 
 /// <summary>Только числовые данные и экранированный UTF-8. Имена из программы не попадают в код C++.</summary>
-internal static class TinyImage
+internal static partial class TinyImage
 {
 	private static readonly Dictionary<string, string> Bindings = new(StringComparer.Ordinal)
 	{
+		["kern.math|clamp|m|1|i32,i32,i32"] = "math_clamp",
+		["kern.test|assert|m|1|bool"] = "test_assert",
+		["kern.test|assert|m|1|bool,str"] = "test_assert",
+		["kern.test|assert_eq|m|1|object,object"] = "test_eq",
+		["kern.test|assert_near|m|1|f64,f64"] = "test_near",
+		["kern.test|assert_near|m|1|f64,f64,f64"] = "test_near",
+		["derive_slots|compare_at|m|1|object,object,i32"] = "slots_compare",
+		["derive_slots|count|m|1|object"] = "slots_count",
+		["derive_slots|digest|m|1|object,i32"] = "slots_digest",
+		["derive_slots|field|m|1|object,i32"] = "slots_field",
+		["derive_slots|mix|m|1|u64,u64"] = "slots_mix",
+		["derive_slots|name|m|1|object"] = "slots_name",
+		["derive_slots|order|m|1|object,object"] = "slots_order",
+		["derive_slots|repr|m|1|object,i32"] = "slots_repr",
+		["derive_slots|seed|m|1|object"] = "slots_seed",
+		["object|args|g|1|object"] = "object_args",
+		["seq|filter|m|1|seq<object>,fun(T)->bool"] = "seq_filter",
+		["seq|iter|m|1|seq<object>"] = "seq_iter",
+		["seq|len|g|1|seq<object>"] = "seq_len",
+		["seq|map|m|1|seq<object>,fun(T)->U"] = "seq_map",
+		["seq|next|m|1|seq<object>"] = "seq_next",
+		["seq|skip|m|1|seq<object>,i32"] = "seq_skip",
+		["seq|take|m|1|seq<object>,i32"] = "seq_take",
+		["seq|to_list|m|1|seq<object>"] = "seq_to_list",
+		["attribute_info|args|g|1|attribute_info"] = "attribute_info_args",
+		["attribute_info|instantiate|m|1|attribute_info"] = "attribute_info_instantiate",
+		["attribute_info|matches|m|1|attribute_info,str"] = "attribute_info_matches",
+		["attribute_info|named|m|1|attribute_info,str"] = "attribute_info_named",
+		["field_info|attributes|g|1|field_info"] = "field_info_attributes",
+		["field_info|get|m|1|field_info,object"] = "field_info_get",
+		["field_info|name|g|1|field_info"] = "field_info_name",
+		["field_info|type|g|1|field_info"] = "field_info_type",
+		["method_info|attributes|g|1|method_info"] = "method_info_attributes",
+		["method_info|call|m|1|method_info,object,object"] = "method_info_call",
+		["method_info|name|g|1|method_info"] = "method_info_name",
+		["object|attribute|m|1|object,str"] = "object_attribute",
+		["object|create|m|1|object,object"] = "object_create",
+		["object|fields|g|1|object"] = "object_fields",
+		["object|get_method|m|1|object,str"] = "object_get_method",
+		["object|get_property|m|1|object,str"] = "object_get_property",
+		["object|get|m|1|object,object,str"] = "object_get",
+		["object|name|g|1|object"] = "object_name",
+		["property_info|get|m|1|property_info,object"] = "property_info_get",
+		["property_info|set|m|1|property_info,object,object"] = "property_info_set",
+		["reflect|define_type|m|1|str"] = "reflect_define_type",
+		["reflect|module_attributes|m|1|"] = "reflect_module_attributes",
+		["reflect|types_with_attribute|m|1|str"] = "reflect_types_with_attribute",
+		["type_builder|as_unit|m|1|type_builder"] = "type_builder_as_unit",
+		["type_builder|build|m|1|type_builder"] = "type_builder_build",
+		["type_builder|field|m|1|type_builder,str,object"] = "type_builder_field",
+		["type_builder|method|m|1|type_builder,str,object,object,object"] = "type_builder_method",
+		["type_builder|property|m|1|type_builder,str,object,object,object"] = "type_builder_property",
 		["amutex|amutex|c|1|"] = "amutex_amutex",
 		["amutex|lock|m|1|amutex"] = "amutex_lock",
 		["atomic|atomic|c|1|i64"] = "atomic_atomic",
@@ -69,6 +121,16 @@ internal static class TinyImage
 		["kern.core|print|m|1|object"] = "kern_core_print",
 		["kern.time|measure|m|1|object"] = "kern_time_measure",
 		["kern.time|sleep|m|1|i32"] = "kern_time_sleep",
+		["kern.core|format|m|1|object,str"] = "kern_core_format_spec",
+		["str|to_i32|m|1|str"] = "str_to_i32",
+		["list|contains|m|1|list<object>,object"] = "list_contains",
+		["list|join|m|1|list<object>,str"] = "list_join",
+		["list|map|m|1|list<object>,object"] = "list_map",
+		["dict|keys|g|1|dict<object,object>"] = "dict_keys",
+		["dict|keys|m|1|dict<object,object>"] = "dict_keys",
+		["dict|len|g|1|dict<object,object>"] = "dict_len",
+		["dict|contains_key|m|1|dict<object,object>,object"] = "dict_contains_key",
+		["dict|get_or|m|1|dict<object,object>,object,object"] = "dict_get_or",
 		["list|add|m|1|list<object>,object"] = "list_add",
 		["list|len|g|1|list<object>"] = "list_len",
 		["lock_guard|dispose|m|1|lock_guard"] = "lock_guard_dispose",
@@ -98,39 +160,79 @@ internal static class TinyImage
 		OpCode.PushTrue, OpCode.PushFalse, OpCode.PushVoid, OpCode.PushNil, OpCode.PushNone,
 		OpCode.LoadLocal, OpCode.StoreLocal, OpCode.Add, OpCode.Sub, OpCode.Mul, OpCode.Div, OpCode.Mod,
 		OpCode.Neg, OpCode.Not, OpCode.Lt, OpCode.Le, OpCode.Gt, OpCode.Ge, OpCode.Eq, OpCode.Ne,
+		OpCode.ConvI8, OpCode.ConvI16, OpCode.ConvU16, OpCode.ConvU32, OpCode.ConvU64,
+		OpCode.ConvF16, OpCode.ConvF32, OpCode.ConvChar, OpCode.ConvBool,
 		OpCode.ConvI32, OpCode.ConvI64, OpCode.Jmp, OpCode.JmpIf, OpCode.JmpIfNot, OpCode.Call,
 		OpCode.CallVirtual, OpCode.CallValue, OpCode.TailCall, OpCode.Ret, OpCode.NewObject, OpCode.LoadField,
 		OpCode.StoreField, OpCode.CopyUnit, OpCode.Repeat, OpCode.NewList, OpCode.ListGet, OpCode.ListSet,
-		OpCode.ListLen, OpCode.NewCell, OpCode.LoadCell,
+		OpCode.ListLen, OpCode.NewCell, OpCode.LoadCell, OpCode.Yield, OpCode.RefEq, OpCode.RefNe,
+		OpCode.TypeOfParam, OpCode.TypeOfValue, OpCode.ValueHash, OpCode.ValueHashFields, OpCode.ValueCompareFields,
+		OpCode.CastType, OpCode.TryCastType, OpCode.GuardListElement,
+		OpCode.ArraySumI32, OpCode.ArraySubtract, OpCode.ArrayProduct, OpCode.ArraySumSquares,
+		OpCode.ArraySubtractSquares, OpCode.ArrayProductSquares,
 		OpCode.StoreCell, OpCode.MakeFunc, OpCode.MakeClosure, OpCode.LoadCapture, OpCode.NewRange,
-		OpCode.RangeLength, OpCode.RangeAt, OpCode.Await, OpCode.IsType,
+		OpCode.RangeLength, OpCode.RangeAt, OpCode.Await, OpCode.IsType, OpCode.MatchFail, OpCode.TypeOfSig,
+		OpCode.RangeStart, OpCode.RangeEnd, OpCode.RangeStep, OpCode.RangeInclusive, OpCode.RangeContains, OpCode.RangeSlice,
+		OpCode.PushF64, OpCode.ConvU8, OpCode.ConvF64, OpCode.Pow, OpCode.And, OpCode.Or,
+		OpCode.BitAnd, OpCode.BitOr, OpCode.BitXor, OpCode.BitNot, OpCode.Shl, OpCode.Shr,
+		OpCode.LoadStatic, OpCode.StoreStatic, OpCode.RefLocal, OpCode.RefField, OpCode.RefStatic, OpCode.LoadRef, OpCode.StoreRef,
+		OpCode.NewTuple, OpCode.TupleGet, OpCode.NewArray, OpCode.ListToArray, OpCode.ListAppend, OpCode.ListAppendRange,
+		OpCode.NewDict, OpCode.DictSet, OpCode.DictGet, OpCode.DictMerge, OpCode.DictClone, OpCode.DictTake, OpCode.DictEmpty,
+		OpCode.SafeIndex, OpCode.TryParseScalar, OpCode.Slice, OpCode.SliceStep, OpCode.SliceFrom, OpCode.SliceStepFrom,
+		OpCode.ListSlice, OpCode.StrGet, OpCode.StrChars, OpCode.CharsToStr, OpCode.NewObjectGeneric, OpCode.CloneObject,
+		OpCode.CallGeneric, OpCode.CallVirtualGeneric, OpCode.CallBase, OpCode.ValueCompare, OpCode.SaveSp, OpCode.RestoreSp, OpCode.Stop,
+		OpCode.PercentAdd, OpCode.PercentSub, OpCode.PercentMul, OpCode.PercentDiv,
 	];
 
 	internal static string Generate(KbcModule module)
 	{
-		if (module.StaticInit >= 0 || module.EntryPoint < 0 || module.References.Count != 0)
-			throw Unsupported("статическую инициализацию или несвязанные модули");
+		if (module.EntryPoint < 0 || module.References.Count != 0)
+			throw Unsupported("библиотеки без main или несвязанные модули");
 		if (module.FunctionPool[module.EntryPoint].ParamTypes is not ([] or [{ Canonical: "list<str>" }]))
 			throw Unsupported("эту сигнатуру main");
 
+		// Рефлексия полной VM сохраняет все потенциальные нативные методы в файле.
+		// Для Tiny оставляем только вызываемые из байткода. Не меняем вход при отказе.
+		var used = NativeCompiler.UsedNativeFunctions(module).ToHashSet();
+		foreach (int index in used.Order())
+		{
+			var fn = module.FunctionPool[index];
+			if (fn.IsNative && !Bindings.ContainsKey(fn.NativeKey ?? ""))
+				throw Unsupported($"вызов {fn.NativeKey ?? fn.Name}");
+		}
+		bool reflection = used.Any(i => ReflectionOwner(module.FunctionPool[i].NativeKey));
+		if (reflection || module.FunctionPool.Any(f => f.Attributes.Any(a => a.Name is "kern.native_method" or "kern.native_property") &&
+			!Bindings.ContainsKey(f.NativeKey ?? "")))
+			module = Kern.Compiler.Optimization.DeadFunctionEliminator.CompactNatives(
+				KbcReader.Read(KbcWriter.Write(module)));
 		var data = new StringBuilder();
 		data.AppendLine("enum Op {");
 		foreach (var op in Supported.Order())
 			data.AppendLine($"op_{op} = {(int)op},");
 		data.AppendLine("};");
 		data.AppendLine($"enum Native {{ managed, {string.Join(", ", Bindings.Values.Distinct())} }};");
-		data.AppendLine("struct Function { Native key; int argc, locals; bool async; const int* code; };");
+		data.AppendLine("struct Function { Native key; int argc, locals; bool async, generator, memo, instance; const int* code; int length, owner; };");
 		data.AppendLine($"constexpr int entry = {module.EntryPoint};");
+		data.AppendLine($"constexpr int init = {module.StaticInit}, globals = {module.FieldPool.Count};");
 		data.AppendLine("constexpr int fieldCounts[] = {");
 		foreach (var type in module.TypePool)
 			data.Append(type.Fields.Count).Append(',');
 		data.AppendLine("0 };");
 		HashSet<string> time = [];
-		bool threads = false;
+		bool threads = false, sequences = false, slots = false, memo = false;
+		HashSet<int> tests = [], typeValues = [], virtualCalls = [], lists = [], elements = [];
+		HashSet<OpCode> emitted = [];
 		var functions = new StringBuilder("constexpr Function functions[] = {\n");
 		for (int i = 0; i < module.FunctionPool.Count; i++)
 		{
 			var fn = module.FunctionPool[i];
+			int cache = fn.Flags.HasFlag(MemberFlags.Memo) &&
+				(fn.Flags & (MemberFlags.Async | MemberFlags.Ctor | MemberFlags.Generator | MemberFlags.Native)) == 0 ? 1 : 0;
+			memo |= cache != 0;
+			int instance = fn.OwnerType >= 0 && module.TypePool[fn.OwnerType].GenericParams.Count > 0 &&
+				!fn.Flags.HasFlag(MemberFlags.Static) ? 1 : 0;
+			int generator = fn.Flags.HasFlag(MemberFlags.Generator) ? 1 : 0;
+			sequences |= generator != 0;
 			var key = "managed";
 			var code = "nullptr";
 			if (fn.IsNative)
@@ -141,7 +243,12 @@ internal static class TinyImage
 				{
 					case "kern.time" or "duration" or "datetime" or "stopwatch": time.Add(key); break;
 					case "kern.core": threads |= fn.Name == "delay"; break;
-					case "list": break;
+					case "derive_slots": slots = true; break;
+					case "kern.test" or "kern.math": break;
+					case "seq": sequences = true; break;
+					case "list" or "dict" or "str": break;
+					case "object" or "field_info" or "method_info" or "property_info" or "attribute_info"
+						or "reflect" or "type_builder": break;
 					default: threads = true; break;
 				}
 			}
@@ -151,13 +258,33 @@ internal static class TinyImage
 					throw Unsupported("функцию без тела");
 				code = $"code{i}";
 				data.AppendLine($"constexpr int {code}[] = {{");
-				EmitCode(data, fn.Code, module);
+				EmitCode(data, fn.Code, module, tests, typeValues, virtualCalls, lists, elements, emitted, generator != 0);
 				data.AppendLine("};");
 			}
 			int async = fn.Flags.HasFlag(MemberFlags.Async) ? 1 : 0;
 			threads |= async != 0;
-			functions.AppendLine($"{{ {key}, {fn.ParamCount}, {fn.LocalCount}, {async}, {code} }},");
+			functions.AppendLine($"{{ {key}, {fn.ParamCount}, {fn.LocalCount}, {async}, {generator}, {cache}, {instance}, {code}, {fn.Code.Length}, {fn.OwnerType} }},");
 		}
+		if (memo)
+			data.AppendLine("#define HAS_MEMO");
+		if (memo || slots || emitted.Overlaps([OpCode.ValueHash, OpCode.ValueHashFields, OpCode.ValueCompareFields, OpCode.ValueCompare]))
+		{
+			slots = true;
+			data.AppendLine("#define HAS_PROTOCOLS");
+		}
+		if (sequences)
+			data.AppendLine("#define HAS_SEQ");
+		EmitDispatch(data, module, virtualCalls);
+		bool parseFloat = emitted.Contains(OpCode.TryParseScalar) && module.TypeSigPool.Any(t => t.Canonical is "f16" or "f32" or "f64");
+		if (parseFloat)
+			data.AppendLine("#define HAS_PARSE_REAL");
+		if (emitted.Overlaps([OpCode.PushF64, OpCode.ConvF16, OpCode.ConvF32, OpCode.ConvF64]) || reflection || parseFloat ||
+			module.ConstPool.Any(c => c.Kind == KConstKind.F64))
+			data.AppendLine("#define HAS_REAL");
+		data.AppendLine("bool matches(const Value& v, int id) { switch (id) {");
+		foreach (int id in tests)
+			data.AppendLine($"case {id}: return {TypeCheck(module.TypeSigPool[id], module)};");
+		data.AppendLine("default: return false; } }");
 		if (threads)
 			data.AppendLine("#define HAS_THREADS");
 		if (time.Count > 0)
@@ -168,54 +295,121 @@ internal static class TinyImage
 			data.AppendLine("; }");
 		}
 		data.Append(functions).AppendLine("};");
+		data.AppendLine("struct Shape { const char* name; int start; const char* full; };");
+		data.AppendLine("constexpr Shape shapes[] = {");
+		int start = 0;
+		foreach (var type in module.TypePool)
+		{
+			data.AppendLine($"{{ {Literal(type.Name)}, {start}, {(slots ? Literal(type.FullName) : "nullptr")} }},");
+			start += type.Fields.Count;
+		}
+		data.AppendLine("{ nullptr, 0 } };");
+		data.AppendLine("constexpr const char* fields[] = {");
+		foreach (var field in module.TypePool.SelectMany(t => t.Fields))
+			data.AppendLine(field.Flags.HasFlag(MemberFlags.Padding) ? "nullptr," : Literal(field.Name) + ",");
+		data.AppendLine("nullptr };");
 		data.AppendLine("const Value constants[] = {");
 		foreach (KConst value in module.ConstPool)
 		{
 			if (value.Kind is not (KConstKind.Str or KConstKind.Char))
-				throw Unsupported($"константу {value.Kind}");
+			{
+				data.AppendLine(Constant(value) + ",");
+				continue;
+			}
 			bool character = value.Kind == KConstKind.Char;
 			byte[] bytes = Encoding.UTF8.GetBytes(character ? value.AsChar.ToString() : (string)value.Ref!);
-			data.Append("text(std::string(\"");
+			data.Append(character ? $"Value{{ Kind::Char, {(int)value.AsChar}, std::string(\"" : "text(std::string(\"");
 			for (int i = 0; i < bytes.Length; i++)
 			{
 				if (i > 0 && i % 1024 == 0)
 					data.AppendLine("\"").Append('"');
 				data.Append("\\x").Append(bytes[i].ToString("X2", CultureInfo.InvariantCulture));
 			}
-			data.AppendLine($"\", {bytes.Length}), Kind::{(character ? "Char" : "Text")}),");
+			data.AppendLine(character ? $"\", {bytes.Length}) }}," : $"\", {bytes.Length})),");
 		}
-		return data.AppendLine("Value{} };").ToString();
+		data.AppendLine("Value{} };");
+		reflection |= typeValues.Count > 0 || emitted.Overlaps([OpCode.TypeOfValue, OpCode.TypeOfParam]);
+		if (reflection || slots)
+			EmitTypeArguments(data, module, lists);
+		if (reflection)
+			EmitReflection(data, module, typeValues, elements);
+		return data.ToString();
 	}
 
-	private static void EmitCode(StringBuilder data, int[] code, KbcModule module)
+	private static string Literal(string value) =>
+		"\"" + string.Concat(Encoding.UTF8.GetBytes(value).Select(b => $"\\x{b:X2}")) + "\"";
+
+	private static string TypeCheck(TypeSig sig, KbcModule module)
+	{
+		if (sig is TypeSig.NullableSig optional)
+			return $"(v.kind == Kind::Nil || {TypeCheck(optional.Inner, module)})";
+		if (sig is TypeSig.UnionSig union)
+			return "(" + string.Join(" || ", union.Members.Select(member => TypeCheck(member, module))) + ")";
+		if (sig is TypeSig.NamedSig named)
+		{
+			int id = module.TypePool.FindIndex(t => t.FullName == named.FullName);
+			if (id >= 0)
+			{
+				var types = Enumerable.Range(0, module.TypePool.Count).Where(i => Layout(module, i).Contains(id));
+				string test = "((v.kind == Kind::Unit || v.kind == Kind::Object) && (" +
+					string.Join(" || ", types.Select(i => $"v.n == {i}")) + "))";
+				if (named.FullName == module.Name + ".Err") return $"((v.kind == Kind::Result && v.n == 1) || {test})";
+				if (named.FullName == module.Name + ".Ok") return $"((v.kind == Kind::Result && v.n == 0) || {test})";
+				if (named.Args.Length == 0) return test;
+			}
+		}
+		if (sig.Canonical == "num") return "(integral(v.kind) || fractional(v.kind))";
+		if (sig.Canonical == "inum") return "integral(v.kind)";
+		if (sig.Canonical == "fnum") return "fractional(v.kind)";
+		string kind = sig.Canonical switch
+		{
+			"i8" => "SignedByte", "i16" => "Short", "u16" => "UShort", "u32" => "UInt", "u64" => "ULong",
+			"f16" => "HalfReal", "f32" => "Single", "bool" => "Bool", "i32" => "Int", "i64" => "Long", "u8" => "Byte", "f64" => "Real",
+			"type" => "Type", "str" => "Text", "char" => "Char", "nil" => "Nil", "none" => "None", "void" => "Void",
+			_ => throw Unsupported($"проверку типа {sig.Canonical}"),
+		};
+		return "v.kind == Kind::" + kind;
+	}
+
+	private static void EmitCode(StringBuilder data, int[] code, KbcModule module, HashSet<int> tests, HashSet<int> typeValues,
+		HashSet<int> virtualCalls, HashSet<int> lists, HashSet<int> elements, HashSet<OpCode> emitted, bool generator)
 	{
 		for (int pc = 0; pc < code.Length;)
 		{
 			var op = (OpCode)code[pc++];
-			if (!Supported.Contains(op))
+			emitted.Add(op);
+			if (!Supported.Contains(op) || op == OpCode.Yield && !generator)
 				throw Unsupported($"инструкцию {op}");
 			data.Append((int)op).Append(',');
 			// Сохраняем идентичность типов без имён и метаданных рефлексии.
 			for (int j = 0; j < OpCodeInfo.OperandCount(op); j++)
 			{
 				int arg = code[pc++];
-				if (op == OpCode.NewObject)
+				if (j == 0 && op is OpCode.NewObject or OpCode.NewObjectGeneric)
 				{
 					var type = module.TypePool[arg];
-					if (type.Parents.Count != 0)
-						throw Unsupported("наследование");
 					// Отрицательный дескриптор отличает unit от ссылочного объекта.
 					if (type.Kind is TypeDefKind.Unit or TypeDefKind.ImmutableUnit)
 						arg = ~arg;
 				}
-				if (op == OpCode.IsType)
+				if (j == 0 && op is OpCode.CallVirtual or OpCode.CallVirtualGeneric)
+					virtualCalls.Add(arg);
+				if (j == 1 && op == OpCode.NewObjectGeneric || j == 2 && op is OpCode.CallGeneric or OpCode.CallVirtualGeneric)
+					lists.Add(arg);
+				if (arg >= 0 && (op == OpCode.NewDict || j == 0 && op is OpCode.NewArray or OpCode.NewList))
+					elements.Add(arg);
+				if (op == OpCode.TypeOfSig)
+					typeValues.Add(arg);
+				if (op is OpCode.IsType or OpCode.CastType or OpCode.TryCastType or OpCode.GuardListElement)
+					tests.Add(arg);
+				if (op == OpCode.NewTuple)
+					arg = module.TypeSigListPool[arg].Length;
+				if (op == OpCode.TryParseScalar)
 				{
-					arg = module.TypeSigPool[arg] switch
-					{
-						TypeSig.NamedSig n when n.FullName == module.Name + ".Err" => 1,
-						TypeSig.NamedSig n when n.FullName == module.Name + ".Ok" => 0,
-						_ => throw Unsupported("проверку типа кроме Ok/Err"),
-					};
+					if (module.TypeSigPool[arg] is not TypeSig.PrimSig { Kind: var kind } ||
+						kind is not (PrimKind.Char or PrimKind.Bool or >= PrimKind.I8 and <= PrimKind.F64))
+						throw Unsupported($"разбор {module.TypeSigPool[arg].Canonical}");
+					arg = (int)Enum.Parse<Kern.Vm.Values.ValueKind>(kind.ToString());
 				}
 				data.Append(arg.ToString(CultureInfo.InvariantCulture)).Append(',');
 			}

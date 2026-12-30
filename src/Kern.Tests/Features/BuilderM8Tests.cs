@@ -165,7 +165,7 @@ public sealed class BuilderM8Tests : IDisposable
 		var build = Run("build", Path.Combine(root, "main.kern"));
 		Assert.True(build.Code == 0, build.Stderr);
 		Assert.Equal(37, Run("run", path).Code);
-		var exe = Run("exe", path);
+		var exe = Run("exe", "--full", path);
 		Assert.True(exe.Code == 0, exe.Stderr);
 		string host = exe.Stdout.Trim();
 		Assert.InRange(new FileInfo(host).Length, 1, 1024 * 1024);
@@ -242,7 +242,7 @@ public sealed class BuilderM8Tests : IDisposable
 	{
 		string root = Create(("src/main.kern", "fun main { println(\"dist\") }"));
 
-		(int code, string stdout, string stderr) = Run("dist", root);
+		(int code, string stdout, string stderr) = Run("dist", "--full", root);
 
 		Assert.Equal(0, code);
 		Assert.Equal(string.Empty, stderr);

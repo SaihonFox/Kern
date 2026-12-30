@@ -8,14 +8,17 @@ namespace Kern.Cli.Build;
 /// </summary>
 internal static class ExeCompiler
 {
-	public static string Build(BuildSession session, TargetModel? target)
+	public static string Build(BuildSession session, TargetModel? target, CliOptions options, TextWriter stderr, string? output = null)
 	{
 		ArgumentNullException.ThrowIfNull(session);
 		TargetModel selected = target ?? session.Workspace.DefaultAppTarget()
 			?? throw new BuildException("в build.kern нет app-цели для exe");
 		if (selected.IsLibrary)
 			throw new BuildException($"цель '{selected.Name}' — библиотека; exe требует app-цель");
-		string directory = Path.Combine(session.Root, "dist");
+		string directory = output ?? Path.Combine(session.Root, "dist");
+		// В дереве разработки есть исходники автономного хоста даже для проектов с CLR.
+		if (NativeCompiler.PreferStandalone(options))
+			return NativeCompiler.BuildProjectInto(session, selected, directory, options, stderr);
 		DirectoryInfo temporary = Directory.CreateTempSubdirectory("kern-exe-");
 		try
 		{
@@ -23,7 +26,7 @@ internal static class ExeCompiler
 			BuildTargetResult compiled = BuildTargetCompiler.Compile(session, selected, path, write: true);
 			if (!compiled.Compile.Success)
 				throw new BuildException(Describe(compiled.Compile, selected));
-			return ProgramBundle.Write(path, directory, selected.Name, LibraryResolver.Resolve(session, selected));
+			return ProgramBundle.Write(path, directory, selected.Name, options, stderr, LibraryResolver.Resolve(session, selected));
 		}
 		finally
 		{

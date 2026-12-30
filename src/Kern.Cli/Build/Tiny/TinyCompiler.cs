@@ -9,39 +9,67 @@ namespace Kern.Cli.Build.Tiny;
 internal static class TinyCompiler
 {
 	internal static BuildException Unsupported(string feature) =>
-		new($"--tiny пока не поддерживает {feature}. Для полной VM используйте --native без --tiny.");
+		new($"Tiny VM не поддерживает {feature}");
 
-	internal static string Publish(string bytecode, string directory, CliOptions options, TextWriter stderr)
+	/// <summary>Только явный --tiny запрещает переход на полный хост.</summary>
+	internal static string? TryPublish(KbcModule module, string directory, string name, bool external,
+		CliOptions options, TextWriter stderr)
 	{
-		if (!OperatingSystem.IsWindows() || RuntimeInformation.OSArchitecture != Architecture.X64 ||
-			options.TargetRid is not (null or "win-x64"))
-			throw Unsupported("платформы кроме Windows x64");
-
-		KbcModule module = KbcReader.Read(File.ReadAllBytes(bytecode));
-		string image = TinyImage.Generate(module);
-		string scratch = Path.GetDirectoryName(bytecode)!;
-		string output = Path.GetFullPath(Path.Combine(directory, Path.GetFileNameWithoutExtension(bytecode) + ".exe"));
+		if (options.Full)
+			return null;
 		try
 		{
+			if (!OperatingSystem.IsWindows() || RuntimeInformation.OSArchitecture != Architecture.X64 ||
+				options.TargetRid is not (null or "win-x64"))
+				throw Unsupported("платформы кроме Windows x64");
+			if (external || module.Attributes.Any(a => a.Name == LibraryResolver.LibraryAttribute))
+				throw Unsupported("внешние библиотеки");
+			string image = TinyImage.Generate(module);
+			return Publish(image, directory, name, options, stderr);
+		}
+		catch (BuildException ex)
+		{
+			if (options.Tiny)
+				throw new BuildException($"{ex.Message}. Повторите сборку без --tiny.");
+			if (options.Verbose || OperatingSystem.IsWindows() && options.TargetRid is null && ex.Message.StartsWith("Tiny VM не поддерживает", StringComparison.Ordinal))
+				stderr.WriteLine($"native: {ex.Message}. Используется полная VM.");
+			return null;
+		}
+	}
+
+	private static string Publish(string image, string directory, string name, CliOptions options, TextWriter stderr)
+	{
+		// Входной .kbc может находиться в пользовательской папке с собственными заголовками C++.
+		string output = Path.GetFullPath(Path.Combine(directory, name + ".exe"));
+		DirectoryInfo? work = null;
+		try
+		{
+			work = Directory.CreateTempSubdirectory("kern-tiny-");
+			string scratch = work.FullName;
 			File.WriteAllText(Path.Combine(scratch, "image.h"), image);
 			var assembly = typeof(TinyCompiler).Assembly;
-			foreach (string name in assembly.GetManifestResourceNames().Where(n => n.StartsWith("Tiny.", StringComparison.Ordinal)))
+			foreach (string resource in assembly.GetManifestResourceNames().Where(n => n.StartsWith("Tiny.", StringComparison.Ordinal)))
 			{
-				using Stream input = assembly.GetManifestResourceStream(name)!;
-				using Stream file = File.Create(Path.Combine(scratch, name[5..]));
+				using Stream input = assembly.GetManifestResourceStream(resource)!;
+				using Stream file = File.Create(Path.Combine(scratch, resource[5..]));
 				input.CopyTo(file);
 			}
 
-			if (options.Verbose)
-				stderr.WriteLine($"native: Tiny VM (win-x64), функций: {module.FunctionPool.Count}");
 			Compile(scratch);
+			if (options.Verbose)
+				stderr.WriteLine("native: Tiny VM (win-x64)");
 			Directory.CreateDirectory(directory);
 			File.Copy(Path.Combine(scratch, "app.exe"), output, overwrite: true);
 			return output;
 		}
 		catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
 		{
-			throw new BuildException($"--tiny: ошибка сборки: {ex.Message}");
+			throw new BuildException($"Tiny VM: ошибка сборки: {ex.Message}");
+		}
+		finally
+		{
+			try { work?.Delete(recursive: true); }
+			catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
 		}
 	}
 

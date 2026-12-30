@@ -54,7 +54,7 @@ internal sealed class ExeDebugHost : IDisposable
 		File.WriteAllText(Path.Combine(root, "src", "main.kern"), source, new UTF8Encoding(false));
 		var stdout = new StringWriter();
 		var stderr = new StringWriter();
-		int code = KernCli.Run(["exe", root], stdout, stderr);
+		int code = KernCli.Run(["exe", "--full", root], stdout, stderr);
 		if (code != 0)
 		{
 			Delete(root);

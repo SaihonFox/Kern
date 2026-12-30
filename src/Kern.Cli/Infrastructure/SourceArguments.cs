@@ -32,6 +32,8 @@ internal sealed record CliOptions
 
 	public bool Tiny { get; init; }
 
+	public bool Full { get; init; }
+
 	/// <summary><c>--target &lt;rid&gt;</c> для <c>--native</c> (<c>linux-x64</c> и т.п.).</summary>
 	public string? TargetRid { get; init; }
 
@@ -186,9 +188,20 @@ internal static class SourceArguments
 				continue;
 			}
 
-			if (argument == "--tiny" && command is "build" or "dist")
+			if (argument is "--tiny" or "--full" && command is "build" or "dist" or "exe")
 			{
-				options = options with { Native = true, Tiny = true };
+				bool tiny = argument == "--tiny";
+				if (tiny && options.Full || !tiny && options.Tiny)
+				{
+					stderr.WriteLine("ошибка: --tiny и --full нельзя указывать вместе");
+					return false;
+				}
+				options = options with
+				{
+					Native = options.Native || command == "build" || tiny && command == "dist",
+					Tiny = tiny,
+					Full = !tiny,
+				};
 				continue;
 			}
 

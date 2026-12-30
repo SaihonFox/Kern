@@ -24,7 +24,8 @@ internal static partial class ProgramBundle
 		}
 	}
 
-	public static string Write(string path, string directory, string name, IReadOnlyList<System.Reflection.Assembly>? libraries = null)
+	public static string Write(string path, string directory, string name, CliOptions options, TextWriter stderr,
+		IReadOnlyList<System.Reflection.Assembly>? libraries = null)
 	{
 		var (module, bytes) = Load(path);
 		libraries ??= LibraryResolver.ResolveBytecode(path, module);
@@ -32,6 +33,12 @@ internal static partial class ProgramBundle
 		string destination = Path.Combine(directory, host);
 		if (string.IsNullOrEmpty(name) || Path.GetFileName(host) != host || host is "." or "..")
 			throw new BuildException($"недопустимое имя приложения: {name}");
+		if (Build.Tiny.TinyCompiler.TryPublish(module, directory, name, libraries.Count != 0, options, stderr) is { } tiny)
+			return tiny;
+		if (NativeCompiler.PreferStandalone(options))
+			return NativeCompiler.PublishBytecode(module, bytes, name, directory, libraries, options, stderr);
+		if (options.Verbose || !options.Full && !IsSingleFile() && OperatingSystem.IsWindows())
+			stderr.WriteLine(IsSingleFile() ? "exe: автономный хост kernc" : "exe: хост для установленной .NET 11");
 		try
 		{
 			Directory.CreateDirectory(directory);

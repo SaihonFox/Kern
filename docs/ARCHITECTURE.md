@@ -22,6 +22,7 @@
 | Kern.Compiler | `Kern.Compiler.*` | Core, Bytecode, Binding | Lexing, Syntax (AST), Parsing, Semantics, CodeGen, Optimization (ConstantFolder, PeepholeOptimizer), Formatting (`kernc fmt`) |
 | Kern.Std | — | — | `.kern`-исходники std (`std/kern/ansi.kern`, `csv.kern`, `parse.kern`, `units.kern`; `StdSources` читает EmbeddedResource `std/**`), C#-версии пока остаются для совместимости |
 | libs/* | `Kern.Lib.*` | Runtime | внешние библиотеки: Db, Di, Backend, Ffi, Transpile, Tui, Visual реализованы; Ui — замысел |
+| Kern.Tiny | C++20 | MSVC, Windows SDK | Встроенные в CLI исходники компактного интерпретатора. `Build/Tiny` проверяет модуль KBC и формирует таблицы для линковки. |
 | Kern.AppHost | `Kern.AppHost` | Runtime | Хост `kernc exe` для установленной .NET 11 и автономных приложений `build --native`. Загружает сжатые сборки в память либо связывает вызовы при публикации. Использует общий с CLI код запуска и отладки байткода. |
 | Kern.Cli | `Kern.Cli` | Runtime, Compiler, Vm, Binding | `kernc`: run, check, test, build, exe, dll, dis, fmt, repl, clean, tasks, do, help, version; соглашения проекта и сценарии `build.kern` (`docs/BUILDER.md`); поиск внешних библиотек (`LibraryResolver`) |
 | Kern.Tests | `Kern.Tests.*` | все | C#-тесты + прогон `*.kern` тестов |
@@ -124,8 +125,8 @@ public sealed class Counter
 
 Стековая машина; код функции — `int[]` (opcode + операнды). Пулы: strings, typeSigs, constants, functions, types, fields.
 См. `Kern.Bytecode/OpCode.cs`. `.kbc` = бинарный формат с magic `KBC2` и версией (`KbcWriter`/`KbcReader`). Версия 4 (2026-11-04): имена локальных слотов для отладчика; версия 3 (2026-11-02): LEB128 для кода/счётчиков/индексов, без дублирующего канонического текста подписей, Brotli-сжатие блока при выигрыше; версии 2–3 читаются. Запись `kernc build` — по умолчанию в `<проект>/out/<имя>.kbc`.
-`kernc exe` встраивает байткод в однофайловый хост VM в `dist/<имя>[.exe]`. Внешние библиотеки размещаются в `dist/libs/`. Команда `dist` сохраняет отдельный `program.kbc`.
-`kernc build --native [--target <rid>]` (2026-11-03): компилирует `.kbc` и публикует его **внутрь** исполняемого файла. Для совместимых программ используется NativeAOT (`PublishAot`, VM + std + байткод, без установленного .NET); для generic-нативов, внешних `Kern.Lib.*` DLL, `use dotnet`/reflection и чужого RID — fallback на self-contained single-file хост с причиной в stderr. Результат — `<проект>/dist/native/<имя>[.exe]` (пример 01: ~15.8 MB AOT).
+`kernc exe` встраивает байткод в однофайловый хост VM в `dist/<имя>[.exe]`. Внешние библиотеки размещаются в `dist/libs/`. Команда `dist` по умолчанию встраивает программу. Команда `dist --full` сохраняет отдельный `program.kbc`.
+Для всех EXE сначала проверяется Tiny VM (Windows x64, MSVC). Параметр `--tiny` требует компактную VM, `--full` выбирает полную. С `kernc build --native [--target <rid>]` полная VM публикуется через NativeAOT или автономный single-file в `dist/native/`. Подробности в [описании сборки](api/native-aot.md).
 `kernc dll`: тот же .kbc, но без точки входа + интерфейсные заглушки (`kern.stub`) для подключения через `use` (`t.kbc(...)` в `build.kern`; спецификация — «Раунд 25»).
 
 ## 9. Оптимизации (Kern.Compiler.Optimization)

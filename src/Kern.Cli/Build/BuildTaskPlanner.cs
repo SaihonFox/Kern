@@ -356,7 +356,7 @@ internal static class BuildTaskRunner
 	{
 		try
 		{
-			stdout.WriteLine(ExeCompiler.Build(session, step.Target));
+			stdout.WriteLine(ExeCompiler.Build(session, step.Target, new CliOptions { Verbose = session.Verbose }, stderr));
 			return null;
 		}
 		catch (BuildException exception)
@@ -370,7 +370,7 @@ internal static class BuildTaskRunner
 	{
 		try
 		{
-			stdout.WriteLine(DistCompiler.Build(session, step.Target, new CliOptions(), stderr));
+			stdout.WriteLine(DistCompiler.Build(session, step.Target, new CliOptions { Verbose = session.Verbose }, stderr));
 			return null;
 		}
 		catch (BuildException exception)

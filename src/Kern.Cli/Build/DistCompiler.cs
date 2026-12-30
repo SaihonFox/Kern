@@ -4,9 +4,8 @@ namespace Kern.Cli.Build;
 
 /// <summary>
 /// <c>kernc dist</c> и задача <c>&lt;цель&gt;:dist</c>: собрать готовый к переносу каталог
-/// <c>dist/&lt;имя&gt;/</c> — хост, <c>program.kbc</c> и внешние библиотеки в
-/// <c>libs/&lt;имя&gt;/</c>. С <c>--native</c> внутри остаётся один самодостаточный
-/// исполняемый файл (без установленного .NET).
+/// <c>dist/&lt;имя&gt;/</c>. По умолчанию байткод встроен. С <c>--full</c> без
+/// <c>--native</c> сохраняется развёрнутый каталог с отдельным program.kbc.
 /// </summary>
 internal static class DistCompiler
 {
@@ -21,6 +20,8 @@ internal static class DistCompiler
 		string directory = Path.Combine(session.Root, "dist", selected.Name);
 		if (options.Native)
 			return NativeCompiler.BuildProjectInto(session, selected, directory, options, stderr);
-		return ExeCompiler.BuildInto(session, selected, directory);
+		return options.Full
+			? ExeCompiler.BuildInto(session, selected, directory)
+			: ExeCompiler.Build(session, selected, options, stderr, directory);
 	}
 }

@@ -23,14 +23,16 @@ internal static class ExeCommand
 			if (kind == SourceKind.Bytecode)
 			{
 				string directory = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, "dist");
-				stdout.WriteLine(ProgramBundle.Write(path, directory, Path.GetFileNameWithoutExtension(path)));
+				stdout.WriteLine(ProgramBundle.Write(path, directory, Path.GetFileNameWithoutExtension(path), options, stderr));
 				return 0;
 			}
 
 			BuildSession session = BuildSession.Open(path);
 			session.OptimizeOverride = options.Optimize;
 			session.ProfileName = options.Profile;
-			stdout.WriteLine(ExeCompiler.Build(session, target: null));
+			session.Verbose = options.Verbose;
+			session.WarningsAsErrorsOverride = options.DenyWarnings ? true : null;
+			stdout.WriteLine(ExeCompiler.Build(session, target: null, options, stderr));
 			return 0;
 		}
 		catch (BuildException exception)

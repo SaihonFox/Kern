@@ -15,14 +15,12 @@ then write the problem + options to `DECISIONS_NEEDED.md` (do not silently chang
 ## 2. Convention (no build.kern) [FINAL]
 - `kernc run app.kbc [args…]` validates and runs compiled bytecode in its directory. Both `run` and `exe` require an entry point.
 - `kernc exe app.kbc` writes `dist/app[.exe]` relative to the bytecode file. Project and task builds use the project root.
-  The executable embeds the VM host and bytecode. Local framework-dependent builds need .NET 11.
-  The local CLI packs the VM, debugger and required managed dependencies in one file, including for
-  reflection, CLR imports and projects using libraries. The host loads Brotli-compressed assemblies in memory.
-  Image applications include the native Skia codec. A library can pull in additional assemblies such as
-  Kern.Compiler for the transpiler.
-  A self-contained single-file CLI still includes its own .NET runtime in each executable.
-  To distribute just the application to machines with Kern installed, use `kernc build` and ship the `.kbc`.
-  External libraries go in `dist/libs/`. Rebuild older bytecode to record `t.lib` names. For custom library paths set `KERN_LIBS` when using standalone bytecode.
+  Executable builds try the embedded C++ interpreter first on Windows x64. With a local Windows development CLI,
+  projects and precompiled bytecode use the standalone full host if Tiny cannot handle the program.
+  For other CLI distributions the default fallback uses the CLI runtime model. Pass `--native` to require a standalone host.
+  Use `--full` to opt into the debugger and the original full host. The framework-dependent host needs .NET 11.
+  External libraries for the managed bundle go in `dist/libs/`. Rebuild older bytecode to record `t.lib` names.
+  For custom library paths set `KERN_LIBS` when using standalone bytecode.
   Existing files from earlier builds are preserved.
 - Application bytecode keeps user functions, types, source maps and referenced native bindings.
   After linking, the compiler drops unused native entries. Runtime reflection and unresolved
@@ -35,7 +33,7 @@ then write the problem + options to `DECISIONS_NEEDED.md` (do not silently chang
 - Module name = path relative to the source dir without extension, dots for separators (`geometry/shapes.kern` → `geometry.shapes`), or an explicit first line `project a.b:`.
 - Outputs: `<dir>/out/<name>.kbc` (`build`, `dll`; for a library the same file has no entry point and embedded
   `kern.stub` interface sources, so `t.kbc(...)` works without a separate `dll` command), `<dir>/dist/<name>[.exe]` (`exe`),
-  `<dir>/dist/<name>/` (`dist`: host + `program.kbc` + `libs/`). Source paths inside `.kbc` are relative to the project dir.
+  `<dir>/dist/<name>/` (`dist` embeds the program, `dist --full` keeps the separate host + `program.kbc` + `libs/`). Source paths inside `.kbc` are relative to the project dir.
 - Project kinds are the C# ones: `app` (aliases `exe`, `console`) is executable, `lib` (aliases `library`, `classlib`)
   is a library; `kernc new` accepts both spellings and writes `t.kind` explicitly.
 
@@ -87,8 +85,8 @@ as `.kbc` and link through stubs (ask owner before adding).
 - Built-in tasks per target: `compile`, `run`, `exe`, `dist`, `dll`, `check`, `dis`, `clean`. Workspace: `build` (all targets), `clean`, plus user tasks. (No `test` task in stage 1.)
 - **Up-to-date check:** skip recompilation when the hash of sources + dependency targets + `.kbc` deps + compiler settings + profile + kernc version is unchanged (the old implementation forgot `.kbc` deps in the hash - don't).
 - **CLR imports.** Use `kernc check --verbose <path>` to list skipped CLR signatures. This report is informational even with `--deny-warnings`. With `run`, put the flag before the source path. Ordinary non-generic CLR calls can use NativeAOT. `kernc build --native --verbose <path>` reports the selected publication mode.
-- **Tiny VM**. `kernc build --tiny <file.kern|project> [-o <directory>]` produces a standalone Windows x64 executable in `dist/native/` by default. `kernc dist --tiny <project>` uses `dist/<name>/`. This experimental target requires MSVC x64 with C++20 and the Windows SDK on the build machine. The CLI embeds the interpreter sources and links the CRT statically. The target checks the linked KBC instructions and native signatures, then emits numeric VM code and UTF-8 data. Unsupported calls or instructions stop the build. Use `--native` for the full VM. See [coverage and limitations](api/native-aot.md#tiny-vm).
-- **Native output:** `kernc build --native [--target <rid>]` builds `.kbc` and publishes it *inside* an executable. Compatible programs use **NativeAOT** with no installed .NET. The publisher builds Kern.AppHost with just the direct bindings when possible. Dynamic member invocation, CLR interop and external libraries can require a larger runtime catalog. A foreign RID or an unsupported specialization uses a compressed self-contained single-file host with the reason printed to stderr. Result `<project>/dist/native/<name>[.exe]`; `--target linux-x64|win-x64|osx-arm64` selects the RID.
+- **Tiny VM**. All executable targets try Tiny first, including `exe app.kbc`, `dist` and built-in tasks. The build machine needs MSVC x64 with C++20 and the Windows SDK. The CLI embeds the interpreter sources and links the CRT statically. `--tiny` forces Tiny and fails on unsupported bytecode or missing tools. `--full` bypasses Tiny. See [coverage and limitations](api/native-aot.md#tiny-vm).
+- **Native output**. `kernc build --native [--target <rid>]` embeds the program in `dist/native/<name>[.exe]`. Tiny, NativeAOT and self-contained single-file output all run without an installed .NET runtime. The full host requires the Kern.AppHost sources for native publication. A foreign RID uses single-file publication. Use `--verbose` to check the selected mode. `build --tiny` and `build --full` also select executable output.
 - Task ordering: `after` list = prerequisite tasks (topological, cycle → clear error).
 
 ## 5. Multi-project [FINAL: wanted] [PROPOSED shape]

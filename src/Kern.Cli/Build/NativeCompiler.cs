@@ -30,8 +30,8 @@ internal static partial class NativeCompiler
 		{
 			string location = output ??
 				Path.Combine(Path.GetDirectoryName(Path.GetFullPath(source))!, "dist", "native");
-			if (options.Tiny)
-				return Tiny.TinyCompiler.Publish(temporary, location, options, stderr);
+			if (Tiny.TinyCompiler.TryPublish(compiled.Program!.Module, location, name, false, options, stderr) is { } tiny)
+				return tiny;
 			bool aot = AotCompatible(compiled.Program!, target: null, options, out string? aotReason);
 			if (!aot && aotReason is not null)
 				stderr.WriteLine($"native: {name} ({options.TargetRid ?? CurrentRid()}): {aotReason}; используется single-file host");
@@ -81,12 +81,9 @@ internal static partial class NativeCompiler
 			throw new BuildException($"цель '{target.Name}' не скомпилировалась");
 		try
 		{
-			if (options.Tiny)
-			{
-				if (target.Libs.Count != 0)
-					throw Tiny.TinyCompiler.Unsupported("внешние библиотеки");
-				return Tiny.TinyCompiler.Publish(temporary, directory, options, stderr);
-			}
+			if (Tiny.TinyCompiler.TryPublish(result.Compile.Program!.Module, directory, target.Name,
+				target.Libs.Count != 0, options, stderr) is { } tiny)
+				return tiny;
 			bool aot = AotCompatible(result.Compile.Program!, target, options, out string? aotReason);
 			if (!aot && aotReason is not null)
 				stderr.WriteLine($"native: {target.Name} ({options.TargetRid ?? CurrentRid()}): {aotReason}; используется single-file host");
@@ -101,6 +98,27 @@ internal static partial class NativeCompiler
 			catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
 			{
 			}
+		}
+	}
+
+	// Готовый .kbc не требует перекомпиляции исходников. Генератору привязок нужен только каталог.
+	internal static string PublishBytecode(KbcModule module, byte[] bytes, string name, string directory,
+		IReadOnlyList<System.Reflection.Assembly> libraries, CliOptions options, TextWriter stderr)
+	{
+		var program = new CompiledProgram(module, EmbeddedProgram.RuntimeCatalog(module, libraries));
+		var scratch = Directory.CreateTempSubdirectory("kern-native-");
+		try
+		{
+			string path = Path.Combine(scratch.FullName, "program.kbc");
+			File.WriteAllBytes(path, bytes);
+			bool aot = AotCompatible(program, null, options, out string? reason);
+			if (!aot && reason is not null)
+				stderr.WriteLine($"native: {reason}. Используется single-file host.");
+			return Publish(path, name, directory, options, stderr, program, aot);
+		}
+		finally
+		{
+			scratch.Delete(recursive: true);
 		}
 	}
 
@@ -319,19 +337,17 @@ internal static partial class NativeCompiler
 		return $"{os}-{architecture}";
 	}
 
-	/// <summary>Репозиторий разработки: ищем Kern.AppHost.csproj от текущего каталога вверх.</summary>
-	private static string? FindProject()
-	{
-		string? directory = AppContext.BaseDirectory;
-		while (!string.IsNullOrEmpty(directory))
-		{
-			string candidate = Path.Combine(directory, "src", "Kern.AppHost", "Kern.AppHost.csproj");
-			if (File.Exists(candidate))
-				return candidate;
-			directory = Path.GetDirectoryName(directory);
-		}
+	/// <summary>Публикация из дерева разработки или явно выбранного каталога репозитория.</summary>
+	private static string? FindProject() => FindLocalHost() ?? FindHostIn(Environment.CurrentDirectory);
 
-		directory = Environment.CurrentDirectory;
+	// Автовыбор не должен запускать произвольный проект MSBuild из текущего каталога.
+	internal static bool PreferStandalone(CliOptions options) =>
+		options.Native || (!options.Full && OperatingSystem.IsWindows() && FindLocalHost() is not null);
+
+	internal static string? FindLocalHost() => FindHostIn(AppContext.BaseDirectory);
+
+	private static string? FindHostIn(string? directory)
+	{
 		while (!string.IsNullOrEmpty(directory))
 		{
 			string candidate = Path.Combine(directory, "src", "Kern.AppHost", "Kern.AppHost.csproj");
