@@ -15,9 +15,9 @@ then write the problem + options to `DECISIONS_NEEDED.md` (do not silently chang
 ## 2. Convention (no build.kern) [FINAL]
 - `kernc run app.kbc [args…]` validates and runs compiled bytecode in its directory. Both `run` and `exe` require an entry point.
 - `kernc exe app.kbc` writes `dist/app[.exe]` relative to the bytecode file. Project and task builds use the project root.
-  Executable builds try the embedded C++ interpreter first on Windows x64. With a local Windows development CLI,
-  projects and precompiled bytecode use the standalone full host if Tiny cannot handle the program.
-  For other CLI distributions the default fallback uses the CLI runtime model. Pass `--native` to require a standalone host.
+  Windows x64 executable builds use Tiny by default for projects and precompiled bytecode.
+  Missing tools and unsupported features stop the build. Only an explicit `--full` selects the full host on that target.
+  For other platforms the default host depends on the CLI distribution. Pass `--native` to require a standalone host.
   Use `--full` to opt into the debugger and the original full host. The framework-dependent host needs .NET 11.
   External libraries for the managed bundle go in `dist/libs/`. Rebuild older bytecode to record `t.lib` names.
   For custom library paths set `KERN_LIBS` when using standalone bytecode.
@@ -85,7 +85,7 @@ as `.kbc` and link through stubs (ask owner before adding).
 - Built-in tasks per target: `compile`, `run`, `exe`, `dist`, `dll`, `check`, `dis`, `clean`. Workspace: `build` (all targets), `clean`, plus user tasks. (No `test` task in stage 1.)
 - **Up-to-date check:** skip recompilation when the hash of sources + dependency targets + `.kbc` deps + compiler settings + profile + kernc version is unchanged (the old implementation forgot `.kbc` deps in the hash - don't).
 - **CLR imports.** Use `kernc check --verbose <path>` to list skipped CLR signatures. This report is informational even with `--deny-warnings`. With `run`, put the flag before the source path. Ordinary non-generic CLR calls can use NativeAOT. `kernc build --native --verbose <path>` reports the selected publication mode.
-- **Tiny VM**. All executable targets try Tiny first, including `exe app.kbc`, `dist` and built-in tasks. The build machine needs MSVC x64 with C++20 and the Windows SDK. The CLI embeds the interpreter sources and links the CRT statically. `--tiny` forces Tiny and fails on unsupported bytecode or missing tools. `--full` bypasses Tiny. See [coverage and limitations](api/native-aot.md#tiny-vm).
+- **Tiny VM**. All local Windows x64 executable targets use Tiny by default, including `exe app.kbc`, `dist` and built-in tasks. The build machine needs MSVC x64 with C++20 and the Windows SDK. The CLI embeds the interpreter and runtime sources. Additional standard library functions link through NativeAOT and need the .NET 11 SDK at build time. `--tiny` forces Tiny and fails on unsupported bytecode or missing tools. `--full` bypasses Tiny. See [coverage and limitations](api/native-aot.md#tiny-vm).
 - **Native output**. `kernc build --native [--target <rid>]` embeds the program in `dist/native/<name>[.exe]`. Tiny, NativeAOT and self-contained single-file output all run without an installed .NET runtime. The full host requires the Kern.AppHost sources for native publication. A foreign RID uses single-file publication. Use `--verbose` to check the selected mode. `build --tiny` and `build --full` also select executable output.
 - Task ordering: `after` list = prerequisite tasks (topological, cycle → clear error).
 

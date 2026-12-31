@@ -9,10 +9,33 @@ internal static partial class TinyImage
 	private static bool ReflectionOwner(string? key) => key?.Split('|')[0] is "object" or "field_info" or
 		"method_info" or "property_info" or "attribute_info" or "reflect" or "type_builder";
 
-	// Дескрипторы для разрешённых типов. Внешние методы и CLR требуют полного каталога.
-	private static void EmitReflection(StringBuilder data, KbcModule module, HashSet<int> typeValues, HashSet<int> elements)
+	// Поиск у встроенных и унаследованных типов использует каталог Kern.Runtime.
+	private static bool NeedsNativeLookup(KbcModule module, HashSet<int> used)
 	{
-		bool lookup = module.FunctionPool.Any(f => f.NativeKey is "object|get_method|m|1|object,str"
+		bool dynamicTypes = used.Any(i => module.FunctionPool[i].NativeKey == "reflect|define_type|m|1|str");
+		foreach (var method in module.FunctionPool)
+		{
+			int[] code = method.Code;
+			for (int pc = 0; pc < code.Length;)
+			{
+				var op = (OpCode)code[pc++];
+				if (op == OpCode.TypeOfSig)
+				{
+					var sig = module.TypeSigPool[code[pc]];
+					var type = module.TypePool.Find(t => t.FullName == sig.Canonical);
+					if (type == null ? !dynamicTypes : type.Parents.Count > 0 || type.Methods.Any(i => module.FunctionPool[i].IsNative))
+						return true;
+				}
+				pc += OpCodeInfo.OperandCount(op);
+			}
+		}
+		return false;
+	}
+
+	// Дескрипторы для разрешённых типов. Внешние методы и CLR требуют полного каталога.
+	private static void EmitReflection(StringBuilder data, KbcModule module, HashSet<int> typeValues, HashSet<int> elements, bool extended)
+	{
+		bool lookup = !extended && module.FunctionPool.Any(f => f.NativeKey is "object|get_method|m|1|object,str"
 			or "object|get_property|m|1|object,str");
 		bool dynamicTypes = module.FunctionPool.Any(f => f.NativeKey == "reflect|define_type|m|1|str");
 		data.AppendLine("#define HAS_REFLECTION");
@@ -42,7 +65,7 @@ internal static partial class TinyImage
 			foreach (int index in type.Methods)
 			{
 				var method = module.FunctionPool[index];
-				if (method.IsNative)
+				if (!extended && method.IsNative)
 					throw Unsupported("рефлексию над нативным методом");
 				int instance = method.Flags.HasFlag(MemberFlags.Static) ? 0 : 1;
 				data.AppendLine($"t.methods.push_back({{ {Literal(method.Name)}, {index}, {instance}, {Attributes(method.Attributes)} }});");

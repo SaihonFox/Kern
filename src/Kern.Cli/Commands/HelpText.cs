@@ -86,9 +86,9 @@ internal static class HelpText
 				  Проект           out/<цель>.kbc
 				  Автономный EXE   dist/native/<имя>[.exe]
 
-				С --native сборщик сначала пробует Tiny VM (Windows x64, MSVC).
-				Для остальных программ он публикует полную VM через NativeAOT или
-				автономный single-file. Устанавливать .NET для запуска не требуется.
+				На Windows x64 --native использует Tiny VM. Нужны MSVC и Windows SDK.
+				Дополнительные функции std компонуются через .NET SDK 11 и NativeAOT.
+				При ошибке сборка останавливается. Для запуска .NET не требуется.
 				Параметры --tiny и --full у build также включают выпуск EXE.
 				Режим сборки можно посмотреть с --verbose.
 				Для kern.image в режиме NativeAOT переносите библиотеку libSkiaSharp
@@ -111,8 +111,8 @@ internal static class HelpText
 				""", "dll mathx"),
 			new("exe", "EXE из проекта или .kbc", "[--tiny | --full] [--native] <папка | файл.kbc> [-O0..-O2] [-p <профиль>]", """
 				Создаёт dist/<имя>[.exe] со встроенным байткодом.
-				На Windows x64 по умолчанию используется Tiny VM, если доступен MSVC
-				и поддерживаются все вызовы. Иначе выбирается полная VM.
+				На Windows x64 используется Tiny VM без автоматической смены хоста.
+				Нужны MSVC, Windows SDK и для части стандартной библиотеки .NET SDK 11.
 				--tiny требует Tiny VM. --full выбирает полный хост с отладчиком.
 				--native требует автономный EXE. Локальная сборка с --full
 				без --native может требовать .NET 11.

@@ -94,6 +94,13 @@ Value dispatch(Native key, const Values& a) {
 	if (key == reflect_module_attributes) return attributes(moduleAttributes);
 	auto& self = a.at(0);
 	switch (key) {
+	case reflect_find_type:
+		for (int i = 0; i + 1 < std::size(shapes); ++i) {
+			auto& shape = shapes[i];
+			if (self.s == shape.name || (shape.full && self.s == shape.full))
+				return type({i, shape.name});
+		}
+		return {Kind::Nil};
 	case reflect_types_with_attribute: {
 		Values list;
 		for (auto& schema : schemas)

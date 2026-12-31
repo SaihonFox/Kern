@@ -10,6 +10,74 @@ internal static partial class TinyImage
 {
 	private static readonly Dictionary<string, string> Bindings = new(StringComparer.Ordinal)
 	{
+		["kern.io|readln|m|1|"] = "io_line",
+		["kern.io|read|m|1|"] = "io_read",
+		["kern.io|flush|m|1|"] = "io_flush",
+		["kern.io|eof|m|1|"] = "io_eof",
+		["kern.math|abs|m|1|f64"] = "math_abs",
+		["kern.math|abs|m|1|i32"] = "math_abs",
+		["kern.math|abs|m|1|i64"] = "math_abs",
+		["kern.math|acos|m|1|f64"] = "math_acos",
+		["kern.math|asin|m|1|f64"] = "math_asin",
+		["kern.math|atan2|m|1|f64,f64"] = "math_atan2",
+		["kern.math|atan|m|1|f64"] = "math_atan",
+		["kern.math|cbrt|m|1|f64"] = "math_cbrt",
+		["kern.math|ceil|m|1|f64"] = "math_ceil",
+		["kern.math|clamp|m|1|f64,f64,f64"] = "math_clamp_real",
+		["kern.math|cos|m|1|f64"] = "math_cos",
+		["kern.math|exp|m|1|f64"] = "math_exp",
+		["kern.math|e|m|1|"] = "math_e",
+		["kern.math|floor|m|1|f64"] = "math_floor",
+		["kern.math|hypot|m|1|f64,f64"] = "math_hypot",
+		["kern.math|is_inf|m|1|f64"] = "math_is_inf",
+		["kern.math|is_nan|m|1|f64"] = "math_is_nan",
+		["kern.math|log10|m|1|f64"] = "math_log10",
+		["kern.math|log2|m|1|f64"] = "math_log2",
+		["kern.math|log|m|1|f64"] = "math_log",
+		["kern.math|max|m|1|f64,f64"] = "math_max",
+		["kern.math|max|m|1|i32,i32"] = "math_max",
+		["kern.math|max|m|1|i64,i64"] = "math_max",
+		["kern.math|min|m|1|f64,f64"] = "math_min",
+		["kern.math|min|m|1|i32,i32"] = "math_min",
+		["kern.math|min|m|1|i64,i64"] = "math_min",
+		["kern.math|pi|m|1|"] = "math_pi",
+		["kern.math|pow|m|1|f64,f64"] = "math_pow",
+		["kern.math|round|m|1|f64"] = "math_round",
+		["kern.math|round|m|1|f64,i32"] = "math_round",
+		["kern.math|sign|m|1|f64"] = "math_sign",
+		["kern.math|sign|m|1|i32"] = "math_sign",
+		["kern.math|sin|m|1|f64"] = "math_sin",
+		["kern.math|sqrt|m|1|f64"] = "math_sqrt",
+		["kern.math|tan|m|1|f64"] = "math_tan",
+		["kern.math|to_f64|m|1|i32"] = "math_to_f64",
+		["kern.math|to_i32|m|1|f64"] = "math_to_i32",
+		["kern.math|truncate|m|1|f64"] = "math_truncate",
+		["str|chars|m|1|str"] = "str_chars",
+		["str|contains|m|1|str,str"] = "str_contains",
+		["str|ends_with|m|1|str,str"] = "str_ends_with",
+		["str|index_of|m|1|str,str"] = "str_index_of",
+		["str|is_blank|m|1|str"] = "str_is_blank",
+		["str|is_empty|g|1|str"] = "str_is_empty",
+		["str|last_index_of|m|1|str,str"] = "str_last_index_of",
+		["str|len|g|1|str"] = "str_len",
+		["str|lines|m|1|str"] = "str_lines",
+		["str|pad_left|m|1|str,i32,char"] = "str_pad_left",
+		["str|pad_right|m|1|str,i32,char"] = "str_pad_right",
+		["str|repeat|m|1|str,i32"] = "str_repeat",
+		["str|replace|m|1|str,str,str"] = "str_replace",
+		["str|split|m|1|str,str"] = "str_split",
+		["str|starts_with|m|1|str,str"] = "str_starts_with",
+		["str|substring|m|1|str,i32"] = "str_substring",
+		["str|substring|m|1|str,i32,i32"] = "str_substring",
+		["str|to_bool|m|1|str"] = "str_to_bool",
+		["str|to_f64|m|1|str"] = "str_to_f64",
+		["str|to_i64|m|1|str"] = "str_to_i64",
+		["str|trim_end|m|1|str"] = "str_trim_end",
+		["str|trim_start|m|1|str"] = "str_trim_start",
+		["str|trim|m|1|str"] = "str_trim",
+		["char|code|g|1|char"] = "char_code",
+		["char|to_str|m|1|char"] = "char_to_str",
+		["kern.text|from_code|m|1|i32"] = "text_from_code",
 		["kern.math|clamp|m|1|i32,i32,i32"] = "math_clamp",
 		["kern.test|assert|m|1|bool"] = "test_assert",
 		["kern.test|assert|m|1|bool,str"] = "test_assert",
@@ -26,6 +94,13 @@ internal static partial class TinyImage
 		["derive_slots|repr|m|1|object,i32"] = "slots_repr",
 		["derive_slots|seed|m|1|object"] = "slots_seed",
 		["object|args|g|1|object"] = "object_args",
+		["span|get|m|1|span<object>,i32"] = "span_get",
+		["span|is_empty|g|1|span<object>"] = "span_empty",
+		["span|len|g|1|span<object>"] = "span_len",
+		["span|set|m|1|span<object>,i32,object"] = "span_set",
+		["span|span|c|1|list<T>"] = "span_create",
+		["span|span|c|1|list<T>,i32,i32"] = "span_create",
+		["span|to_list|m|1|span<object>"] = "span_list",
 		["seq|filter|m|1|seq<object>,fun(T)->bool"] = "seq_filter",
 		["seq|iter|m|1|seq<object>"] = "seq_iter",
 		["seq|len|g|1|seq<object>"] = "seq_len",
@@ -55,6 +130,7 @@ internal static partial class TinyImage
 		["property_info|get|m|1|property_info,object"] = "property_info_get",
 		["property_info|set|m|1|property_info,object,object"] = "property_info_set",
 		["reflect|define_type|m|1|str"] = "reflect_define_type",
+		["reflect|find_type|m|1|str"] = "reflect_find_type",
 		["reflect|module_attributes|m|1|"] = "reflect_module_attributes",
 		["reflect|types_with_attribute|m|1|str"] = "reflect_types_with_attribute",
 		["type_builder|as_unit|m|1|type_builder"] = "type_builder_as_unit",
@@ -184,33 +260,44 @@ internal static partial class TinyImage
 		OpCode.PercentAdd, OpCode.PercentSub, OpCode.PercentMul, OpCode.PercentDiv,
 	];
 
-	internal static string Generate(KbcModule module)
+	internal static string Generate(KbcModule module) => Generate(module, new TinyStdLinks());
+
+	internal static string Generate(KbcModule module, TinyStdLinks links)
 	{
 		if (module.EntryPoint < 0 || module.References.Count != 0)
 			throw Unsupported("библиотеки без main или несвязанные модули");
 		if (module.FunctionPool[module.EntryPoint].ParamTypes is not ([] or [{ Canonical: "list<str>" }]))
 			throw Unsupported("эту сигнатуру main");
 
-		// Рефлексия полной VM сохраняет все потенциальные нативные методы в файле.
-		// Для Tiny оставляем только вызываемые из байткода. Не меняем вход при отказе.
+		// Для поиска по имени сохраняем каталог. В остальных случаях оставляем только
+		// используемые функции и не меняем исходный модуль.
 		var used = NativeCompiler.UsedNativeFunctions(module).ToHashSet();
 		foreach (int index in used.Order())
 		{
 			var fn = module.FunctionPool[index];
 			if (fn.IsNative && !Bindings.ContainsKey(fn.NativeKey ?? ""))
-				throw Unsupported($"вызов {fn.NativeKey ?? fn.Name}");
+				links.Require(fn.NativeKey ?? fn.Name);
 		}
 		bool reflection = used.Any(i => ReflectionOwner(module.FunctionPool[i].NativeKey));
-		if (reflection || module.FunctionPool.Any(f => f.Attributes.Any(a => a.Name is "kern.native_method" or "kern.native_property") &&
-			!Bindings.ContainsKey(f.NativeKey ?? "")))
+		bool extended = used.Any(i => module.FunctionPool[i].NativeKey is { } key && ReflectionOwner(key) && !Bindings.ContainsKey(key));
+		bool lookup = used.Any(i => module.FunctionPool[i].NativeKey?.Split('|') is
+			["object", "get_methods" or "get_method" or "methods" or "properties" or "get_property", ..]);
+		extended |= lookup && NeedsNativeLookup(module, used);
+		bool catalog = extended && lookup;
+		if (!catalog && (reflection || module.FunctionPool.Any(f => f.Attributes.Any(a => a.Name is "kern.native_method" or "kern.native_property") &&
+			!Bindings.ContainsKey(f.NativeKey ?? ""))))
 			module = Kern.Compiler.Optimization.DeadFunctionEliminator.CompactNatives(
 				KbcReader.Read(KbcWriter.Write(module)));
+		// Все операции над одним ресурсом должны получать одно и то же представление.
+		var groups = module.FunctionPool.Where(f => f.IsNative && !Bindings.ContainsKey(f.NativeKey ?? ""))
+			.Select(f => ResourceGroup(f.NativeKey)).Where(g => g != null).ToHashSet();
+		if (catalog) groups.UnionWith(["threads", "seq"]);
 		var data = new StringBuilder();
 		data.AppendLine("enum Op {");
 		foreach (var op in Supported.Order())
 			data.AppendLine($"op_{op} = {(int)op},");
 		data.AppendLine("};");
-		data.AppendLine($"enum Native {{ managed, {string.Join(", ", Bindings.Values.Distinct())} }};");
+		data.AppendLine($"enum Native {{ managed, std_call, {string.Join(", ", Bindings.Values.Distinct())} }};");
 		data.AppendLine("struct Function { Native key; int argc, locals; bool async, generator, memo, instance; const int* code; int length, owner; };");
 		data.AppendLine($"constexpr int entry = {module.EntryPoint};");
 		data.AppendLine($"constexpr int init = {module.StaticInit}, globals = {module.FieldPool.Count};");
@@ -218,7 +305,7 @@ internal static partial class TinyImage
 		foreach (var type in module.TypePool)
 			data.Append(type.Fields.Count).Append(',');
 		data.AppendLine("0 };");
-		HashSet<string> time = [];
+		HashSet<string> time = [], math = [], strings = [];
 		bool threads = false, sequences = false, slots = false, memo = false;
 		HashSet<int> tests = [], typeValues = [], virtualCalls = [], lists = [], elements = [];
 		HashSet<OpCode> emitted = [];
@@ -237,16 +324,22 @@ internal static partial class TinyImage
 			var code = "nullptr";
 			if (fn.IsNative)
 			{
-				if (!Bindings.TryGetValue(fn.NativeKey ?? "", out key))
-					throw Unsupported($"вызов {fn.NativeKey ?? fn.Name}");
-				switch (fn.NativeKey!.Split('|')[0])
+				if (extended && ReflectionOwner(fn.NativeKey) || groups.Contains(ResourceGroup(fn.NativeKey)) ||
+					!Bindings.TryGetValue(fn.NativeKey ?? "", out key))
+				{
+					links.Add(i, fn.NativeKey ?? fn.Name);
+					key = "std_call";
+				}
+				else switch (fn.NativeKey!.Split('|')[0])
 				{
 					case "kern.time" or "duration" or "datetime" or "stopwatch": time.Add(key); break;
 					case "kern.core": threads |= fn.Name == "delay"; break;
 					case "derive_slots": slots = true; break;
-					case "kern.test" or "kern.math": break;
+					case "kern.math": if (key != "math_clamp") math.Add(key); break;
+					case "str": if (key != "str_to_i32") strings.Add(key); break;
+					case "kern.io" or "kern.test" or "char" or "kern.text": break;
 					case "seq": sequences = true; break;
-					case "list" or "dict" or "str": break;
+					case "list" or "dict" or "span": break;
 					case "object" or "field_info" or "method_info" or "property_info" or "attribute_info"
 						or "reflect" or "type_builder": break;
 					default: threads = true; break;
@@ -265,6 +358,13 @@ internal static partial class TinyImage
 			threads |= async != 0;
 			functions.AppendLine($"{{ {key}, {fn.ParamCount}, {fn.LocalCount}, {async}, {generator}, {cache}, {instance}, {code}, {fn.Code.Length}, {fn.OwnerType} }},");
 		}
+		if (links.Required)
+		{
+			data.AppendLine("#define HAS_STD");
+			var proxies = module.FunctionPool.Index().Where(p => p.Item.Flags.HasFlag(MemberFlags.Abstract)).Select(p => $"id == {p.Index}");
+			data.AppendLine($"constexpr bool isAbstract(int id) {{ return {string.Join(" || ", proxies.DefaultIfEmpty("false"))}; }}");
+			links.Generate(module);
+		}
 		if (memo)
 			data.AppendLine("#define HAS_MEMO");
 		if (memo || slots || emitted.Overlaps([OpCode.ValueHash, OpCode.ValueHashFields, OpCode.ValueCompareFields, OpCode.ValueCompare]))
@@ -275,17 +375,36 @@ internal static partial class TinyImage
 		if (sequences)
 			data.AppendLine("#define HAS_SEQ");
 		EmitDispatch(data, module, virtualCalls);
-		bool parseFloat = emitted.Contains(OpCode.TryParseScalar) && module.TypeSigPool.Any(t => t.Canonical is "f16" or "f32" or "f64");
+		if (math.Count > 0)
+		{
+			data.AppendLine("#define HAS_MATH");
+			data.AppendLine($"constexpr bool isMath(Native key) {{ return {string.Join(" || ", math.Select(key => "key == " + key))}; }}");
+		}
+		if (strings.Count > 0)
+		{
+			data.AppendLine("#define HAS_STRINGS");
+			data.AppendLine($"constexpr bool isString(Native key) {{ return {string.Join(" || ", strings.Select(key => "key == " + key))}; }}");
+		}
+		bool parseFloat = strings.Contains("str_to_f64") || emitted.Contains(OpCode.TryParseScalar) && module.TypeSigPool.Any(t => t.Canonical is "f16" or "f32" or "f64");
 		if (parseFloat)
 			data.AppendLine("#define HAS_PARSE_REAL");
-		if (emitted.Overlaps([OpCode.PushF64, OpCode.ConvF16, OpCode.ConvF32, OpCode.ConvF64]) || reflection || parseFloat ||
+		if (emitted.Overlaps([OpCode.PushF64, OpCode.ConvF16, OpCode.ConvF32, OpCode.ConvF64]) || reflection || parseFloat || math.Count > 0 ||
 			module.ConstPool.Any(c => c.Kind == KConstKind.F64))
 			data.AppendLine("#define HAS_REAL");
-		data.AppendLine("bool matches(const Value& v, int id) { switch (id) {");
+		if (links.Required) data.AppendLine("bool nativeMatches(const Value& v, int id);");
+		data.AppendLine("bool matches(const Value& v, int id) {");
+		if (links.Required) data.AppendLine("if (v.kind == Kind::Native) return nativeMatches(v, id);");
+		data.AppendLine("switch (id) {");
 		foreach (int id in tests)
-			data.AppendLine($"case {id}: return {TypeCheck(module.TypeSigPool[id], module)};");
+		{
+			var sig = module.TypeSigPool[id];
+			string test = links.Required && sig is TypeSig.NamedSig { Args.Length: > 0 } named &&
+				named.FullName != module.Name + ".Ok" && named.FullName != module.Name + ".Err"
+				? "nativeMatches(v, id)" : TypeCheck(sig, module);
+			data.AppendLine($"case {id}: return {test};");
+		}
 		data.AppendLine("default: return false; } }");
-		if (threads)
+		if (threads || emitted.Contains(OpCode.Await))
 			data.AppendLine("#define HAS_THREADS");
 		if (time.Count > 0)
 		{
@@ -297,10 +416,11 @@ internal static partial class TinyImage
 		data.Append(functions).AppendLine("};");
 		data.AppendLine("struct Shape { const char* name; int start; const char* full; };");
 		data.AppendLine("constexpr Shape shapes[] = {");
+		bool fullNames = slots || module.FunctionPool.Any(f => f.NativeKey == "reflect|find_type|m|1|str");
 		int start = 0;
 		foreach (var type in module.TypePool)
 		{
-			data.AppendLine($"{{ {Literal(type.Name)}, {start}, {(slots ? Literal(type.FullName) : "nullptr")} }},");
+			data.AppendLine($"{{ {Literal(type.Name)}, {start}, {(fullNames ? Literal(type.FullName) : "nullptr")} }},");
 			start += type.Fields.Count;
 		}
 		data.AppendLine("{ nullptr, 0 } };");
@@ -329,12 +449,22 @@ internal static partial class TinyImage
 		}
 		data.AppendLine("Value{} };");
 		reflection |= typeValues.Count > 0 || emitted.Overlaps([OpCode.TypeOfValue, OpCode.TypeOfParam]);
-		if (reflection || slots)
+		if (reflection || slots || links.Required)
 			EmitTypeArguments(data, module, lists);
 		if (reflection)
-			EmitReflection(data, module, typeValues, elements);
+			EmitReflection(data, module, typeValues, elements, extended);
 		return data.ToString();
 	}
+
+	private static string? ResourceGroup(string? key) => key?.Split('|')[0] switch
+	{
+		"thread" or "worker" or "channel" or "shared" or "atomic" or "mutex" or "amutex" or "semaphore"
+			or "rw_lock" or "lock_guard" or "conc_list" or "conc_dict" or "conc_queue" => "threads",
+		"duration" or "datetime" or "stopwatch" or "kern.time" => "time",
+		"tasks" or "task" => "tasks",
+		"seq" => "seq",
+		_ => null,
+	};
 
 	private static string Literal(string value) =>
 		"\"" + string.Concat(Encoding.UTF8.GetBytes(value).Select(b => $"\\x{b:X2}")) + "\"";
@@ -358,6 +488,7 @@ internal static partial class TinyImage
 				if (named.Args.Length == 0) return test;
 			}
 		}
+		if (sig.Canonical == "object") return "true";
 		if (sig.Canonical == "num") return "(integral(v.kind) || fractional(v.kind))";
 		if (sig.Canonical == "inum") return "integral(v.kind)";
 		if (sig.Canonical == "fnum") return "fractional(v.kind)";

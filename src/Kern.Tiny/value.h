@@ -28,7 +28,7 @@ using std::runtime_error;
 enum class Kind { None, Nil, Void, Bool, Char, SignedByte, Short, Int, Long, Byte, UShort, UInt, ULong,
 	HalfReal, Single, Real, Text, Unit, Object, List, Array, Tuple, Func, Range, Cell, Ref,
 	Duration, Date, Watch, Lock, Guard, Task, Worker, Result, Shared, Dictionary,
-	Sequence, Type, Dynamic, Attribute, Method, Property, Field };
+	Sequence, Type, Dynamic, Attribute, Method, Property, Field, Native, Span }; // Числа тегов синхронизированы с Std/Bridge.cs.
 struct Sequence;
 struct Node;
 struct Value {
@@ -100,6 +100,9 @@ using FrameTypes = TypeArgs;
 
 struct Node {
 	Values items;
+#ifdef HAS_STD
+	std::shared_ptr<void> handle;
+#endif
 	int guard = -1;
 #ifdef HAS_SEQ
 	std::shared_ptr<Sequence> sequence;
@@ -173,10 +176,23 @@ bool equal(const Value& a, const Value& b) {
 	return a.s == b.s && a.ref == b.ref;
 }
 
+#ifdef HAS_STD
+namespace stdBridge { Value invokeStd(int id, const Values& args, const TypeArgs& types = {}); }
+#endif
 Value invoke(int id, Values args, Value closure = {}, FrameTypes types = {});
 Value call(const Value& fn, Values args = {}) {
+	#ifdef HAS_STD
+	if (fn.kind == Kind::Native) {
+		args.insert(args.begin(), fn);
+		return stdBridge::invokeStd(-3, args);
+	}
+#endif
 	if (fn.kind != Kind::Func) throw runtime_error("Ожидалась функция");
+#ifdef HAS_TYPES
+	return invoke(int(fn.n), move(args), fn, fn.node().types);
+#else
 	return invoke(int(fn.n), move(args), fn);
+#endif
 }
 
 #ifdef HAS_TIME
@@ -249,6 +265,10 @@ string format(const Value& v, int depth = 0) {
 	}
 #endif
 	case Kind::Char: return depth ? "'" + v.s + "'" : v.s;
+	case Kind::Span: return "span(" + to_string(v.n) + ")";
+#ifdef HAS_STD
+	case Kind::Native: return stdBridge::invokeStd(-2, {v}).s;
+#endif
 	case Kind::Text: return depth ? quotedText(v.s) : v.s;
 	case Kind::Bool: return v.n ? "true" : "false";
 	case Kind::Nil: return "nil";

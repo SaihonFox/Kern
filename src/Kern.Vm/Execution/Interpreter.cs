@@ -137,65 +137,6 @@ public sealed partial class Interpreter
 	}
 
 	/// <summary>
-	/// Вызвать функцию-значение (функцию или замыкание) — используется нативами
-	/// (<c>list.map</c>, комбинаторы задач) и тестами.
-	/// </summary>
-	public KValue RunValue(KValue callable, params KValue[] args)
-	{
-		args ??= [];
-		EnsureStaticInitialized();
-		if (callable.Ref is KClrDelegate clrDelegate)
-			return clrDelegate.Invoke(this, args);
-		if (callable.Ref is FunctionDef { IsNative: true } nativeTarget)
-		{
-			if (args.Length != nativeTarget.ParamCount)
-				throw new KernPanic(
-					$"функция '{nativeTarget.Name}' ожидает {nativeTarget.ParamCount} аргументов, передано {args.Length}");
-			return InvokeNative(nativeTarget, args);
-		}
-		ExecutionState state = callable.Ref switch
-		{
-			KClosure closure => CreateState(closure.Function, args, closure.Captures, closure.TypeArgs),
-			FunctionDef function => CreateState(function, args, null),
-			_ => throw new KernPanic($"RunValue: ожидалась функция, получено {callable.TypeName}"),
-		};
-		return ExecuteToCompletion(state);
-	}
-
-	/// <summary>
-	/// Синоним <see cref="RunValue(KValue, KValue[])"/> для рантайма: выполнить
-	/// функцию-значение в этой VM (в том числе в форке рабочего потока).
-	/// </summary>
-	public KValue CallFunction(KValue callable, params KValue[] args) => RunValue(callable, args);
-
-	/// <summary>
-	/// Запустить функцию-значение как отдельную задачу в этой VM (spec round 23):
-	/// корутина выполняется до первого <c>await</c>, дальше её ведёт планировщик.
-	/// Нужен комбинаторам (<c>tasks.run</c>, <c>tasks.retry</c>) и пулам.
-	/// </summary>
-	public KTask StartAsync(KValue callable, params KValue[] args) => StartAsync(callable, args, null);
-
-	private KTask StartAsync(KValue callable, KValue[] args, KType[]? typeArgs)
-	{
-		args ??= [];
-		EnsureStaticInitialized();
-		if (callable.Ref is KClrDelegate clrDelegate)
-			return KTask.FromResult(clrDelegate.Invoke(this, args));
-		ExecutionState state = callable.Ref switch
-		{
-			KClosure closure => CreateState(closure.Function, args, closure.Captures, closure.TypeArgs),
-			FunctionDef { IsNative: true } native => throw new KernPanic(
-				$"StartAsync: нативную функцию '{native.Name}' нельзя запустить как задачу"),
-			FunctionDef function => CreateState(function, args, null, typeArgs),
-			_ => throw new KernPanic($"StartAsync: ожидалась функция, получено {callable.TypeName}"),
-		};
-		var task = new KTask();
-		state.CompletionTask = task;
-		Pump(state);
-		return task;
-	}
-
-	/// <summary>
 	/// Создать ленивый генератор для функции с флагом <see cref="MemberFlags.Generator"/>:
 	/// тело не исполняется до первого <see cref="KGenerator.TryNext"/>.
 	/// </summary>

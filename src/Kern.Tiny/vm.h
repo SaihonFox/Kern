@@ -1,8 +1,11 @@
 // Стековая VM для статически проверенного подмножества KBC2.
 // Заголовок image.h создаёт TinyImage из скомпонованного модуля.
 #include "value.h"
+#include <io.h>
+#include <fcntl.h>
 #include "collections.h"
 #include "arithmetic.h"
+#include "primitives.h"
 #ifdef HAS_THREADS
 #include "threads.h"
 #endif
@@ -15,6 +18,10 @@ Value load(const Value& obj, size_t index);
 #include "reflection.h"
 #endif
 
+#ifdef HAS_STD
+#include "std_bridge.h"
+#endif
+
 #ifdef HAS_SEQ
 Value seqCall(Native key, const Values& args);
 #endif
@@ -23,14 +30,40 @@ Value nativeCall(Native key, const Values& args) {
 #ifdef HAS_REFLECTION
 	if (isReflection(key)) return reflection::dispatch(key, args);
 #endif
+#ifdef HAS_MATH
+	if (isMath(key)) return mathCall(key, args);
+#endif
+#ifdef HAS_STRINGS
+	if (isString(key)) return stringCall(key, args);
+#endif
 	switch (key) {
 	case kern_core_print: case kern_core_println: case kern_core_eprintln: {
 		string s = args.empty() ? "" : format(args[0]);
-		if (key != kern_core_print) s += '\n';
+		if (key != kern_core_print) s += "\r\n";
 		FILE* stream = key == kern_core_eprintln ? stderr : stdout;
 		fwrite(s.data(), 1, s.size(), stream);
 		fflush(stream);
 		return {Kind::Void};
+	}
+	case io_flush: fflush(stdout); fflush(stderr); return {Kind::Void};
+	case io_eof: {
+		int c = fgetc(stdin);
+		if (c != EOF) ungetc(c, stdin);
+		return boolean(c == EOF);
+	}
+	case io_line: case io_read: {
+		string result;
+		for (int c; (c = fgetc(stdin)) != EOF;) {
+			if (key == io_line && (c == '\n' || c == '\r')) {
+				if (c == '\r') {
+					int next = fgetc(stdin);
+					if (next != EOF && next != '\n') ungetc(next, stdin);
+				}
+				break;
+			}
+			result += char(c);
+		}
+		return text(move(result));
 	}
 	case math_clamp: {
 		auto lo = args.at(1).n, hi = args.at(2).n;
@@ -60,8 +93,12 @@ Value nativeCall(Native key, const Values& args) {
 	case seq_iter: case seq_len: case seq_to_list: case seq_next:
 	case seq_map: case seq_filter: case seq_take: case seq_skip: return seqCall(key, args);
 #endif
+	case span_get: case span_empty: case span_len: case span_set: case span_create: case span_list: return spanCall(key, args);
 	case list_len: case list_add: case list_join: case list_map: case list_contains: return listCall(key, args);
 	case dict_keys: case dict_len: case dict_contains_key: case dict_get_or: return dictCall(key, args);
+	case char_code: return {Kind::Int, args.at(0).n};
+	case char_to_str: return text(args.at(0).s);
+	case text_from_code: return character(wchar_t(args.at(0).n));
 	case str_to_i32: return parseScalar(args.at(0).s, Kind::Int);
 	}
 #ifdef HAS_TIME
@@ -375,7 +412,11 @@ struct Frame {
 			case op_StoreCell: { auto v = pop(); store(pop(), 0, move(v)); break; }
 			case op_MakeFunc: case op_MakeClosure: {
 				int id = code[pc++];
-				push(object(Kind::Func, op == op_MakeFunc ? Values{} : take(code[pc++]), id));
+				auto fn = object(Kind::Func, op == op_MakeFunc ? Values{} : take(code[pc++]), id);
+#ifdef HAS_TYPES
+				if (op == op_MakeClosure) fn.node().types = types;
+#endif
+				push(move(fn));
 				break;
 			}
 			case op_LoadCapture: push(load(closure, code[pc++])); break;
@@ -452,7 +493,15 @@ struct Frame {
 				break;
 			}
 #ifdef HAS_THREADS
-			case op_Await: push(waitFor(pop())); break;
+			case op_Await: {
+				auto task = pop();
+#ifdef HAS_STD
+				if (task.kind == Kind::Native) push(stdBridge::invokeStd(-1, {task}));
+				else
+#endif
+					push(waitFor(task));
+				break;
+			}
 #endif
 			default: throw runtime_error("Неизвестная инструкция");
 			}
@@ -471,6 +520,11 @@ struct Frame {
 Value invoke(int id, Values args, Value closure, FrameTypes types) {
 	const auto& fn = functions[id];
 	if (fn.argc != args.size()) throw runtime_error("Неверное число аргументов");
+#ifdef HAS_STD
+	if (isAbstract(id) && !args.empty() && args[0].kind == Kind::Native)
+		return stdBridge::invokeStd(-5 - id, args, types);
+	if (fn.key == std_call) return stdBridge::invokeStd(id, args, types);
+#endif
 	if (fn.key != managed) return nativeCall(fn.key, args);
 #ifdef HAS_TYPES
 	if (fn.instance && !args.empty() && (args[0].kind == Kind::Object || args[0].kind == Kind::Unit)) {
@@ -496,8 +550,19 @@ Value invoke(int id, Values args, Value closure, FrameTypes types) {
 	return Frame(fn, move(args), move(closure), move(types)).run();
 }
 
+#ifdef HAS_STD
+extern "C" int tiny_start(int argc, wchar_t** argv, stdBridge::Dispatch dispatch, stdBridge::Release release) {
+	stdBridge::dispatch = dispatch;
+	stdBridge::release = release;
+	struct Shutdown { ~Shutdown() { stdBridge::release = nullptr; } } shutdown;
+#else
 int wmain(int argc, wchar_t** argv) {
+#endif
+	// Не преобразовываем переводы строк повторно при выводе текста из файлов.
+	if (_fileno(stdout) >= 0) _setmode(_fileno(stdout), _O_BINARY);
+	if (_fileno(stderr) >= 0) _setmode(_fileno(stderr), _O_BINARY);
 	SetConsoleOutputCP(CP_UTF8);
+	SetConsoleCP(CP_UTF8);
 	try {
 		if (argc > 1 && (!wcscmp(argv[1], L"--debug") || !wcscmp(argv[1], L"--debug-wait") ||
 			!wcscmp(argv[1], L"--debug-port"))) {

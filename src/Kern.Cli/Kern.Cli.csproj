@@ -7,6 +7,7 @@
 	<ItemGroup>
 		<Reference Include="Microsoft.NET.HostModel" HintPath="$(MSBuildBinPath)/Microsoft.NET.HostModel.dll" />
 		<EmbeddedResource Include="../Kern.Tiny/*.h" LogicalName="Tiny.%(Filename)%(Extension)" />
+		<EmbeddedResource Include="../Kern.Tiny/Std/*.cs" LogicalName="TinyStd.%(Filename)%(Extension)" />
 		<InternalsVisibleTo Include="Kern.Tests" />
 		<InternalsVisibleTo Include="Kern.Benchmarks" />
 	</ItemGroup>
@@ -48,6 +49,14 @@
 	<Import Project="../Kern.WasmHost/Sources.props" />
 	<ItemGroup>
 		<WasmSource Include="../Kern.WasmHost/Sources.props;../Kern.WasmHost/Kern.WasmHost.csproj;../Kern.WasmHost/index.html;../Kern.WasmHost/run.mjs;../Kern.WasmHost/fetch.mjs;../Kern.WasmHost/run.d.mts;../Kern.WasmHost/Program.cs;../Kern.WasmHost/JsExports.cs" />
+		<!-- Для линковки std в поставке CLI используем общие с WASM исходники один раз. -->
+		<TinyRuntime Include="../Kern.Core/*.csproj;../Kern.Bytecode/*.csproj;../Kern.Vm/*.csproj;../Kern.Binding/*.csproj;../Kern.Runtime/*.csproj" />
+		<TinyRuntime Include="../Kern.Binding/**/*.cs;../Kern.Runtime/**/*.cs"
+			Exclude="@(WasmSource);../Kern.Binding/obj/**;../Kern.Binding/bin/**;../Kern.Runtime/obj/**;../Kern.Runtime/bin/**" />
+		<EmbeddedResource Include="@(TinyRuntime)" WithCulture="false">
+			<LogicalName>tiny-runtime/%(Identity)</LogicalName>
+		</EmbeddedResource>
+		<EmbeddedResource Include="../../Directory.Build.props" LogicalName="tiny-runtime/../Directory.Build.props" WithCulture="false" />
 		<EmbeddedResource Include="@(WasmSource)" WithCulture="false">
 			<LogicalName>wasm/%(Identity)</LogicalName>
 		</EmbeddedResource>

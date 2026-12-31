@@ -55,6 +55,39 @@ Value listCall(Native key, const Values& args) {
 	return text(move(out));
 }
 
+// span хранит исходный список и смещение. Запись через срез видна всем владельцам списка.
+Value spanCall(Native key, const Values& args) {
+	auto& view = args.at(0);
+	if (key == span_create) {
+		auto& source = view.node();
+		std::lock_guard lock(source.gate);
+		I64 size = source.items.size();
+		I64 start = args.size() > 1 ? args.at(1).n : 0;
+		I64 count = args.size() > 1 ? args.at(2).n : size;
+		if (start < 0 || count < 0 || start > size - count) throw runtime_error("span: недопустимый диапазон");
+		return object(Kind::Span, {view, {Kind::Int, start}}, count);
+	}
+	if (key == span_len) return {Kind::Int, view.n};
+	if (key == span_empty) return boolean(view.n == 0);
+	auto& info = view.node().items;
+	auto& source = info.at(0).node();
+	std::lock_guard lock(source.gate);
+	auto start = info.at(1).n;
+	if (key == span_list) {
+		if (start + view.n > I64(source.items.size())) throw runtime_error("span: список стал короче среза");
+		auto first = source.items.begin() + start;
+		return object(Kind::List, Values(first, first + view.n));
+	}
+	auto i = args.at(1).n;
+	if (i < 0) i += view.n;
+	if (i < 0 || i >= view.n) throw runtime_error("span: индекс вне среза");
+	auto& item = source.items.at(start + i);
+	if (key == span_get) return item;
+	checkWrite(source, args.at(2));
+	item = args.at(2);
+	return {Kind::Void};
+}
+
 size_t findKey(const Values& entries, const Value& key) {
 	for (size_t i = 0; i < entries.size(); i += 2)
 		if (equal(entries[i], key)) return i;

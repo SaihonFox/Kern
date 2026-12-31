@@ -11,33 +11,34 @@ internal static class TinyCompiler
 	internal static BuildException Unsupported(string feature) =>
 		new($"Tiny VM не поддерживает {feature}");
 
-	/// <summary>Только явный --tiny запрещает переход на полный хост.</summary>
+	/// <summary>На целевой платформе Tiny отказ сборки не меняет выбранную VM.</summary>
 	internal static string? TryPublish(KbcModule module, string directory, string name, bool external,
 		CliOptions options, TextWriter stderr)
 	{
 		if (options.Full)
 			return null;
+		if (!OperatingSystem.IsWindows() || RuntimeInformation.OSArchitecture != Architecture.X64 ||
+			options.TargetRid is not (null or "win-x64"))
+		{
+			if (options.Tiny)
+				throw Unsupported("платформы кроме Windows x64");
+			return null;
+		}
 		try
 		{
-			if (!OperatingSystem.IsWindows() || RuntimeInformation.OSArchitecture != Architecture.X64 ||
-				options.TargetRid is not (null or "win-x64"))
-				throw Unsupported("платформы кроме Windows x64");
 			if (external || module.Attributes.Any(a => a.Name == LibraryResolver.LibraryAttribute))
 				throw Unsupported("внешние библиотеки");
-			string image = TinyImage.Generate(module);
-			return Publish(image, directory, name, options, stderr);
+			var links = new TinyStdLinks();
+			string image = TinyImage.Generate(module, links);
+			return Publish(image, links, directory, name, options, stderr);
 		}
 		catch (BuildException ex)
 		{
-			if (options.Tiny)
-				throw new BuildException($"{ex.Message}. Повторите сборку без --tiny.");
-			if (options.Verbose || OperatingSystem.IsWindows() && options.TargetRid is null && ex.Message.StartsWith("Tiny VM не поддерживает", StringComparison.Ordinal))
-				stderr.WriteLine($"native: {ex.Message}. Используется полная VM.");
-			return null;
+			throw new BuildException($"{ex.Message}. Для явного выбора полной VM укажите --full.");
 		}
 	}
 
-	private static string Publish(string image, string directory, string name, CliOptions options, TextWriter stderr)
+	private static string Publish(string image, TinyStdLinks links, string directory, string name, CliOptions options, TextWriter stderr)
 	{
 		// Входной .kbc может находиться в пользовательской папке с собственными заголовками C++.
 		string output = Path.GetFullPath(Path.Combine(directory, name + ".exe"));
@@ -55,7 +56,9 @@ internal static class TinyCompiler
 				input.CopyTo(file);
 			}
 
-			Compile(scratch);
+			Compile(scratch, links.Required);
+			if (links.Required)
+				links.Publish(scratch, directory, stderr, options.Verbose);
 			if (options.Verbose)
 				stderr.WriteLine("native: Tiny VM (win-x64)");
 			Directory.CreateDirectory(directory);
@@ -73,7 +76,7 @@ internal static class TinyCompiler
 		}
 	}
 
-	private static void Compile(string scratch)
+	private static void Compile(string scratch, bool linkStd)
 	{
 		string root = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86);
 		string vswhere = Path.Combine(root, "Microsoft Visual Studio", "Installer", "vswhere.exe");
@@ -97,8 +100,11 @@ internal static class TinyCompiler
 		{
 			WorkingDirectory = scratch,
 			ArgumentList = { "/nologo", "/std:c++20", "/utf-8", "/EHsc", "/O1", "/MT", "/Gy", "/Gw",
-				"/TP", "vm.h", "/Feapp.exe", "/link", "/OPT:REF", "/OPT:ICF", "/STACK:8388608" },
+				"/TP", "vm.h" },
 		};
+		string[] options = linkStd ? ["/c", "/Fovm.obj"] : ["/Feapp.exe", "/link", "/OPT:REF", "/OPT:ICF", "/STACK:8388608"];
+		foreach (string option in options)
+			build.ArgumentList.Add(option);
 		build.Environment["INCLUDE"] = $@"{compiler}\include;{headers}\ucrt;{headers}\um;{headers}\shared";
 		build.Environment["LIB"] = $@"{compiler}\lib\x64;{sdk}\ucrt\x64;{sdk}\um\x64";
 		Execute(build);
@@ -112,7 +118,7 @@ internal static class TinyCompiler
 			.OrderByDescending(path => Version.TryParse(Path.GetFileName(path), out var version) ? version : null)
 			.FirstOrDefault() ?? throw MissingTools() : throw MissingTools();
 
-	private static string Execute(ProcessStartInfo start)
+	internal static string Execute(ProcessStartInfo start)
 	{
 		start.UseShellExecute = false;
 		start.CreateNoWindow = true;

@@ -40,10 +40,13 @@ public sealed class NativeImageTests
 		Assert.True(NativeCompiler.AotCompatible(result.Program!, null, new CliOptions(), out var reason), reason);
 	}
 
-	[Fact]
-	public async Task Published_image_app_roundtrips_png_with_its_own_codec()
+	[Theory]
+	[InlineData(true)]
+	[InlineData(false)]
+	public async Task Published_image_app_roundtrips_png_with_its_own_codec(bool full)
 	{
-		if (Environment.GetEnvironmentVariable("KERN_TEST_NATIVE_AOT") != "1")
+		if (!full && !OperatingSystem.IsWindows()) return;
+		if (Environment.GetEnvironmentVariable(full ? "KERN_TEST_NATIVE_AOT" : "KERN_TEST_TINY_STD") != "1")
 			return;
 
 		var directory = Directory.CreateTempSubdirectory("kern-aot-image-");
@@ -53,8 +56,8 @@ public sealed class NativeImageTests
 			string output = Path.Combine(directory.FullName, "out");
 			File.WriteAllText(file, RoundTrip);
 			var log = new StringWriter();
-			string exe = NativeCompiler.BuildFile(file, output, new CliOptions { Verbose = true }, log);
-			Assert.Contains("native: NativeAOT", log.ToString());
+			string exe = NativeCompiler.BuildFile(file, output, new CliOptions { Verbose = true, Full = full }, log);
+			Assert.Contains(full ? "native: NativeAOT" : "native: Tiny VM (win-x64)", log.ToString());
 			Assert.DoesNotContain("single-file", log.ToString());
 			string codec = OperatingSystem.IsWindows() ? "libSkiaSharp.dll" :
 				OperatingSystem.IsMacOS() ? "libSkiaSharp.dylib" : "libSkiaSharp.so";

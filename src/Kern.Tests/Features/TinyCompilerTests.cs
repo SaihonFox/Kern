@@ -167,7 +167,9 @@ public sealed class TinyCompilerTests
 		var module = new KbcModule { Name = "test", EntryPoint = 0, FunctionPool = [fn] };
 		var bytes = KbcWriter.Write(module);
 		Assert.Null(TinyCompiler.TryPublish(module, ".", "test", false, new CliOptions { Full = true }, TextWriter.Null));
-		Assert.Null(TinyCompiler.TryPublish(module, ".", "test", true, new CliOptions(), TextWriter.Null));
+		if (OperatingSystem.IsWindows() && System.Runtime.InteropServices.RuntimeInformation.OSArchitecture == System.Runtime.InteropServices.Architecture.X64)
+			Assert.Contains("--full", Assert.Throws<BuildException>(() =>
+				TinyCompiler.TryPublish(module, ".", "test", true, new CliOptions(), TextWriter.Null)).Message);
 		Assert.Throws<BuildException>(() =>
 			TinyCompiler.TryPublish(module, ".", "test", true, new CliOptions { Tiny = true }, TextWriter.Null));
 		Assert.Equal(bytes, KbcWriter.Write(module));
@@ -351,6 +353,31 @@ public sealed class TinyCompilerTests
 			}
 			""", "i32\ni32/str\nstr/i32\ni32");
 
+	[Fact]
+	public Task Math_utf16_and_mutable_span_stay_in_the_compact_host() =>
+		CheckTiny("primitives", """
+			use kern.math[sqrt, round, hypot, pi, abs]
+			fun main {
+				println(sqrt(81.0))
+				println(hypot(3.0, 4.0))
+				println(round(2.5))
+				println(round(pi(), 3))
+				println(abs(-9))
+				println(" Я 🌍 ".trim().len)
+				println("a.б.в".split("."))
+				println("a🌍б".last_index_of("б"))
+				println("Керн".substring(-2))
+				println("3.5".to_f64())
+				println("xyz".replace("y","ё"))
+				println("z".pad_left(4, '0'))
+				var xs = [1,2,3]
+				var view = span(xs, 1, 2)
+				view.set(-1, 9)
+				println(xs)
+				println(view.to_list())
+			}
+			""", expected: null);
+
 	private static async Task CheckTiny(string name, string source, string? expected)
 	{
 		var dir = Directory.CreateTempSubdirectory("kern-tiny-");
@@ -363,6 +390,8 @@ public sealed class TinyCompilerTests
 			byte[] bytes = ApplicationBytecode.Write(result.Program!);
 			var module = KbcReader.Read(bytes);
 			string image = TinyImage.Generate(module);
+			if (name == "primitives")
+				Assert.DoesNotContain("#define HAS_STD", image);
 			if (name == "sequence")
 				Assert.Contains("#define HAS_SEQ", image);
 			if (name == "numbers")
@@ -400,10 +429,11 @@ public sealed class TinyCompilerTests
 
 	private static async Task<string> RunHost(string host, params string[] args)
 	{
-		var start = new ProcessStartInfo(host) { UseShellExecute = false, RedirectStandardOutput = true };
+		var start = new ProcessStartInfo(host) { UseShellExecute = false, RedirectStandardInput = true, RedirectStandardOutput = true };
 		foreach (string arg in args)
 			start.ArgumentList.Add(arg);
 		using var process = Process.Start(start)!;
+		process.StandardInput.Close();
 		var text = process.StandardOutput.ReadToEndAsync();
 		try
 		{
